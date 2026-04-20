@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation | SplatStereo</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .docs-layout {
+            display: flex;
+            max-width: 1200px;
+            margin: 120px auto 100px;
+            padding: 0 20px;
+            gap: 40px;
+        }
+        .docs-sidebar {
+            width: 280px;
+            position: sticky;
+            top: 120px;
+            height: calc(100vh - 160px);
+            overflow-y: auto;
+            border-right: 1px solid var(--border-glass);
+            padding-right: 20px;
+        }
+        .docs-content {
+            flex: 1;
+        }
+        .docs-sidebar h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-sky);
+            margin: 30px 0 15px;
+        }
+        .docs-sidebar ul {
+            list-style: none;
+        }
+        .docs-sidebar li {
+            margin-bottom: 10px;
+        }
+        .docs-sidebar a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+        .docs-sidebar a:hover {
+            color: #fff;
+        }
+        
+        section {
+            margin-bottom: 80px;
+            scroll-margin-top: 120px;
+        }
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h3 {
+            font-size: 1.6rem;
+            margin: 40px 0 20px;
+            color: #fff;
+        }
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+        
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
+            padding: 30px;
+            border-left: 4px solid var(--accent-indigo);
+            border-radius: 16px;
+            margin: 30px 0;
+        }
+        .highlight-box strong {
+            color: #fff;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        kbd {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.85rem;
+            color: #fff;
+            margin: 0 4px;
+        }
+        
+        .shortcut-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+        .shortcut-table th {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 2px solid var(--border-glass);
+            color: #fff;
+        }
+        .shortcut-table td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+        }
+        
+        .lang-section {
+            margin-bottom: 100px;
+        }
+        .lang-switch-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 40px;
+            font-size: 0.9rem;
+            color: var(--accent-sky);
+        }
+
+        @media (max-width: 900px) {
+            .docs-layout {
+                flex-direction: column;
+            }
+            .docs-sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                top: 0;
+                border: none;
+                border-bottom: 1px solid var(--border-glass);
+                padding-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">SplatStereo</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="privacy.html">Privacy</a>
+        </div>
+    </nav>
+
+    <div class="docs-layout">
+        <aside class="docs-sidebar">
+            <a href="index.html" style="color: var(--text-secondary); display: block; margin-bottom: 20px;">← Back to Home</a>
+            
+            <h3>Japanese / 日本語</h3>
+            <ul>
+                <li><a href="#setup-ja">初期セットアップ</a></li>
+                <li><a href="#security-ja">セキュリティ</a></li>
+                <li><a href="#gen-ja">生成と管理</a></li>
+                <li><a href="#view-ja">ビューアー操作</a></li>
+                <li><a href="#anim-ja">アニメーション</a></li>
+                <li><a href="#video-ja">動画出力</a></li>
+                <li><a href="#requirements-ja">動作環境</a></li>
+                <li><a href="#keys-ja">ショートカット</a></li>
+            </ul>
+
+            <h3>English</h3>
+            <ul>
+                <li><a href="#setup-en">Initial Setup</a></li>
+                <li><a href="#security-en">Security</a></li>
+                <li><a href="#gen-en">Generation</a></li>
+                <li><a href="#view-en">Viewer & Controls</a></li>
+                <li><a href="#anim-en">Animation</a></li>
+                <li><a href="#video-en">Video Export</a></li>
+                <li><a href="#requirements-en">Requirements</a></li>
+                <li><a href="#keys-en">Keyboard</a></li>
+            </ul>
+        </aside>
+
+        <main class="docs-content">
+            <div class="lang-section" id="docs-ja">
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual</div>
+                
+                <section id="setup-ja">
+                    <h2>初期セットアップ：AIモデルの準備</h2>
+                    <p>SplatStereoの主要機能である「画像からの3D生成」を利用するには、Appleシリコンに最適化されたCoreMLモデル（約2.67GB）のインストールが必要です。</p>
+                    <div class="highlight-box">
+                        <strong>■ AIモデルのインストール手順</strong>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>アプリメニューから <strong>[設定...]</strong> を開くか、ショートカットキー <strong>[ ⌘ , ]</strong> を押します。</li>
+                            <li>[AIモデル] タブを選択します。</li>
+                            <li>[AIモデルをダウンロード] ボタンをクリックして開始します。</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <section id="security-ja">
+                    <h2>インストール後の初回起動について</h2>
+                    <p>SplatStereo β版は現在開発中のため、Appleによる公証（Notarization）をスキップして配布しています。初回起動時にはmacOSのセキュリティ機能（Gatekeeper）により実行が制限されるため、以下のいずれかの手順で起動を行ってください。</p>
+                    
+                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
+                        <strong>■ 手順A：コンテキストメニューから開く（推奨）</strong>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>ダウンロードした <code>SplatStereo.app</code> を「アプリケーション」フォルダへ移動します。</li>
+                            <li>アプリを <strong>[右クリック（または Control + クリック）]</strong> し、メニューから <strong>[開く]</strong> を選択します。</li>
+                            <li>「開発元を確認できませんが、開いてもよろしいですか？」というダイアログが表示されたら、<strong>[開く]</strong> をクリックしてください。</li>
+                        </ol>
+                    </div>
+
+                    <div class="highlight-box" style="border-left-color: var(--accent-indigo);">
+                        <strong>■ 手順B：システム設定から許可する</strong>
+                        <p style="font-size: 0.95rem; margin-top: 10px;">手順Aで「開く」が表示されない場合は、以下の操作を行ってください。</p>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li><code>SplatStereo.app</code> を一度ダブルクリックし、警告が表示されたら <strong>[キャンセル]</strong> で閉じます。</li>
+                            <li><strong>[システム設定] &gt; [プライバシーとセキュリティ]</strong> を開きます。</li>
+                            <li>「"SplatStereo.app"は開発元を確認できないためブロックされました」という表示を確認し、<strong>[そのまま開く]</strong> をクリックします。</li>
+                        </ol>
+                    </div>
+
+                    <div class="highlight-box" style="border-left-color: var(--accent-sky);">
+                        <strong>■ 最終手段：ターミナルで属性を削除する</strong>
+                        <p style="font-size: 0.95rem; margin-top: 10px;">上記の方法でも起動できない場合、隔離属性（Quarantine）を削除します。</p>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>ターミナル.app を起動します。</li>
+                            <li><code>sudo xattr -dr com.apple.quarantine </code> と入力（最後にスペース）。</li>
+                            <li>アプリをターミナルへドラッグ＆ドロップしてパスを入力し、Enter。</li>
+                            <li>Macのパスワードを入力して確定します。</li>
+                        </ol>
+                        <p style="font-size: 0.85rem; margin-top: 10px; font-family: monospace; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;">sudo xattr -dr com.apple.quarantine /Applications/SplatStereo.app</p>
+                    </div>
+                </section>
+
+                <section id="gen-ja">
+                    <h2>3D空間の生成と管理</h2>
+                    <p>1枚の静止画から、AIが深度と形状を推定して高精細な 3D Gaussian Splatting モデルを構築します。</p>
+                    <h3>✨ AI Studio</h3>
+                    <p>画像をウィンドウにドラッグ＆ドロップし、ツールバーの [3DGS生成] をクリックします。数秒〜数十秒でリアルな 3D 空間が生成され、プロジェクトへ自動的に読み込まれます。</p>
+                    <div class="highlight-box">
+                        <strong>フォルダ一括変換:</strong> ツールバーの一括変換アイコンから、複数の画像を一度に 3DGS ファイルへ変換できます。
+                    </div>
+                </section>
+
+                <section id="view-ja">
+                    <h2>ビューアーの操作方法</h2>
+                    <p>生成された空間を自由自在に移動し、立体的な体験を調整できます。</p>
+                    <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
+                        <li><strong>左クリック + ドラッグ:</strong> 空間の回転 (Rotate)</li>
+                        <li><strong>右クリック + ドラッグ:</strong> 平行移動 (Pan)</li>
+                        <li><strong>スクロール / スワイプ:</strong> ズーム (Zoom)</li>
+                    </ul>
+                    <p>サイドバーの <strong>フォーカス (Focus)</strong> と <strong>奥行き (Depth)</strong> を調整することで、空間の「空気感」をシネマティックに演出できます。</p>
+                </section>
+
+                <section id="anim-ja">
+                    <h2>キーフレームアニメーション</h2>
+                    <p>時間の経過に沿ったカメラの動きを設計します。SplatStereoのキーフレームは、位置だけでなくズームやピントの状態もすべて記録します。</p>
+                    <div class="highlight-box">
+                        <strong>スムーズな遷移:</strong> [Smooth] 設定を有効にすると、キーフレーム間が滑らかな曲線で繋がり、プロフェッショナルなカメラワークになります。
+                    </div>
+                </section>
+
+                <section id="video-ja">
+                    <h2>プロ品質の動画出力</h2>
+                    <p>最大 4K 解像度での動画書き出しに対応しています。タイムラインを手動で作らなくても、[円軌道] や [スイング] などのプリセットで手軽に動画を作成できます。</p>
+                </section>
+
+                <section id="requirements-ja">
+                    <h2>🖥️ 動作環境と推奨スペック</h2>
+                    <p>SplatStereoは3D Gaussian SplattingのリアルタイムGPUレンダリングを行うため、標準的なアプリより多くのメモリを必要とします。</p>
+                    <div class="highlight-box">
+                        <strong>⚠️ メモリ使用量について</strong>
+                        <p style="margin-top: 10px;">操作中、macOSのGPUコンポジタがレンダリングバッファとして <strong>5〜6 GB</strong> のメモリを使用します。これはアプリの仕様であり、アプリ終了後はOSが自動的に解放します。</p>
+                    </div>
+                    <table class="shortcut-table">
+                        <tr><th>項目</th><th>最小</th><th>推奨</th><th>理想</th></tr>
+                        <tr><td><strong>RAM（統合メモリ）</strong></td><td>16 GB</td><td><strong>24 GB</strong></td><td>32 GB以上</td></tr>
+                        <tr><td><strong>CPU / GPU</strong></td><td>Apple M1</td><td>Apple M2以降</td><td>Apple M3 Pro / M4以降</td></tr>
+                        <tr><td><strong>macOS</strong></td><td>Ventura 13</td><td>Sonoma 14以降</td><td>最新版</td></tr>
+                        <tr><td><strong>空きストレージ</strong></td><td>3 GB以上</td><td>5 GB以上</td><td>10 GB以上</td></tr>
+                    </table>
+                    <p style="font-size: 0.9rem; margin-top: 16px;">※ Intel Mac での動作は保証対象外です。Apple Silicon（M1以降）搭載のMacを推奨します。</p>
+                </section>
+
+                <section id="keys-ja">
+                    <h2>ショートカットキー一覧</h2>
+                    <table class="shortcut-table">
+                        <tr><th>機能</th><th>操作</th></tr>
+                        <tr><td>プロジェクト保存 / 開く</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
+                        <tr><td>3DGS生成</td><td><kbd>⌘ G</kbd></td></tr>
+                        <tr><td>プレビュー再生</td><td><kbd>⌘ P</kbd></td></tr>
+                        <tr><td>フル画面切替</td><td><kbd>⌘ F</kbd></td></tr>
+                        <tr><td>キーフレーム追加</td><td><kbd>⌘ K</kbd></td></tr>
+                        <tr><td>ピント調整</td><td><kbd>⌘ [</kbd> / <kbd>⌘ ]</kbd></td></tr>
+                    </table>
+                </section>
+
+                <hr style="border: 0; border-top: 1px solid var(--border-glass); margin: 80px 0;">
+
+                <div class="lang-switch-info" id="docs-en">English Manual</div>
+                
+                <section id="setup-en">
+                    <h2>Initial Setup: AI Model</h2>
+                    <p>To access the generation features, you need to download the CoreML model (approx. 2.67GB) optimized for Apple Silicon.</p>
+                </section>
+
+                <section id="security-en">
+                    <h2>Security & First-time Launch</h2>
+                    <p>As a beta version, SplatStereo is distributed without Apple Notarization. macOS security (Gatekeeper) may restrict its execution on the first launch. Please follow one of the procedures below.</p>
+
+                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
+                        <strong>■ Procedure A: Context Menu (Recommended)</strong>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>Move <code>SplatStereo.app</code> to your Applications folder.</li>
+                            <li><strong>Right-Click</strong> the app and select <strong>Open</strong>.</li>
+                            <li>Click <strong>Open</strong> again to confirm the launch.</li>
+                        </ol>
+                    </div>
+
+                    <div class="highlight-box" style="border-left-color: var(--accent-indigo);">
+                        <strong>■ Procedure B: System Settings</strong>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>Go to <strong>System Settings > Privacy & Security</strong>.</li>
+                            <li>Find "SplatStereo.app was blocked..." and click <strong>Open Anyway</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <div class="highlight-box" style="border-left-color: var(--accent-sky);">
+                        <strong>■ Final Resort: Terminal</strong>
+                        <p style="font-size: 0.95rem; margin-top: 10px;">Remove the quarantine attribute manually:</p>
+                        <ol style="margin-left: 20px; color: var(--text-secondary);">
+                            <li>Run <code>sudo xattr -dr com.apple.quarantine </code> (add a space).</li>
+                            <li>Drag the app into Terminal and press Enter.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <section id="gen-en">
+                    <h2>Generation & Workflow</h2>
+                    <p>Drag an image into the interface and hit **[Generate 3DGS]**. The AI will reconstruct the 3D scene from the single 2D input in seconds.</p>
+                </section>
+
+                <section id="view-en">
+                    <h2>Controls</h2>
+                    <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
+                        <li><strong>Left Click + Drag:</strong> Rotate</li>
+                        <li><strong>Right Click + Drag:</strong> Pan</li>
+                        <li><strong>Scroll:</strong> Zoom</li>
+                    </ul>
+                </section>
+
+                <section id="requirements-en">
+                    <h2>🖥️ System Requirements</h2>
+                    <p>SplatStereo performs real-time GPU rendering of 3D Gaussian Splatting (3DGS) scenes, requiring significantly more memory than typical apps.</p>
+                    <div class="highlight-box">
+                        <strong>⚠️ About Memory Usage</strong>
+                        <p style="margin-top: 10px;">During operation, the macOS GPU compositor uses <strong>5–6 GB</strong> of memory for rendering buffers. This is by design; the OS automatically reclaims all memory after the app exits.</p>
+                    </div>
+                    <table class="shortcut-table">
+                        <tr><th>Spec</th><th>Minimum</th><th>Recommended</th><th>Ideal</th></tr>
+                        <tr><td><strong>RAM (Unified Memory)</strong></td><td>16 GB</td><td><strong>24 GB</strong></td><td>32 GB or more</td></tr>
+                        <tr><td><strong>CPU / GPU</strong></td><td>Apple M1</td><td>Apple M2 or later</td><td>Apple M3 Pro / M4 or later</td></tr>
+                        <tr><td><strong>macOS</strong></td><td>Ventura 13</td><td>Sonoma 14 or later</td><td>Latest</td></tr>
+                        <tr><td><strong>Free Storage</strong></td><td>3 GB+</td><td>5 GB+</td><td>10 GB+</td></tr>
+                    </table>
+                    <p style="font-size: 0.9rem; margin-top: 16px;">* Intel-based Macs are not officially supported. Apple Silicon (M1 or later) is required.</p>
+                </section>
+
+                <section id="keys-en">
+                    <h2>Keyboard Shortcuts</h2>
+                    <table class="shortcut-table">
+                        <tr><th>Feature</th><th>Shortcut</th></tr>
+                        <tr><td>Save / Open Project</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
+                        <tr><td>Generate 3DGS</td><td><kbd>⌘ G</kbd></td></tr>
+                        <tr><td>Preview Playback</td><td><kbd>⌘ P</kbd></td></tr>
+                        <tr><td>Add Keyframe</td><td><kbd>⌘ K</kbd></td></tr>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="logo">SplatStereo</div>
+            <div class="footer-links">
+                <a href="docs.html">公式ドキュメント</a>
+                <a href="privacy.html">プライバシーポリシー</a>
+                <a href="credits.html">謝辞</a>
+            </div>
+            <p class="copyright">&copy; 2026 SplatStereo Project. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

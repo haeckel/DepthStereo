@@ -1,0 +1,259 @@
+/* Settings */
+"settings_title" = "SplatStereo Settings";
+"untitled_project" = "Untitled";
+"model_path" = "Model Path";
+"not_selected" = "Not Selected";
+"select_button" = "Select";
+"settings_general" = "General";
+"settings_model" = "AI Model";
+"model_not_installed" = "Model Not Installed";
+"model_installed" = "Installed";
+"goto_settings" = "Download in System Settings";
+"model_description" = "This AI model (approx. 2.67GB) is required to generate 3DGS from images.";
+"reinstall_model_btn" = "Reinstall AI Model";
+
+/* Viewer Controls */
+"viewer_controls" = "Viewer Controls";
+"viewer_type" = "Viewer type";
+"viewer_sharp" = "SplatStereo";
+"aspect_ratio" = "Aspect Ratio";
+"viewer_general" = "General";
+"stereo_mode" = "Display Mode";
+"aspect_native" = "Native (SplatStereo)";
+"aspect_16_9" = "Wide (16:9)";
+"aspect_4_3" = "Standard (4:3)";
+"aspect_1_1" = "Square (1:1)";
+"aspect_5_6" = "Instagram (5:6)";
+"stereo_2d" = "2D";
+"stereo_sbs" = "Side-by-Side";
+"stereo_lrrl" = "LR/RL";
+"stereo_dubois" = "Dubois Anaglyph";
+"stereo_color_anaglyph" = "Color Anaglyph";
+"stereo_gray_anaglyph" = "Gray Anaglyph";
+"stereo_interlaced" = "Interlaced";
+"viewer_focus_label %lld" = "Viewer: Focus (%lld)";
+"viewer_depth_label %lld" = "Viewer: Depth (%lld)";
+"stereo_border_settings" = "Border Settings";
+"stereo_border_size" = "Border Size";
+"stereo_border_color" = "Border Color";
+"viewer_depth_label %lld" = "Depth: (%lld)";
+"viewer_zoom_label %.1f" = "Zoom (Magnification): (%.1f)";
+"zoom_sensitivity_label %.1f" = "Zoom Sensitivity (Mouse): (%.1f)";
+"camera_roll" = "Camera Roll (Tilt)";
+"camera_roll_label %lld" = "Camera Roll (Tilt): (%lld)";
+"swap_lr" = "Swap L/R";
+"reset_button" = "Reset";
+"save_image" = "Save Image";
+"bg_section" = "Background";
+"bg_mode" = "Background Mode";
+"bg_color" = "Background Color";
+"bg_single_color" = "Single Color";
+"bg_gradient" = "Gradient";
+"bg_color_top" = "Top Color";
+"bg_color_bottom" = "Bottom Color";
+
+/* Generation */
+"generate_button" = "Generate 3DGS";
+"change_image_button" = "Change Image";
+"processing" = "Processing...";
+
+/* Messages */
+"drop_message" = "Drag & Drop an Image or 3DGS here\nor click to Select";
+"drop_message_image_only" = "Drag & Drop an Image here\nor click to Select";
+"select_file" = "Select File";
+"msg_processing" = "Processing...";
+"msg_preprocessing_image" = "Preprocessing image...";
+"msg_running_inference" = "Running inference...";
+"msg_correcting_aspect" = "Correcting aspect ratio...";
+"msg_saving_ply" = "Saving PLY...";
+"msg_done" = "Done";
+"no_keyframes_title" = "Timeline is Empty";
+"no_keyframes_message" = "Please add at least one keyframe to the timeline before starting the preview.";
+
+
+/* Downloader */
+"msg_fetching_file_list" = "Fetching file list...";
+"msg_downloading_files" = "Downloading files...";
+"msg_downloading" = "Downloading";
+"msg_download_complete" = "Download Complete";
+"err_invalid_url" = "Invalid download URL";
+"err_fetch_failed" = "Failed to fetch file list";
+"err_download_failed" = "Download failed";
+"download_model_btn" = "Download AI Model (Recommended)";
+"downloading_model" = "Downloading AI Model...";
+"download_destination" = "Download Destination:";
+"reveal_in_finder" = "Reveal in Finder";
+
+/* Batch Conversion */
+"batch_conversion_title" = "Batch Generation";
+"select_inputs_btn" = "Select Files/Folders";
+"select_output_btn" = "Select Destination";
+"batch_start_btn" = "Start Generation";
+"batch_cancel_btn" = "Cancel";
+"batch_stop_btn" = "Stop";
+"batch_status_scanning" = "Scanning files...";
+"batch_status_processing %lld %lld" = "Processing %lld / %lld";
+"batch_status_completed" = "Batch completed";
+"batch_status_stopping" = "Stopping after current file finishes...";
+"batch_collision_title" = "Existing Files Found";
+"batch_collision_message" = "There are already .PLY files with the same name in the output folder. How would you like to proceed?";
+"batch_overwrite" = "Overwrite All";
+"batch_skip" = "Skip Existing";
+"batch_stop_confirm_title" = "Stop Processing?";
+"batch_stop_confirm_message" = "Are you sure you want to stop the batch conversion? Current progress will be lost.";
+"batch_stop_confirm_ok" = "Stop";
+"batch_stop_confirm_cancel" = "Resume";
+"input_files_label" = "Input Items:";
+"output_folder_label" = "Output Folder:";
+"files_count %lld" = "%lld files found";
+
+/* Toolbar */
+"toolbar_generate" = "Generate and Load 3DGS File";
+"toolbar_batch" = "Batch Generate";
+
+"toolbar_open" = "Load 3DGS File";
+"toolbar_reset" = "Reset";
+"toolbar_sidebar" = "Sidebar";
+"toolbar_playback" = "Preview Playback";
+"toolbar_zone_open" = "Load 3DGS File";
+"toolbar_zone_generate" = "Generate 3DGS";
+"toolbar_zone_reset" = "Reset Viewer Settings";
+"toolbar_project_open" = "Open Project";
+"toolbar_zone_project" = "Project";
+
+"batch_description" = "Batch convert images in multiple folders into 3DGS files.";
+"AIGeneration_description" = "AI infers shape from a single image to generate a high-quality 3DGS file and load it into the project.";
+
+/* Menu Bar */
+"menu_view" = "View";
+"menu_controls" = "Controls";
+"menu_new_project" = "New...";
+"menu_load_project" = "Open...";
+"menu_close_project" = "Close";
+"menu_save_project" = "Save";
+"menu_save_project_as" = "Save As...";
+"menu_save_project_copy" = "Save a Copy...";
+"menu_revert_project" = "Revert";
+"menu_open_3dgs" = "Load 3DGS File...";
+"menu_generate_3dgs" = "Generate and Load 3DGS File...";
+"menu_export_video" = "Export Video...";
+"menu_save_snapshot" = "Save Snapshot...";
+"menu_batch_generate" = "Batch Generate 3DGS Files from Images in Folder...";
+"menu_reset_display" = "Reset Display Settings";
+"menu_swap_lr" = "Swap Left/Right";
+"menu_increase_focus" = "Increase Focus";
+"menu_decrease_focus" = "Decrease Focus";
+"menu_increase_depth" = "Increase Depth";
+"menu_decrease_depth" = "Decrease Depth";
+"menu_reset_roll" = "Reset Camera Roll";
+"menu_zoom_in" = "Zoom In";
+"menu_zoom_out" = "Zoom Out";
+"menu_toggle_preview" = "Toggle Preview Playback";
+"menu_help" = "SplatStereo Help";
+
+
+
+/* Video Export */
+"video_export_section" = "Video Export";
+"video_preset" = "Video Style";
+"video_preset_orbit" = "Circular Orbit";
+"video_preset_pan" = "Pan";
+"video_preset_swing" = "Swing";
+"video_preset_infinity" = "Infinity (Figure-8)";
+"video_preset_pulse" = "Pulse";
+"video_preset_spiral" = "Spiral";
+"video_preset_dollyzoom" = "Dolly Zoom";
+"video_preset_bookmark" = "Keyframe Video";
+
+"video_orbit_angle" = "Orbit Angle";
+"video_direction" = "Direction";
+"video_direction_right" = "Right";
+"video_direction_left" = "Left";
+"menu_show_all" = "Show All Sections";
+"menu_navigate_viewer" = "Go to Display Settings";
+"menu_navigate_keyframe" = "Go to Keyframe Settings";
+"menu_navigate_video" = "Go to Video Creation";
+"menu_toggle_fullscreen" = "Toggle Full Screen Preview";
+"exit_full_screen" = "Exit Full Screen";
+"menu_keyframe" = "Keyframe";
+"menu_add_keyframe" = "Add Keyframe";
+"menu_update_keyframe" = "Update Keyframe";
+"interpolation_title" = "Interpolation";
+"interpolation_default" = "Default";
+"interpolation_smooth" = "Smooth";
+"interpolation_linear" = "Linear";
+"bookmark_wait_time" = "Wait Time";
+"video_duration_cycle" = "Total Duration";
+"video_duration_label %lld" = "%llds";
+"video_move_axis" = "Axis";
+"video_axis_horizontal" = "Horizontal";
+"video_axis_vertical" = "Vertical";
+"video_repeats" = "Repeats";
+"video_total_length" = "Total Length";
+"video_total_label %.1f" = "Total: %.1f s";
+"video_intensity" = "Movement Intensity";
+"video_intensity_label %.1f" = "Intensity: %.1fx";
+"video_res" = "Resolution";
+"video_fps" = "FPS";
+"video_preview_start" = "Preview";
+"video_preview_stop" = "Stop Preview";
+"video_export_btn" = "Export Video";
+
+/* Toolbar */
+"toolbar_zone_project" = "Project";
+"toolbar_new_project" = "New Project";
+"toolbar_project_open" = "Open Project";
+"toolbar_zone_view" = "View Mode";
+"toolbar_mode_2d" = "Switch to 2D";
+"toolbar_mode_3d" = "Switch to 3D";
+"toolbar_zone_navigator" = "Section Navigator";
+"toolbar_show_all" = "Show All";
+"video_bookmark_add" = "ADD KEYFRAME";
+"video_smooth_transition" = "Smooth Transition";
+"video_play_continuously" = "Continuous Playback";
+"video_loop_sequence" = "Loop Sequence";
+"video_speed" = "Speed";
+
+/* Keyframe Settings */
+"keyframe_settings_section" = "Keyframe Settings";
+"show_timeline" = "Show Timeline";
+"bookmark_settings_title" = "Selected Keyframe";
+"bookmark_duration" = "Transition Time";
+"bookmark_frame_drop" = "Frame Dropping (fps)";
+"video_frame_drop_enable" = "Frame Dropping";
+"hand_shake_enable" = "Handheld Camera Mode (Shake)";
+"hand_shake_amount" = "Shake Amount";
+"hand_shake_amount_label %lld" = "Amount: %lld";
+"hand_shake_speed" = "Shake Speed";
+"hand_shake_speed_label %lld" = "Speed: %lld";
+"frame_drop_smooth" = "Smooth (OFF)";
+"bookmark_update_btn" = "Update Keyframe";
+"bookmark_delete_btn" = "Delete";
+"bookmark_not_selected" = "Select a keyframe to edit";
+"menu_save_project" = "Save Project...";
+"menu_load_project" = "Open Project...";
+
+"video_exporting_title" = "Exporting Video";
+"video_rendering_msg" = "Rendering Video...";
+"video_cancel_export" = "Cancel Export";
+"video_frame_captured" = "Frame Captured";
+"premium_subtitle" = "AI-Powered Cinematic 3D Video Production";
+
+"unsaved_changes_title" = "Do you want to save the changes made to the project?";
+"unsaved_changes_message" = "Your changes will be lost if you don't save them.";
+"discard_button" = "Don't Save";
+"save_button" = "Save";
+"cancel_button" = "Cancel";
+
+/* Quick Start Guide */
+"guide_step_1_title" = "Import Source";
+"guide_step_1_desc" = "Prepare images or 3D models";
+"guide_step_2_title" = "AI Scene Studio";
+"guide_step_2_desc" = "AI reconstructs the 3D space";
+"guide_step_3_title" = "Camera Direction";
+"guide_step_3_desc" = "Design movement with keyframes";
+"guide_step_4_title" = "Video Production";
+"guide_step_4_desc" = "Render pro-quality 4K videos";
+
+"relink_button" = "Relink...";
+"file_missing" = "File missing";

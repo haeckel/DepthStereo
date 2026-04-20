@@ -1,0 +1,259 @@
+/* Settings */
+"settings_title" = "SplatStereo 設定";
+"untitled_project" = "名称未設定";
+"model_path" = "モデルパス";
+"not_selected" = "未選択";
+"select_button" = "選択";
+"settings_general" = "全般";
+"settings_model" = "AIモデル";
+"model_not_installed" = "モデル未インストール";
+"model_installed" = "インストール済み";
+"goto_settings" = "システム設定でダウンロードする";
+"model_description" = "画像から3DGSを生成するには、このAIモデル（約2.67GB）のインストールが必要です。";
+"reinstall_model_btn" = "AIモデルを再ダウンロード";
+
+/* Viewer Controls */
+"viewer_controls" = "表示設定";
+"viewer_type" = "表示レイアウト";
+"viewer_sharp" = "SplatStereo";
+"aspect_ratio" = "アスペクト比";
+"viewer_general" = "一般";
+"stereo_mode" = "立体視方式";
+"aspect_native" = "画面サイズ (SplatStereo)";
+"aspect_16_9" = "ワイド (16:9)";
+"aspect_4_3" = "標準 (4:3)";
+"aspect_1_1" = "正方形 (1:1)";
+"aspect_5_6" = "Instagram (5:6)";
+"stereo_2d" = "2D";
+"stereo_sbs" = "Side-by-Side";
+"stereo_lrrl" = "LR/RL";
+"stereo_dubois" = "Duboisアナグリフ";
+"stereo_color_anaglyph" = "カラーアナグリフ";
+"stereo_gray_anaglyph" = "グレイアナグリフ";
+"stereo_interlaced" = "インターレース";
+"viewer_focus_label %lld" = "フォーカス: (%lld)";
+"viewer_depth_label %lld" = "奥行き: (%lld)";
+"stereo_border_settings" = "境界線の設定";
+"stereo_border_size" = "線の太さ";
+"stereo_border_color" = "線の色";
+"viewer_depth_label %lld" = "奥行き: (%lld)";
+"viewer_zoom_label %.1f" = "ズーム (倍率): (%.1f)";
+"zoom_sensitivity_label %.1f" = "ズーム感度 (操作速度): (%.1f)";
+"camera_roll_label" = "カメラロール (傾き): ";
+"camera_roll_label %lld" = "カメラロール (傾き): (%lld)";
+"swap_lr" = "左右スワップ";
+"reset_button" = "表示設定をリセットする";
+"save_image" = "画像を保存";
+"bg_section" = "背景";
+"bg_mode" = "背景モード";
+"bg_color" = "背景色";
+"bg_single_color" = "単色";
+"bg_gradient" = "グラデーション";
+"bg_color_top" = "上部カラー";
+"bg_color_bottom" = "下部カラー";
+
+/* Generation */
+"generate_button" = "3DGS 生成";
+"change_image_button" = "画像を変更";
+"processing" = "処理中...";
+
+/* Messages */
+"drop_message" = "ここに画像または3DGSをドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
+"drop_message_image_only" = "ここに画像をドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
+"select_file" = "ファイルを選択";
+"msg_processing" = "処理中...";
+"msg_preprocessing_image" = "画像を前処理中...";
+"msg_running_inference" = "推論実行中...";
+"msg_correcting_aspect" = "アスペクト補正中...";
+"msg_saving_ply" = "PLY を保存中...";
+"msg_done" = "完了";
+"no_keyframes_title" = "タイムラインが空です";
+"no_keyframes_message" = "プレビューを開始するには、まずタイムラインにキーフレームを追加してください。";
+
+
+/* Downloader */
+"msg_fetching_file_list" = "ファイルリストを取得中...";
+"msg_downloading_files" = "ファイルをダウンロード中...";
+"msg_downloading" = "ダウンロード中";
+"msg_download_complete" = "ダウンロード完了";
+"err_invalid_url" = "ダウンロード URL が無効です";
+"err_fetch_failed" = "ファイルリストの取得に失敗しました";
+"err_download_failed" = "ダウンロードに失敗しました";
+"download_model_btn" = "AIモデルをダウンロード (推奨)";
+"downloading_model" = "AIモデルをダウンロード中...";
+"download_destination" = "ダウンロード先:";
+"reveal_in_finder" = "Finder で表示";
+
+/* Batch Conversion */
+"batch_conversion_title" = "一括生成";
+"select_inputs_btn" = "ファイル・フォルダを選択";
+"select_output_btn" = "保存先を選択";
+"batch_start_btn" = "生成開始";
+"batch_cancel_btn" = "キャンセル";
+"batch_stop_btn" = "中断";
+"batch_status_scanning" = "ファイルをスキャン中...";
+"batch_status_processing %lld %lld" = "変換中: %lld / %lld";
+"batch_status_completed" = "一括変換が完了しました";
+"batch_status_stopping" = "現在の処理が終了次第、中断します...";
+"batch_collision_title" = "同名のファイルが存在します";
+"batch_collision_message" = "出力フォルダ内に同名の .PLY ファイルが既に存在します。どのように処理しますか？";
+"batch_overwrite" = "すべて上書き";
+"batch_skip" = "スキップして続行";
+"batch_stop_confirm_title" = "処理を中断しますか？";
+"batch_stop_confirm_message" = "一括変換を中断してもよろしいですか？現在の進捗は保存されません。";
+"batch_stop_confirm_ok" = "中断する";
+"batch_stop_confirm_cancel" = "続ける";
+"input_files_label" = "入力アイテム:";
+"output_folder_label" = "出力フォルダ:";
+"files_count %lld" = "%lld 個のファイルを検出";
+
+/* Toolbar */
+"toolbar_generate" = "3DGSファイルを生成して読み込む";
+"toolbar_batch" = "一括生成";
+
+"toolbar_open" = "3DGSファイルを読み込む";
+"toolbar_reset" = "表示設定をリセットする";
+"toolbar_sidebar" = "サイドバー";
+"toolbar_playback" = "プレビュー再生";
+"toolbar_zone_open" = "3DGSファイルを読み込む";
+"toolbar_zone_generate" = "3DGS生成";
+"toolbar_zone_reset" = "表示設定をリセットする";
+"toolbar_project_open" = "プロジェクトを開く";
+"toolbar_zone_project" = "プロジェクト";
+
+"batch_description" = "複数のフォルダに含まれる画像を、一括で3DGSファイルへ変換します。";
+"AIGeneration_description" = "1枚の画像からAIが形状を推論し、高品質な3DGSファイルを生成してプロジェクトに読み込みます。";
+
+/* Menu Bar */
+"menu_view" = "表示";
+"menu_controls" = "操作";
+"menu_new_project" = "新規...";
+"menu_load_project" = "開く...";
+"menu_close_project" = "閉じる";
+"menu_save_project" = "保存";
+"menu_save_project_as" = "別名で保存...";
+"menu_save_project_copy" = "コピーを保存...";
+"menu_revert_project" = "復帰";
+"menu_open_3dgs" = "3DGSファイルを読み込む...";
+"menu_generate_3dgs" = "3DGSファイルを生成して読み込む...";
+"menu_export_video" = "動画書き出し...";
+"menu_save_snapshot" = "画像を保存...";
+"menu_batch_generate" = "フォルダ内の画像を3DGSファイルへ一括生成する...";
+"menu_reset_display" = "表示設定をリセットする";
+"menu_swap_lr" = "左右スワップ";
+"menu_increase_focus" = "フォーカスを増やす";
+"menu_decrease_focus" = "フォーカスを減らす";
+"menu_increase_depth" = "奥行きを増やす";
+"menu_decrease_depth" = "奥行きを減らす";
+"menu_reset_roll" = "ポーズリセット";
+"menu_zoom_in" = "ズームイン";
+"menu_zoom_out" = "ズームアウト";
+"menu_toggle_preview" = "プレビュー再生 / 停止";
+"menu_help" = "SplatStereo ヘルプ";
+
+
+
+/* Video Export */
+"video_export_section" = "動画作成";
+"video_preset" = "動画スタイル";
+"video_preset_spiral" = "スパイラル";
+"video_preset_dollyzoom" = "ドリーズーム";
+"video_preset_orbit" = "円軌道";
+"video_preset_pan" = "パン";
+"video_preset_swing" = "スイング";
+"video_preset_infinity" = "インフィニティ (8の字)";
+"video_preset_pulse" = "パルス";
+"video_preset_bookmark" = "キーフレーム動画";
+
+"video_orbit_angle" = "回転角度";
+"video_direction" = "回転方向";
+"video_direction_right" = "右回転";
+"video_direction_left" = "左回転";
+"menu_show_all" = "すべて表示";
+"menu_navigate_viewer" = "表示設定へ移動";
+"menu_navigate_keyframe" = "キーフレーム設定へ移動";
+"menu_navigate_video" = "動画作成へ移動";
+"menu_toggle_fullscreen" = "全画面プレビューの切替";
+"exit_full_screen" = "全画面表示を終了";
+"menu_keyframe" = "キーフレーム";
+"menu_add_keyframe" = "キーフレームを追加";
+"menu_update_keyframe" = "キーフレームを更新";
+"interpolation_title" = "補間方式";
+"interpolation_default" = "デフォルト";
+"interpolation_smooth" = "スムーズ";
+"interpolation_linear" = "直線";
+"bookmark_wait_time" = "静止時間";
+"video_duration_cycle" = "再生時間（合計）";
+"video_duration_label %lld" = "%lld秒";
+"video_move_axis" = "移動軸";
+"video_axis_horizontal" = "水平";
+"video_axis_vertical" = "垂直";
+"video_repeats" = "リピート回数";
+"video_total_length" = "合計時間";
+"video_total_label %.1f" = "合計時間: %.1f 秒";
+"video_intensity" = "動きの大きさ";
+"video_intensity_label %.1f" = "強さ: %.1f倍";
+"video_res" = "解像度";
+"video_fps" = "FPS";
+"video_preview_start" = "プレビュー再生";
+"video_preview_stop" = "再生を停止";
+"video_export_btn" = "動画を書き出す";
+
+/* Toolbar */
+"toolbar_zone_project" = "プロジェクト管理";
+"toolbar_new_project" = "新規プロジェクト";
+"toolbar_project_open" = "プロジェクトを開く";
+"toolbar_zone_view" = "表示切替";
+"toolbar_mode_2d" = "2D表示に切替";
+"toolbar_mode_3d" = "3D表示に切替";
+"toolbar_zone_navigator" = "セクション移動";
+"toolbar_show_all" = "すべて表示";
+"video_bookmark_add" = "キーフレームを追加";
+"video_smooth_transition" = "スムーズな遷移";
+"video_play_continuously" = "止まらずに再生";
+"video_loop_sequence" = "シーケンスをループ";
+"video_speed" = "速度";
+
+/* Keyframe Settings */
+"keyframe_settings_section" = "キーフレーム設定";
+"show_timeline" = "タイムラインを表示";
+"bookmark_settings_title" = "選択中のキーフレーム";
+"bookmark_duration" = "遷移時間";
+"bookmark_frame_drop" = "コマ落とし (fps)";
+"video_frame_drop_enable" = "コマ落とし設定";
+"hand_shake_enable" = "手持ちカメラ撮影モード（手ブレ）";
+"hand_shake_amount" = "揺れ幅";
+"hand_shake_amount_label %lld" = "大きさ: %lld";
+"hand_shake_speed" = "揺れ速度";
+"hand_shake_speed_label %lld" = "速度: %lld";
+"frame_drop_smooth" = "スムーズ (OFF)";
+"bookmark_update_btn" = "キーフレームを更新";
+"bookmark_delete_btn" = "削除";
+"bookmark_not_selected" = "キーフレームを選択して編集";
+"menu_save_project" = "プロジェクトを保存...";
+"menu_load_project" = "プロジェクトを開く...";
+
+"video_exporting_title" = "動画を書き出し中";
+"video_rendering_msg" = "ビデオをレンダリングしています...";
+"video_cancel_export" = "書き出しをキャンセル";
+"video_frame_captured" = "フレームキャプチャ完了";
+"premium_subtitle" = "AIによる次世代の3D動画制作・空間レンダリング";
+
+"unsaved_changes_title" = "プロジェクトへの変更を保存しますか？";
+"unsaved_changes_message" = "保存しない場合、変更内容は失われます。";
+"discard_button" = "保存しない";
+"save_button" = "保存";
+"cancel_button" = "キャンセル";
+
+/* Quick Start Guide */
+"guide_step_1_title" = "素材の読み込み";
+"guide_step_1_desc" = "2D画像や3Dモデルを準備";
+"guide_step_2_title" = "AI空間生成";
+"guide_step_2_desc" = "AIが画像から3Dシーンを構築";
+"guide_step_3_title" = "演出・カメラワーク";
+"guide_step_3_desc" = "キーフレームで動きをデザイン";
+"guide_step_4_title" = "ビデオレンダリング";
+"guide_step_4_desc" = "プロ品質の4K動画を出力";
+
+"relink_button" = "再リンク...";
+"file_missing" = "ファイルが見つかりません";

@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+  <title>SplatStereo Renderer</title>
+  
+  <script type="text/javascript">
+    // Diagnostic bridge helper
+    window.reportToSwift = function(msg) {
+        console.log("[JS Diagnostic] " + msg);
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jsLog) {
+            window.webkit.messageHandlers.jsLog.postMessage(msg);
+        }
+    }
+
+    // Global error handler
+    window.onerror = function(msg, url, lineNo, columnNo, error) {
+        var string = msg.toLowerCase();
+        var subarray = ['script error'];
+        if (subarray.indexOf(string) > -1){
+            reportToSwift('Global Error: Script Error: See Browser Console for Detail');
+        } else {
+            var message = [
+                'Global Error: ' + msg,
+                'Path: ' + url,
+                'Line: ' + lineNo,
+                'Column: ' + columnNo,
+                'Error object: ' + JSON.stringify(error)
+            ].join(' - ');
+            reportToSwift(message);
+        }
+        return false;
+    };
+
+    // Robust plyReady notifier: polls until window.LoadFromBase64 is defined by the ES module,
+    // then signals Swift. This survives ES module import delays or partial failures.
+    (function() {
+      var attempts = 0;
+      var maxAttempts = 100; // 10 second timeout
+      reportToSwift("Polling script started in <head>");
+      
+      function checkReady() {
+        attempts++;
+        if (typeof window.LoadFromURL === 'function') {
+          window.reportToSwift('LoadFromURL is ready after ' + attempts + ' polls. Notifying Swift.');
+          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.plyReady) {
+            window.webkit.messageHandlers.plyReady.postMessage('ready');
+          }
+        } else if (attempts < maxAttempts) {
+          if (attempts % 10 === 0) window.reportToSwift("Polling... (att=" + attempts + ")");
+          setTimeout(checkReady, 100);
+        } else {
+          window.reportToSwift('ERROR: LoadFromURL not defined after 10s - ES module failed to load');
+        }
+      }
+      
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            window.reportToSwift("DOMContentLoaded fired");
+            checkReady();
+        });
+      } else {
+        window.reportToSwift("DOM already ready");
+        checkReady();
+      }
+    })();
+  </script>
+  <style>
+
+      *{ margin: 0; padding: 0; }
+            body {
+                font-family:Monospace;
+                font-size:13px;
+                text-align:center;
+                background-color: #000;
+                margin: 0px;
+                margin-top: 0px;
+                overflow: hidden;
+            }
+
+  </style>
+</head>
+
+<body>
+
+	<div id="fps" style="
+        display: none;
+        position:fixed;
+        top:5px;
+        left:5px;
+        padding:4px 8px;
+        background:rgba(0,0,0,0.6);
+        color:#0f0;
+        font-family:monospace;
+        font-size:12px;
+        z-index:1000;">
+	</div>
+    <div id="log" style="
+        display: none;
+        position:fixed;
+        bottom:5px;
+        left:5px;
+        padding:4px 8px;
+        background:rgba(0,0,0,0.6);
+        color:#fff;
+        font-family:monospace;
+        font-size:10px;
+        z-index:1000;
+        max-width: 90%;
+        max-height: 100px;
+        overflow-y: auto;
+        pointer-events: none;">
+    </div>
+	<div id="container"></div>
+
+  <!-- Import Map: 'three' などのベア指定子を file:// URL で解決するために必要 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./three.module.js",
+      "three/addons/": "./",
+      "three/examples/jsm/": "./"
+    }
+  }
+  </script>
+
+  <script type="module">
+      // VERIFY MODULE START
+      // import * as THREE from "./three.module.js"; ...
+      
+      import * as THREE from "./three.module.js";
+      import { SplatMesh } from "./spark.module.js";
+      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.4";
+    var stType=0;
+    var effect;
+    var swap=false;
+    var dltx = 0;
+    var dpt = 100;
+    var bsharp = true;
+    var newFov = 65;
+    let requestID = null;
+    let stopTimer = 0;
+    let isUpdating = false;
+    let stacnt = 10;
+    let loading = false;
+    let pendingMesh = null;
+    let loadGen = 0;
+    let filepath = null;
+    let nstt = 0;
+    let highreso = false;
+    let pendingFileName = null;  // used by Swift data-injection path
+    let lastUserActivityTime = Date.now();
+    const INACTIVITY_SLEEP_THRESHOLD = 5000; // 5 seconds
+
+    function recordActivity() {
+        lastUserActivityTime = Date.now();
+        requestUpdate();
+    }
+    
+    // Listen for interactions to keep the renderer alive
+    window.addEventListener('mousedown', recordActivity, {passive: true});
+    window.addEventListener('mousemove', recordActivity, {passive: true});
+    window.addEventListener('wheel', recordActivity, {passive: true});
+    window.addEventListener('keydown', recordActivity, {passive: true});
+    window.addEventListener('touchstart', recordActivity, {passive: true});
+    window.addEventListener('touchmove', recordActivity, {passive: true});
+
+    // MARK: - Data Loading API (called by Swift via evaluateJavaScript)
+    // Swift provides a ssplat://host/local/... URL which the WebView fetches.
+    // This is much more memory-efficient than Base64 injection.
+    async function _LoadFromURL(url, fileName) {
+        try {
+            isProcessingMesh = true;
+            debugLog("Fetching PLY from URL: " + url);
+            visibleLog("Fetching PLY...");
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', url, true);
+            xhr.responseType = 'arraybuffer';
+            
+            xhr.onload = function() {
+                if (xhr.status === 200 || xhr.status === 0) {
+                    const uint8Array = new Uint8Array(xhr.response);
+                    debugLog("Successfully fetched " + uint8Array.length + " bytes from URL");
+                    visibleLog("Data received, initializing mesh...");
+                    
+                    if (spmesh) {
+                        debugLog("Disposing old mesh...");
+                        spmesh.visible = false;
+                        spmesh.dispose();
+                        if (threeScene) threeScene.remove(spmesh);
+                        spmesh = null;
+                        
+                        // Clear renderer safely
+                        if (renderer) {
+                            renderer.clear();
+                        }
+                    }
+                    
+                    const init = { fileBytes: uint8Array, fileName: fileName };
+                    spmesh = new SplatMesh(init);
+                    spmesh.quaternion.set(0, 0, 0, 1);
+                    spmesh.position.set(0, 0, 0);
+                    spmesh.visible = true;
+                    if (spmesh.updateMatrixWorld) spmesh.updateMatrixWorld(true);
+                    
+                    if (threeScene) threeScene.add(spmesh);
+                    if (typeof setstereomode === 'function') setstereomode();
+                    
+                    // Reset Camera to ensure the model is visible
+                    if (camera && controls) {
+                        camera.position.set(0, 0.1, -3);
+                        controls.target.set(0, 0, 0);
+                        camera.up.set(0, -1, 0);
+                        camera.lookAt(0, 0, 0);
+                        controls.update();
+                        debugLog("Camera reset for new model.");
+                    }
+                    
+                    isProcessingMesh = false;
+                    stacnt = 10;
+                    stopTimer = 200;
+                    requestUpdate();
+                    
+                    // Multi-phase updates for worker readiness
+                    [100, 500, 1500, 3000].forEach(delay => {
+                        setTimeout(() => {
+                            stopTimer = 100;
+                            requestUpdate();
+                            debugLog("Phase update (" + delay + "ms) triggered.");
+                            
+                            // WebGL Diagnostic
+                            if (delay === 1500 && renderer) {
+                                const gl = renderer.getContext();
+                                const glErr = gl.getError();
+                                if (glErr !== 0) {
+                                    debugLog("WebGL Error detected after load: " + glErr);
+                                    if (glErr === 1285) debugLog("CRITICAL: Out of Memory in WebGL!");
+                                }
+                            }
+                        }, delay);
+                    });
+                    
+                    visibleLog("PLY Loaded: " + fileName);
+                    debugLog("Successfully loaded PLY from URL: " + fileName);
+                    
+                    // Signal Swift that the splat is ready for camera manipulation
+                    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.splatReady) {
+                        window.webkit.messageHandlers.splatReady.postMessage({ fileName: fileName });
+                    }
+                } else {
+                    debugLog("XHR Error: Status " + xhr.status + " for URL " + url);
+                    visibleLog("Load FAILED (Status " + xhr.status + ")");
+                }
+            };
+            
+            xhr.onerror = function(e) {
+                debugLog("XHR Network Error for URL " + url);
+                visibleLog("Network Error fetching PLY.");
+            };
+            
+            xhr.send();
+        } catch(e) {
+            debugLog("LoadFromURL Exception: " + e.message);
+            visibleLog("Loading Exception: " + e.message);
+            console.error("LoadFromURL error:", e);
+        }
+    }
+
+    // Export non-async wrapper to Swift (to avoid WKErrorDomain Code=5 Promise error)
+    const LoadFromURL = function(url, fileName) {
+        _LoadFromURL(url, fileName);
+        return true; // Return simple value to Swift
+    };
+    window.LoadFromURL = LoadFromURL;
+
+    // NOTE: plyReady is sent by the non-module polling script in <head>.
+    // That approach is more robust - it survives import failures and timing races.
+
+    // --- Current State for Bookmarks ---
+    let currentFocus = 0;
+    let currentDepth = 30;
+    let currentRoll = 0;
+    
+    let Param = self.location.search;
+  //  let mode = Param.substring(1, Param.length);
+  //  if (mode === "2") { bsharp = true; }
+    const urlParams = new URLSearchParams(Param);
+    if (urlParams.has('mode')) {
+            const mode = urlParams.get('mode');
+            if(mode === '1') { bsharp = false;}
+        }
+    if (urlParams.has('openFile')) {
+        filepath = urlParams.get('openFile');
+        }
+      if (urlParams.has('nst')) {
+          const nst = urlParams.get('nst');
+          if(nst === '1') { nstt = 1;}
+      }
+      if (urlParams.has('st')) {
+          stType = parseInt(urlParams.get('st')) || 0;
+      }
+      if (urlParams.has('swap')) {
+          swap = (urlParams.get('swap') === '1');
+      }
+      
+      var renderer;
+      if (urlParams.has('nreso')) {
+          const nreso = urlParams.get('nreso');
+          if(nreso === '1') { highreso = true;}
+          }
+      
+    if (urlParams.has('roll')) {
+        currentRoll = parseFloat(urlParams.get('roll')) || 0;
+    }
+    // Note: Initial focus/depth will be set by SetFocusFromNative call from Swift
+      
+    const logElem = document.getElementById('log');
+    let lastFPSCompute = performance.now();
+    let frameCount = 0;
+    
+    function visibleLog(msg) {
+        // High-frequency log: console only (not the jsLog bridge, to avoid flooding)
+        console.log("[SplatStereo] " + msg);
+    }
+    
+    // Debug log for critical events - sends to Swift via jsLog bridge
+    function debugLog(msg) {
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jsLog) {
+            window.webkit.messageHandlers.jsLog.postMessage(msg);
+        }
+    }
+    
+    visibleLog("Script initialization started (bsharp=" + bsharp + ")");
+    
+    function _updateParallax(nFoc, nDiv) {
+        currentFocus = nFoc;
+        currentDepth = nDiv;
+        
+        // 全モードで SHARP モード基準の計算式に統一
+        // パララックス焦点 (dltx) と 視差強度 (dpt)
+        dltx = 60 + nFoc;
+        dpt = 100 + (nDiv - 30) * 10 / 3;
+        dltx = dltx + (nDiv - 30) * 16 / 8; // 深度による焦点位置の補正
+    }
+
+    function SetFocusFromNative(nFoc,nDiv) {
+        visibleLog("Received Focus/Depth: " + nFoc + "/" + nDiv);
+        _updateParallax(nFoc, nDiv);
+        
+        stopTimer = 10;
+        requestUpdate();
+    }
+    window.SetFocusFromNative = SetFocusFromNative;
+    export {SetFocusFromNative};
+
+    var isPlaybackActive = false;
+    var playbackStartTime = 0;
+    var playbackTotalDuration = 0;
+    var playbackPreset = "bookmark";
+    var playbackOrbitAngle = 360;
+    var playbackOrbitDirection = 1;
+    var playbackMoveAmount = 1.0;
+    var playbackRepeats = 1;
+    var playbackMoveAxis = "horizontal";
+    var playbackIsLooping = true;
+    var lastProgressReportTime = 0;
+
+    function StartInternalPlayback(duration, preset, orbitAngle, orbitDirection, moveAmount, repeats, moveAxis, isLoop, startOffset) {
+        try {
+            const targetPreset = preset || "bookmark";
+            const targetDuration = parseFloat(duration);
+            
+            if (isNaN(targetDuration) || targetDuration <= 0) {
+                console.warn("StartInternalPlayback: Invalid duration", duration);
+                return;
+            }
+            
+            // Clean up existing animation state before starting new one
+            if (isPlaybackActive) {
+                // If parameters are the same, don't restart (avoid flicker)
+                const dMatch = Math.abs(playbackTotalDuration - targetDuration) < 0.001;
+                const pMatch = playbackPreset === targetPreset;
+                if (dMatch && pMatch) return;
+                
+                isPlaybackActive = false;
+            }
+            
+            if (targetPreset === "bookmark") {
+                if (!animationManager || !animationManager.bookmarks || animationManager.bookmarks.length < 2) {
+                    visibleLog("Bookmark sequence requires at least 2 points. Playback aborted.");
+                    return;
+                }
+            }
+            
+            visibleLog("StartInternalPlayback: preset=" + targetPreset + " dur=" + targetDuration + "s");
+            playbackTotalDuration = targetDuration;
+            playbackPreset = targetPreset;
+            playbackOrbitAngle = orbitAngle !== undefined ? parseFloat(orbitAngle) : 360;
+            playbackOrbitDirection = orbitDirection !== undefined ? parseInt(orbitDirection) : 1;
+            playbackMoveAmount = moveAmount !== undefined ? parseFloat(moveAmount) : 1.0;
+            playbackRepeats = repeats !== undefined ? parseInt(repeats) : 1;
+            playbackMoveAxis = moveAxis || "horizontal";
+            playbackIsLooping = (isLoop === "true" || isLoop === true);
+            
+            const offsetMs = (startOffset !== undefined) ? parseFloat(startOffset) * 1000 : 0;
+            playbackStartTime = performance.now() - offsetMs;
+            
+            if (!animationManager) {
+                animationManager = new AnimationManager(camera, controls);
+            }
+            animationManager.captureStartState();
+            
+            isPlaybackActive = true;
+            if (!requestID) {
+                requestUpdate();
+            }
+        } catch (e) {
+            console.error("StartInternalPlayback error:", e);
+            isPlaybackActive = false;
+        }
+    }
+    window.StartInternalPlayback = StartInternalPlayback;
+
+    function StopInternalPlayback() {
+        visibleLog("Stopping internal playback");
+        isPlaybackActive = false;
+        if (requestID) {
+            cancelAnimationFrame(requestID);
+            requestID = null;
+        }
+    }
+    window.StopInternalPlayback = StopInternalPlayback;
+    
+    function UpdatePlaybackParams(orbitAngle, orbitDirection, moveAmount, repeats, moveAxis, isLoop) {
+        if (!isPlaybackActive) return;
+        playbackOrbitAngle = orbitAngle !== undefined ? parseFloat(orbitAngle) : playbackOrbitAngle;
+        playbackOrbitDirection = orbitDirection !== undefined ? parseInt(orbitDirection) : playbackOrbitDirection;
+        playbackMoveAmount = moveAmount !== undefined ? parseFloat(moveAmount) : playbackMoveAmount;
+        playbackRepeats = repeats !== undefined ? parseInt(repeats) : playbackRepeats;
+        playbackMoveAxis = moveAxis || playbackMoveAxis;
+        playbackIsLooping = (isLoop === "true" || isLoop === true);
+    }
+    window.UpdatePlaybackParams = UpdatePlaybackParams;
+
+    function ChgstFromNative(nST) {
+         visibleLog("Received StereoMode: " + nST);
+        effect.end();
+        effect.dispose();
+        stType=nST;
+        setstereomode();
+        stopTimer = 10;
+        if (!requestID) {
+            update();
+        }
+    }
+    window.ChgstFromNative = ChgstFromNative; // window経由でグローバルに公開
+    export {ChgstFromNative};
+    
+    function SwapFromNative(bSwap) {
+        visibleLog("Received Swap Eyes");
+        swap=bSwap;
+        stopTimer = 10;
+        if (!requestID) {
+            update();
+        }
+    }
+    window.SwapFromNative = SwapFromNative; // window経由でグローバルに公開
+    export {SwapFromNative};
+    
+    function PanmoveFromNative(mx,my,ns) {
+        if(ns==0){controls.handleMouseDownRotateset(mx,my);}
+        else {controls.handleMouseMoveRotateset(mx,my);}
+        stopTimer = 10;
+        if (!requestID) requestUpdate();
+    }
+    window.PanmoveFromNative = PanmoveFromNative;
+    export {PanmoveFromNative};
+    
+    function Panmove2FromNative(mx,my,ns) {
+        if(ns==0){controls.handleMouseDownPanset(mx,my);}
+        else {controls.handleMouseMovePanset(mx,my);}
+        stopTimer = 10;
+        if (!requestID) requestUpdate();
+    }
+    window.Panmove2FromNative = Panmove2FromNative;
+    export {Panmove2FromNative};
+    
+    var pin = 0;
+    function PinchFromNative(delta, my, ns) {
+        // ns=0 is start, ns=1 is move (contains delta)
+        if (ns == 1) {
+            controls.handleTouchMoveDollyset(delta);
+        }
+        stopTimer = 10;
+        if (!requestID) requestUpdate();
+    }
+    window.PinchFromNative = PinchFromNative;
+    export {PinchFromNative};
+    function SetRollFromNative(rollDegrees) {
+        visibleLog("Received Roll: " + rollDegrees);
+        currentRoll = rollDegrees;
+        const radians = rollDegrees * Math.PI / 180;
+        // Base up vector in this app is (0, -1, 0)
+        camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
+        
+        // OrbitControls internal quaternion needs update to reflect new up vector
+        if (controls && controls._quat) {
+            controls._quat.setFromUnitVectors(camera.up, new THREE.Vector3(0, 1, 0));
+            controls._quatInverse.copy(controls._quat).invert();
+        }
+        
+        camera.lookAt(controls.target);
+        requestUpdate();
+    }
+    window.SetRollFromNative = SetRollFromNative;
+    export {SetRollFromNative};
+
+    function SetBGColorFromNative(hex) {
+        SetBackgroundModeFromNative(0, hex, hex);
+    }
+    window.SetBGColorFromNative = SetBGColorFromNative;
+
+    function SetBackgroundModeFromNative(mode, hex1, hex2) {
+        if (threeScene) {
+            if (mode === 0) {
+                // Solid Mode
+                const color = new THREE.Color(hex1.substring(0, 7));
+                let alpha = 1.0;
+                if (hex1.length === 9) {
+                    alpha = parseInt(hex1.substring(7, 9), 16) / 255;
+                }
+                threeScene.background = null; 
+                renderer.setClearColor(color, alpha);
+            } else {
+                // Gradient Mode
+                const canvas = document.createElement('canvas');
+                canvas.width = 1;
+                canvas.height = 256;
+                const context = canvas.getContext('2d');
+                const gradient = context.createLinearGradient(0, 0, 0, 256);
+                gradient.addColorStop(0, hex1.substring(0, 7));
+                gradient.addColorStop(1, hex2.substring(0, 7));
+                context.fillStyle = gradient;
+                context.fillRect(0, 0, 1, 256);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                threeScene.background = texture;
+                renderer.setClearColor(0x000000, 0); // Make renderer transparent to show texture background
+            }
+        }
+        requestUpdate();
+    }
+    window.SetBackgroundModeFromNative = SetBackgroundModeFromNative;
+    window.SetBGColorFromNative = SetBGColorFromNative;
+    export {SetBGColorFromNative};
+    
+    function UpdateParamsFromNative(params) {
+        try {
+            if (!params) return;
+            
+            let needsUpdate = false;
+            
+            if (params.stereoMode !== undefined && params.stereoMode !== stType) {
+                if (effect) {
+                    if (typeof effect.end === 'function') effect.end();
+                    if (typeof effect.dispose === 'function') effect.dispose();
+                }
+                stType = params.stereoMode;
+                setstereomode();
+                needsUpdate = true;
+            }
+            
+            if (params.focus !== undefined || params.depth !== undefined) {
+                const newFoc = params.focus !== undefined ? params.focus : currentFocus;
+                const newDpt = params.depth !== undefined ? params.depth : currentDepth;
+                _updateParallax(newFoc, newDpt);
+                if (params.depth !== undefined && controls) controls.targetDepth = params.depth;
+                needsUpdate = true;
+            }
+
+            if (params.fov !== undefined) {
+                if (camera && Math.abs(camera.fov - params.fov) > 0.01) {
+                    camera.fov = params.fov;
+                    camera.updateProjectionMatrix();
+                    if (controls) controls.targetFov = params.fov;
+                    needsUpdate = true;
+                }
+            }
+            
+            if (params.zoomSensitivity !== undefined) {
+                if (controls) controls.zoomSensitivity = params.zoomSensitivity;
+            }
+
+            if (params.isSwapped !== undefined && params.isSwapped !== swap) {
+                swap = params.isSwapped;
+                needsUpdate = true;
+            }
+            
+            if (params.roll !== undefined && params.roll !== currentRoll) {
+                currentRoll = params.roll;
+                const radians = currentRoll * Math.PI / 180;
+                camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
+                if (controls && controls._quat) {
+                    controls._quat.setFromUnitVectors(camera.up, new THREE.Vector3(0, 1, 0));
+                    controls._quatInverse.copy(controls._quat).invert();
+                }
+                camera.lookAt(controls.target);
+                needsUpdate = true;
+            }
+            
+            if (params.bgMode !== undefined || params.backgroundColor !== undefined || params.backgroundColorBottom !== undefined) {
+                const mode = params.bgMode !== undefined ? params.bgMode : 0;
+                const hex1 = params.backgroundColor || "#000000FF";
+                const hex2 = params.backgroundColorBottom || "#000000FF";
+                SetBackgroundModeFromNative(mode, hex1, hex2);
+                needsUpdate = true;
+            }
+            
+            if (needsUpdate) {
+                stopTimer = 10;
+                requestUpdate();
+            }
+        } catch (e) {
+            console.error("UpdateParamsFromNative error:", e);
+        }
+    }
+    window.UpdateParamsFromNative = UpdateParamsFromNative;
+    export {UpdateParamsFromNative};
+
+    function GetImageDataURL(tw, th) {
+        try {
+            if (!tw || !th) return renderer.domElement.toDataURL("image/png");
+            
+            // Save state
+            const oldW = window.innerWidth || 800;
+            const oldH = window.innerHeight || 600;
+            const oldPR = renderer.getPixelRatio();
+            
+            // Setup high-res (Force 1:1 pixel ratio at target size)
+            renderer.setPixelRatio(1);
+            renderer.setSize(tw, th);
+            if (effect && typeof effect.setSize === 'function') {
+                effect.setSize(tw, th);
+            }
+            
+            camera.aspect = tw / th;
+            camera.updateProjectionMatrix();
+            
+            // Render one frame at high res
+            if (effect && typeof effect.render === 'function') {
+                effect.render(threeScene, camera);
+            } else {
+                renderer.render(threeScene, camera);
+            }
+            
+            // Capture
+            const data = renderer.domElement.toDataURL("image/png");
+            
+            // Restore original state
+            renderer.setPixelRatio(oldPR);
+            renderer.setSize(oldW, oldH);
+            if (effect && typeof effect.setSize === 'function') {
+                effect.setSize(oldW, oldH);
+            }
+            camera.aspect = oldW / oldH;
+            camera.updateProjectionMatrix();
+            
+            // Trigger a re-render for UI consistency
+            requestUpdate();
+            
+            return data;
+        } catch (e) {
+            console.error("High-Res Snapshot failed", e);
+            return renderer.domElement.toDataURL("image/png");
+        }
+    }
+    window.GetImageDataURL = GetImageDataURL;
+    export {GetImageDataURL};
+
+    // --- Animation Manager for Video Export ---
+    class AnimationManager {
+        constructor(camera, controls) {
+            this.camera = camera;
+            this.controls = controls;
+            this.startState = null;
+            this.bookmarks = [];
+            this.isSmooth = true;
+            this.isContinuous = false;
+            this.isLoop = true;
+            this.speed = 1.0;
+            this.posCurve = null;
+            this.tarCurve = null;
+            this.lastFocusLogTime = 0;
+            this.globalFrameDrop = 60;
+            this.globalDuration = 5.0;
+        }
+
+        updateCurves() {
+            if (this.bookmarks.length < 2) {
+                this.posCurve = null;
+                this.tarCurve = null;
+                return;
+            }
+            try {
+                const points = this.bookmarks.map(b => new THREE.Vector3(...b.position));
+                const targetPoints = this.bookmarks.map(b => new THREE.Vector3(...b.target));
+                this.posCurve = new THREE.CatmullRomCurve3(points, this.isLoop);
+                this.tarCurve = new THREE.CatmullRomCurve3(targetPoints, this.isLoop);
+                // debugLog(`Built curves for ${this.bookmarks.length} bookmarks (loop=${this.isLoop})`);
+            } catch (e) {
+                console.error("Failed to build curves", e);
+                this.posCurve = null;
+                this.tarCurve = null;
+            }
+        }
+
+        captureStartState() {
+            this.startState = {
+                position: this.camera.position.clone(),
+                target: this.controls.target.clone(),
+                up: this.camera.up.clone(),
+                fov: this.camera.fov,
+                focus: currentFocus,
+                depth: currentDepth
+            };
+        }
+
+        applyFrame(t, preset, orbitAngle = 360, orbitDirection = 1, moveAmount = 1.0, repeats = 1, moveAxis = 'horizontal') {
+            // Re-sync references in case globals were reassigned
+            if (!this.camera && typeof camera !== 'undefined') this.camera = camera;
+            if (!this.controls && typeof controls !== 'undefined') this.controls = controls;
+            
+            if (!this.camera || !this.controls) {
+                if (frameCount % 60 === 0) debugLog("AnimationManager: Waiting for camera/controls to initialize...");
+                return;
+            }
+            
+            if (!this.startState) this.captureStartState();
+            
+            const startPos = this.startState.position;
+            const target = this.startState.target;
+            const distance = startPos.distanceTo(target);
+            
+            // Calculate direction and angles
+            const dir = new THREE.Vector3().subVectors(startPos, target).normalize();
+            const spherical = new THREE.Spherical().setFromVector3(dir);
+
+            // Global Frame Dropping (Quantization)
+            if (this.globalFrameDrop < 60) {
+                const totalDur = this.globalDuration || 5.0;
+                const steps = totalDur * this.globalFrameDrop;
+                if (!isNaN(steps) && steps > 0) {
+                    t = Math.floor(t * steps) / steps;
+                }
+            }
+
+            switch (preset) {
+                case 'orbit': {
+                    // Custom Orbit: Rotate theta by orbitAngle * orbitDirection * repeats (converted to radians)
+                    const totalAngle = orbitAngle * orbitDirection * repeats;
+                    const angleRad = (totalAngle * Math.PI) / 180;
+                    spherical.theta += t * angleRad;
+                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
+                    this.camera.position.copy(newPos);
+                    
+                    // Critical: Update OrbitControls internal state to prevent fighting
+                    if (this.controls) {
+                        this.controls.target.copy(target);
+                    }
+                    break;
+                }
+                case 'pan': {
+                    // Pan: Move camera and target along right or up vector.
+                    // t goes 0→1 over totalSequenceDuration (= exportDuration × exportRepeats).
+                    // sin(t * 2π * repeats) gives 'repeats' oscillations in that full duration.
+                    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion).normalize();
+                    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion).normalize();
+                    const moveDir = (moveAxis === 'vertical') ? up : right;
+                    
+                    const panDist = Math.sin(t * Math.PI * 2 * repeats) * distance * 0.5 * moveAmount;
+                    if (t < 0.05 || (t > 0.33 && t < 0.34)) visibleLog('PAN math: t=' + t.toFixed(3) + ' repeats=' + repeats + ' dist=' + panDist.toFixed(3));
+                    this.camera.position.copy(startPos).addScaledVector(moveDir, panDist);
+                    this.controls.target.copy(target).addScaledVector(moveDir, panDist);
+                    
+                    if (this.controls && typeof this.controls.update === 'function') {
+                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
+                    }
+                    break;
+                }
+                case 'swing': {
+                    // Swing: Oscillate theta (horizontal) or phi (vertical) * repeats times
+                    const oscillation = Math.sin(t * Math.PI * 2 * repeats) * (Math.PI / 6) * moveAmount;
+                    if (moveAxis === 'vertical') {
+                        spherical.phi += oscillation;
+                    } else {
+                        spherical.theta += oscillation;
+                    }
+                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
+                    this.camera.position.copy(newPos);
+
+                    // Sync controls
+                    if (this.controls) {
+                        this.controls.target.copy(target);
+                        // if (typeof this.controls.update === 'function') this.controls.update();
+                    }
+                    break;
+                }
+                case 'infinity': {
+                    // Infinity (Figure 8): Lissajous curve * repeats times
+                    spherical.theta += Math.sin(t * Math.PI * 2 * repeats) * (Math.PI / 4) * moveAmount;
+                    spherical.phi += Math.sin(t * Math.PI * 4 * repeats) * (Math.PI / 8) * moveAmount;
+                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
+                    this.camera.position.copy(newPos);
+                    
+                    if (this.controls && typeof this.controls.update === 'function') {
+                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
+                    }
+                    break;
+                }
+                case 'pulse': {
+                    // Pulse: Oscillate distance/zoom * repeats times
+                    const zoomScale = 1.0 + Math.sin(t * Math.PI * 2 * repeats) * 0.3 * moveAmount;
+                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance * zoomScale).add(target);
+                    this.camera.position.copy(newPos);
+                    
+                    if (this.controls && typeof this.controls.update === 'function') {
+                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
+                    }
+                    break;
+                }
+                case 'bookmark': {
+                    if (this.bookmarks.length < 2) {
+                        visibleLog("Bookmark sequence requires at least 2 points.");
+                        break;
+                    }
+                    
+                    // Map global t (0->1) to a repeating t (0->1, 'repeats' times)
+                    // If t is exactly 1.0 and repeats is 1, keep it at 1.0 to stay at the last frame
+                    let localT_global = t;
+                    if (repeats > 1) {
+                        localT_global = (t * repeats) % 1.0;
+                        // Handle the precise end of a repeat cycle
+                        if (localT_global === 0 && t > 0.01) localT_global = 1.0;
+                    } else if (t >= 1.0) {
+                        localT_global = 1.0;
+                    }
+                    
+                    const count = this.bookmarks.length;
+                    const segments = this.isLoop ? count : count - 1;
+                    if (segments <= 0) break;
+
+                    // Calculate weights and cumulative times
+                    const segmentDurations = [];
+                    for (let j = 0; j < segments; j++) {
+                        const wait = this.bookmarks[j].waitTime || 0;
+                        const dur = this.bookmarks[j].duration || 5.0;
+                        segmentDurations.push(wait + dur);
+                    }
+                    
+                    const totalS = segmentDurations.reduce((a, b) => a + b, 0);
+                    if (totalS <= 0.001) {
+                        visibleLog("Bookmark sequence has no total duration.");
+                        break;
+                    }
+                    const weights = segmentDurations.map(d => Math.max(d, 0.001) / totalS);
+                    
+                    let cumT = 0;
+                    let i = 0;
+                    let localT = 0;
+                    
+                    for (let j = 0; j < segments; j++) {
+                        const w = weights[j];
+                        if (localT_global <= cumT + w + 0.00001) { 
+                            i = j;
+                            localT = (w > 0) ? (localT_global - cumT) / w : 0;
+                            break;
+                        }
+                        cumT += w;
+                    }
+                    
+                    if (i >= segments) {
+                        i = segments - 1;
+                        localT = 1.0;
+                    }
+
+                    const nextI = (i + 1) % count;
+                    const p1 = this.bookmarks[i];
+                    const p2 = this.bookmarks[nextI];
+
+                    // Calculate internal Wait vs Move factor
+                    const wait = p1.waitTime || 0;
+                    const dur = p1.duration || 5.0;
+                    const totalSeg = wait + dur;
+                    let localT_move = 0;
+                    
+                    if (totalSeg > 0) {
+                        const waitRatio = wait / totalSeg;
+                        if (localT < waitRatio) {
+                            localT_move = 0;
+                        } else {
+                            localT_move = (localT - waitRatio) / (1.0 - waitRatio);
+                            
+                            // Quantize localT_move for choppy (Wiggle 3D) look
+                            if (p1.useFrameDrop) {
+                                const targetFPS = p1.fps || 10;
+                                if (targetFPS < 60) {
+                                    const moveSteps = Math.max(1, Math.floor(dur * targetFPS));
+                                    localT_move = Math.floor(localT_move * moveSteps) / moveSteps;
+                                }
+                            }
+                        }
+                    } else {
+                        localT_move = 1.0;
+                    }
+
+                    let interp = p1.interpolation;
+                    if (!interp || interp === "default") {
+                        interp = this.isSmooth ? "smooth" : "linear";
+                    }
+
+                    if (interp === "smooth" && this.posCurve && this.tarCurve) {
+                        const curveT = (i + localT_move) / segments;
+                        this.camera.position.copy(this.posCurve.getPoint(curveT));
+                        this.controls.target.copy(this.tarCurve.getPoint(curveT));
+                    } else {
+                        // Linear Lerp
+                        this.camera.position.lerpVectors(new THREE.Vector3(...p1.position), new THREE.Vector3(...p2.position), localT_move);
+                        this.controls.target.lerpVectors(new THREE.Vector3(...p1.target), new THREE.Vector3(...p2.target), localT_move);
+                    }
+
+                    // Interpolate FOV
+                    this.camera.fov = p1.fov + (p2.fov - p1.fov) * localT_move;
+                    this.camera.updateProjectionMatrix();
+                    if (this.controls && this.controls.targetFov !== undefined) {
+                        this.controls.targetFov = this.camera.fov;
+                    }
+
+                    // Interpolate Roll (Shortest Path)
+                    const r1 = p1.roll || 0;
+                    const r2 = p2.roll || 0;
+                    let diff = (r2 - r1) % 360;
+                    if (diff > 180) diff -= 360;
+                    if (diff < -180) diff += 360;
+                    const interpolatedRoll = r1 + diff * localT_move;
+                    
+                    currentRoll = interpolatedRoll;
+                    const radians = interpolatedRoll * Math.PI / 180;
+                    this.camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
+                    
+                    // Sync OrbitControls internal quaternion to the new up vector
+                    if (this.controls && this.controls._quat) {
+                        this.controls._quat.setFromUnitVectors(this.camera.up, new THREE.Vector3(0, 1, 0));
+                        this.controls._quatInverse.copy(this.controls._quat).invert();
+                    }
+
+                    // Interpolate Focus, Depth
+                    const foc = (p1.focus !== undefined) ? (p1.focus + (p2.focus - p1.focus) * localT_move) : currentFocus;
+                    const dptVal = (p1.depth !== undefined) ? (p1.depth + (p2.depth - p1.depth) * localT_move) : currentDepth;
+                    
+                    // (currentRoll is already calculated above during Up-vector interpolation)
+
+                    // Apply to renderer
+                    SetFocusFromNative(foc, dptVal);
+                    
+                    // Diagnostic logging (throttle to ~2fps to avoid flooding)
+                    const nowTime = performance.now();
+                    if (nowTime - this.lastFocusLogTime > 500) {
+                        console.log(`[JS] Playback Focus Interpolated: ${foc.toFixed(2)}, Depth: ${dptVal.toFixed(2)}`);
+                        this.lastFocusLogTime = nowTime;
+                    }
+                    // (SetRollFromNative is NO LONGER called here as it would overwrite the smooth up-vector interpolation)
+                    
+                    // Handheld Camera Shake (Hand Shake)
+                    if (p1.useCameraShake) {
+                        const amount = (p1.shakeAmount || 5) * 0.012; 
+                        // Cubic mapping to allow for extremely slow drift at low values
+                        const speedFactor = (p1.shakeSpeed || 5);
+                        const speed = Math.pow(speedFactor, 3.0) * 0.3; // 1->0.3, 5->37.5, 10->300
+                        const shakeTime = t * speed; 
+                        
+                        // Mix multiple frequencies for organic "handheld" feel
+                        const shakeX = (Math.sin(shakeTime * 1.1) * 0.5 + Math.sin(shakeTime * 2.3) * 0.3 + Math.cos(shakeTime * 3.7) * 0.2) * amount;
+                        const shakeY = (Math.cos(shakeTime * 1.2) * 0.5 + Math.sin(shakeTime * 2.1) * 0.3 + Math.sin(shakeTime * 3.4) * 0.2) * amount;
+                        const shakeZ = (Math.sin(shakeTime * 1.3) * 0.5 + Math.cos(shakeTime * 2.2) * 0.3 + Math.cos(shakeTime * 3.5) * 0.2) * amount;
+                        
+                        // Apply positional shake
+                        this.camera.position.x += shakeX;
+                        this.camera.position.y += shakeY;
+                        this.camera.position.z += shakeZ;
+                        
+                        // Also jitter the target slightly to simulate loose camera holding
+                        this.controls.target.x += shakeX * 0.4;
+                        this.controls.target.y += shakeY * 0.4;
+                        this.controls.target.z += shakeZ * 0.4;
+
+                        // Debug logging (throttled)
+                        if (nowTime - (this.lastShakeLogTime || 0) > 1000) {
+                            console.log(`[JS] Handheld Shake: Amount=${p1.shakeAmount}, Speed=${p1.shakeSpeed}`);
+                            this.lastShakeLogTime = nowTime;
+                        }
+                    }
+
+                    // Force the camera to orient correctly with the new up-vector (roll)
+                    this.camera.lookAt(this.controls.target);
+
+                    if (this.controls) {
+                        // this.controls.update();
+                    }
+                    
+                    // visibleLog("Anim: foc=" + foc.toFixed(2) + " dpt=" + dptVal.toFixed(2) + " roll=" + currentRoll.toFixed(1));
+
+                    // Feedback to Swift UI for sliders (DISABLED during playback to avoid destructive state update loops)
+                    if (!isPlaybackActive && !isExportingMode && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
+                        window.webkit.messageHandlers.paramUpdate.postMessage({
+                            focus: foc,
+                            depth: dptVal,
+                            roll: currentRoll,
+                            fov: camera.fov
+                        });
+                    }
+                    break;
+                }
+                default:
+                    // Just stay at startState
+                    this.camera.position.copy(startPos);
+                    this.controls.target.copy(target);
+                    break;
+            }
+            
+            // Ensure FOV and Focus/Depth are synchronized for non-bookmark presets at the end of applyFrame
+            if (preset !== 'bookmark' && this.startState) {
+                if (this.startState.fov) {
+                    this.camera.fov = this.startState.fov;
+                    this.camera.updateProjectionMatrix();
+                    if (this.controls && this.controls.targetFov !== undefined) {
+                        this.controls.targetFov = this.camera.fov;
+                    }
+                }
+                if (this.startState.focus !== undefined && this.startState.depth !== undefined) {
+                    _updateParallax(this.startState.focus, this.startState.depth);
+                }
+            }
+
+            if (this.camera && this.controls && this.controls.target) {
+                this.camera.lookAt(this.controls.target);
+                // CRITICAL: Ensure the camera matrix is updated for the renderer and stereo effects
+                this.camera.updateMatrixWorld(true);
+            }
+            // CRITICAL: Do NOT call this.controls.update() here.
+            // OrbitControls.update() reconciles camera position based on its internal spherical state.
+            // In presets like 'Pan' or 'Bookmark', we manually set the camera position.
+            // Calling update() would snap the camera back to its pre-animation state.
+        }
+    }
+
+    let animationManager = null;
+    let isExportingMode = false;
+    let isProcessingMesh = false;
+
+    function PrepareForExport() {
+        if (!animationManager) {
+            animationManager = new AnimationManager(camera, controls);
+        }
+        animationManager.captureStartState();
+    }
+    window.PrepareForExport = PrepareForExport;
+
+    let _isCapturingBookmark = false;
+    function CaptureBookmark() {
+        if (_isCapturingBookmark) return;
+        _isCapturingBookmark = true;
+        
+        try {
+        // Calculate roll from the actual camera up vector for accuracy
+        const calculatedRoll = Math.atan2(camera.up.x, -camera.up.y) * 180 / Math.PI;
+        
+        const state = {
+            position: camera.position.toArray(),
+            target: controls.target.toArray(),
+            up: camera.up.toArray(),
+            fov: camera.fov,
+            roll: calculatedRoll,
+            focus: currentFocus,
+            depth: currentDepth
+        };
+        
+        let thumbnail = null;
+        try {
+            // Standardize thumbnail size based on current aspect ratio
+            const currentAspect = camera.aspect;
+            const thumbW = 400;
+            const thumbH = Math.round(400 / currentAspect);
+            renderer.setSize(thumbW, thumbH);
+            camera.aspect = currentAspect;
+            camera.updateProjectionMatrix();
+            
+            // Perform double render to ensure flushing of state and wait for a microtask
+            threeScene.updateMatrixWorld();
+            renderer.setRenderTarget(null);
+            renderer.clear();
+            renderer.render(threeScene, camera);
+            
+            // Second render or frame flush for stability on some drivers
+            renderer.render(threeScene, camera);
+            
+            // Capture image
+            thumbnail = renderer.domElement.toDataURL("image/jpeg", 0.6); // Increased quality slightly
+            
+            // Restore original settings
+            // Restore original settings
+            const restoreW = window.innerWidth || 2;
+            const restoreH = window.innerHeight || 2;
+            renderer.setSize(restoreW, restoreH);
+            camera.aspect = restoreW / restoreH;
+            camera.updateProjectionMatrix();
+            if (effect && effect.setSize) {
+                effect.setSize(restoreW, restoreH);
+            }
+            
+            // Force a refresh immediately to avoid black screen
+            requestUpdate();
+        } catch (e) {
+            console.warn("Thumbnail capture failed", e);
+        }
+        
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bookmarkReady) {
+            window.webkit.messageHandlers.bookmarkReady.postMessage({
+                ...state,
+                thumbnail: thumbnail
+            });
+        }
+        } catch (e) {
+            console.error("CaptureBookmark failed", e);
+        } finally {
+            _isCapturingBookmark = false;
+        }
+    }
+    window.CaptureBookmark = CaptureBookmark;
+
+    function JumpToBookmark(b) {
+        try {
+            if (!b) return;
+            // Map parameters
+            if (b.position) camera.position.fromArray(b.position);
+            if (b.target) controls.target.fromArray(b.target);
+            if (b.fov) {
+                camera.fov = b.fov;
+                camera.updateProjectionMatrix();
+                if (controls && controls.targetFov !== undefined) {
+                    controls.targetFov = b.fov;
+                }
+            }
+            
+            // Sync internal state variables for focus/depth
+            const jumpFoc = b.focus !== undefined ? b.focus : currentFocus;
+            const jumpDpt = b.depth !== undefined ? b.depth : currentDepth;
+            _updateParallax(jumpFoc, jumpDpt);
+            
+            currentRoll = b.roll || 0;
+            const radians = currentRoll * Math.PI / 180;
+            camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
+            
+            // Sync OrbitControls internal quaternion to the new up vector
+            if (controls && controls._quat) {
+                controls._quat.setFromUnitVectors(camera.up, new THREE.Vector3(0, 1, 0));
+                controls._quatInverse.copy(controls._quat).invert();
+            }
+            
+            camera.lookAt(controls.target);
+            
+            // Apply focus/depth to renderer
+            _updateParallax(currentFocus, currentDepth);
+            
+            requestUpdate();
+        } catch (e) {
+            console.error("JumpToBookmark failed", e);
+        }
+    }
+    window.JumpToBookmark = JumpToBookmark;
+
+    let lastSyncJSON = "";
+    function SyncBookmarks(json, smooth, continuous, loop, speed, globalFrameDrop, globalDuration) {
+        try {
+            if (!animationManager) {
+                animationManager = new AnimationManager(camera, controls);
+            }
+            
+            // Optimization: Skip heavy curve rebuilding if data hasn't changed
+            const currentSyncStr = JSON.stringify(json);
+            if (currentSyncStr === lastSyncJSON && 
+                animationManager.isSmooth === smooth && 
+                animationManager.isContinuous === continuous && 
+                animationManager.isLoop === loop && 
+                animationManager.speed === speed &&
+                animationManager.globalFrameDrop === globalFrameDrop &&
+                animationManager.globalDuration === globalDuration) {
+                return;
+            }
+            lastSyncJSON = currentSyncStr;
+
+            // visibleLog("Syncing " + json.length + " bookmarks");
+            animationManager.bookmarks = json; // Array of bookmark objects
+            animationManager.isSmooth = smooth;
+            animationManager.isContinuous = continuous;
+            animationManager.isLoop = loop;
+            animationManager.speed = speed;
+            animationManager.globalFrameDrop = globalFrameDrop;
+            animationManager.globalDuration = globalDuration;
+            animationManager.updateCurves();
+        } catch (e) {
+            console.error("Error in SyncBookmarks:", e);
+        }
+    }
+    window.SyncBookmarks = SyncBookmarks;
+
+    let lastExportSize = { w: 0, h: 0 };
+    function SetAnimationFrameFromNative(t, preset, isExport, orbitAngle, orbitDirection, moveAmount, repeats, exportWidth, exportHeight, moveAxis) {
+        let originalWidth = window.innerWidth;
+        let originalHeight = window.innerHeight;
+        
+        try {
+            if (!animationManager) PrepareForExport();
+            const wasExporting = isExportingMode;
+            isExportingMode = isExport;
+            
+            // Resize ONLY if dimensions changed to avoid WebGL context heavy operations
+            if (isExport && exportWidth && exportHeight) {
+                if (lastExportSize.w !== exportWidth || lastExportSize.h !== exportHeight) {
+                    renderer.setSize(exportWidth, exportHeight);
+                    if (effect && effect.setSize) effect.setSize(exportWidth, exportHeight);
+                    lastExportSize.w = exportWidth;
+                    lastExportSize.h = exportHeight;
+                }
+            }
+            
+            if (animationManager && typeof animationManager.applyFrame === 'function') {
+                animationManager.applyFrame(t, preset, orbitAngle, orbitDirection, moveAmount, repeats, moveAxis);
+            }
+            
+            // Force a synchronous render
+            if (spmesh) {
+                if (effect && typeof effect.render === 'function') {
+                    effect.render(threeScene, camera, swap);
+                } else {
+                    renderer.render(threeScene, camera);
+                }
+            }
+            
+            // Notify Swift that the frame is ready for capture (ONLY if isExport is true)
+            if (isExport) {
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.frameReady) {
+                    // Use JPEG for faster bridge payload
+                    const dataURL = renderer.domElement.toDataURL('image/jpeg', 0.85);
+                    window.webkit.messageHandlers.frameReady.postMessage({t: t, data: dataURL});
+                }
+                
+                // IMPORTANT: We do NOT restore size here because we want to keep the export resolution 
+                // for the next frame. Restoration happens only when exiting export mode.
+            } else if (wasExporting && !isExportingMode) {
+                // Reset to regular size if exiting export
+                renderer.setSize(originalWidth, originalHeight);
+                if (effect && effect.setSize) effect.setSize(originalWidth, originalHeight);
+                lastExportSize = { w: 0, h: 0 };
+                requestUpdate();
+            }
+        } catch (e) {
+            console.error("Error in SetAnimationFrameFromNative:", e);
+            // Guarantee progress even on error to avoid deadlocking Swift at 0%
+            if (isExport && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.frameReady) {
+                window.webkit.messageHandlers.frameReady.postMessage({t: t, error: e.message});
+            }
+        }
+    }
+    window.SetAnimationFrameFromNative = SetAnimationFrameFromNative;
+    
+    function setupRenderer() {
+			var container = document.getElementById( 'container' );
+
+			renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true, preserveDrawingBuffer: true } );
+            
+         //   console.log("ratio = " + window.devicePixelRatio);
+         //   console.log("w*h = " + window.innerWidth + "x" + window.innerHeight);
+            var pxr = window.devicePixelRatio;
+        //    if(!highreso){
+        //        if(pxr > 1.5) { pxr = 1.0;}
+        //        else { pxr = pxr * 0.5;}
+        //    }
+        //    console.log("PixelRatio_init = " + pxr);
+            renderer.setPixelRatio( pxr );
+   //         renderer.setPixelRatio( 1.0 );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.gammaOutput = true;
+			renderer.gammaFactor = 2.2;
+			container.appendChild( renderer.domElement );
+
+      return {
+        'renderer': renderer,
+        'renderWidth': window.innerWidth,
+        'renderHeight': window.innerHeight
+      }
+    }
+
+    function setupCamera(renderWidth, renderHeight) {
+      newFov=45; // 全モードで SHARP モード基準の FOV に統一
+      const camera = new THREE.PerspectiveCamera(newFov, renderWidth / renderHeight, 0.1, 500);
+      // 初期位置も SHARP モード基準に統一
+      camera.position.copy(new THREE.Vector3().fromArray([0, 0.1, -3]));
+      camera.lookAt(new THREE.Vector3().fromArray([0, 0, 0]));
+      camera.up = new THREE.Vector3().fromArray([0, -1, 0]).normalize();
+      return camera;
+    }
+
+    function setupControls(camera, renderer) {
+        const controls = new OrbitControls(camera, renderer.domElement);
+      controls.rotateSpeed = 0.5;
+      controls.maxPolarAngle = Math.PI * .75;
+      controls.minPolarAngle = 0.1;
+      controls.usefov = true; // 全モードで FOV ズームを有効化
+      controls.fovZoomSpeed = 4.0; // ズームスピードを向上（2.0 -> 4.0）
+      controls.enableDamping = false; // 慣性を無効化
+  controls.addEventListener('change', () => {
+      if (isUpdating) return;
+          requestUpdate();
+      });
+      return controls;
+    }
+    const rendererData = setupRenderer();
+    const renderWidth = rendererData.renderWidth;
+    const renderHeight = rendererData.renderHeight;
+    const camera = setupCamera(renderWidth, renderHeight);
+    var threeScene = new THREE.Scene();
+    var spmesh = new SplatMesh();
+    const controls = setupControls(camera, renderer);
+    setupAutoSave();
+    if(filepath){
+        if(nstt==1) {
+            restoremode();
+            saveCamera();
+        }
+        else {restoreCamera();}
+        load(filepath, 1);
+        }
+    else {
+        restoremode();
+        saveCamera();
+        // Skip automatic load of demo files in sandboxed app mode
+        visibleLog("Waiting for direct data injection from Swift...");
+    }
+
+    // --- URL パラメータによる状態の強制同期 (Native App 優先) ---
+    if (urlParams.has('st')) {
+        stType = parseInt(urlParams.get('st'));
+        setstereomode();
+    }
+    if (urlParams.has('swap')) {
+        swap = urlParams.get('swap') === '1';
+    }
+    if (urlParams.has('roll')) {
+        const rollValue = parseFloat(urlParams.get('roll'));
+        if (!isNaN(rollValue)) SetRollFromNative(rollValue);
+    }
+    if (urlParams.has('bg')) {
+        const bgColor = urlParams.get('bg');
+        if (bgColor) SetBGColorFromNative(bgColor);
+    }
+    if (urlParams.has('bsize') || urlParams.has('bcol')) {
+        const bsize = urlParams.has('bsize') ? parseFloat(urlParams.get('bsize')) : undefined;
+        const bcol = urlParams.get('bcol');
+        if (effect && typeof effect.setOptions === 'function') {
+            effect.setOptions(bsize, bcol);
+        }
+    }
+
+    function SetStereoBorderFromNative(size, hex) {
+        if (effect && typeof effect.setOptions === 'function') {
+            effect.setOptions(size, hex);
+        }
+        requestUpdate();
+    }
+    window.SetStereoBorderFromNative = SetStereoBorderFromNative;
+    export {SetStereoBorderFromNative};
+
+	window.onresize = function () {
+		camera.aspect = window.innerWidth / window.innerHeight;
+		camera.updateProjectionMatrix();
+        var pr = renderer.getPixelRatio();
+        var pxr = window.devicePixelRatio;
+    //    if(!highreso){
+    //        if(pxr > 1.5) { pxr = 1.0;}
+    //        else { pxr = pxr * 0.5;}
+    //    }
+      //  console.log("PixelRatio_resize = " + pxr);
+        renderer.setPixelRatio( pxr );
+		renderer.setSize( window.innerWidth, window.innerHeight );
+        effect.setSize( window.innerWidth, window.innerHeight );
+        stopTimer = 100;
+        if (!requestID) {
+            update();
+        }
+	};
+      
+      function restoreCamera() {
+        const json = localStorage.getItem("cameraState");
+        if (!json) return;
+
+        try {
+          const state = JSON.parse(json);
+
+          camera.position.fromArray(state.position);
+          controls.target.fromArray(state.target);
+          swap = state.swap;
+          dltx = state.dltx;
+          dpt = state.dpt;
+          stType = state.stType;
+
+          if (state.fov !== undefined) {
+            camera.fov = state.fov;
+            camera.updateProjectionMatrix();
+          }
+          
+          if (state.zoom !== undefined) {
+             camera.zoom = state.zoom;
+             camera.updateProjectionMatrix();
+          }
+
+          controls.update();
+        } catch (e) {
+          console.warn("camera restore failed", e);
+        }
+      }
+      
+      function restoremode() {
+          dltx = 60; // デフォルトの視差オフセットを全モードで設定
+        const json = localStorage.getItem("cameraState");
+        if (!json) return;
+
+        try {
+          const state = JSON.parse(json);
+          swap = state.swap;
+         // dltx = state.dltx;
+         // dpt = state.dpt;
+          // URLパラメータで st (stereo mode) が明示的に指定されている場合は
+          // localStorageの値で上書きしない（Swift側の設定を優先する）
+          if (!urlParams.has('st')) {
+              stType = state.stType;
+          }
+        } catch (e) {
+          console.warn("camera restore failed", e);
+        }
+      }
+
+      
+      function saveCamera() {
+        if (!camera || !controls) return;
+
+        const state = {
+          position: camera.position.toArray(),
+          target: controls.target.toArray(),
+          fov: camera.fov,
+          zoom: camera.zoom,
+          swap: swap,
+          dltx: dltx,
+          dpt: dpt,
+          stType: stType
+        };
+
+        localStorage.setItem("cameraState", JSON.stringify(state));
+      }
+      
+      function setupAutoSave() {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") {
+            saveCamera();
+          }
+        });
+
+        window.addEventListener("pagehide", () => {
+          saveCamera();
+        });
+      }
+
+      function FileFromNative(url) {
+       //   var file_url = URL.createObjectURL(url);
+          var format = sceneFormatFromPath(url)
+          if(format<0){
+              alert("It is not a Gaussian spreading file!");
+          } else {
+              load(url,0);
+          }
+      }
+
+      window.FileFromNative = FileFromNative; // window経由でグローバルに公開
+      export {FileFromNative};
+      
+	const sceneFormatFromPath = (path) => {
+    if (path.endsWith('.ply')) return 2;
+    else if (path.endsWith('.splat')) return 0;
+    else if (path.endsWith('.ksplat')) return 1;
+    else if (path.endsWith('.spz')) return 3;
+    return -1;
+};
+      
+      function getFilenameFromURL(url) {
+          try {
+              const parsedUrl = new URL(url, window.location.origin);
+              const path = parsedUrl.pathname;
+              if (path.endsWith('/')) return "";
+              return path.split('/').pop();
+          } catch (e) {
+              console.error("Invalid URL", e);
+              return "";
+          }
+      }
+
+      
+	function load(url,start) {
+        visibleLog("Attempting to load: " + url);
+        stopTimer = 100;
+        stacnt = 10;
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.responseType = 'arraybuffer';
+        xhr.onload = function() {
+          if (xhr.status === 200 || xhr.status === 0) {
+            const arrayBuffer = xhr.response;
+            const uint8Array = new Uint8Array(arrayBuffer);
+            const fileName = getFilenameFromURL(url);
+            visibleLog("File loaded successfully: " + fileName + " (" + uint8Array.length + " bytes)");
+
+            const init = { fileBytes: uint8Array, fileName};
+            if(spmesh){
+                spmesh.dispose();
+                threeScene.remove(spmesh);
+            }
+                // console.log(renderer.info.memory);
+              spmesh = new SplatMesh(init);
+              spmesh.quaternion.set(0, 0, 0, 1);
+              spmesh.position.set(0, 0, 0);
+        //    await spmesh.initialized;
+              threeScene.add(spmesh);
+              if(start == 1){setstereomode();}
+           //   console.log(renderer.info.memory);
+            //  if(!bsharp) {controls.reset();}
+                stacnt = 10;
+                stopTimer = 100;
+                    requestUpdate();
+                } else {
+            console.error("Read error Status code:", xhr.status);
+            visibleLog("FAILED to load file. Status: " + xhr.status + ". This may be a sandbox restriction.");
+            debugLog("LOAD FAILURE: " + url + " (Status " + xhr.status + "). CHECK SANDBOX PERMISSIONS.");
+          }
+        };
+        xhr.onerror = function() {
+          console.error("Network error !");
+          visibleLog("NETWORK ERROR during file load. Check file path and sandbox entitlements.");
+          debugLog("LOAD NETWORK ERROR: " + url + ". The file may be in a prohibited directory.");
+        };
+        xhr.send();
+	}
+      
+	
+    function requestUpdate() {
+          stopTimer = Math.max(stopTimer, 100); // 延長：GPUへの転送時間を考慮
+          if (requestID === null) {
+              requestID = requestAnimationFrame(update);
+          }
+      }
+      
+      function update() {
+          if (isExportingMode || isProcessingMesh) {
+              requestID = null;
+              return;
+          }
+          
+          isUpdating = true;
+          try {
+              const now = performance.now();
+              
+              // Handle internal animation playback
+              if (isPlaybackActive) {
+                  const elapsed = (now - playbackStartTime) / 1000;
+                  let t = elapsed / playbackTotalDuration;
+                  
+                  if (t >= 1.0) {
+                      if (playbackIsLooping) {
+                          playbackStartTime = now;
+                          t = 0;
+                      } else {
+                          t = 1.0;
+                          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.playbackFinished) {
+                              window.webkit.messageHandlers.playbackFinished.postMessage({});
+                          }
+                          StopInternalPlayback();
+                      }
+                  }
+                  
+                  // Apply frame logic
+                  if (animationManager) {
+                      animationManager.applyFrame(t, playbackPreset, playbackOrbitAngle, playbackOrbitDirection, playbackMoveAmount, playbackRepeats, playbackMoveAxis);
+                  }
+                  
+                  // Report progress to Swift UI (Throttle to ~20fps for better IPC stability)
+                  if (now - lastProgressReportTime > 50) {
+                      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.playbackProgress) {
+                          window.webkit.messageHandlers.playbackProgress.postMessage({t: t});
+                      }
+                      lastProgressReportTime = now;
+                  }
+              }
+              
+              let needsMoreFrame = false;
+              if (!isPlaybackActive) {
+                  needsMoreFrame = controls.update();
+                  
+                  // Sync params back to Swift UI when controls move
+                  if (needsMoreFrame || stopTimer > 0) {
+                      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
+                          window.webkit.messageHandlers.paramUpdate.postMessage({
+                              focus: currentFocus,
+                              depth: currentDepth,
+                              roll: currentRoll,
+                              fov: camera.fov
+                          });
+                      }
+                  }
+              }
+              
+              if (spmesh) {
+                   if (window.isRenderingInProgress) return;
+                   window.isRenderingInProgress = true;
+                   try {
+                       effect.render( threeScene, camera ,swap);
+                   } finally {
+                       window.isRenderingInProgress = false;
+                   }
+               }
+              
+              // Compute FPS
+              frameCount++;
+              if (now - lastFPSCompute >= 1000) {
+                  frameCount = 0;
+                  lastFPSCompute = now;
+              }
+              
+              // Loop continuation logic:
+              // - isPlaybackActive / needsMoreFrame: always continue (prevew/export must never be interrupted)
+              // - stopTimer: only continue if the user has been active recently (inactivity sleep)
+              const isInactive = (Date.now() - lastUserActivityTime > INACTIVITY_SLEEP_THRESHOLD);
+              const shouldContinue = isPlaybackActive || needsMoreFrame || (stopTimer > 0 && !isInactive);
+              
+              if (shouldContinue) {
+                  if (stopTimer > 0) stopTimer--;
+                  requestID = requestAnimationFrame(update);
+              } else {
+                  if (requestID !== null) cancelAnimationFrame(requestID);
+                  requestID = null;
+              }
+          } catch (e) {
+              if (!window.hasUpdateErrorLogged) {
+                  console.error("CRITICAL UPDATE ERROR:", e);
+                  window.hasUpdateErrorLogged = true;
+                  debugLog("JS UPDATE ERROR: " + e.message);
+              }
+              if (requestID !== null) cancelAnimationFrame(requestID);
+              requestID = null;
+          } finally {
+              isUpdating = false;
+          }
+      }
+      
+      
+      
+
+			function setstereomode() {
+				var width = window.innerWidth || 2;
+				var height = window.innerHeight || 2;
+				if(stType<2) effect = new StereoEffect( renderer,stType );
+				else if(stType==5) effect = new ParallaxBarrierEffect( renderer);
+				else if(stType==6) effect = new NoEffect( renderer);
+				else effect = new AnaglyphEffect( renderer,stType-2 );
+
+				effect.setSize( width, height );
+			};
+			
+			// Global functions for Top Menu control
+			window.zoomIn = function() {
+				if (controls) {
+					controls._dollyIn(1.0);
+				}
+			};
+			
+			window.zoomOut = function() {
+				if (controls) {
+					controls._dollyOut(1.0);
+				}
+			};
+
+
+
+    function StereoCamera2() {
+        this.cameraL = new THREE.PerspectiveCamera();
+        this.cameraR = new THREE.PerspectiveCamera();
+        this._center = new THREE.Vector3(0, 0, 0);
+        this._origPosition = new THREE.Vector3();
+        this._worldRight = new THREE.Vector3();
+        this._tempRight = new THREE.Vector3();
+
+        this.update = function(camera, stType) {
+            var numViews = 12;
+            var viewCone = 40;
+            this._origPosition.copy(camera.position);
+            var start = -viewCone / 2;
+            var end = viewCone / 2;
+            var distance = this._center.distanceTo(camera.position);
+            var size = 2 * distance * Math.tan(0.5 * THREE.MathUtils.degToRad(camera.fov));
+            
+            this.cameraL.copy(camera);
+            this.cameraR.copy(camera);
+            
+            var eyeShift = dltx * 0.001;
+            this._worldRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+            
+            var radiansL = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(start, end, (numViews / 2 - dpt / 200) / (numViews - 1)));
+            var offsetX = distance * Math.tan(radiansL);
+            this._tempRight.copy(this._worldRight).multiplyScalar(offsetX);
+            this.cameraL.position.add(this._tempRight);
+            this.cameraL.updateMatrixWorld();
+            this.cameraL.projectionMatrix.copy(camera.projectionMatrix);
+            this.cameraL.projectionMatrix.elements[8] = -2 * (offsetX + eyeShift) / (size * camera.aspect);
+
+            var radiansR = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(start, end, (numViews / 2 + dpt / 200) / (numViews - 1)));
+            offsetX = distance * Math.tan(radiansR);
+            this._tempRight.copy(this._worldRight).multiplyScalar(offsetX);
+            this.cameraR.position.add(this._tempRight);
+            this.cameraR.updateMatrixWorld();
+            this.cameraR.projectionMatrix.copy(camera.projectionMatrix);
+            this.cameraR.projectionMatrix.elements[8] = -2 * (offsetX - eyeShift) / (size * camera.aspect);
+        }
+    }
+
+      function NoEffect(renderer) {
+          this.setSize = function (width, height) {
+              renderer.setSize(width, height);
+          };
+          this.render = function (scene, camera) {
+              renderer.render(scene, camera);
+          };
+          this.setOptions = function() {};
+          this.end = function () {};
+          this.dispose = function () {};
+      }
+
+      function StereoEffect(renderer, stType) {
+
+          var _camera = new THREE.OrthographicCamera(- 1, 1, 1, - 1, 0, 1);
+
+          var _scene = new THREE.Scene();
+
+
+
+          var _params = { minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat };
+
+          var _renderTargetL = new THREE.WebGLRenderTarget(1024, 1024, _params);
+          var _renderTargetR = new THREE.WebGLRenderTarget(1024, 1024, _params);
+
+          var StereoType = 1.0 * stType;
+
+          var _material = new THREE.ShaderMaterial({
+
+              uniforms: {
+                  'mapLeft': { value: _renderTargetL.texture },
+                  'mapRight': { value: _renderTargetR.texture },
+                  'stereoType': { value: StereoType },
+                  'uBorderSize': { value: 0.0 },
+                  'uBorderColor': { value: new THREE.Vector4(0, 0, 0, 1) }
+              },
+
+              vertexShader: [
+                  "varying vec2 vUv;",
+                  "void main() {",
+                  "    vUv = vec2( uv.x, uv.y );",
+                  "    gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );",
+                  "}"
+              ].join("\n"),
+
+              fragmentShader: [
+                    "uniform sampler2D mapLeft;",
+                    "uniform sampler2D mapRight;",
+                    "uniform float stereoType;",
+                    "uniform float uBorderSize;",
+                    "uniform vec4 uBorderColor;",
+                    "varying vec2 vUv;",
+                    "void main() {",
+                    "    vec2 uv = vUv;",
+                    "    if (stereoType < 1.5) {",
+                    "        if (stereoType > 0.5) {",
+                    "             // LR/RL mode (4-Way Grid: LR Top, RL Bottom)",
+                    "             float borderHalfWidth = uBorderSize / 200.0;",
+                    "             if (abs(uv.x - 0.5) < borderHalfWidth || abs(uv.y - 0.5) < borderHalfWidth) {",
+                    "                 gl_FragColor = uBorderColor;",
+                    "                 return;",
+                    "             }",
+                    "             vec2 texUv = vec2(fract(uv.x * 2.0), fract(uv.y * 2.0));",
+                    "             bool isLeftEye = false;",
+                    "             if (uv.y > 0.5) { // Top row (Parallel)",
+                    "                 isLeftEye = (uv.x < 0.5);",
+                    "             } else { // Bottom row (Cross-eyed)",
+                    "                 isLeftEye = (uv.x >= 0.5);",
+                    "             }",
+                    "             if (isLeftEye) { gl_FragColor = texture2D(mapLeft, texUv); }",
+                    "             else { gl_FragColor = texture2D(mapRight, texUv); }",
+                    "        } else {",
+                    "             // SBS mode (Full)",
+                    "             if (uv.x < 0.5) {",
+                    "                 uv.x *= 2.0;",
+                    "                 gl_FragColor = texture2D(mapLeft, uv);",
+                    "             } else {",
+                    "                 uv.x = (uv.x - 0.5) * 2.0;",
+                    "                 gl_FragColor = texture2D(mapRight, uv);",
+                    "             }",
+                    "        }",
+                    "    } else {",
+                    "        gl_FragColor = texture2D(mapLeft, uv);",
+                    "    }",
+                    "}",
+               ].join("\n")
+          });
+
+          var mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), _material);
+          _scene.add(mesh);
+
+          this.setSize = function (width, height) {
+              renderer.setSize(width, height);
+              var pixelRatio = renderer.getPixelRatio();
+              _renderTargetL.setSize(width * pixelRatio, height * pixelRatio);
+              _renderTargetR.setSize(width * pixelRatio, height * pixelRatio);
+          };
+
+          this.setOptions = function(size, hex) {
+              if (size !== undefined && _material.uniforms.uBorderSize) _material.uniforms.uBorderSize.value = size;
+              if (hex !== undefined && _material.uniforms.uBorderColor) {
+                   const color = new THREE.Color(hex.substring(0, 7));
+                   let alpha = 1.0;
+                   if (hex.length === 9) {
+                       alpha = parseInt(hex.substring(7, 9), 16) / 255;
+                   }
+                   _material.uniforms.uBorderColor.value.set(color.r, color.g, color.b, alpha);
+              }
+          };
+
+          this.render = function (scene, camera, bSwap) {
+              const currentRenderTarget = renderer.getRenderTarget();
+
+              var oldAspect = camera.aspect;
+              if (StereoType < 0.5) { // SBS Only
+                  camera.aspect = oldAspect / 2.0;
+                  camera.updateProjectionMatrix();
+              }
+
+              var _stereo = new StereoCamera2();
+              _stereo.update(camera, 1);
+
+              scene.updateMatrixWorld();
+
+              if (camera.parent === null) camera.updateMatrixWorld();
+
+              if (bSwap) {
+                  renderer.setRenderTarget(_renderTargetL);
+                  renderer.clear();
+                  renderer.render(scene, _stereo.cameraR);
+                  renderer.setRenderTarget(_renderTargetR);
+                  renderer.clear();
+                  renderer.render(scene, _stereo.cameraL);
+              }
+              else {
+                  renderer.setRenderTarget(_renderTargetL);
+                  renderer.clear();
+                  renderer.render(scene, _stereo.cameraL);
+                  renderer.setRenderTarget(_renderTargetR);
+                  renderer.clear();
+                  renderer.render(scene, _stereo.cameraR);
+              }
+
+              if (StereoType < 0.5) {
+                  camera.aspect = oldAspect;
+                  camera.updateProjectionMatrix();
+              }
+
+              renderer.setRenderTarget(null);
+              renderer.render(_scene, _camera);
+
+              renderer.setRenderTarget(currentRenderTarget);
+
+          };
+
+          this.end = function () {
+          };
+
+          this.dispose = function () {
+
+              if (_renderTargetL) _renderTargetL.dispose();
+              if (_renderTargetR) _renderTargetR.dispose();
+              mesh.geometry.dispose();
+              mesh.material.dispose();
+
+          };
+
+      };
+
+
+
+function StereoEffect2( renderer , stType) {
+
+//	var _stereo = new THREE.StereoCamera();
+//	_stereo.aspect = 1.0;
+//	_stereo.eyeSep=0.1;
+	var _stereo;
+
+	this.setSize = function ( width, height ) {
+
+		renderer.setSize( width, height );
+
+	};
+
+	this.render = function ( scene, camera , eyemode) {
+
+		_stereo = new StereoCamera2(camera);
+
+		scene.updateMatrixWorld();
+
+		if ( camera.parent === null ) camera.updateMatrixWorld();
+
+	//	_stereo.update( camera );
+		var width = window.innerWidth;
+		var height = window.innerHeight;
+
+		var sw=width*98 / 200;
+		var sh=height*98 / 200;
+		var sw0=width*15 / 2000;
+		var sh0=height*15 / 2000;
+        
+        if(stType==1){
+            sw=width/2;
+            sw0=0;  
+        }
+
+		renderer.setScissorTest( true );
+		renderer.clear();
+	//	console.log(renderer)
+		if(stType==1){
+			renderer.setScissor( sw0, 0, sw, height );
+			renderer.setViewport( - width/4, 0, width, height);
+			if(!eyemode) renderer.render( scene, _stereo.cameraL );
+			else renderer.render( scene, _stereo.cameraR );
+
+			renderer.setScissor( width-sw-sw0, 0, sw, height );
+			renderer.setViewport( width/4, 0, width, height );
+			if(!eyemode) renderer.render( scene, _stereo.cameraR );
+			else renderer.render( scene, _stereo.cameraL );
+			}
+		else if(stType==0){
+			renderer.setScissor( sw0, sh0, sw, sh );
+			renderer.setViewport( sw0, sh0, sw, sh );
+			if(eyemode) renderer.render( scene, _stereo.cameraL );
+			else renderer.render( scene, _stereo.cameraR );
+			renderer.setScissor( width-sw-sw0, height-sh-sh0, sw, sh );
+			renderer.setViewport( width-sw-sw0, height-sh-sh0, sw, sh );
+			if(eyemode) renderer.render( scene, _stereo.cameraL );
+			else renderer.render( scene, _stereo.cameraR );
+
+			renderer.setScissor( width-sw-sw0, sh0, sw, sh );
+			renderer.setViewport( width-sw-sw0, sh0, sw, sh );
+			if(eyemode) renderer.render( scene, _stereo.cameraR );
+			else renderer.render( scene, _stereo.cameraL );
+			renderer.setScissor( sw0, height-sh-sh0, sw, sh );
+			renderer.setViewport( sw0, height-sh-sh0, sw, sh );
+			if(eyemode) renderer.render( scene, _stereo.cameraR );
+			else renderer.render( scene, _stereo.cameraL );
+			}
+		else{
+			renderer.setScissor( 0, 0, width, height );
+			renderer.setViewport( 0, 0, width, height );
+			if(eyemode) renderer.render( scene, _stereo.cameraL );
+			else renderer.render( scene, _stereo.cameraR );
+			}
+
+		renderer.setScissorTest( false );
+
+	};
+
+	this.end = function() {
+	//	_stereo.aspect = 0.4;
+	//	_stereo.update( camera );
+	};
+
+	this.dispose = function() {
+
+	};
+
+};
+
+
+    function ParallaxBarrierEffect(renderer) {
+        var _camera = new THREE.OrthographicCamera(- 1, 1, 1, - 1, 0, 1);
+        var _scene = new THREE.Scene();
+        var _params = { minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat };
+        var _renderTargetL = new THREE.WebGLRenderTarget(512, 512, _params);
+        var _renderTargetR = new THREE.WebGLRenderTarget(512, 512, _params);
+        var _material = new THREE.ShaderMaterial({
+            uniforms: {
+                'mapLeft': { value: _renderTargetL.texture },
+                'mapRight': { value: _renderTargetR.texture }
+            },
+            vertexShader: [
+                "varying vec2 vUv;",
+                "void main() {",
+                "	vUv = vec2( uv.x, uv.y );",
+                "	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );",
+                "}"
+            ].join("\n"),
+            fragmentShader: [
+                   "uniform sampler2D mapLeft;",
+                   "uniform sampler2D mapRight;",
+                   "uniform float stereoType;",
+                   "varying vec2 vUv;",
+                   "void main() {",
+                   "    vec2 uv = vUv;",
+                   "    bool isSwapped = (stereoType > 0.5);",
+                   "    bool isLeft = mod(floor(gl_FragCoord.y), 2.0) < 1.0;",
+                   "    if (isSwapped) isLeft = !isLeft;",
+                   "    if ( isLeft ) {",
+                   "        gl_FragColor = texture2D(mapLeft, uv);",
+                   "    } else {",
+                   "        gl_FragColor = texture2D(mapRight, uv);",
+                   "    }",
+                   "}"
+            ].join("\n")
+        });
+        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), _material);
+        _scene.add(mesh);
+        this.setSize = function (width, height) {
+            renderer.setSize(width, height);
+            var pixelRatio = renderer.getPixelRatio();
+            _renderTargetL.setSize(width * pixelRatio, height * pixelRatio);
+            _renderTargetR.setSize(width * pixelRatio, height * pixelRatio);
+        };
+        this.render = function (scene, camera) {
+            var _stereo = new StereoCamera2();
+            _stereo.update(camera, 1);
+            renderer.setRenderTarget(_renderTargetL);
+            renderer.clear();
+            renderer.render(scene, _stereo.cameraL);
+            renderer.setRenderTarget(_renderTargetR);
+            renderer.clear();
+            renderer.render(scene, _stereo.cameraR);
+            renderer.setRenderTarget(null);
+            renderer.render(_scene, _camera);
+        };
+        this.dispose = function() {
+            _renderTargetL.dispose();
+            _renderTargetR.dispose();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+                this.end = function() {};
+}
+
+    function AnaglyphEffect(renderer, mode) {
+        if (mode === 1) { // Color Anaglyph
+            this.colorMatrixLeft = new THREE.Matrix3().fromArray([
+                1.0, 0.0, 0.0,
+                0.0, 0.0, 0.0,
+                0.0, 0.0, 0.0
+            ]);
+            this.colorMatrixRight = new THREE.Matrix3().fromArray([
+                0.0, 0.0, 0.0,
+                0.0, 1.0, 0.0,
+                0.0, 0.0, 1.0
+            ]);
+        } else if (mode === 2) { // Gray Anaglyph
+            this.colorMatrixLeft = new THREE.Matrix3().fromArray([
+                0.299, 0.0, 0.0,
+                0.587, 0.0, 0.0,
+                0.114, 0.0, 0.0
+            ]);
+            this.colorMatrixRight = new THREE.Matrix3().fromArray([
+                0.0, 0.299, 0.299,
+                0.0, 0.587, 0.587,
+                0.0, 0.114, 0.114
+            ]);
+        } else { // Dubois Anaglyph (Default, mode 0)
+            this.colorMatrixLeft = new THREE.Matrix3().fromArray([
+                0.456100, -0.0400822, -0.0152161,
+                0.500484, -0.0378246, -0.0205971,
+                0.176381, -0.0157589, -0.00546856
+            ]);
+            this.colorMatrixRight = new THREE.Matrix3().fromArray([
+                -0.0434706, 0.378476, -0.0721527,
+                -0.0879388, 0.73364, -0.112961,
+                -0.00155529, -0.0184503, 1.2264
+            ]);
+        }
+        var _camera = new THREE.OrthographicCamera(- 1, 1, 1, - 1, 0, 1);
+        var _scene = new THREE.Scene();
+        var _params = { minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat };
+        var _renderTargetL = new THREE.WebGLRenderTarget(512, 512, _params);
+        var _renderTargetR = new THREE.WebGLRenderTarget(512, 512, _params);
+        var _material = new THREE.ShaderMaterial({
+            uniforms: {
+                'mapLeft': { value: _renderTargetL.texture },
+                'mapRight': { value: _renderTargetR.texture },
+                "colorMatrixLeft": { type: "m3", value: this.colorMatrixLeft },
+                "colorMatrixRight": { type: "m3", value: this.colorMatrixRight }
+            },
+            vertexShader: [
+                "varying vec2 vUv;",
+                "void main() {",
+                "	vUv = vec2( uv.x, uv.y );",
+                "	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );",
+                "}"
+            ].join("\n"),
+            fragmentShader: [
+                   "uniform sampler2D mapLeft;",
+                   "uniform sampler2D mapRight;",
+                   "uniform mat3 colorMatrixLeft;",
+                   "uniform mat3 colorMatrixRight;",
+                   "uniform float stereoType;",
+                   "varying vec2 vUv;",
+                   "void main() {",
+                   "    vec2 uv = vUv;",
+                   "    vec4 colorL = texture2D( mapLeft, uv );",
+                   "    vec4 colorR = texture2D( mapRight, uv );",
+                   "    bool isSwapped = (stereoType > 0.5);",
+                   "    vec3 color = clamp(",
+                   "        (isSwapped ? colorMatrixRight : colorMatrixLeft) * colorL.rgb +",
+                   "        (isSwapped ? colorMatrixLeft : colorMatrixRight) * colorR.rgb, 0.0, 1.0 );",
+                   "    gl_FragColor = vec4(",
+                   "        color.r, color.g, color.b,",
+                   "        max( colorL.a, colorR.a )",
+                   "    );",
+                   "}"
+            ].join("\n")
+        });
+        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), _material);
+        _scene.add(mesh);
+        this.setSize = function (width, height) {
+            renderer.setSize(width, height);
+            var pixelRatio = renderer.getPixelRatio();
+            _renderTargetL.setSize(width * pixelRatio, height * pixelRatio);
+            _renderTargetR.setSize(width * pixelRatio, height * pixelRatio);
+        };
+        this.render = function (scene, camera, bSwap) {
+            const currentRenderTarget = renderer.getRenderTarget();
+            var _stereo = new StereoCamera2();
+            _stereo.update(camera, 1);
+            if (bSwap) {
+                renderer.setRenderTarget(_renderTargetL);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraR);
+                renderer.setRenderTarget(_renderTargetR);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraL);
+            } else {
+                renderer.setRenderTarget(_renderTargetL);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraL);
+                renderer.setRenderTarget(_renderTargetR);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraR);
+            }
+            renderer.setRenderTarget(null);
+            renderer.render(_scene, _camera);
+            renderer.setRenderTarget(currentRenderTarget);
+        };
+        this.dispose = function() {
+            _renderTargetL.dispose();
+            _renderTargetR.dispose();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+        }
+                this.end = function() {};
+}
+    
+
+    function CleanupEngine() {
+        console.log("CleanupEngine triggered. Disposing resources...");
+        if (requestID !== null) {
+            cancelAnimationFrame(requestID);
+            requestID = null;
+        }
+        
+        if (spmesh) {
+            spmesh.dispose();
+            if (threeScene) threeScene.remove(spmesh);
+            spmesh = null;
+        }
+        
+        if (effect) {
+          if (typeof effect.dispose === 'function') effect.dispose();
+          effect = null;
+        }
+
+        if (threeScene) {
+            threeScene.traverse((object) => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    if (Array.isArray(object.material)) {
+                        object.material.forEach(m => m.dispose());
+                    } else {
+                        object.material.dispose();
+                    }
+                }
+            });
+            threeScene = null;
+        }
+        
+        if (controls) {
+            if (typeof controls.dispose === 'function') controls.dispose();
+            controls = null;
+        }
+
+        if (animationManager) {
+          animationManager = null;
+        }
+
+        const container = document.getElementById('container');
+        if (container) {
+            container.innerHTML = '';
+        }
+
+        if (renderer) {
+            debugLog("Finalizing GPU cleanup...");
+            renderer.dispose();
+            renderer.forceContextLoss();
+            const gl = renderer.getContext();
+            const extension = gl.getExtension('WEBGL_lose_context');
+            if (extension) extension.loseContext();
+            renderer = null;
+        }
+        
+        console.log("CleanupEngine complete.");
+    }
+    window.CleanupEngine = CleanupEngine;
+    window.addEventListener('unload', CleanupEngine);
+    window.addEventListener('beforeunload', CleanupEngine);
+
+    // Export members
+    export { LoadFromURL, setstereomode, requestUpdate, StereoEffect, AnaglyphEffect, ParallaxBarrierEffect, NoEffect, CleanupEngine };
+
+</script>
+</body>
+</html>
