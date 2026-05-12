@@ -140,6 +140,8 @@
     var dpt = 100;
     var bsharp = true;
     var newFov = 65;
+    var bsize = 2.0;
+    var bcol = "#000000FF";
     let requestID = null;
     let stopTimer = 0;
     let isUpdating = false;
@@ -153,6 +155,11 @@
     let pendingFileName = null;  // used by Swift data-injection path
     let lastUserActivityTime = Date.now();
     const INACTIVITY_SLEEP_THRESHOLD = 5000; // 5 seconds
+    
+    // Model stable rendering detection for robust thumbnail auto-capture
+    let splatReadySent = false;
+    let activeSplatFileName = "";
+    let loadCompleteTime = 0;
 
     function recordActivity() {
         lastUserActivityTime = Date.now();
@@ -172,6 +179,11 @@
     // This is much more memory-efficient than Base64 injection.
     async function _LoadFromURL(url, fileName) {
         try {
+            // Reset rendering stability state immediately on load start to prevent any race conditions with the old model
+            splatReadySent = false;
+            activeSplatFileName = ""; // Clear active file name during fetch to prevent update() loop from triggering splatReady on the old mesh
+            loadCompleteTime = 0;
+            
             isProcessingMesh = true;
             debugLog("Fetching PLY from URL: " + url);
             visibleLog("Fetching PLY...");
@@ -245,10 +257,12 @@
                     visibleLog("PLY Loaded: " + fileName);
                     debugLog("Successfully loaded PLY from URL: " + fileName);
                     
-                    // Signal Swift that the splat is ready for camera manipulation
-                    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.splatReady) {
-                        window.webkit.messageHandlers.splatReady.postMessage({ fileName: fileName });
-                    }
+                    // Record model load completion time (GPU transfer start) for robust thumbnail timing
+                    loadCompleteTime = Date.now();
+                    splatReadySent = false;
+                    activeSplatFileName = fileName;
+                    
+                    debugLog("PLY file loaded completely. Deferring splatReady until 1.5s of stable rendering is completed.");
                 } else {
                     debugLog("XHR Error: Status " + xhr.status + " for URL " + url);
                     visibleLog("Load FAILED (Status " + xhr.status + ")");
@@ -282,6 +296,7 @@
     let currentFocus = 0;
     let currentDepth = 30;
     let currentRoll = 0;
+    let modelOffset = 0;
     
     let Param = self.location.search;
   //  let mode = Param.substring(1, Param.length);
@@ -365,9 +380,13 @@
     var playbackRepeats = 1;
     var playbackMoveAxis = "horizontal";
     var playbackIsLooping = true;
+    var playbackSwingPivot = 0.0;
+    var playbackShakeAmount = 0.5;
+    var playbackShakeSpeed = 5.0;
+    var playbackUseShake = false;
     var lastProgressReportTime = 0;
 
-    function StartInternalPlayback(duration, preset, orbitAngle, orbitDirection, moveAmount, repeats, moveAxis, isLoop, startOffset) {
+    function StartInternalPlayback(duration, preset, orbitAngle, orbitDirection, moveAmount, shakeAmount, repeats, moveAxis, isLoop, startOffset, swingPivot, shakeSpeed, useShake) {
         try {
             const targetPreset = preset || "bookmark";
             const targetDuration = parseFloat(duration);
@@ -379,18 +398,21 @@
             
             // Clean up existing animation state before starting new one
             if (isPlaybackActive) {
-                // If parameters are the same, don't restart (avoid flicker)
-                const dMatch = Math.abs(playbackTotalDuration - targetDuration) < 0.001;
-                const pMatch = playbackPreset === targetPreset;
-                if (dMatch && pMatch) return;
-                
                 isPlaybackActive = false;
             }
             
             if (targetPreset === "bookmark") {
-                if (!animationManager || !animationManager.bookmarks || animationManager.bookmarks.length < 2) {
-                    visibleLog("Bookmark sequence requires at least 2 points. Playback aborted.");
+                if (!animationManager || !animationManager.bookmarks || animationManager.bookmarks.length < 1) {
+                    visibleLog("Bookmark sequence requires at least 1 point. Playback aborted.");
                     return;
+                }
+                const bms = animationManager.bookmarks;
+                if (bms.length === 1) {
+                    const p1 = bms[0];
+                    if (p1.videoPreset === "bookmark" && !p1.useCameraShake) {
+                        visibleLog("Single bookmark requires a Video Style to play. Playback aborted.");
+                        return;
+                    }
                 }
             }
             
@@ -400,9 +422,14 @@
             playbackOrbitAngle = orbitAngle !== undefined ? parseFloat(orbitAngle) : 360;
             playbackOrbitDirection = orbitDirection !== undefined ? parseInt(orbitDirection) : 1;
             playbackMoveAmount = moveAmount !== undefined ? parseFloat(moveAmount) : 1.0;
+            playbackShakeAmount = shakeAmount !== undefined ? parseFloat(shakeAmount) : 0.5;
             playbackRepeats = repeats !== undefined ? parseInt(repeats) : 1;
             playbackMoveAxis = moveAxis || "horizontal";
             playbackIsLooping = (isLoop === "true" || isLoop === true);
+            playbackSwingPivot = swingPivot !== undefined ? parseFloat(swingPivot) : 0.0;
+            
+            playbackShakeSpeed = shakeSpeed !== undefined ? parseFloat(shakeSpeed) : 5.0;
+            playbackUseShake = (useShake === "true" || useShake === true);
             
             const offsetMs = (startOffset !== undefined) ? parseFloat(startOffset) * 1000 : 0;
             playbackStartTime = performance.now() - offsetMs;
@@ -411,8 +438,14 @@
                 animationManager = new AnimationManager(camera, controls);
             }
             animationManager.captureStartState();
-            
             isPlaybackActive = true;
+            
+            // Immediate jump to the start position
+            if (animationManager) {
+                const t = targetDuration > 0 ? (offsetMs / 1000) / targetDuration : 0;
+                animationManager.applyFrame(t, playbackPreset, playbackOrbitAngle, playbackOrbitDirection, playbackMoveAmount, playbackShakeAmount, playbackRepeats, playbackMoveAxis, playbackSwingPivot, playbackShakeSpeed, playbackUseShake);
+            }
+            
             if (!requestID) {
                 requestUpdate();
             }
@@ -433,14 +466,20 @@
     }
     window.StopInternalPlayback = StopInternalPlayback;
     
-    function UpdatePlaybackParams(orbitAngle, orbitDirection, moveAmount, repeats, moveAxis, isLoop) {
+    function UpdatePlaybackParams(duration, preset, orbitAngle, orbitDirection, moveAmount, repeats, moveAxis, isLoop, startOffset, swingPivot, shakeSpeed, useShake) {
         if (!isPlaybackActive) return;
+        if (duration !== undefined) playbackTotalDuration = parseFloat(duration);
+        if (preset !== undefined) playbackPreset = preset;
         playbackOrbitAngle = orbitAngle !== undefined ? parseFloat(orbitAngle) : playbackOrbitAngle;
         playbackOrbitDirection = orbitDirection !== undefined ? parseInt(orbitDirection) : playbackOrbitDirection;
         playbackMoveAmount = moveAmount !== undefined ? parseFloat(moveAmount) : playbackMoveAmount;
         playbackRepeats = repeats !== undefined ? parseInt(repeats) : playbackRepeats;
         playbackMoveAxis = moveAxis || playbackMoveAxis;
         playbackIsLooping = (isLoop === "true" || isLoop === true);
+        if (swingPivot !== undefined) playbackSwingPivot = parseFloat(swingPivot);
+        
+        if (shakeSpeed !== undefined) playbackShakeSpeed = parseFloat(shakeSpeed);
+        if (useShake !== undefined) playbackUseShake = (useShake === "true" || useShake === true);
     }
     window.UpdatePlaybackParams = UpdatePlaybackParams;
 
@@ -588,6 +627,12 @@
                     needsUpdate = true;
                 }
             }
+
+            if (params.modelOffset !== undefined) {
+                modelOffset = params.modelOffset;
+                if (spmesh) spmesh.position.z = modelOffset;
+                needsUpdate = true;
+            }
             
             if (params.zoomSensitivity !== undefined) {
                 if (controls) controls.zoomSensitivity = params.zoomSensitivity;
@@ -615,6 +660,15 @@
                 const hex1 = params.backgroundColor || "#000000FF";
                 const hex2 = params.backgroundColorBottom || "#000000FF";
                 SetBackgroundModeFromNative(mode, hex1, hex2);
+                needsUpdate = true;
+            }
+
+            if (params.stereoBorderSize !== undefined || params.stereoBorderColor !== undefined) {
+                if (params.stereoBorderSize !== undefined) bsize = params.stereoBorderSize;
+                if (params.stereoBorderColor !== undefined) bcol = params.stereoBorderColor;
+                if (effect && typeof effect.setOptions === 'function') {
+                    effect.setOptions(bsize, bcol);
+                }
                 needsUpdate = true;
             }
             
@@ -677,7 +731,77 @@
         }
     }
     window.GetImageDataURL = GetImageDataURL;
-    export {GetImageDataURL};
+    
+    function GetSpatialImageDataURLs(tw, th) {
+        try {
+            if (!tw || !th) return null;
+            
+            // Save state
+            const oldW = window.innerWidth || 800;
+            const oldH = window.innerHeight || 600;
+            const oldPR = renderer.getPixelRatio();
+            
+            // Limit width/height to 4096 to support 4K resolution
+            let targetW = tw;
+            let targetH = th;
+            const maxDimension = 4096;
+            if (targetW > maxDimension || targetH > maxDimension) {
+                const ratio = Math.min(maxDimension / targetW, maxDimension / targetH);
+                targetW = Math.floor(targetW * ratio);
+                targetH = Math.floor(targetH * ratio);
+            }
+            // Ensure multiples of 16 for HEVC encoder
+            targetW -= (targetW % 16);
+            targetH -= (targetH % 16);
+            
+            if (targetW <= 0 || targetH <= 0) return null;
+            
+            // Setup high-res (Force 1:1 pixel ratio at target size)
+            renderer.setPixelRatio(1);
+            renderer.setSize(targetW, targetH);
+            camera.aspect = targetW / targetH;
+            camera.updateProjectionMatrix();
+            
+            const stereo = new StereoCamera2();
+            stereo.update(camera, stType);
+            
+            // Render Left
+            renderer.render(threeScene, stereo.cameraL);
+            const leftData = renderer.domElement.toDataURL("image/png");
+            
+            // Render Right
+            renderer.render(threeScene, stereo.cameraR);
+            const rightData = renderer.domElement.toDataURL("image/png");
+            
+            // Restore original state
+            renderer.setPixelRatio(oldPR);
+            renderer.setSize(oldW, oldH);
+            if (effect && typeof effect.setSize === 'function') {
+                effect.setSize(oldW, oldH);
+            }
+            camera.aspect = oldW / oldH;
+            camera.updateProjectionMatrix();
+            requestUpdate();
+            
+            // Calculate Horizontal FOV
+            const fovHorizontalDegrees = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 180 / 2) * camera.aspect) * 180 / Math.PI;
+            // Baseline (dltx mapped to approx 65mm)
+            const baselineMM = 65.0 * (dltx / 60.0);
+            
+            return JSON.stringify({
+                left: leftData,
+                right: rightData,
+                fov: fovHorizontalDegrees,
+                baseline: baselineMM
+            });
+        } catch (e) {
+            console.error("Spatial Snapshot failed", e);
+            return null;
+        }
+    }
+    window.GetSpatialImageDataURLs = GetSpatialImageDataURLs;
+    
+    export {GetImageDataURL, GetSpatialImageDataURLs};
 
     // --- Animation Manager for Video Export ---
     class AnimationManager {
@@ -706,8 +830,8 @@
             try {
                 const points = this.bookmarks.map(b => new THREE.Vector3(...b.position));
                 const targetPoints = this.bookmarks.map(b => new THREE.Vector3(...b.target));
-                this.posCurve = new THREE.CatmullRomCurve3(points, this.isLoop);
-                this.tarCurve = new THREE.CatmullRomCurve3(targetPoints, this.isLoop);
+                this.posCurve = new THREE.CatmullRomCurve3(points, this.isLoop, 'catmullrom');
+                this.tarCurve = new THREE.CatmullRomCurve3(targetPoints, this.isLoop, 'catmullrom');
                 // debugLog(`Built curves for ${this.bookmarks.length} bookmarks (loop=${this.isLoop})`);
             } catch (e) {
                 console.error("Failed to build curves", e);
@@ -727,7 +851,7 @@
             };
         }
 
-        applyFrame(t, preset, orbitAngle = 360, orbitDirection = 1, moveAmount = 1.0, repeats = 1, moveAxis = 'horizontal') {
+        applyFrame(t, preset, orbitAngle = 360, orbitDirection = 1, moveAmount = 1.0, shakeAmount = 0.5, repeats = 1, moveAxis = 'horizontal', swingPivot = 0.0, shakeSpeed = 5.0, useShake = false) {
             // Re-sync references in case globals were reassigned
             if (!this.camera && typeof camera !== 'undefined') this.camera = camera;
             if (!this.controls && typeof controls !== 'undefined') this.controls = controls;
@@ -758,119 +882,214 @@
 
             switch (preset) {
                 case 'orbit': {
-                    // Custom Orbit: Rotate theta by orbitAngle * orbitDirection * repeats (converted to radians)
                     const totalAngle = orbitAngle * orbitDirection * repeats;
                     const angleRad = (totalAngle * Math.PI) / 180;
                     spherical.theta += t * angleRad;
                     const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
                     this.camera.position.copy(newPos);
-                    
-                    // Critical: Update OrbitControls internal state to prevent fighting
                     if (this.controls) {
                         this.controls.target.copy(target);
                     }
                     break;
                 }
                 case 'pan': {
-                    // Pan: Move camera and target along right or up vector.
-                    // t goes 0→1 over totalSequenceDuration (= exportDuration × exportRepeats).
-                    // sin(t * 2π * repeats) gives 'repeats' oscillations in that full duration.
-                    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion).normalize();
-                    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion).normalize();
+                    const dirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
+                    const right = new THREE.Vector3().crossVectors(this.camera.up, dirCam).normalize();
+                    const up = new THREE.Vector3().crossVectors(dirCam, right).normalize();
                     const moveDir = (moveAxis === 'vertical') ? up : right;
                     
-                    const panDist = Math.sin(t * Math.PI * 2 * repeats) * distance * 0.5 * moveAmount;
-                    if (t < 0.05 || (t > 0.33 && t < 0.34)) visibleLog('PAN math: t=' + t.toFixed(3) + ' repeats=' + repeats + ' dist=' + panDist.toFixed(3));
-                    this.camera.position.copy(startPos).addScaledVector(moveDir, panDist);
-                    this.controls.target.copy(target).addScaledVector(moveDir, panDist);
+                    const panDist = Math.sin(t * Math.PI * 2 * repeats) * distance * 0.08 * moveAmount;
                     
-                    if (this.controls && typeof this.controls.update === 'function') {
-                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
-                    }
+                    this.camera.position.copy(startPos); // Camera is fixed
+                    const newTarget = target.clone().addScaledVector(moveDir, panDist);
+                    const lookDir = new THREE.Vector3().subVectors(newTarget, startPos).normalize();
+                    this.controls.target.copy(startPos).addScaledVector(lookDir, distance); // Maintain focal distance
                     break;
                 }
                 case 'swing': {
-                    // Swing: Oscillate theta (horizontal) or phi (vertical) * repeats times
-                    const oscillation = Math.sin(t * Math.PI * 2 * repeats) * (Math.PI / 6) * moveAmount;
-                    if (moveAxis === 'vertical') {
-                        spherical.phi += oscillation;
+                    let s = swingPivot;
+                    if (distance < 0.0001) break; 
+                    
+                    let pivotDist;
+                    if (s >= 0.0) {
+                        pivotDist = Math.pow(s, 1.5) * distance * 20.0;
                     } else {
-                        spherical.theta += oscillation;
+                        let clampedS = Math.max(-0.98, s);
+                        pivotDist = clampedS * distance;
                     }
-                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
-                    this.camera.position.copy(newPos);
-
-                    // Sync controls
+                    
+                    const R = distance + pivotDist;
+                    const baseTrans = moveAmount * distance * 0.1;
+                    
+                    const dirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
+                    const rightDir = new THREE.Vector3().crossVectors(dirCam, this.camera.up).normalize();
+                    const upDir = new THREE.Vector3().copy(this.camera.up).normalize();
+                    const moveDir = moveAxis === 'vertical' ? upDir : rightDir;
+                    
+                    const rotationAxis = new THREE.Vector3().crossVectors(dirCam, moveDir).normalize();
+                    const angle = (Math.sin(t * Math.PI * 2 * repeats) * baseTrans) / Math.max(R, distance * 0.2);
+                    
+                    const lookDir = new THREE.Vector3().copy(dirCam).negate(); 
+                    const pivotPos = target.clone().addScaledVector(lookDir, pivotDist);
+                    
+                    const relCamPos = new THREE.Vector3().subVectors(startPos, pivotPos);
+                    const quaternion = new THREE.Quaternion().setFromAxisAngle(rotationAxis, angle);
+                    relCamPos.applyQuaternion(quaternion);
+                    
+                    const newCamPos = pivotPos.clone().add(relCamPos);
+                    this.camera.position.copy(newCamPos);
+                    
+                    const newLookDir = new THREE.Vector3().subVectors(pivotPos, newCamPos).normalize();
+                    const newTargetPos = newCamPos.clone().addScaledVector(newLookDir, distance);
+                    
                     if (this.controls) {
-                        this.controls.target.copy(target);
-                        // if (typeof this.controls.update === 'function') this.controls.update();
+                        this.controls.target.copy(newTargetPos);
                     }
                     break;
                 }
                 case 'infinity': {
-                    // Infinity (Figure 8): Lissajous curve * repeats times
-                    spherical.theta += Math.sin(t * Math.PI * 2 * repeats) * (Math.PI / 4) * moveAmount;
-                    spherical.phi += Math.sin(t * Math.PI * 4 * repeats) * (Math.PI / 8) * moveAmount;
-                    const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
-                    this.camera.position.copy(newPos);
+                    let s = swingPivot;
+                    if (distance < 0.0001) break; 
+                    let pivotDist;
+                    if (s >= 0.0) {
+                        pivotDist = Math.pow(s, 1.5) * distance * 20.0;
+                    } else {
+                        let clampedS = Math.max(-0.98, s);
+                        pivotDist = clampedS * distance;
+                    }
+                    const baseTrans = moveAmount * distance * 0.08;
                     
-                    if (this.controls && typeof this.controls.update === 'function') {
-                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
+                    const offsetX = Math.sin(t * Math.PI * 2 * repeats) * baseTrans;
+                    const offsetY = Math.sin(t * Math.PI * 4 * repeats) * (baseTrans * 0.5);
+                    
+                    const dirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
+                    const rightDir = new THREE.Vector3().crossVectors(dirCam, this.camera.up).normalize();
+                    const upDir = new THREE.Vector3().copy(this.camera.up).normalize();
+                    
+                    const shift = new THREE.Vector3()
+                        .addScaledVector(rightDir, offsetX)
+                        .addScaledVector(upDir, offsetY);
+                    const linearCamPos = startPos.clone().add(shift);
+                    
+                    const lookDir = new THREE.Vector3().copy(dirCam).negate();
+                    const pivotPos = target.clone().addScaledVector(lookDir, pivotDist);
+                    
+                    const rayToCam = new THREE.Vector3().subVectors(linearCamPos, pivotPos).normalize();
+                    const R = distance + pivotDist;
+                    const newCamPos = pivotPos.clone().addScaledVector(rayToCam, Math.max(R, distance * 0.2));
+                    
+                    const newLookDir = new THREE.Vector3().subVectors(pivotPos, newCamPos).normalize();
+                    const newTargetPos = newCamPos.clone().addScaledVector(newLookDir, distance);
+                    
+                    this.camera.position.copy(newCamPos);
+                    if (this.controls) {
+                        this.controls.target.copy(newTargetPos);
+                    }
+                    break;
+                }
+                case 'circular_swing': {
+                    let s = swingPivot;
+                    if (distance < 0.0001) break;
+
+                    let pivotDist;
+                    if (s >= 0.0) {
+                        pivotDist = Math.pow(s, 1.5) * distance * 20.0;
+                    } else {
+                        let clampedS = Math.max(-0.98, s);
+                        pivotDist = clampedS * distance;
+                    }
+
+                    // 半径を sin(t*π*repeats) で変調: 0 → 最大 → 0 の1ループ
+                    const csRadiusScale = Math.sin(t * Math.PI * repeats);
+                    const csRadius = moveAmount * distance * csRadiusScale;
+                    const csAngle = t * Math.PI * 2 * repeats * orbitDirection;
+
+                    const csDirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
+                    const csRightDir = new THREE.Vector3().crossVectors(csDirCam, this.camera.up).normalize();
+                    const csUpDir = new THREE.Vector3().copy(this.camera.up).normalize();
+
+                    const csOffsetX = Math.cos(csAngle) * csRadius;
+                    const csOffsetY = Math.sin(csAngle) * csRadius;
+
+                    const csLinearCamPos = startPos.clone()
+                        .addScaledVector(csRightDir, csOffsetX)
+                        .addScaledVector(csUpDir, csOffsetY);
+
+                    const csLookDir = new THREE.Vector3().copy(csDirCam).negate();
+                    const csPivotPos = target.clone().addScaledVector(csLookDir, pivotDist);
+
+                    const csR = distance + pivotDist;
+                    const csRayToCam = new THREE.Vector3().subVectors(csLinearCamPos, csPivotPos).normalize();
+                    const csNewCamPos = csPivotPos.clone().addScaledVector(csRayToCam, Math.max(csR, distance * 0.2));
+
+                    const csNewLookDir = new THREE.Vector3().subVectors(csPivotPos, csNewCamPos).normalize();
+                    const csNewTargetPos = csNewCamPos.clone().addScaledVector(csNewLookDir, distance);
+
+                    this.camera.position.copy(csNewCamPos);
+                    if (this.controls) {
+                        this.controls.target.copy(csNewTargetPos);
                     }
                     break;
                 }
                 case 'pulse': {
-                    // Pulse: Oscillate distance/zoom * repeats times
-                    const zoomScale = 1.0 + Math.sin(t * Math.PI * 2 * repeats) * 0.3 * moveAmount;
+                    const zoomScale = 1.0 + Math.sin(t * Math.PI * 2 * repeats) * 0.16 * moveAmount;
                     const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance * zoomScale).add(target);
                     this.camera.position.copy(newPos);
                     
-                    if (this.controls && typeof this.controls.update === 'function') {
-                        // this.controls.update(); // Removed to prevent clashing with programmatic animation
+                    if (this.controls) {
+                        this.controls.target.copy(target);
+                    }
+                    break;
+                }
+                case 'handheld': {
+                    this.camera.position.copy(startPos);
+                    if (this.controls) {
+                        this.controls.target.copy(target);
                     }
                     break;
                 }
                 case 'bookmark': {
-                    if (this.bookmarks.length < 2) {
-                        visibleLog("Bookmark sequence requires at least 2 points.");
-                        break;
-                    }
+                    if (this.bookmarks.length < 1) break;
                     
-                    // Map global t (0->1) to a repeating t (0->1, 'repeats' times)
-                    // If t is exactly 1.0 and repeats is 1, keep it at 1.0 to stay at the last frame
                     let localT_global = t;
                     if (repeats > 1) {
                         localT_global = (t * repeats) % 1.0;
-                        // Handle the precise end of a repeat cycle
                         if (localT_global === 0 && t > 0.01) localT_global = 1.0;
                     } else if (t >= 1.0) {
                         localT_global = 1.0;
                     }
                     
                     const count = this.bookmarks.length;
-                    const segments = this.isLoop ? count : count - 1;
+                    // Non-loop: add an extra segment at the end using the last KF's own settings
+                    const useLastKFAnimation = !this.isLoop && count > 1;
+                    let segments = this.isLoop ? count : count - 1;
+                    if (count === 1) segments = 1;
                     if (segments <= 0) break;
 
-                    // Calculate weights and cumulative times
                     const segmentDurations = [];
+                    // Base segments (existing behaviour)
                     for (let j = 0; j < segments; j++) {
                         const wait = this.bookmarks[j].waitTime || 0;
                         const dur = this.bookmarks[j].duration || 5.0;
                         segmentDurations.push(wait + dur);
                     }
-                    
-                    const totalS = segmentDurations.reduce((a, b) => a + b, 0);
-                    if (totalS <= 0.001) {
-                        visibleLog("Bookmark sequence has no total duration.");
-                        break;
+                    // Extra segment: last KF plays its own animation
+                    if (useLastKFAnimation) {
+                        const last = this.bookmarks[count - 1];
+                        const wait = last.waitTime || 0;
+                        const dur = last.duration || 5.0;
+                        segmentDurations.push(wait + dur);
                     }
+                    
+                    const totalSegments = useLastKFAnimation ? segments + 1 : segments;
+                    const totalS = segmentDurations.reduce((a, b) => a + b, 0);
                     const weights = segmentDurations.map(d => Math.max(d, 0.001) / totalS);
                     
                     let cumT = 0;
                     let i = 0;
                     let localT = 0;
                     
-                    for (let j = 0; j < segments; j++) {
+                    for (let j = 0; j < totalSegments; j++) {
                         const w = weights[j];
                         if (localT_global <= cumT + w + 0.00001) { 
                             i = j;
@@ -879,20 +1098,25 @@
                         }
                         cumT += w;
                     }
-                    
-                    if (i >= segments) {
-                        i = segments - 1;
-                        localT = 1.0;
-                    }
 
-                    const nextI = (i + 1) % count;
-                    const p1 = this.bookmarks[i];
+                    // Extra segment: p1 = p2 = last KF
+                    const isExtraSegment = useLastKFAnimation && (i === segments);
+                    const nextI = isExtraSegment ? (count - 1) : (i + 1) % count;
+                    const p1 = isExtraSegment ? this.bookmarks[count - 1] : this.bookmarks[i];
                     const p2 = this.bookmarks[nextI];
 
-                    // Calculate internal Wait vs Move factor
                     const wait = p1.waitTime || 0;
                     const dur = p1.duration || 5.0;
                     const totalSeg = wait + dur;
+
+                    // Local Frame Dropping (Quantization per Keyframe)
+                    if (p1.useFrameDrop && p1.fps > 0) {
+                        const steps = totalSeg * p1.fps;
+                        if (!isNaN(steps) && steps > 0) {
+                            localT = Math.floor(localT * steps) / steps;
+                        }
+                    }
+
                     let localT_move = 0;
                     
                     if (totalSeg > 0) {
@@ -901,142 +1125,181 @@
                             localT_move = 0;
                         } else {
                             localT_move = (localT - waitRatio) / (1.0 - waitRatio);
-                            
-                            // Quantize localT_move for choppy (Wiggle 3D) look
-                            if (p1.useFrameDrop) {
-                                const targetFPS = p1.fps || 10;
-                                if (targetFPS < 60) {
-                                    const moveSteps = Math.max(1, Math.floor(dur * targetFPS));
-                                    localT_move = Math.floor(localT_move * moveSteps) / moveSteps;
-                                }
-                            }
+                            localT_move = localT_move * localT_move * (3 - 2 * localT_move);
                         }
                     } else {
                         localT_move = 1.0;
                     }
 
-                    let interp = p1.interpolation;
-                    if (!interp || interp === "default") {
-                        interp = this.isSmooth ? "smooth" : "linear";
-                    }
-
-                    if (interp === "smooth" && this.posCurve && this.tarCurve) {
-                        const curveT = (i + localT_move) / segments;
-                        this.camera.position.copy(this.posCurve.getPoint(curveT));
-                        this.controls.target.copy(this.tarCurve.getPoint(curveT));
-                    } else {
-                        // Linear Lerp
-                        this.camera.position.lerpVectors(new THREE.Vector3(...p1.position), new THREE.Vector3(...p2.position), localT_move);
-                        this.controls.target.lerpVectors(new THREE.Vector3(...p1.target), new THREE.Vector3(...p2.target), localT_move);
-                    }
-
-                    // Interpolate FOV
                     this.camera.fov = p1.fov + (p2.fov - p1.fov) * localT_move;
                     this.camera.updateProjectionMatrix();
-                    if (this.controls && this.controls.targetFov !== undefined) {
-                        this.controls.targetFov = this.camera.fov;
-                    }
 
-                    // Interpolate Roll (Shortest Path)
                     const r1 = p1.roll || 0;
                     const r2 = p2.roll || 0;
                     let diff = (r2 - r1) % 360;
                     if (diff > 180) diff -= 360;
                     if (diff < -180) diff += 360;
                     const interpolatedRoll = r1 + diff * localT_move;
-                    
-                    currentRoll = interpolatedRoll;
                     const radians = interpolatedRoll * Math.PI / 180;
                     this.camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
                     
-                    // Sync OrbitControls internal quaternion to the new up vector
                     if (this.controls && this.controls._quat) {
                         this.controls._quat.setFromUnitVectors(this.camera.up, new THREE.Vector3(0, 1, 0));
                         this.controls._quatInverse.copy(this.controls._quat).invert();
                     }
 
-                    // Interpolate Focus, Depth
-                    const foc = (p1.focus !== undefined) ? (p1.focus + (p2.focus - p1.focus) * localT_move) : currentFocus;
-                    const dptVal = (p1.depth !== undefined) ? (p1.depth + (p2.depth - p1.depth) * localT_move) : currentDepth;
-                    
-                    // (currentRoll is already calculated above during Up-vector interpolation)
-
-                    // Apply to renderer
+                    const foc1 = p1.focus !== undefined ? p1.focus : currentFocus;
+                    const foc2 = p2.focus !== undefined ? p2.focus : foc1;
+                    const foc = foc1 + (foc2 - foc1) * localT_move;
+                    const dpt1 = p1.depth !== undefined ? p1.depth : currentDepth;
+                    const dpt2 = p2.depth !== undefined ? p2.depth : dpt1;
+                    const dptVal = dpt1 + (dpt2 - dpt1) * localT_move;
                     SetFocusFromNative(foc, dptVal);
-                    
-                    // Diagnostic logging (throttle to ~2fps to avoid flooding)
-                    const nowTime = performance.now();
-                    if (nowTime - this.lastFocusLogTime > 500) {
-                        console.log(`[JS] Playback Focus Interpolated: ${foc.toFixed(2)}, Depth: ${dptVal.toFixed(2)}`);
-                        this.lastFocusLogTime = nowTime;
-                    }
-                    // (SetRollFromNative is NO LONGER called here as it would overwrite the smooth up-vector interpolation)
-                    
-                    // Handheld Camera Shake (Hand Shake)
-                    if (p1.useCameraShake) {
-                        const amount = (p1.shakeAmount || 5) * 0.012; 
-                        // Cubic mapping to allow for extremely slow drift at low values
-                        const speedFactor = (p1.shakeSpeed || 5);
-                        const speed = Math.pow(speedFactor, 3.0) * 0.3; // 1->0.3, 5->37.5, 10->300
-                        const shakeTime = t * speed; 
-                        
-                        // Mix multiple frequencies for organic "handheld" feel
-                        const shakeX = (Math.sin(shakeTime * 1.1) * 0.5 + Math.sin(shakeTime * 2.3) * 0.3 + Math.cos(shakeTime * 3.7) * 0.2) * amount;
-                        const shakeY = (Math.cos(shakeTime * 1.2) * 0.5 + Math.sin(shakeTime * 2.1) * 0.3 + Math.sin(shakeTime * 3.4) * 0.2) * amount;
-                        const shakeZ = (Math.sin(shakeTime * 1.3) * 0.5 + Math.cos(shakeTime * 2.2) * 0.3 + Math.cos(shakeTime * 3.5) * 0.2) * amount;
-                        
-                        // Apply positional shake
-                        this.camera.position.x += shakeX;
-                        this.camera.position.y += shakeY;
-                        this.camera.position.z += shakeZ;
-                        
-                        // Also jitter the target slightly to simulate loose camera holding
-                        this.controls.target.x += shakeX * 0.4;
-                        this.controls.target.y += shakeY * 0.4;
-                        this.controls.target.z += shakeZ * 0.4;
 
-                        // Debug logging (throttled)
-                        if (nowTime - (this.lastShakeLogTime || 0) > 1000) {
-                            console.log(`[JS] Handheld Shake: Amount=${p1.shakeAmount}, Speed=${p1.shakeSpeed}`);
-                            this.lastShakeLogTime = nowTime;
+                    const basePos = new THREE.Vector3();
+                    const baseTarget = new THREE.Vector3();
+                    
+                    if (this.isContinuous && this.posCurve && this.tarCurve) {
+                        // Map localT_global to curve parameter space u, respecting segments
+                        let u = (i + localT) / segments;
+                        if (this.isLoop) u = u % 1.0;
+                        else u = Math.max(0, Math.min(1.0, u));
+                        
+                        this.posCurve.getPoint(u, basePos);
+                        this.tarCurve.getPoint(u, baseTarget);
+                    } else {
+                        basePos.fromArray(p1.position).lerp(new THREE.Vector3(...p2.position), localT_move);
+                        baseTarget.fromArray(p1.target).lerp(new THREE.Vector3(...p2.target), localT_move);
+                    }
+
+                    const baseDistance = basePos.distanceTo(baseTarget);
+                    const baseDir = new THREE.Vector3().subVectors(basePos, baseTarget).normalize();
+                    const p1Preset = p1.videoPreset || "bookmark";
+                    
+                    if (p1Preset !== "bookmark" && p1Preset !== "handheld") {
+                        const sOrbitAngle = p1.orbitAngle || orbitAngle;
+                        const sOrbitDirection = p1.orbitDirection || orbitDirection;
+                        const sMoveAxis = p1.moveAxis || moveAxis;
+                        const sMoveAmount = p1.moveAmount || moveAmount;
+                        const sRepeats = p1.repeats || repeats;
+                        
+                        switch (p1Preset) {
+                            case 'orbit': {
+                                const angleRad = (sOrbitAngle * sOrbitDirection * sRepeats * Math.PI) / 180;
+                                const spherical = new THREE.Spherical().setFromVector3(baseDir);
+                                spherical.theta += localT_move * angleRad;
+                                this.camera.position.setFromSpherical(spherical).multiplyScalar(baseDistance).add(baseTarget);
+                                this.controls.target.copy(baseTarget);
+                                break;
+                            }
+                            case 'pan': {
+                                const right = new THREE.Vector3().crossVectors(this.camera.up, baseDir).normalize();
+                                const up = new THREE.Vector3().crossVectors(baseDir, right).normalize();
+                                const mDir = (sMoveAxis === 'vertical') ? up : right;
+                                const panDist = Math.sin(localT_move * Math.PI * 2 * sRepeats) * baseDistance * 0.08 * sMoveAmount;
+                                this.camera.position.copy(basePos);
+                                const lookDir = new THREE.Vector3().subVectors(baseTarget.clone().addScaledVector(mDir, panDist), basePos).normalize();
+                                this.controls.target.copy(basePos).addScaledVector(lookDir, baseDistance);
+                                break;
+                            }
+                            case 'swing': {
+                                let s = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
+                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-0.98, s) * baseDistance;
+                                const R = baseDistance + pDist;
+                                const bTrans = sMoveAmount * baseDistance * 0.1;
+                                const rightDir = new THREE.Vector3().crossVectors(baseDir, this.camera.up).normalize();
+                                const upDir = new THREE.Vector3().copy(this.camera.up).normalize();
+                                const moveDir = sMoveAxis === 'vertical' ? upDir : rightDir;
+                                const rotAxis = new THREE.Vector3().crossVectors(baseDir, moveDir).normalize();
+                                const ang = (Math.sin(localT_move * Math.PI * 2 * sRepeats) * bTrans) / Math.max(R, baseDistance * 0.2);
+                                const pPos = baseTarget.clone().addScaledVector(new THREE.Vector3().copy(baseDir).negate(), pDist);
+                                const relPos = new THREE.Vector3().subVectors(basePos, pPos).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(rotAxis, ang));
+                                this.camera.position.copy(pPos.clone().add(relPos));
+                                const nLookDir = new THREE.Vector3().subVectors(pPos, this.camera.position).normalize();
+                                this.controls.target.copy(this.camera.position).addScaledVector(nLookDir, baseDistance);
+                                break;
+                            }
+                            case 'infinity': {
+                                let s = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
+                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-0.98, s) * baseDistance;
+                                const bTrans = sMoveAmount * baseDistance * 0.08;
+                                const offX = Math.sin(localT_move * Math.PI * 2 * sRepeats) * bTrans;
+                                const offY = Math.sin(localT_move * Math.PI * 4 * sRepeats) * (bTrans * 0.5);
+                                const rightDir = new THREE.Vector3().crossVectors(baseDir, this.camera.up).normalize();
+                                const upDir = new THREE.Vector3().copy(this.camera.up).normalize();
+                                const lCamPos = basePos.clone().addScaledVector(rightDir, offX).addScaledVector(upDir, offY);
+                                const pPos = baseTarget.clone().addScaledVector(new THREE.Vector3().copy(baseDir).negate(), pDist);
+                                const rToC = new THREE.Vector3().subVectors(lCamPos, pPos).normalize();
+                                this.camera.position.copy(pPos.clone().addScaledVector(rToC, Math.max(baseDistance + pDist, baseDistance * 0.2)));
+                                const nLookDir = new THREE.Vector3().subVectors(pPos, this.camera.position).normalize();
+                                this.controls.target.copy(this.camera.position).addScaledVector(nLookDir, baseDistance);
+                                break;
+                            }
+                            case 'pulse': {
+                                const zoom = 1.0 + Math.sin(localT_move * Math.PI * 2 * sRepeats) * 0.16 * sMoveAmount;
+                                this.camera.position.setFromSpherical(new THREE.Spherical().setFromVector3(baseDir)).multiplyScalar(baseDistance * zoom).add(baseTarget);
+                                this.controls.target.copy(baseTarget);
+                                break;
+                            }
+                            case 'circular_swing': {
+                                const bsS = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
+                                let bsPDist = (bsS >= 0.0) ? Math.pow(bsS, 1.5) * baseDistance * 20.0 : Math.max(-0.98, bsS) * baseDistance;
+                                const bsRadiusScale = Math.sin(localT_move * Math.PI * sRepeats);
+                                const bsRadius = sMoveAmount * baseDistance * bsRadiusScale;
+                                const bsAngle = localT_move * Math.PI * 2 * sRepeats * sOrbitDirection;
+                                const bsRightDir = new THREE.Vector3().crossVectors(baseDir, this.camera.up).normalize();
+                                const bsUpDir = new THREE.Vector3().copy(this.camera.up).normalize();
+                                const bsOffsetX = Math.cos(bsAngle) * bsRadius;
+                                const bsOffsetY = Math.sin(bsAngle) * bsRadius;
+                                const bsLinearCamPos = basePos.clone()
+                                    .addScaledVector(bsRightDir, bsOffsetX)
+                                    .addScaledVector(bsUpDir, bsOffsetY);
+                                const bsPivotPos = baseTarget.clone().addScaledVector(new THREE.Vector3().copy(baseDir).negate(), bsPDist);
+                                const bsRayToCam = new THREE.Vector3().subVectors(bsLinearCamPos, bsPivotPos).normalize();
+                                this.camera.position.copy(bsPivotPos.clone().addScaledVector(bsRayToCam, Math.max(baseDistance + bsPDist, baseDistance * 0.2)));
+                                const bsNLookDir = new THREE.Vector3().subVectors(bsPivotPos, this.camera.position).normalize();
+                                this.controls.target.copy(this.camera.position).addScaledVector(bsNLookDir, baseDistance);
+                                break;
+                            }
                         }
-                    }
-
-                    // Force the camera to orient correctly with the new up-vector (roll)
-                    this.camera.lookAt(this.controls.target);
-
-                    if (this.controls) {
-                        // this.controls.update();
+                    } else {
+                        this.camera.position.copy(basePos);
+                        this.controls.target.copy(baseTarget);
                     }
                     
-                    // visibleLog("Anim: foc=" + foc.toFixed(2) + " dpt=" + dptVal.toFixed(2) + " roll=" + currentRoll.toFixed(1));
-
-                    // Feedback to Swift UI for sliders (DISABLED during playback to avoid destructive state update loops)
-                    if (!isPlaybackActive && !isExportingMode && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
-                        window.webkit.messageHandlers.paramUpdate.postMessage({
-                            focus: foc,
-                            depth: dptVal,
-                            roll: currentRoll,
-                            fov: camera.fov
-                        });
+                    if (p1.useCameraShake) {
+                        const amt = (p1.shakeAmount !== undefined ? p1.shakeAmount : 0.5) * 0.06; 
+                        const spd = Math.pow(shakeSpeed !== undefined ? shakeSpeed : 5, 3.0) * 0.3;
+                        const sTime = t * spd; 
+                        const sX = (Math.sin(sTime * 1.1) * 0.5 + Math.sin(sTime * 2.3) * 0.3 + Math.cos(sTime * 3.7) * 0.2) * amt;
+                        const sY = (Math.cos(sTime * 1.2) * 0.5 + Math.sin(sTime * 2.1) * 0.3 + Math.sin(sTime * 3.4) * 0.2) * amt;
+                        const sZ = (Math.sin(sTime * 1.3) * 0.5 + Math.cos(sTime * 2.2) * 0.3 + Math.cos(sTime * 3.5) * 0.2) * amt;
+                        this.camera.position.x += sX; this.camera.position.y += sY; this.camera.position.z += sZ;
+                        this.controls.target.x += sX * 0.4; this.controls.target.y += sY * 0.4; this.controls.target.z += sZ * 0.4;
                     }
                     break;
                 }
                 default:
-                    // Just stay at startState
                     this.camera.position.copy(startPos);
                     this.controls.target.copy(target);
                     break;
             }
-            
-            // Ensure FOV and Focus/Depth are synchronized for non-bookmark presets at the end of applyFrame
+
+            if (useShake && preset !== 'bookmark') {
+                const amt = shakeAmount * 0.06; 
+                const spd = Math.pow(shakeSpeed, 3.0) * 0.3;
+                const sTime = t * spd; 
+                const sX = (Math.sin(sTime * 1.1) * 0.5 + Math.sin(sTime * 2.3) * 0.3 + Math.cos(sTime * 3.7) * 0.2) * amt;
+                const sY = (Math.cos(sTime * 1.2) * 0.5 + Math.sin(sTime * 2.1) * 0.3 + Math.sin(sTime * 3.4) * 0.2) * amt;
+                const sZ = (Math.sin(sTime * 1.3) * 0.5 + Math.cos(sTime * 2.2) * 0.3 + Math.cos(sTime * 3.5) * 0.2) * amt;
+                this.camera.position.x += sX; this.camera.position.y += sY; this.camera.position.z += sZ;
+                this.controls.target.x += sX * 0.4; this.controls.target.y += sY * 0.4; this.controls.target.z += sZ * 0.4;
+            }
+
             if (preset !== 'bookmark' && this.startState) {
                 if (this.startState.fov) {
                     this.camera.fov = this.startState.fov;
                     this.camera.updateProjectionMatrix();
-                    if (this.controls && this.controls.targetFov !== undefined) {
-                        this.controls.targetFov = this.camera.fov;
-                    }
                 }
                 if (this.startState.focus !== undefined && this.startState.depth !== undefined) {
                     _updateParallax(this.startState.focus, this.startState.depth);
@@ -1045,13 +1308,8 @@
 
             if (this.camera && this.controls && this.controls.target) {
                 this.camera.lookAt(this.controls.target);
-                // CRITICAL: Ensure the camera matrix is updated for the renderer and stereo effects
                 this.camera.updateMatrixWorld(true);
             }
-            // CRITICAL: Do NOT call this.controls.update() here.
-            // OrbitControls.update() reconciles camera position based on its internal spherical state.
-            // In presets like 'Pan' or 'Bookmark', we manually set the camera position.
-            // Calling update() would snap the camera back to its pre-animation state.
         }
     }
 
@@ -1059,10 +1317,14 @@
     let isExportingMode = false;
     let isProcessingMesh = false;
 
-    function PrepareForExport() {
+    function PrepareForExport(loop, frameDrop, duration) {
         if (!animationManager) {
             animationManager = new AnimationManager(camera, controls);
         }
+        if (loop !== undefined) animationManager.isLoop = loop;
+        if (frameDrop !== undefined) animationManager.globalFrameDrop = frameDrop;
+        if (duration !== undefined) animationManager.globalDuration = duration;
+        
         animationManager.captureStartState();
     }
     window.PrepareForExport = PrepareForExport;
@@ -1073,6 +1335,10 @@
         _isCapturingBookmark = true;
         
         try {
+        // キャプチャ直前に一時的に描画ループを活性化させ、WebGLの状態とソートを最新化する
+        stopTimer = 10;
+        requestUpdate();
+        
         // Calculate roll from the actual camera up vector for accuracy
         const calculatedRoll = Math.atan2(camera.up.x, -camera.up.y) * 180 / Math.PI;
         
@@ -1083,43 +1349,62 @@
             fov: camera.fov,
             roll: calculatedRoll,
             focus: currentFocus,
-            depth: currentDepth
+            depth: currentDepth,
+            modelOffset: modelOffset
         };
         
         let thumbnail = null;
         try {
-            // Standardize thumbnail size based on current aspect ratio
-            const currentAspect = camera.aspect;
+            // Standardize thumbnail to 2D and 4:3 aspect ratio
             const thumbW = 400;
-            const thumbH = Math.round(400 / currentAspect);
-            renderer.setSize(thumbW, thumbH);
-            camera.aspect = currentAspect;
+            const thumbH = 300; // Force 4:3
+            
+            // Save current state
+            const oldAspect = camera.aspect;
+            
+            // Apply temporary settings for capture
+            camera.aspect = 4/3;
             camera.updateProjectionMatrix();
             
-            // Perform double render to ensure flushing of state and wait for a microtask
-            threeScene.updateMatrixWorld();
-            renderer.setRenderTarget(null);
-            renderer.clear();
+            // Perform a fresh render to ensure canvas has current content
+            // We do NOT call renderer.setSize() here to avoid flushing GPU sort state or workers
+            threeScene.updateMatrixWorld(true);
+            camera.updateMatrixWorld(true);
+            if (spmesh) spmesh.updateMatrixWorld(true);
+            
+            // Force 2D render by calling base renderer directly
+            // even if a stereo effect is active.
             renderer.render(threeScene, camera);
             
-            // Second render or frame flush for stability on some drivers
-            renderer.render(threeScene, camera);
-            
-            // Capture image
-            thumbnail = renderer.domElement.toDataURL("image/jpeg", 0.6); // Increased quality slightly
-            
-            // Restore original settings
-            // Restore original settings
-            const restoreW = window.innerWidth || 2;
-            const restoreH = window.innerHeight || 2;
-            renderer.setSize(restoreW, restoreH);
-            camera.aspect = restoreW / restoreH;
-            camera.updateProjectionMatrix();
-            if (effect && effect.setSize) {
-                effect.setSize(restoreW, restoreH);
+            // GPUの描画が完全に終わるのを保証するため、コマンドバッファを強制フラッシュする
+            const gl = renderer.getContext();
+            if (gl) {
+                gl.flush();
             }
             
-            // Force a refresh immediately to avoid black screen
+            // Use an off-screen 2D canvas for resizing
+            const canvas = renderer.domElement;
+            const thumbCanvas = document.createElement('canvas');
+            thumbCanvas.width = thumbW;
+            thumbCanvas.height = thumbH;
+            const ctx = thumbCanvas.getContext('2d');
+            
+            // Draw the current WebGL canvas into the 2D canvas (resizing it)
+            // This captures the 4:3 image correctly from the possibly stretched WebGL canvas.
+            ctx.drawImage(canvas, 0, 0, thumbW, thumbH);
+            
+            // Capture image from the 2D canvas
+            thumbnail = thumbCanvas.toDataURL("image/jpeg", 0.7);
+            
+            // Restore state
+            camera.aspect = oldAspect;
+            camera.updateProjectionMatrix();
+            
+            // Cleanup
+            thumbCanvas.width = 0;
+            thumbCanvas.height = 0;
+            
+            // Ensure main renderer continues updating correctly for the next frame
             requestUpdate();
         } catch (e) {
             console.warn("Thumbnail capture failed", e);
@@ -1128,7 +1413,8 @@
         if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bookmarkReady) {
             window.webkit.messageHandlers.bookmarkReady.postMessage({
                 ...state,
-                thumbnail: thumbnail
+                thumbnail: thumbnail,
+                fileName: activeSplatFileName
             });
         }
         } catch (e) {
@@ -1158,6 +1444,11 @@
             const jumpDpt = b.depth !== undefined ? b.depth : currentDepth;
             _updateParallax(jumpFoc, jumpDpt);
             
+            if (b.modelOffset !== undefined) {
+                modelOffset = b.modelOffset;
+                if (spmesh) spmesh.position.z = modelOffset;
+            }
+            
             currentRoll = b.roll || 0;
             const radians = currentRoll * Math.PI / 180;
             camera.up.set(Math.sin(radians), -Math.cos(radians), 0);
@@ -1169,6 +1460,11 @@
             }
             
             camera.lookAt(controls.target);
+            
+            // Sync control internal state
+            if (controls && typeof controls.update === 'function') {
+                controls.update();
+            }
             
             // Apply focus/depth to renderer
             _updateParallax(currentFocus, currentDepth);
@@ -1216,7 +1512,25 @@
     window.SyncBookmarks = SyncBookmarks;
 
     let lastExportSize = { w: 0, h: 0 };
-    function SetAnimationFrameFromNative(t, preset, isExport, orbitAngle, orbitDirection, moveAmount, repeats, exportWidth, exportHeight, moveAxis) {
+    function SetAnimationFrameFromNative(t, preset, isExport, orbitAngle, orbitDirection, moveAmount, shakeAmount, repeats, exportWidth, exportHeight, moveAxis, swingPivot, shakeSpeed, useShake, isSpatialExport) {
+        console.log("[JS] SetAnimationFrameFromNative: isSpatialExport =", isSpatialExport);
+        if (!animationManager) {
+            animationManager = new AnimationManager(camera, controls);
+            animationManager.captureStartState();
+        }
+
+        playbackPreset = preset || "bookmark";
+        playbackOrbitAngle = orbitAngle !== undefined ? parseFloat(orbitAngle) : 360;
+        playbackOrbitDirection = orbitDirection !== undefined ? parseInt(orbitDirection) : 1;
+        playbackMoveAmount = moveAmount !== undefined ? parseFloat(moveAmount) : 1.0;
+        playbackRepeats = repeats !== undefined ? parseInt(repeats) : 1;
+        playbackMoveAxis = moveAxis || "horizontal";
+        playbackSwingPivot = swingPivot !== undefined ? parseFloat(swingPivot) : 0.0;
+        playbackShakeAmount = shakeAmount !== undefined ? parseFloat(shakeAmount) : 0.5;
+        
+        playbackShakeSpeed = shakeSpeed !== undefined ? parseFloat(shakeSpeed) : 5.0;
+        playbackUseShake = (useShake === "true" || useShake === true);
+
         let originalWidth = window.innerWidth;
         let originalHeight = window.innerHeight;
         
@@ -1230,17 +1544,19 @@
                 if (lastExportSize.w !== exportWidth || lastExportSize.h !== exportHeight) {
                     renderer.setSize(exportWidth, exportHeight);
                     if (effect && effect.setSize) effect.setSize(exportWidth, exportHeight);
+                    camera.aspect = exportWidth / exportHeight;
+                    camera.updateProjectionMatrix();
                     lastExportSize.w = exportWidth;
                     lastExportSize.h = exportHeight;
                 }
             }
             
             if (animationManager && typeof animationManager.applyFrame === 'function') {
-                animationManager.applyFrame(t, preset, orbitAngle, orbitDirection, moveAmount, repeats, moveAxis);
+                animationManager.applyFrame(t, preset, orbitAngle, orbitDirection, moveAmount, shakeAmount, repeats, moveAxis, swingPivot, shakeSpeed, useShake);
             }
             
             // Force a synchronous render
-            if (spmesh) {
+            if (spmesh && !isSpatialExport) {
                 if (effect && typeof effect.render === 'function') {
                     effect.render(threeScene, camera, swap);
                 } else {
@@ -1251,9 +1567,28 @@
             // Notify Swift that the frame is ready for capture (ONLY if isExport is true)
             if (isExport) {
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.frameReady) {
-                    // Use JPEG for faster bridge payload
-                    const dataURL = renderer.domElement.toDataURL('image/jpeg', 0.85);
-                    window.webkit.messageHandlers.frameReady.postMessage({t: t, data: dataURL});
+                    if (isSpatialExport) {
+                        const stereo = new StereoCamera2();
+                        stereo.update(camera, stType);
+                        
+                        // Render Left
+                        renderer.render(threeScene, stereo.cameraL);
+                        const leftData = renderer.domElement.toDataURL('image/jpeg', 0.85);
+                        
+                        // Render Right
+                        renderer.render(threeScene, stereo.cameraR);
+                        const rightData = renderer.domElement.toDataURL('image/jpeg', 0.85);
+                        
+                        window.webkit.messageHandlers.frameReady.postMessage({
+                            t: t,
+                            left: leftData,
+                            right: rightData
+                        });
+                    } else {
+                        // Use JPEG for faster bridge payload
+                        const dataURL = renderer.domElement.toDataURL('image/jpeg', 0.85);
+                        window.webkit.messageHandlers.frameReady.postMessage({t: t, data: dataURL});
+                    }
                 }
                 
                 // IMPORTANT: We do NOT restore size here because we want to keep the export resolution 
@@ -1262,6 +1597,8 @@
                 // Reset to regular size if exiting export
                 renderer.setSize(originalWidth, originalHeight);
                 if (effect && effect.setSize) effect.setSize(originalWidth, originalHeight);
+                camera.aspect = originalWidth / originalHeight;
+                camera.updateProjectionMatrix();
                 lastExportSize = { w: 0, h: 0 };
                 requestUpdate();
             }
@@ -1366,16 +1703,18 @@
         if (bgColor) SetBGColorFromNative(bgColor);
     }
     if (urlParams.has('bsize') || urlParams.has('bcol')) {
-        const bsize = urlParams.has('bsize') ? parseFloat(urlParams.get('bsize')) : undefined;
-        const bcol = urlParams.get('bcol');
+        if (urlParams.has('bsize')) bsize = parseFloat(urlParams.get('bsize'));
+        if (urlParams.has('bcol')) bcol = urlParams.get('bcol');
         if (effect && typeof effect.setOptions === 'function') {
             effect.setOptions(bsize, bcol);
         }
     }
 
     function SetStereoBorderFromNative(size, hex) {
+        if (size !== undefined) bsize = size;
+        if (hex !== undefined) bcol = hex;
         if (effect && typeof effect.setOptions === 'function') {
-            effect.setOptions(size, hex);
+            effect.setOptions(bsize, bcol);
         }
         requestUpdate();
     }
@@ -1516,6 +1855,11 @@
 
       
 	function load(url,start) {
+        // Reset rendering stability state immediately on load start to prevent any race conditions with the old model
+        splatReadySent = false;
+        activeSplatFileName = ""; // Clear active file name during fetch to prevent update() loop from triggering splatReady on the old mesh
+        loadCompleteTime = 0;
+
         visibleLog("Attempting to load: " + url);
         stopTimer = 100;
         stacnt = 10;
@@ -1535,11 +1879,17 @@
                 threeScene.remove(spmesh);
             }
                 // console.log(renderer.info.memory);
-              spmesh = new SplatMesh(init);
-              spmesh.quaternion.set(0, 0, 0, 1);
-              spmesh.position.set(0, 0, 0);
+               spmesh = new SplatMesh(init);
+               spmesh.quaternion.set(0, 0, 0, 1);
+               spmesh.position.set(0, 0, modelOffset);
         //    await spmesh.initialized;
               threeScene.add(spmesh);
+              
+              // Record local model load completion time for robust timing
+              loadCompleteTime = Date.now();
+              splatReadySent = false;
+              activeSplatFileName = fileName;
+              
               if(start == 1){setstereomode();}
            //   console.log(renderer.info.memory);
             //  if(!bsharp) {controls.reset();}
@@ -1598,7 +1948,7 @@
                   
                   // Apply frame logic
                   if (animationManager) {
-                      animationManager.applyFrame(t, playbackPreset, playbackOrbitAngle, playbackOrbitDirection, playbackMoveAmount, playbackRepeats, playbackMoveAxis);
+                      animationManager.applyFrame(t, playbackPreset, playbackOrbitAngle, playbackOrbitDirection, playbackMoveAmount, playbackShakeAmount, playbackRepeats, playbackMoveAxis, playbackSwingPivot, playbackShakeSpeed, playbackUseShake);
                   }
                   
                   // Report progress to Swift UI (Throttle to ~20fps for better IPC stability)
@@ -1632,6 +1982,19 @@
                    window.isRenderingInProgress = true;
                    try {
                        effect.render( threeScene, camera ,swap);
+                       
+                       // Detect actual active rendering on screen after model has loaded
+                       if (!splatReadySent && activeSplatFileName !== "" && loadCompleteTime > 0) {
+                           const elapsed = Date.now() - loadCompleteTime;
+                           // Wait for 1.5 seconds of physical rendering time to ensure GPU uploads and initial sorts are fully stable
+                           if (elapsed >= 1500) {
+                               splatReadySent = true;
+                               reportToSwift("First render stable (1.5s physical rendering completed). Triggering splatReady.");
+                               if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.splatReady) {
+                                   window.webkit.messageHandlers.splatReady.postMessage({ fileName: activeSplatFileName });
+                               }
+                           }
+                       }
                    } finally {
                        window.isRenderingInProgress = false;
                    }
@@ -1682,6 +2045,9 @@
 				else effect = new AnaglyphEffect( renderer,stType-2 );
 
 				effect.setSize( width, height );
+                if (effect && typeof effect.setOptions === 'function') {
+                    effect.setOptions(bsize, bcol);
+                }
 			};
 			
 			// Global functions for Top Menu control
@@ -1774,7 +2140,8 @@
                   'mapRight': { value: _renderTargetR.texture },
                   'stereoType': { value: StereoType },
                   'uBorderSize': { value: 0.0 },
-                  'uBorderColor': { value: new THREE.Vector4(0, 0, 0, 1) }
+                  'uBorderColor': { value: new THREE.Vector4(0, 0, 0, 1) },
+                  'uResolution': { value: new THREE.Vector2(1024, 1024) }
               },
 
               vertexShader: [
@@ -1791,14 +2158,18 @@
                     "uniform float stereoType;",
                     "uniform float uBorderSize;",
                     "uniform vec4 uBorderColor;",
+                    "uniform vec2 uResolution;",
                     "varying vec2 vUv;",
                     "void main() {",
                     "    vec2 uv = vUv;",
+                    "    vec2 p = vUv * uResolution;",
+                    "    float b = uBorderSize;",
+                    "    float bh = b * 0.5;",
+                    "    vec2 center = uResolution * 0.5;",
                     "    if (stereoType < 1.5) {",
                     "        if (stereoType > 0.5) {",
                     "             // LR/RL mode (4-Way Grid: LR Top, RL Bottom)",
-                    "             float borderHalfWidth = uBorderSize / 200.0;",
-                    "             if (abs(uv.x - 0.5) < borderHalfWidth || abs(uv.y - 0.5) < borderHalfWidth) {",
+                    "             if (p.x < b || p.x > uResolution.x - b || p.y < b || p.y > uResolution.y - b || abs(p.x - center.x) < bh || abs(p.y - center.y) < bh) {",
                     "                 gl_FragColor = uBorderColor;",
                     "                 return;",
                     "             }",
@@ -1812,7 +2183,7 @@
                     "             if (isLeftEye) { gl_FragColor = texture2D(mapLeft, texUv); }",
                     "             else { gl_FragColor = texture2D(mapRight, texUv); }",
                     "        } else {",
-                    "             // SBS mode (Full)",
+                    "             // SBS mode (Full) - No border per user request",
                     "             if (uv.x < 0.5) {",
                     "                 uv.x *= 2.0;",
                     "                 gl_FragColor = texture2D(mapLeft, uv);",
@@ -1836,6 +2207,7 @@
               var pixelRatio = renderer.getPixelRatio();
               _renderTargetL.setSize(width * pixelRatio, height * pixelRatio);
               _renderTargetR.setSize(width * pixelRatio, height * pixelRatio);
+              _material.uniforms.uResolution.value.set(width * pixelRatio, height * pixelRatio);
           };
 
           this.setOptions = function(size, hex) {

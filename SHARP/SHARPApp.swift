@@ -1,14 +1,81 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import Combine
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Disable automatic window restoration to prevent macOS from caching GPU textures in HydraRenderingService
+        // Repeatedly prune specific items to fight SwiftUI's re-insertion
+        // We use a shorter interval to ensure it stays hidden
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            self?.pruneSpecificItems()
+        }
+
+        // Disable automatic window restoration
         NSApplication.shared.isAutomaticCustomizeTouchBarMenuItemEnabled = false
-        // Disable persistent state
         UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
     }
+    
+    @objc func pruneSpecificItems() {
+        guard let mainMenu = NSApp.mainMenu else { return }
+        
+        // CRITICAL: Do not modify the menu while it is being tracked (opened by the user).
+        // Modifying the menu during tracking causes NSRangeException/crashes in AppKit.
+        // We use the RunLoop mode to detect menu tracking.
+        if RunLoop.main.currentMode == .eventTracking { return }
+
+        for item in mainMenu.items {
+            if let submenu = item.submenu {
+                for subitem in submenu.items {
+                    // Hide "Enter Full Screen"
+                    let title = subitem.title.lowercased()
+                    if subitem.action?.description == "toggleFullScreen:" || 
+                       subitem.identifier?.rawValue == "NSToggleFullScreen" ||
+                       title.contains("フルスクリーン") ||
+                       title.contains("full screen") {
+                        subitem.isHidden = true
+                        subitem.title = "" 
+                        subitem.keyEquivalent = ""
+                    }
+                    
+                    // Hide unnecessary Edit menu items
+                    let editSelectors = [
+                        "orderFrontSubstitutionsPanel:",
+                        "orderFrontTransformationsPanel:",
+                        "startDictation:",
+                        "orderFrontCharacterPalette:",
+                        "checkSpelling:",
+                        "showGuessPanel:",
+                        "toggleContinuousSpellChecking:",
+                        "toggleSmartInsertDelete:",
+                        "toggleAutomaticQuoteSubstitution:",
+                        "toggleAutomaticLinkDetection:",
+                        "toggleAutomaticDataDetection:",
+                        "toggleAutomaticDashSubstitution:",
+                        "toggleAutomaticSpellingCorrection:",
+                        "toggleAutomaticTextReplacement:",
+                        "makeLowercase:",
+                        "makeUppercase:",
+                        "capitalizeWord:",
+                        "startSpeaking:",
+                        "stopSpeaking:"
+                    ]
+                    
+                    if let action = subitem.action?.description, editSelectors.contains(action) {
+                        subitem.isHidden = true
+                    }
+                    
+                    // Hide by title for items that might not have easily identifiable selectors
+                    let editTitles = ["検索", "Find", "スペルと文法", "Spelling and Grammar", "自動置換", "Substitutions", "変換", "Transformations", "スピーチ", "Speech", "自動入力", "Auto Fill"]
+                    if editTitles.contains(subitem.title) {
+                        subitem.isHidden = true
+                    }
+                }
+            }
+        }
+    }
+
 
     func applicationWillFinishLaunching(_ notification: Notification) {}
 
@@ -41,10 +108,95 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+class MenuModel: ObservableObject {
+    @Published var isModelLoaded: Bool = false
+    @Published var isModelFileMissing: Bool = false
+    @Published var isModelLoading: Bool = false
+    @Published var hasBookmarks: Bool = false
+    @Published var isProjectActive: Bool = false
+    @Published var isDirty: Bool = false
+    @Published var stereoMode: Int = 4
+    @Published var displayMode: Int = 0
+    @Published var isShowingTimeline: Bool = true
+    @Published var isSwapped: Bool = false
+    @Published var isShowingInspector: Bool = true
+    @Published var isPreviewing: Bool = false
+    @Published var isExportingVideo: Bool = false
+    @Published var isGenerating3DGS: Bool = false
+    @Published var isBatchProcessing: Bool = false
+    
+    private var cancellables = Set<AnyCancellable>()
+    
+    init() {
+        let settings = AppSettings.shared
+        
+        settings.$isModelLoaded
+            .removeDuplicates()
+            .assign(to: &$isModelLoaded)
+            
+        settings.$isModelFileMissing
+            .removeDuplicates()
+            .assign(to: &$isModelFileMissing)
+
+        settings.$isDirty
+            .removeDuplicates()
+            .assign(to: &$isDirty)
+
+        settings.$isModelLoading
+            .removeDuplicates()
+            .assign(to: &$isModelLoading)
+            
+        settings.$hasBookmarks
+            .removeDuplicates()
+            .assign(to: &$hasBookmarks)
+        
+        Publishers.CombineLatest(settings.$isModelLoaded, settings.$hasBookmarks)
+            .map { $0 && $1 }
+            .removeDuplicates()
+            .assign(to: &$isProjectActive)
+            
+        settings.$stereoMode
+            .removeDuplicates()
+            .assign(to: &$stereoMode)
+            
+        settings.$displayMode
+            .removeDuplicates()
+            .assign(to: &$displayMode)
+            
+        settings.$isShowingTimeline
+            .removeDuplicates()
+            .assign(to: &$isShowingTimeline)
+            
+        settings.$isSwapped
+            .removeDuplicates()
+            .assign(to: &$isSwapped)
+            
+        settings.$isShowingInspector
+            .removeDuplicates()
+            .assign(to: &$isShowingInspector)
+            
+        settings.$isPreviewing
+            .removeDuplicates()
+            .assign(to: &$isPreviewing)
+            
+        settings.$isExportingVideo
+            .removeDuplicates()
+            .assign(to: &$isExportingVideo)
+            
+        settings.$isGenerating3DGS
+            .removeDuplicates()
+            .assign(to: &$isGenerating3DGS)
+            
+        settings.$isBatchProcessing
+            .removeDuplicates()
+            .assign(to: &$isBatchProcessing)
+    }
+}
+
 @main
 struct SplatStereoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @ObservedObject private var settings = AppSettings.shared
+    @StateObject private var menuModel = MenuModel()
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -57,6 +209,7 @@ struct SplatStereoApp: App {
             ContentView()
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1024, height: 720)
 
         WindowGroup("SplatStereo Help", id: "help") {
             let locale = Locale.current
@@ -70,104 +223,191 @@ struct SplatStereoApp: App {
             AppSettingsView()
         }
 
-
-
-
         .commands {
-            SidebarCommands()
-            TextEditingCommands()
+            CommandGroup(replacing: .undoRedo) {
+                Button("menu_undo") {
+                    NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_redo") {
+                    NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+            }
+            
+            CommandGroup(replacing: .pasteboard) {
+                Button("menu_cut") {
+                    NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut("x", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_copy") {
+                    NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut("c", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_paste") {
+                    NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut("v", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_delete") {
+                    NSApp.sendAction(#selector(NSText.delete(_:)), to: nil, from: nil)
+                }
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Divider()
+                
+                Button("menu_select_all") {
+                    NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut("a", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+            }
             
             CommandGroup(replacing: .newItem) {
                 Button("menu_new_project") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerNewProject"), object: nil)
                 }
                 .keyboardShortcut("n", modifiers: .command)
-                .disabled(!settings.isModelLoaded)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Button("menu_load_project") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerLoadProject"), object: nil)
                 }
                 .keyboardShortcut("o", modifiers: .command)
-                
-                Divider()
-                
-                Button("menu_save_project") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProject"), object: nil)
-                }
-                .keyboardShortcut("s", modifiers: .command)
-                .disabled(!settings.isModelLoaded)
-                
-                Button("menu_save_project_as") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectAs"), object: nil)
-                }
-                .keyboardShortcut("s", modifiers: [.command, .shift])
-                .disabled(!settings.isModelLoaded)
-                
-                Button("menu_save_project_copy") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectCopy"), object: nil)
-                }
-                .keyboardShortcut("s", modifiers: [.command, .option])
-                .disabled(!settings.isModelLoaded)
-                
-                Button("menu_revert_project") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerRevertProject"), object: nil)
-                }
-                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(0xF70F)!)), modifiers: [])
-                .disabled(!settings.isModelLoaded)
-                
-                Divider()
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Button("menu_open_3dgs") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerOpen"), object: nil)
                 }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(settings.isModelLoaded)
-                
-                Button("menu_generate_3dgs") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerGeneration"), object: nil)
+                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+            }
+            
+            CommandGroup(replacing: .saveItem) {
+                Button("menu_save_project") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProject"), object: nil)
                 }
-                .keyboardShortcut("g", modifiers: .command)
-                .disabled(settings.isModelLoaded)
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || !menuModel.isDirty || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
-                Divider()
+                Button("menu_save_project_as") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectAs"), object: nil)
+                }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
+                Button("menu_save_project_copy") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectCopy"), object: nil)
+                }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_revert_project") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerRevertProject"), object: nil)
+                }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(0xF70F)!)), modifiers: [])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+            }
+            
+            CommandGroup(after: .importExport) {
                 Button("menu_export_video") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerExport"), object: nil)
                 }
                 .keyboardShortcut("e", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                
+                Button("menu_export_selected_video") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerExportSelected"), object: nil)
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_save_snapshot") {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveImage"), object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option, .shift])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Divider()
+                
+                Button("menu_generate_3dgs") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerGeneration"), object: nil)
+                }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Button("menu_batch_generate") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerBatch"), object: nil)
                 }
-                .keyboardShortcut("b", modifiers: .command) // New shortcut for batch
+                .keyboardShortcut("b", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
             
-            CommandGroup(after: .sidebar) {
-                Button("menu_reset_display") {
-                    NotificationCenter.default.post(name: NSNotification.Name("ResetView"), object: nil)
-                }
-                . keyboardShortcut("r", modifiers: .command)
-                
-                Button("menu_toggle_fullscreen") {
-                    NotificationCenter.default.post(name: NSNotification.Name("ToggleFullScreen"), object: nil)
-                }
-                .keyboardShortcut("f", modifiers: .command)
-                
-                Divider()
-
-                Toggle("show_timeline", isOn: $settings.isShowingTimeline)
-                    .keyboardShortcut("t", modifiers: .command)
+            CommandGroup(replacing: .windowSize) { }
+            
+            Group {
+                CommandGroup(after: .sidebar) {
+                Toggle("show_timeline", isOn: Binding(
+                    get: { menuModel.isShowingTimeline },
+                    set: { AppSettings.shared.isShowingTimeline = $0 }
+                ))
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Divider()
                 
-                Picker("stereo_mode", selection: $settings.stereoMode) {
+                Button("menu_zoom_in") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomIn"), object: nil)
+                }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_zoom_out") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomOut"), object: nil)
+                }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Divider()
+                
+                Menu(String(localized: "menu_navigation")) {
+                    Button("menu_show_all") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateAll"), object: nil)
+                    }
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+                    
+                    Button("menu_navigate_viewer") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateViewer"), object: nil)
+                    }
+                    .keyboardShortcut("1", modifiers: .command)
+                    
+                    Button("menu_navigate_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut("2", modifiers: .command)
+                    
+                    Button("menu_navigate_video") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateVideo"), object: nil)
+                    }
+                    .keyboardShortcut("3", modifiers: .command)
+                }
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Divider()
+                
+                
+                Picker(String(localized: "stereo_mode"), selection: Binding(
+                    get: { menuModel.stereoMode },
+                    set: { AppSettings.shared.stereoMode = $0 }
+                )) {
                     Text("stereo_sbs").tag(0)
                     Text("stereo_lrrl").tag(1)
                     Text("stereo_dubois").tag(2)
@@ -176,110 +416,133 @@ struct SplatStereoApp: App {
                     Text("stereo_interlaced").tag(5)
                     Text("stereo_2d").tag(6)
                 }
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
-                Picker("aspect_ratio", selection: $settings.displayMode) {
+                Picker(String(localized: "aspect_ratio"), selection: Binding(
+                    get: { menuModel.displayMode },
+                    set: { AppSettings.shared.displayMode = $0 }
+                )) {
                     Text("aspect_native").tag(0)
                     Text("aspect_16_9").tag(1)
                     Text("aspect_4_3").tag(2)
                     Text("aspect_1_1").tag(3)
                     Text("aspect_5_6").tag(4)
                 }
-            }
-            
-            CommandMenu("menu_controls") {
-                Button("menu_swap_lr") {
-                    settings.isSwapped.toggle()
-                }
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Divider()
+                
+                Toggle("menu_swap_lr", isOn: Binding(
+                    get: { menuModel.isSwapped },
+                    set: { AppSettings.shared.isSwapped = $0 }
+                ))
                 .keyboardShortcut("x", modifiers: [])
-                
-                Divider()
-                
-                Button("menu_increase_focus") {
-                    settings.focus = min(100.0, settings.focus + 0.1)
-                }
-                .keyboardShortcut("]", modifiers: .command)
-                
-                Button("menu_decrease_focus") {
-                    settings.focus = max(-100.0, settings.focus - 0.1)
-                }
-                .keyboardShortcut("[", modifiers: .command)
-                
-                Divider()
-                
-                Button("menu_increase_depth") {
-                    settings.depth = min(200, settings.depth + 5)
-                }
-                .keyboardShortcut("]", modifiers: [.command, .option])
-                
-                Button("menu_decrease_depth") {
-                    settings.depth = max(0, settings.depth - 5)
-                }
-                .keyboardShortcut("[", modifiers: [.command, .option])
-                
-                Divider()
-                
-                Button("menu_reset_roll") {
-                    NotificationCenter.default.post(name: NSNotification.Name("ResetRoll"), object: nil)
-                }
-                .keyboardShortcut("0", modifiers: .command)
-                
-                Divider()
-                
-                Button("menu_zoom_in") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomIn"), object: nil)
-                }
-                .keyboardShortcut("+", modifiers: .command)
-                
-                Button("menu_zoom_out") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomOut"), object: nil)
-                }
-                .keyboardShortcut("-", modifiers: .command)
-                
-                Divider()
-                
-                Button("menu_toggle_preview") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerPreview"), object: nil)
-                }
-                .keyboardShortcut("p", modifiers: .command)
-                
-                Divider()
-                
-                Button("menu_show_all") {
-                    NotificationCenter.default.post(name: NSNotification.Name("NavigateAll"), object: nil)
-                }
-                .keyboardShortcut("a", modifiers: [.command, .shift])
-                
-                Button("menu_navigate_viewer") {
-                    NotificationCenter.default.post(name: NSNotification.Name("NavigateViewer"), object: nil)
-                }
-                .keyboardShortcut("1", modifiers: .command)
-                
-                Button("menu_navigate_keyframe") {
-                    NotificationCenter.default.post(name: NSNotification.Name("NavigateKeyframe"), object: nil)
-                }
-                .keyboardShortcut("2", modifiers: .command)
-                
-                Button("menu_navigate_video") {
-                    NotificationCenter.default.post(name: NSNotification.Name("NavigateVideo"), object: nil)
-                }
-                .keyboardShortcut("3", modifiers: .command)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
-            
-            CommandMenu("menu_keyframe") {
-                Button("menu_add_keyframe") {
-                    NotificationCenter.default.post(name: NSNotification.Name("AddKeyframe"), object: nil)
-                }
-                .keyboardShortcut("k", modifiers: .command)
                 
-                Button("menu_update_keyframe") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerUpdateKeyframe"), object: nil)
+                CommandMenu(String(localized: "menu_controls")) {
+                    Button("menu_increase_focus") {
+                        AppSettings.shared.focus = min(100.0, AppSettings.shared.focus + 0.1)
+                    }
+                    .keyboardShortcut("]", modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_decrease_focus") {
+                        AppSettings.shared.focus = max(-100.0, AppSettings.shared.focus - 0.1)
+                    }
+                    .keyboardShortcut("[", modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_increase_depth") {
+                        AppSettings.shared.depth = min(200, AppSettings.shared.depth + 5)
+                    }
+                    .keyboardShortcut("]", modifiers: [.command, .option])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_decrease_depth") {
+                        AppSettings.shared.depth = max(0, AppSettings.shared.depth - 5)
+                    }
+                    .keyboardShortcut("[", modifiers: [.command, .option])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_increase_model_offset") {
+                        AppSettings.shared.modelOffset = min(10.0, AppSettings.shared.modelOffset + 0.1)
+                    }
+                    .keyboardShortcut("]", modifiers: [.command, .control])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_decrease_model_offset") {
+                        AppSettings.shared.modelOffset = max(-10.0, AppSettings.shared.modelOffset - 0.1)
+                    }
+                    .keyboardShortcut("[", modifiers: [.command, .control])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
-            }
-            
-            CommandGroup(replacing: .help) {
-                Button("menu_help") {
-                    openWindow(id: "help")
+                
+                CommandMenu(String(localized: "menu_playback")) {
+                    Button("menu_toggle_preview") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPreview"), object: nil)
+                    }
+                    .keyboardShortcut("p", modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                    
+                    Button("menu_preview_selected") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPreviewSelected"), object: nil)
+                    }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                    
+                    Button("menu_stop_preview") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerStopPreview"), object: nil)
+                    }
+                    .keyboardShortcut(".", modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelFileMissing)
+                }
+                
+                CommandMenu(String(localized: "menu_keyframe")) {
+                    Button("menu_add_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("AddKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .disabled(!menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_duplicate_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerDuplicateKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut("d", modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_update_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerUpdateKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Divider()
+                    
+                    Button("menu_prev_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPrevKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut(.leftArrow, modifiers: .option)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_next_keyframe") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerNextKeyframe"), object: nil)
+                    }
+                    .keyboardShortcut(.rightArrow, modifiers: .option)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                }
+                
+                CommandGroup(replacing: .help) {
+                    Button("menu_help") {
+                        openWindow(id: "help")
+                    }
+                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    Button("menu_online_manual") {
+                        if let url = URL(string: "https://splatstereo.p-media.jp/docs.html") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 }
             }
         }
@@ -302,8 +565,8 @@ struct AppSettingsView: View {
                         Slider(value: $settings.zoomSensitivity, in: 0.1...2.0, step: 0.1)
                             .tint(.blue)
                         
-                        Text("Zoom sensitivity affects how responsive the mouse wheel and trackpad are when zooming in the 3D viewer.")
-                            .font(.system(.caption, design: .rounded))
+                        Text("zoom_sensitivity_description")
+                            .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
                     }
                     .padding(.vertical, 8)
@@ -330,7 +593,7 @@ struct AppSettingsView: View {
                                 
                                 let modelExists = !settings.modelPath.isEmpty && FileManager.default.fileExists(atPath: settings.modelPath)
                                 Text(modelExists ? "model_installed" : "model_not_installed")
-                                    .font(.caption)
+                                    .font(.subheadline.bold())
                                     .foregroundColor(modelExists ? .green : .red)
                             }
                         }
@@ -355,7 +618,7 @@ struct AppSettingsView: View {
                                     Text(settings.modelPath.isEmpty ? String(localized: "not_selected") : URL(fileURLWithPath: settings.modelPath).lastPathComponent)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
-                                        .font(.system(.caption, design: .rounded))
+                                        .font(.system(.subheadline, design: .rounded))
                                         .foregroundColor(settings.modelPath.isEmpty ? .secondary : .blue)
                                         .fontWeight(.medium)
                                     
@@ -368,7 +631,7 @@ struct AppSettingsView: View {
                                 
                                 Button(action: { selectModel() }) {
                                     Text("select_button")
-                                        .font(.system(.caption, design: .rounded).bold())
+                                        .font(.system(.subheadline, design: .rounded).bold())
                                         .padding(.horizontal, 12)
                                         .frame(height: 38)
                                 }
@@ -381,7 +644,7 @@ struct AppSettingsView: View {
                                     NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.deletingLastPathComponent().path)
                                 }) {
                                     Label("reveal_in_finder", systemImage: "magnifyingglass")
-                                        .font(.system(.caption2, design: .rounded))
+                                        .font(.system(.subheadline, design: .rounded))
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundColor(.secondary)
@@ -400,11 +663,11 @@ struct AppSettingsView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
                                     Text(downloader.statusMessage)
-                                        .font(.caption)
+                                        .font(.subheadline)
                                         .foregroundColor(.secondary)
                                     Spacer()
                                     Text(String(format: "%.1f%%", downloader.progress * 100))
-                                        .font(.caption.monospacedDigit())
+                                        .font(.subheadline.monospacedDigit().bold())
                                         .foregroundColor(.blue)
                                 }
                                 
@@ -481,4 +744,3 @@ struct AppSettingsView: View {
         }
     }
 }
-

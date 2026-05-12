@@ -29,3 +29,9 @@ DerivedData
 *.txt
 build_log.txt
 scratch/
+build_derived_data/
+*.dmg
+.vscode/
+*.AI
+*.ai
+"STEREO CLUBTシャツ.AI"

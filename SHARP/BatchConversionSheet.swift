@@ -4,6 +4,8 @@ struct BatchConversionSheet: View {
     @Environment(\.dismiss) var dismiss
     @StateObject private var batchProcessor = BatchProcessor()
     @ObservedObject var runner: SHARPModelRunner
+    @StateObject private var settings = AppSettings.shared
+    
     
     @State private var showConflictAlert = false
     @State private var showStopConfirm = false
@@ -48,7 +50,7 @@ struct BatchConversionSheet: View {
                 settingsView
             }
         }
-        .frame(width: 580, height: 520) // Increased height from 500 to 520
+        .frame(width: 580, height: 620) // Increased height to 620
         .background(Color(NSColor.windowBackgroundColor))
         .alert("batch_collision_title", isPresented: $showConflictAlert) {
             Button("batch_overwrite", role: .destructive) {
@@ -82,7 +84,7 @@ struct BatchConversionSheet: View {
                     .font(.title3)
                 
                 Text("batch_description")
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(.system(size: 15, design: .rounded))
                     .foregroundColor(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -165,53 +167,36 @@ struct BatchConversionSheet: View {
                 }
             }
             
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("high_precision_mode", systemImage: "sparkles")
+                        .font(.system(.subheadline, design: .rounded).bold())
+                        .foregroundColor(.primary)
+                    
+                    Spacer()
+                    
+                    Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
+                        .font(.system(.subheadline, design: .monospaced).bold())
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.blue.opacity(0.1)))
+                }
+                
+                Slider(value: $settings.blackPoint, in: -0.1...0.0, step: 0.01)
+                    .tint(.blue)
+                
+                Text("high_precision_desc")
+                    .font(.system(size: 14, design: .rounded))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 4)
+
             Spacer(minLength: 20)
             
             // Interaction Zone
             VStack(spacing: 16) {
-                if !runner.isModelLoaded {
-                    let modelExists = !AppSettings.shared.modelPath.isEmpty && FileManager.default.fileExists(atPath: AppSettings.shared.modelPath)
-                    
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundColor(.orange)
-                            
-                            Text(modelExists ? "Model point is valid, click to load" : "model_not_installed")
-                                .font(.system(.caption, design: .rounded).bold())
-                            
-                            Spacer()
-                            
-                            if modelExists {
-                                Button(action: { loadModel() }) {
-                                    Text("Load Model")
-                                        .font(.system(.caption, design: .rounded).bold())
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 4)
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(.blue)
-                            } else {
-                                Button(action: {
-                                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                                }) {
-                                    Label("goto_settings", systemImage: "gearshape.fill")
-                                        .font(.system(.caption, design: .rounded).bold())
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(.blue)
-                            }
-                        }
-                        
-                        if !modelExists {
-                            Text("model_description")
-                                .font(.system(.caption2, design: .rounded))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
-                }
                 
                 Button(action: {
                     if !runner.isModelLoaded {
@@ -254,16 +239,16 @@ struct BatchConversionSheet: View {
             }
         }
         .padding(.horizontal, 32)
-        .padding(.bottom, 32)
+        .padding(.bottom, 24)
         .onAppear {
-            if !runner.isModelLoaded && !AppSettings.shared.modelPath.isEmpty {
+            if !runner.isModelLoaded && settings.isAIModelInstalled {
                 loadModel()
             }
         }
     }
     
     private func loadModel() {
-        let path = AppSettings.shared.modelPath
+        let path = settings.modelPath
         guard !path.isEmpty else { return }
         Task {
             do {

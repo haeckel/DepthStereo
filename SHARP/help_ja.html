@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo ヘルプ - 公式マニュアル (v1.0.4β)</title>
+    <title>SplatStereo ヘルプ - 公式マニュアル (v5.12.1β)</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -139,9 +139,10 @@
         <a href="#view">表示・操作</a>
         <a href="#anim">アニメーション</a>
         <a href="#video">出力</a>
+        <a href="#ply-handling">PLY出力</a>
         <a href="#keys">キーボード</a>
         <a href="#requirements">動作環境</a>
-        <a href="#setup">初期セットアップ</a>
+        <a href="#setup">セットアップ</a>
     </nav>
 
     <section id="setup">
@@ -270,6 +271,37 @@
         <p style="font-size: 0.9rem; margin-top: 16px;">※ Intel Mac での動作は保証対象外です。Apple Silicon（M1以降）搭載のMacを推奨します。</p>
     </section>
 
+    <section id="ply-handling">
+        <h2>📦 生成される .ply（点群）ファイルの取り扱いについて</h2>
+        <p>本アプリは、2D画像から高精細な3D点群データ（.ply形式）を生成します。このファイルは非常に高密度な情報を含むため、macOS標準機能との組み合わせで以下の点にご注意ください。</p>
+
+        <div class="highlight-box">
+            <p><strong>⚠️ macOSのシステム描画によるメモリ消費</strong></p>
+            <p>Finderでのサムネイル表示や「クイックルック（スペースキーでのプレビュー）」を行う際、macOS内部のレンダリング機構（<strong>Hydra Rendering Framework</strong>）が自動的に動作します。この際、ファイルの内容に応じて <strong>数GB以上のメモリ</strong> を一時的に使用する場合があります。</p>
+        </div>
+
+        <h3>💡 メモリ使用量が大きくなる主なケース</h3>
+        <ul style="margin-left: 20px; color: var(--text-secondary); margin-bottom: 20px;">
+            <li>同一フォルダ内に多数の .ply ファイルが存在する場合</li>
+            <li>Finder を「アイコン表示（サムネイル表示）」にしている場合</li>
+            <li>特に高密度な点群データをプレビューした場合</li>
+        </ul>
+        <p style="font-size: 0.95rem;">これはアプリの異常動作ではなく、macOSが 3D データをリッチに表示しようとする標準的な挙動です。</p>
+
+        <h3>✅ 推奨される対処方法</h3>
+        <ul style="margin-left: 20px; color: var(--text-secondary);">
+            <li><strong>Finder の表示形式を「リスト」に変更する：</strong> サムネイル生成を抑止でき、動作が軽快になります。</li>
+            <li><strong>ファイルを分散管理する：</strong> 大量の .ply ファイルを一つのフォルダにまとめすぎないようにします。</li>
+            <li><strong>不要なファイルの整理：</strong> 使用しない中間ファイルは別フォルダへ移動するか、適宜削除してください。</li>
+            <li><strong>設定での負荷軽減（今後対応予定）：</strong> アプリの設定で中間ファイル（.ply）の保存をオフにする機能をアップデートで提供予定です。</li>
+        </ul>
+
+        <div class="highlight-box" style="border-left-color: var(--accent-teal);">
+            <p><strong>■ 補足</strong></p>
+            <p>SplatStereo自体は不要なメモリを保持しない設計となっています。macOSのプレビュー機能は独立したプロセスとして動作するため、アプリを終了した後もシステム側で一時的にメモリ使用が継続することがありますが、時間経過とともにOSによって解放されます。</p>
+        </div>
+    </section>
+
     <section id="keys">
         <h2>キーボードショートカット一覧</h2>
         <table class="shortcut-table">
@@ -296,6 +328,7 @@
 
     <div class="footer">
         <p>&copy; 2026 SplatStereo Project. All Rights Reserved.</p>
+        <p style="margin-top: 10px;">Official Website: <a href="https://splatstereo.p-media.jp/" style="color: var(--accent-blue); text-decoration: none;">https://splatstereo.p-media.jp/</a></p>
         <p style="margin-top: 10px;">Created for Cinematic Spatial Experience.</p>
     </div>
 </div>

@@ -22,23 +22,32 @@ extension UTType {
 struct Bookmark: Identifiable, Codable, Equatable {
     let id: UUID
     let thumbnail: Data? // Base64 or raw data
-    let position: [Double]
-    let target: [Double]
-    let up: [Double]
-    let fov: Double
-    let roll: Double
-    let focus: Double
-    let depth: Double
+    var position: [Double]
+    var target: [Double]
+    var up: [Double]
+    var fov: Double
+    var roll: Double
+    var focus: Double
+    var depth: Double
     var duration: Double = 5.0
     var waitTime: Double = 0.0
     var interpolation: String = "default"
     var fps: Int = 10
     var useFrameDrop: Bool = false
     var useCameraShake: Bool = false
-    var shakeAmount: Int = 5
     var shakeSpeed: Int = 5
+    var videoPreset: String = "bookmark"
+    var orbitAngle: Double = 20.0
+    var orbitDirection: Int = 1
+    var moveAxis: String = "horizontal"
+    var moveAmount: Double = 1.0
+    var repeats: Double = 1.0
+    var modelOffset: Double = 0.0
+    var shakeAmount: Double = 0.5
+    var swingPivot: Double = 0.0
+    var isLocked: Bool = false
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeAmount: Int = 5, shakeSpeed: Int = 5) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.0, repeats: Double = 1.0, modelOffset: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -54,12 +63,21 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.fps = fps
         self.useFrameDrop = useFrameDrop
         self.useCameraShake = useCameraShake
-        self.shakeAmount = shakeAmount
         self.shakeSpeed = shakeSpeed
+        self.videoPreset = videoPreset
+        self.orbitAngle = orbitAngle
+        self.orbitDirection = orbitDirection
+        self.moveAxis = moveAxis
+        self.moveAmount = moveAmount
+        self.repeats = repeats
+        self.modelOffset = modelOffset
+        self.shakeAmount = shakeAmount
+        self.swingPivot = swingPivot
+        self.isLocked = isLocked
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeAmount, shakeSpeed, shakeIntensity
+        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, swingPivot, shakeAmount, isLocked
     }
 
     init(from decoder: Decoder) throws {
@@ -79,8 +97,17 @@ struct Bookmark: Identifiable, Codable, Equatable {
         fps = try container.decodeIfPresent(Int.self, forKey: .fps) ?? 10
         useFrameDrop = try container.decodeIfPresent(Bool.self, forKey: .useFrameDrop) ?? false
         useCameraShake = try container.decodeIfPresent(Bool.self, forKey: .useCameraShake) ?? false
-        shakeAmount = try container.decodeIfPresent(Int.self, forKey: .shakeAmount) ?? container.decodeIfPresent(Int.self, forKey: .shakeIntensity) ?? 5
         shakeSpeed = try container.decodeIfPresent(Int.self, forKey: .shakeSpeed) ?? 5
+        videoPreset = try container.decodeIfPresent(String.self, forKey: .videoPreset) ?? "bookmark"
+        orbitAngle = try container.decodeIfPresent(Double.self, forKey: .orbitAngle) ?? 20.0
+        orbitDirection = try container.decodeIfPresent(Int.self, forKey: .orbitDirection) ?? 1
+        moveAxis = try container.decodeIfPresent(String.self, forKey: .moveAxis) ?? "horizontal"
+        moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 1.0
+        repeats = try container.decodeIfPresent(Double.self, forKey: .repeats) ?? 1.0
+        modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
+        swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
+        shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.5
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -100,8 +127,17 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(fps, forKey: .fps)
         try container.encode(useFrameDrop, forKey: .useFrameDrop)
         try container.encode(useCameraShake, forKey: .useCameraShake)
-        try container.encode(shakeAmount, forKey: .shakeAmount)
         try container.encode(shakeSpeed, forKey: .shakeSpeed)
+        try container.encode(videoPreset, forKey: .videoPreset)
+        try container.encode(orbitAngle, forKey: .orbitAngle)
+        try container.encode(orbitDirection, forKey: .orbitDirection)
+        try container.encode(moveAxis, forKey: .moveAxis)
+        try container.encode(moveAmount, forKey: .moveAmount)
+        try container.encode(repeats, forKey: .repeats)
+        try container.encode(modelOffset, forKey: .modelOffset)
+        try container.encode(swingPivot, forKey: .swingPivot)
+        try container.encode(shakeAmount, forKey: .shakeAmount)
+        try container.encode(isLocked, forKey: .isLocked)
     }
 }
 
@@ -116,12 +152,15 @@ struct ProjectSettings: Codable {
     let displayMode: Int
     let stereoBorderSize: Double
     let stereoBorderColor: String
+    let fov: Double
+    let isSwapped: Bool
+    let modelOffset: Double
 
     enum CodingKeys: String, CodingKey {
-        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor
+        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -132,20 +171,26 @@ struct ProjectSettings: Codable {
         self.displayMode = displayMode
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
+        self.fov = fov
+        self.isSwapped = isSwapped
+        self.modelOffset = modelOffset
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        stereoMode = try container.decode(Int.self, forKey: .stereoMode)
-        focus = try container.decode(Double.self, forKey: .focus)
-        depth = try container.decode(Double.self, forKey: .depth)
-        roll = try container.decode(Double.self, forKey: .roll)
-        bgMode = try container.decode(Int.self, forKey: .bgMode)
-        backgroundColor = try container.decode(String.self, forKey: .backgroundColor)
-        backgroundColorBottom = try container.decode(String.self, forKey: .backgroundColorBottom)
-        displayMode = try container.decode(Int.self, forKey: .displayMode)
+        stereoMode = try container.decodeIfPresent(Int.self, forKey: .stereoMode) ?? 4
+        focus = try container.decodeIfPresent(Double.self, forKey: .focus) ?? 0.0
+        depth = try container.decodeIfPresent(Double.self, forKey: .depth) ?? 30.0
+        roll = try container.decodeIfPresent(Double.self, forKey: .roll) ?? 0.0
+        bgMode = try container.decodeIfPresent(Int.self, forKey: .bgMode) ?? 0
+        backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor) ?? "#000000FF"
+        backgroundColorBottom = try container.decodeIfPresent(String.self, forKey: .backgroundColorBottom) ?? "#333333FF"
+        displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 0
         stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 2.0
         stereoBorderColor = try container.decodeIfPresent(String.self, forKey: .stereoBorderColor) ?? "#000000FF"
+        fov = try container.decodeIfPresent(Double.self, forKey: .fov) ?? 45.0
+        isSwapped = try container.decodeIfPresent(Bool.self, forKey: .isSwapped) ?? false
+        modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
     }
 }
 
@@ -187,7 +232,14 @@ struct ProjectData: Codable {
         settings = try container.decode(ProjectSettings.self, forKey: .settings)
         exportPreset = try container.decodeIfPresent(String.self, forKey: .exportPreset) ?? "bookmark"
         exportDuration = try container.decodeIfPresent(Double.self, forKey: .exportDuration) ?? 5.0
-        exportRepeats = try container.decodeIfPresent(Int.self, forKey: .exportRepeats) ?? 1
+        
+        // Handle legacy Double repeats or Int
+        if let d = try? container.decodeIfPresent(Double.self, forKey: .exportRepeats) {
+            exportRepeats = Int(d)
+        } else {
+            exportRepeats = try container.decodeIfPresent(Int.self, forKey: .exportRepeats) ?? 1
+        }
+        
         isSmoothTransition = try container.decodeIfPresent(Bool.self, forKey: .isSmoothTransition) ?? true
         isPlayContinuously = try container.decodeIfPresent(Bool.self, forKey: .isPlayContinuously) ?? false
         isLoopSequence = try container.decodeIfPresent(Bool.self, forKey: .isLoopSequence) ?? true
@@ -215,10 +267,10 @@ struct ContentView: View {
     
     // Sheet States
     @State fileprivate var isShowingGenerationSheet = false
+    @State fileprivate var droppedImageURL: URL? = nil
     @State fileprivate var isShowingBatchSheet = false
     
     // UI States
-    @State fileprivate var isShowingInspector = true
     @State fileprivate var isAdjustingRoll = false
     @State fileprivate var lastStereoMode: Int = 0
     @State fileprivate var isViewerControlsExpanded = true
@@ -239,8 +291,12 @@ struct ContentView: View {
     @State fileprivate var exportOrbitAngle: Double = 20.0
     @State fileprivate var exportOrbitDirection: Double = 1.0 // 1.0: CCW, -1.0: CW
     @State fileprivate var exportMoveAmount: Double = 1.0 // Added for intensity
+    @State fileprivate var exportShakeAmount: Double = 0.5 // Added for handheld shake amount
     @State fileprivate var exportMoveAxis: String = "horizontal" // horizontal or vertical
+    @State fileprivate var exportSwingPivot: Double = 0.0
     @State fileprivate var exportRepeats: Int = 1 // Added for cycle count
+    @State fileprivate var exportShakeSpeed: Int = 5
+    @State fileprivate var exportUseShake: Bool = false
     @State fileprivate var exportPrepareSignal: Int = 0 // Added
     @State fileprivate var captureBookmarkSignal: Int = 0 // Added
     @State fileprivate var zoomInSignal = false // Added
@@ -253,9 +309,20 @@ struct ContentView: View {
     // Undo helper states
     @State private var initialSliderValues: [String: Double] = [:]
 
-    @State fileprivate var exportFPS: Int = 60
-    @State fileprivate var exportResolution = "1080p"
+    // Tutorial popover states
+    @State private var isShowingStep1Tutorial = false
+    @State private var isShowingStep2Tutorial = false
+    @State private var isShowingStep3Tutorial = false
+    @State private var isShowingStep4Tutorial = false
+
+
+    @State fileprivate var exportFPS: Int = 30
+    @State fileprivate var exportResolution = "720p"
+    @State fileprivate var exportSpatialVideo = false
+    @State fileprivate var exportSpatialPhoto = false
+    @State fileprivate var imageExportResolution = "4K"
     @State fileprivate var isPreviewing = false
+    @State fileprivate var isIndividualExportMode = false
     @State fileprivate var previewTimer: Timer? = nil
 
     // Bookmark States
@@ -275,13 +342,19 @@ struct ContentView: View {
     @State fileprivate var tempDurationString: String = "5.0"
     @State fileprivate var jumpToBookmark: Bookmark? = nil
     @State fileprivate var selectedBookmarkId: UUID? = nil
+    @State fileprivate var selectedBookmarkIds: Set<UUID> = []
+    @State fileprivate var previewPreselectedBookmarkId: UUID? = nil
+    @State fileprivate var previewPreselectedBookmarkIds: Set<UUID> = []
     @State fileprivate var updatingBookmarkId: UUID? = nil
+    @State fileprivate var lastJumpedBookmarkId: UUID? = nil // Added for safety check
+    @State fileprivate var flashBookmarkId: UUID? = nil // Added for visual feedback
     @State fileprivate var isFullScreenPreview = false
     @State fileprivate var isHoveringRelinkLarge = false
     @State fileprivate var wasInspectorShowingBeforeFullScreen = true
     @State fileprivate var isShowingUnsavedChangesAlert = false
     @State fileprivate var isShowingNoKeyframesAlert = false
     @State fileprivate var hasAutoCapturedInitial = false
+    @State fileprivate var isWaitingForInitialCapture = false
     @State fileprivate var pendingAction: PendingProjectAction? = nil
     
     enum PendingProjectAction {
@@ -296,16 +369,33 @@ struct ContentView: View {
     var body: some View {
         detailView
             .inspector(isPresented: Binding(
-                get: { isShowingInspector && !isFullScreenPreview },
-                set: { isShowingInspector = $0 }
+                get: { settings.isShowingInspector && !isFullScreenPreview },
+                set: { settings.isShowingInspector = $0 }
             )) {
                 sidebarView()
                     .inspectorColumnWidth(min: 280, ideal: 300, max: 400)
             }
             .toolbar(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
+            .toolbarBackground(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
         .navigationTitle(settings.currentProjectURL?.lastPathComponent ?? (outputPLYURL?.lastPathComponent ?? String(localized: "toolbar_new_project")))
         .applySheetModifiers(parent: self)
         .applyNotificationModifiers(parent: self)
+        .background {
+            // Hidden buttons for shortcuts that might be swallowed by the WebView
+            Group {
+                Button("") {
+                    NotificationCenter.default.post(name: NSNotification.Name("ToggleFullScreen"), object: nil)
+                }
+                .keyboardShortcut("f", modifiers: [.command, .control])
+                
+                Button("") {
+                    self.previewSelectedKeyframe()
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            }
+            .opacity(0)
+            .allowsHitTesting(false)
+        }
         .applyProjectChangeModifiers(parent: self)
         .applyDirtyCheckModifiers(parent: self)
         .alert(
@@ -332,9 +422,40 @@ struct ContentView: View {
                         .padding(.horizontal, 4)
 
                     VStack(alignment: .leading, spacing: 12) { // Settings sections
+                        // Status Guidance for v5.12.1β
+                        if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) || (isShowingPLYPreview && bookmarks.isEmpty) {
+                            HStack(spacing: 8) {
+                                if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) {
+                                    ProgressView().controlSize(.small)
+                                    Text("モデルをロード中...")
+                                } else if isShowingPLYPreview && bookmarks.isEmpty {
+                                    ProgressView().controlSize(.small)
+                                    Text("キーフレームを準備中...")
+                                }
+                            }
+                            .font(.caption.bold())
+                            .foregroundColor(.orange)
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.orange.opacity(0.1))
+                            .cornerRadius(8)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                        }
                         // MARK: - Viewer Controls Section
                         SidebarZone(titleKey: "viewer_controls", icon: "slider.horizontal.3", tintColor: .darkBlue, isExpanded: $isViewerControlsExpanded) {
                             VStack(alignment: .leading, spacing: 12) {
+                                if selectedBookmarkIds.count > 1 {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "lock.fill")
+                                        Text("複数選択中は個別に編集できません")
+                                            .font(.caption.bold())
+                                    }
+                                    .foregroundColor(.orange)
+                                    .padding(.bottom, 4)
+                                }
+                                
+                                Group {
                                     Picker("aspect_ratio", selection: Binding(
                                         get: { settings.displayMode },
                                         set: { updateSettingsWithUndo(\.displayMode, to: $0) }
@@ -350,89 +471,165 @@ struct ContentView: View {
                                 // Stereo Settings
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("stereo_mode")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    Picker("stereo_mode", selection: Binding(
-                                        get: { settings.stereoMode },
-                                        set: { updateSettingsWithUndo(\.stereoMode, to: $0) }
-                                    )) {
-                                        Text("stereo_sbs").tag(0)
-                                        Text("stereo_lrrl").tag(1)
-                                        Text("stereo_dubois").tag(2)
-                                        Text("stereo_color_anaglyph").tag(3)
-                                        Text("stereo_gray_anaglyph").tag(4)
-                                        Text("stereo_interlaced").tag(5)
-                                        Text("stereo_2d").tag(6)
-                                    }
-                                    .pickerStyle(.menu)
-                                
-                                Group {
-                                    VStack(alignment: .leading) {
-                                        Text("viewer_focus_label \(Int(settings.focus))")
-                                            .font(.caption)
-                                        Slider(value: $settings.focus, in: -100...100, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "focus", value: settings.focus) }
-                                            else { endSliderUndo(for: "focus", property: \.focus) }
-                                        })
-                                            .tint(.brightBlue)
-                                    }
-                                    
-                                    VStack(alignment: .leading) {
-                                        Text("viewer_depth_label \(Int(settings.depth))")
-                                            .font(.caption)
-                                        Slider(value: $settings.depth, in: 0...200, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "depth", value: settings.depth) }
-                                            else { endSliderUndo(for: "depth", property: \.depth) }
-                                        })
-                                            .tint(.brightBlue)
-                                    }
-                                    
-                                    VStack(alignment: .leading) {
-                                        Text("viewer_zoom_label \(settings.fov, specifier: "%.1f")")
-                                            .font(.caption)
-                                        Slider(value: $settings.fov, in: 1.0...120.0, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "fov", value: settings.fov) }
-                                            else { endSliderUndo(for: "fov", property: \.fov) }
-                                        })
-                                            .tint(.brightBlue)
-                                    }
-                                    
-                                    VStack(alignment: .leading) {
-                                        Text("camera_roll_label \(Int(settings.roll))")
-                                            .font(.caption)
-                                        Slider(value: $settings.roll, in: -90...90, step: 1, onEditingChanged: { editing in
-                                            withAnimation(.easeInOut(duration: 0.2)) {
-                                                isAdjustingRoll = editing
-                                            }
-                                            if editing { startSliderUndo(for: "roll", value: settings.roll) }
-                                            else { endSliderUndo(for: "roll", property: \.roll) }
-                                        })
-                                        .tint(.brightBlue)
-                                    }
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                Picker("stereo_mode", selection: Binding(
+                                    get: { settings.stereoMode },
+                                    set: { updateSettingsWithUndo(\.stereoMode, to: $0) }
+                                )) {
+                                    Text("stereo_sbs").tag(0)
+                                    Text("stereo_lrrl").tag(1)
+                                    Text("stereo_dubois").tag(2)
+                                    Text("stereo_color_anaglyph").tag(3)
+                                    Text("stereo_gray_anaglyph").tag(4)
+                                    Text("stereo_interlaced").tag(5)
+                                    Text("stereo_2d").tag(6)
                                 }
-                                .disabled(settings.stereoMode == 6)
+                                .pickerStyle(.menu)
+                            }
+                            
+                            // Stereo specific controls (Focus & Depth) are disabled in 2D mode
+                            Group {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("viewer_focus")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: $settings.focus, range: -100...100, format: "%.0f") {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    }
+                                    Slider(value: $settings.focus, in: -100...100, step: 1, onEditingChanged: { editing in
+                                        if editing { startSliderUndo(for: "focus", value: settings.focus) }
+                                        else { 
+                                            endSliderUndo(for: "focus", property: \.focus)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                        .tint(.brightBlue)
+                                }
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("viewer_depth")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: $settings.depth, range: 0...200, format: "%.0f") {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    }
+                                    Slider(value: $settings.depth, in: 0...200, step: 1, onEditingChanged: { editing in
+                                        if editing { startSliderUndo(for: "depth", value: settings.depth) }
+                                        else { 
+                                            endSliderUndo(for: "depth", property: \.depth)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                        .tint(.brightBlue)
+                                }
+                            }
+                            .disabled(settings.stereoMode == 6)
+                            .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                            
+                            // General controls (Zoom, Roll, Model Offset) are always enabled even in 2D mode
+                            Group {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    let magnification = 50.0 / max(0.1, settings.fov)
+                                    HStack {
+                                        Text("viewer_zoom")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: Binding(
+                                            get: { magnification },
+                                            set: { settings.fov = 50.0 / max(0.1, $0) }
+                                        ), range: 0.5...50.0, format: "%.1f") {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    }
+                                    Slider(value: Binding(
+                                        get: { magnification },
+                                        set: { settings.fov = 50.0 / max(0.1, $0) }
+                                    ), in: 0.5...50.0, onEditingChanged: { editing in
+                                        if editing { startSliderUndo(for: "fov", value: settings.fov) }
+                                        else { 
+                                            endSliderUndo(for: "fov", property: \.fov)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                        .tint(.brightBlue)
+                                }
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("camera_roll")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: $settings.roll, range: -90...90, format: "%.0f") {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    }
+                                    Slider(value: $settings.roll, in: -90...90, step: 1, onEditingChanged: { editing in
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            isAdjustingRoll = editing
+                                        }
+                                        if editing { startSliderUndo(for: "roll", value: settings.roll) }
+                                        else { 
+                                            endSliderUndo(for: "roll", property: \.roll)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                    .tint(.brightBlue)
+                                }
 
-                                .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("model_offset")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    }
+                                    Slider(value: $settings.modelOffset, in: -10...10, step: 1, onEditingChanged: { editing in
+                                        if editing { startSliderUndo(for: "modelOffset", value: settings.modelOffset) }
+                                        else { 
+                                            endSliderUndo(for: "modelOffset", property: \.modelOffset)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                    .tint(.brightBlue)
+                                }
+                            }
                                 
                                 if settings.stereoMode == 1 {
                                     VStack(alignment: .leading, spacing: 8) {
                                         Text("stereo_border_settings")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
                                         
+                                    VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("stereo_border_size")
-                                                .font(.caption2)
-                                            Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
-                                                else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
-                                            })
-                                                .tint(.darkBlue)
+                                                .font(.headline.bold())
+                                                .foregroundColor(.white)
+                                            Spacer()
+                                            NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
                                         }
+                                        Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
+                                            if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
+                                            else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
+                                        })
+                                            .tint(.darkBlue)
+                                    }
                                         
                                         HStack {
                                             Text("stereo_border_color")
-                                                .font(.caption2)
+                                                .font(.callout)
                                             Spacer()
                                             ColorPicker("", selection: Binding(
                                                 get: { Color(hex: settings.stereoBorderColor) ?? .black },
@@ -450,7 +647,8 @@ struct ContentView: View {
                                 // Background Section
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("bg_section")
-                                        .font(.headline)
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
                                     
                                     Picker("bg_mode", selection: Binding(
                                         get: { settings.bgMode },
@@ -463,7 +661,8 @@ struct ContentView: View {
                                     
                                     HStack {
                                         Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
-                                            .font(.caption)
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
                                         Spacer()
                                         ColorPicker("", selection: Binding(
                                             get: { Color(hex: settings.backgroundColor) ?? .black },
@@ -475,7 +674,8 @@ struct ContentView: View {
                                     if settings.bgMode == 1 {
                                         HStack {
                                             Text("bg_color_bottom")
-                                                .font(.caption)
+                                                .font(.headline.bold())
+                                                .foregroundColor(.white)
                                             Spacer()
                                             ColorPicker("", selection: Binding(
                                                 get: { Color(hex: settings.backgroundColorBottom) ?? .black },
@@ -496,13 +696,33 @@ struct ContentView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .disabled(settings.stereoMode == 6)
-                                    
-                                    Button(action: { resetViewerToDefaultsWithUndo() }) {
-                                        Text("reset_button")
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.bordered)
                                 }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("image_res")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(.white)
+                                    Picker("image_res", selection: $imageExportResolution) {
+                                        Text("720p").tag("720p")
+                                        Text("1080p").tag("1080p")
+                                        Text("4K").tag("4K")
+                                    }
+                                    .pickerStyle(.menu)
+                                }
+                                .padding(.vertical, 4)
+                                
+                                Toggle(isOn: $exportSpatialPhoto) {
+                                    HStack {
+                                        Text("photo_spatial_toggle")
+                                            .font(.subheadline.bold())
+                                             .foregroundColor(.white)
+                                        Image(systemName: "visionpro")
+                                             .foregroundColor(.brightTeal)
+                                    }
+                                }
+                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                .padding(.vertical, 4)
+                                .disabled(settings.stereoMode == 6)
+                                .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
                                 
                                 Button(action: { saveImageSignal = true }) {
                                     Label("save_image", systemImage: "camera")
@@ -510,15 +730,27 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.darkBlue)
+                                }
+                                .disabled(isPreviewing || selectedBookmarkIds.count > 1)
+                                .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
                             }
-                            .disabled(isPreviewing)
-                            .opacity(isPreviewing ? 0.6 : 1.0)
                         }
+                        .disabled(settings.isModelLoading)
                         .id("viewer_controls")
                         
                         // MARK: - Keyframe Settings Section
                         SidebarZone(titleKey: "keyframe_settings_section", icon: "bookmark.fill", tintColor: .keyframePurple, isExpanded: $isKeyframeSettingsExpanded) {
                             VStack(alignment: .leading, spacing: 12) {
+                                if selectedBookmarkIds.count > 1 {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "lock.fill")
+                                        Text("複数選択中は個別に編集できません")
+                                            .font(.caption.bold())
+                                    }
+                                    .foregroundColor(.orange)
+                                    .padding(.bottom, 4)
+                                }
+                                
                                 Button(action: {
                                     exportPrepareSignal += 1
                                     captureBookmarkSignal += 1
@@ -529,223 +761,128 @@ struct ContentView: View {
                                 .buttonStyle(.borderedProminent)
                                 .tint(.brightPurple)
                                 .help(String(localized: "menu_add_keyframe") + " (⌘K)")
+                                .disabled(isPreviewing)
+                                .opacity(isPreviewing ? 0.6 : 1.0)
                                 
                                 Toggle("show_timeline", isOn: $settings.isShowingTimeline)
-                                    .font(.caption)
+                                    .font(.subheadline)
                                     .padding(.top, 4)
                                     .tint(.brightPurple)
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
                                 
                                 Divider()
                                     .padding(.vertical, 4)
                                 
                                 bookmarkInspectorView
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
+                                    .disabled(isPreviewing || selectedBookmarkIds.count > 1)
+                                    .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
                             }
                         }
+                        .disabled(settings.isModelLoading)
                         .id("keyframe_settings")
                         
                         // MARK: - Video Export Section
                         SidebarZone(titleKey: "video_export_section", icon: "video.fill", tintColor: .videoTeal, isExpanded: $isVideoExportExpanded) {
                             VStack(alignment: .leading, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("video_preset")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                    Picker("video_preset", selection: Binding(
-                                        get: { exportPreset },
-                                        set: { updateWithUndo(\.exportPreset, to: $0) }
-                                    )) {
-                                        Text("video_preset_bookmark").tag("bookmark")
-                                        Text("video_preset_swing").tag("swing")
-                                        Text("video_preset_pan").tag("pan")
-                                        Text("video_preset_infinity").tag("infinity")
-                                        Text("video_preset_pulse").tag("pulse")
-                                        Text("video_preset_orbit").tag("orbit")
-                                    }
-                                    .pickerStyle(.menu)
-                                    .onChange(of: exportPreset) { old, new in
-                                        if new == "swing" {
-                                            updateWithUndo(\.exportMoveAmount, to: 0.2)
-                                        } else if new == "orbit" {
-                                            updateWithUndo(\.exportOrbitAngle, to: 20.0)
-                                        }
-                                    }
-                                }
-                                
-                                if exportPreset == "swing" || exportPreset == "pan" {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Text("video_move_axis")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                        Picker("video_move_axis", selection: Binding(
-                                            get: { exportMoveAxis },
-                                            set: { updateWithUndo(\.exportMoveAxis, to: $0) }
-                                        )) {
-                                            Text("video_axis_horizontal").tag("horizontal")
-                                            Text("video_axis_vertical").tag("vertical")
-                                        }
-                                        .pickerStyle(.segmented)
-                                    }
-                                }
-                                
-                                if exportPreset == "bookmark" {
+                                VStack(alignment: .leading, spacing: 12) {
                                     VStack(alignment: .leading, spacing: 8) {
                                         Toggle("video_smooth_transition", isOn: Binding(
                                             get: { isSmoothTransition },
                                             set: { updateWithUndo(\.isSmoothTransition, to: $0) }
                                         ))
-                                            .font(.caption)
-                                            .tint(.brightTeal)
+                                        .font(.subheadline)
+                                        .tint(.brightTeal)
                                         
                                         Toggle("video_play_continuously", isOn: Binding(
                                             get: { isPlayContinuously },
                                             set: { updateWithUndo(\.isPlayContinuously, to: $0) }
                                         ))
-                                            .font(.caption)
-                                            .tint(.brightTeal)
+                                        .font(.subheadline)
+                                        .tint(.brightTeal)
                                         
                                         Toggle("video_loop_sequence", isOn: Binding(
                                             get: { isLoopSequence },
                                             set: { updateWithUndo(\.isLoopSequence, to: $0) }
                                         ))
-                                            .font(.caption)
-                                            .tint(.brightTeal)
+                                        .font(.subheadline)
+                                        .tint(.brightTeal)
                                     }
-                                }
-                                
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Toggle("video_frame_drop_enable", isOn: Binding(
-                                        get: { useFrameDrop },
-                                        set: { updateWithUndo(\.useFrameDrop, to: $0) }
-                                    ))
+                                    
+                                    Divider()
+                                        .padding(.vertical, 4)
+
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Toggle("video_frame_drop_enable", isOn: Binding(
+                                            get: { useFrameDrop },
+                                            set: { updateWithUndo(\.useFrameDrop, to: $0) }
+                                        ))
                                         .toggleStyle(.switch)
-                                        .font(.caption)
+                                        .font(.subheadline)
                                         .tint(.brightTeal)
                                         .onChange(of: useFrameDrop) { settings.isDirty = true }
-                                    
-                                    if useFrameDrop {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("bookmark_frame_drop")
-                                                    .font(.caption)
-                                                    .foregroundColor(.secondary)
-                                                Spacer()
-                                                Text("\(exportFrameDrop) fps")
-                                                    .font(.caption.monospacedDigit())
-                                                    .foregroundColor(.brightTeal)
+                                        
+                                        if useFrameDrop {
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                HStack {
+                                                    Text("bookmark_frame_drop")
+                                                        .font(.headline.bold())
+                                                        .foregroundColor(.white)
+                                                    Spacer()
+                                                    Text("\(exportFrameDrop) fps")
+                                                        .font(.headline.monospacedDigit())
+                                                        .foregroundColor(.white)
+                                                }
+                                                
+                                                Slider(value: Binding(
+                                                    get: { Double(min(24, max(1, exportFrameDrop))) },
+                                                    set: { exportFrameDrop = Int($0) }
+                                                ), in: 1...24, step: 1, onEditingChanged: { editing in
+                                                    if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
+                                                    else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
+                                                    if !editing { settings.isDirty = true }
+                                                })
+                                                .tint(.brightTeal)
                                             }
-                                            
-                                            Slider(value: Binding(
-                                                get: { Double(exportFrameDrop) },
-                                                set: { exportFrameDrop = Int($0) }
-                                            ), in: 1...10, step: 1, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
-                                                else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
-                                                if !editing { settings.isDirty = true }
-                                            })
-                                            .tint(.brightTeal)
+                                            .transition(.opacity)
                                         }
-                                        .transition(.opacity)
                                     }
-                                }
-                                    
-                                if exportPreset == "orbit" {
+
+                                    Divider()
+                                        .padding(.vertical, 4)
+
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
-                                            Text("video_orbit_angle")
-                                                .font(.caption)
+                                            Text("video_repeats")
+                                                .font(.headline.bold())
+                                                .foregroundColor(.white)
                                             Spacer()
-                                            Text("\(Int(exportOrbitAngle))°")
-                                                .font(.caption)
-                                            .foregroundColor(.secondary)
+                                            NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
                                         }
-                                        Slider(value: $exportOrbitAngle, in: 0...90, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "orbitAngle", value: exportOrbitAngle) }
-                                            else { endStateSliderUndo(for: "orbitAngle", property: \.exportOrbitAngle) }
-                                        })
-                                            .tint(.brightTeal)
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("video_direction")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                        Picker("video_direction", selection: Binding(
-                                            get: { exportOrbitDirection },
-                                            set: { updateWithUndo(\.exportOrbitDirection, to: $0) }
-                                        )) {
-                                            Text("video_direction_right").tag(-1.0)
-                                            Text("video_direction_left").tag(1.0)
-                                        }
-                                        .pickerStyle(.segmented)
-                                    }
-                                } else if exportPreset != "bookmark" {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("video_intensity")
-                                                .font(.caption)
-                                            Spacer()
-                                            Text(String(format: NSLocalizedString("video_intensity_label %.1f", comment: ""), exportMoveAmount))
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
-                                        }
-                                        Slider(value: $exportMoveAmount, in: 0.1...2.0, step: 0.1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "moveAmount", value: exportMoveAmount) }
-                                            else { endStateSliderUndo(for: "moveAmount", property: \.exportMoveAmount) }
+                                        Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
+                                            if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
+                                            else { endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats) }
                                         })
                                             .tint(.brightTeal)
                                     }
                                 }
-                                
-                                if exportPreset != "bookmark" {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("video_duration_cycle")
-                                                .font(.caption)
-                                            Spacer()
-                                            Text(String(format: NSLocalizedString("video_duration_label %lld", comment: ""), Int(exportDuration)))
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
-                                        }
-                                        Slider(value: $exportDuration, in: 1...30, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "exportDuration", value: exportDuration) }
-                                            else { endStateSliderUndo(for: "exportDuration", property: \.exportDuration) }
-                                        })
-                                            .tint(.brightTeal)
-                                    }
-                                }
-                                
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("video_repeats")
-                                            .font(.caption)
-                                        Spacer()
-                                        Text("\(exportRepeats)x")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
-                                        if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
-                                        else { endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats) }
-                                    })
-                                        .tint(.brightTeal)
-                                }
-                                
+                                .disabled(isPreviewing)
+                                .opacity(isPreviewing ? 0.6 : 1.0)
+
                                 HStack {
                                     Text("video_total_length")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
                                     Spacer()
                                     Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
-                                        .font(.caption.bold())
-                                        .foregroundColor(.blue)
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
                                 }
                                 
                                 HStack(spacing: 8) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("video_res")
-                                            .font(.caption2)
+                                            .font(.subheadline.bold())
                                         Picker("video_res", selection: Binding(
                                             get: { exportResolution },
                                             set: { updateWithUndo(\.exportResolution, to: $0) }
@@ -759,7 +896,7 @@ struct ContentView: View {
                                     
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("video_fps")
-                                            .font(.caption2)
+                                            .font(.subheadline.bold())
                                         Picker("video_fps", selection: Binding(
                                             get: { exportFPS },
                                             set: { updateWithUndo(\.exportFPS, to: $0) }
@@ -773,30 +910,72 @@ struct ContentView: View {
                                 .disabled(isPreviewing)
                                 .opacity(isPreviewing ? 0.6 : 1.0)
                                 
-                                HStack {
-                                    Button(action: togglePreview) {
-                                        Label(isPreviewing ? "video_preview_stop" : "video_preview_start", 
-                                              systemImage: isPreviewing ? "stop.fill" : "play.fill")
-                                            .frame(maxWidth: .infinity)
+                                Toggle(isOn: $exportSpatialVideo) {
+                                    HStack {
+                                        Text("video_spatial_toggle")
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(.white)
+                                        Image(systemName: "visionpro")
+                                            .foregroundColor(.brightTeal)
                                     }
-                                    .buttonStyle(.bordered)
-                                    .tint(isPreviewing ? .red : .brightTeal)
-                                    
-                                    Button(action: startVideoExport) {
-                                        Label("video_export_btn", systemImage: "video")
-                                            .frame(maxWidth: .infinity)
+                                }
+                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                .padding(.vertical, 4)
+                                .disabled(isPreviewing)
+                                .opacity(isPreviewing ? 0.6 : 1.0)
+                                
+                                VStack(spacing: 8) {
+                                    // Row 1: Global Operations (Primary)
+                                    HStack(spacing: 8) {
+                                        Button(action: togglePreview) {
+                                            Label(isPreviewing && !isIndividualExportMode ? "video_preview_stop" : "video_preview_start", 
+                                                  systemImage: isPreviewing && !isIndividualExportMode ? "stop.fill" : "play.fill")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .tint(isPreviewing && !isIndividualExportMode ? .red : .brightTeal)
+                                        
+                                        Button(action: startVideoExport) {
+                                            Label("video_export_btn", systemImage: "video.fill")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.brightTeal)
+                                        .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.brightTeal)
-                                    .disabled(isPreviewing || videoExporter.isExporting)
+
+                                    // Row 2: Selection Operations (Secondary)
+                                    HStack(spacing: 8) {
+                                        Button(action: previewSelectedKeyframe) {
+                                            Label("選択プレビュー", systemImage: "play.circle")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .tint(.brightTeal)
+                                        .disabled(isPreviewing || bookmarks.isEmpty || selectedBookmarkId == nil)
+
+                                        Button(action: startSelectedVideoExport) {
+                                            Label("選択書き出し…", systemImage: "video.badge.plus")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .tint(.brightTeal)
+                                        .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                                    }
                                 }
                             }
                         }
-                        .id("video_export")
+                        .disabled(settings.isModelLoading)
                     }
-                    .disabled(!isShowingPLYPreview)
-                    .opacity(isShowingPLYPreview ? 1.0 : 0.5)
-                    .animation(.easeInOut, value: isShowingPLYPreview)
+                    .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
+                    .opacity((isShowingPLYPreview && !bookmarks.isEmpty && !settings.isModelFileMissing) ? 1.0 : 0.5)
+                    .animation(.easeInOut, value: isShowingPLYPreview && !bookmarks.isEmpty)
+                    .onChange(of: bookmarks) { _, newValue in
+                        let has = !newValue.isEmpty
+                        if settings.hasBookmarks != has {
+                            settings.hasBookmarks = has
+                        }
+                    }
 
                     Spacer()
                 }
@@ -813,11 +992,11 @@ struct ContentView: View {
                         scrollTarget = nil
                     }
                 }
-                    }
-                }
             }
         }
     }
+    }
+
     
     @ViewBuilder
     private var detailView: some View {
@@ -829,85 +1008,58 @@ struct ContentView: View {
                     let safeWidth = max(1.0, geometry.size.width)
                     let safeHeight = max(1.0, geometry.size.height)
                     let effectiveRatio = settings.displayMode != 0 ? (currentAspectRatio ?? (16.0 / 9.0)) : (safeWidth / safeHeight)
-                    ZStack {
-                    WebViewPreview(
-                        url: outputPLYURL,
-                        stereoMode: $settings.stereoMode,
-                        focus: $settings.focus,
-                        fov: $settings.fov,
-                        depth: $settings.depth,
-                        isSwapped: $settings.isSwapped,
-                        reloadSignal: $reloadSignal,
-                        nstSignal: $nstSignal,
-                        saveImageSignal: $saveImageSignal,
-                        isSharpMode: settings.isSharpMode,
-                        roll: $settings.roll,
-                        zoomSensitivity: $settings.zoomSensitivity,
-                        backgroundColor: $settings.backgroundColor,
-                        isInteracting: $isInteractingWithPreview,
-                        backgroundColorBottom: $settings.backgroundColorBottom,
-                        bgMode: $settings.bgMode,
-                        exportFrameSignal: $exportFrameSignal,
-                        exportProgress: $exportProgress,
-                        exportPreset: $exportPreset,
-                        isExportingVideo: $isExportingVideo,
+                    let exportH: Double = (exportResolution == "720p" ? 720 : (exportResolution == "4K" ? 2160 : 1080))
+                    let exportRatio: Double = {
+                        if exportSpatialVideo {
+                            switch settings.displayMode {
+                            case 1: return 16.0 / 9.0
+                            case 2: return 4.0 / 3.0
+                            case 3: return 1.0
+                            case 4: return 5.0 / 6.0
+                            default: return 16.0 / 9.0
+                            }
+                        } else {
+                            return Double(currentAspectRatio ?? (16.0 / 9.0))
+                        }
+                    }()
+                    let exportRawW = exportH * exportRatio + 1.0
+                    let exportEvenW = (Int(exportRawW) / 2) * 2
+                    let computedExportWidth: Double = max(128.0, Double(exportEvenW))
+                    let computedExportHeight: Double = max(128.0, exportH)
+                    let previewConfig = WebViewPreviewConfig(
+                        exportPreset: exportPreset,
                         orbitAngle: exportOrbitAngle,
                         orbitDirection: Int(exportOrbitDirection),
                         moveAmount: exportMoveAmount,
-                        repeats: .init(get: { Double(exportRepeats) }, set: { _ in }),
-                        prepareSignal: $exportPrepareSignal,
-                        moveAxis: $exportMoveAxis,
-                        captureBookmarkSignal: $captureBookmarkSignal,
-                        hasAutoCapturedInitial: $hasAutoCapturedInitial,
-                        bookmarks: $bookmarks,
-                        selectedBookmarkId: $selectedBookmarkId,
-                        jumpToBookmark: $jumpToBookmark,
+                        repeats: Double(exportRepeats),
+                        moveAxis: exportMoveAxis,
+                        swingPivot: exportSwingPivot,
                         isSmoothTransition: isSmoothTransition,
                         isPlayContinuously: isPlayContinuously,
                         isLoopSequence: isLoopSequence,
-                        exportFrameDrop: useFrameDrop ? exportFrameDrop : 60,
+                        exportFrameDrop: exportFrameDrop,
+                        useFrameDrop: useFrameDrop,
+                        exportShakeAmount: exportShakeAmount,
                         playbackSpeed: playbackSpeed,
-                        isPreviewing: $isPreviewing,
                         totalSequenceDuration: totalSequenceDuration,
                         playbackStartOffset: playbackStartOffset,
-                        zoomInSignal: $zoomInSignal,
-                        zoomOutSignal: $zoomOutSignal,
-                        isActive: true, // Unified instance is always active
-                        gpuReleaseSignal: gpuReleaseSignal,
-                        exportWidth: {
-                            let height: CGFloat = (exportResolution == "720p" ? 720 : (exportResolution == "4K" ? 2160 : 1080))
-                            let ratio = currentAspectRatio ?? (16.0 / 9.0)
-                            let rawWidth = Double(height) * ratio + 1.0
-                            let evenWidth = (Int(rawWidth) / 2) * 2
-                            return max(128.0, Double(evenWidth))
-                        }(),
-                        exportHeight: {
-                            let height: CGFloat = (exportResolution == "720p" ? 720 : (exportResolution == "4K" ? 2160 : 1080))
-                            return max(128.0, Double(height))
-                        }(),
-                        onFrameCaptured: { image in
-                            NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: image)
-                        },
-                        onBookmarkCaptured: { bookmark in
-                            if let updateId = updatingBookmarkId {
-                                updateBookmark(id: updateId, with: bookmark)
-                                selectedBookmarkId = updateId
-                                jumpToBookmark = bookmark
-                                updatingBookmarkId = nil
-                            } else {
-                                let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
-                                addBookmark(bookmark, after: idx)
-                                selectedBookmarkId = bookmark.id
-                                jumpToBookmark = bookmark
-                            }
-                        },
-                        onURLDropped: { url in
-                            processDroppedURL(url, shouldReset: true)
-                        }
+                        shakeSpeed: Double(exportShakeSpeed),
+                        useShake: exportUseShake,
+                        exportWidth: computedExportWidth,
+                        exportHeight: computedExportHeight,
+                        exportFrameSignal: exportFrameSignal,
+                        exportProgress: exportProgress,
+                        isSpatialVideo: exportSpatialVideo
                     )
+
+                    ZStack {
+
+                    webViewLayer(config: previewConfig)
                     
                     CameraGuideGrid()
                         .opacity((isAdjustingRoll || isInteractingWithPreview) ? 1 : 0)
+                    
+                    autoCaptureWaitingOverlay
                     
                     // Full Screen Toggles
                     VStack {
@@ -928,7 +1080,7 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .keyboardShortcut(.cancelAction)
-                                .padding(24)
+                                .padding(isFullScreenPreview ? 12 : 24)
                             } else {
                                 Button(action: { toggleFullScreen() }) {
                                     Image(systemName: "arrow.up.left.and.arrow.down.right.circle.fill")
@@ -950,6 +1102,7 @@ struct ContentView: View {
                             Spacer()
                             bookmarkTimelineView
                         }
+                        .disabled(settings.isModelLoading)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -959,6 +1112,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
                 }
+                .ignoresSafeArea(isFullScreenPreview ? .all : [])
             } else if missingPLYPath != nil {
                 missingFileView
                     .transition(.opacity)
@@ -978,19 +1132,26 @@ struct ContentView: View {
                 }
             }
         }
-        .onDrop(of: [.fileURL, .item, .image, .data], isTargeted: nil) { providers in
-            handleDrop(providers: providers)
-            return true
+        .dropDestination(for: URL.self) { items, location in
+            let isAnySheetPresented = isShowingGenerationSheet || isShowingBatchSheet || isShowingVideoExportSheet
+            // シート表示中、プロジェクトファイルが開かれている時、または3DGSモデルが読み込まれている時はドラッグ＆ドロップを禁止
+            guard !isAnySheetPresented && settings.currentProjectPath == nil && !settings.isModelLoaded else { return false }
+            if let url = items.first {
+                processDroppedURL(url, shouldReset: true)
+                return true
+            }
+            return false
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button(action: {
                     withAnimation {
-                        isShowingInspector.toggle()
+                    settings.isShowingInspector.toggle()
                     }
                 }) {
                     Label("toolbar_sidebar", systemImage: "sidebar.right")
                 }
+                .disabled(isPreviewing)
             }
             
             // MARK: - Principal Action Items (Centered)
@@ -1001,22 +1162,23 @@ struct ContentView: View {
                         Button(action: {
                             handleUnsavedChanges(before: .new)
                         }) {
-                            Label("toolbar_new_project", systemImage: "plus.square.dashed")
+                            Label("toolbar_new_project_short", systemImage: "plus.square.dashed")
                         }
-                        .help(String(localized: "menu_new_project") + " (⌘N)")
+                        .customTooltip(String(localized: "toolbar_new_project") + " (⌘N)")
                         .disabled(!settings.isModelLoaded)
 
                         Button(action: {
                             handleUnsavedChanges(before: .selectProject)
                         }) {
-                            Label("toolbar_project_open", systemImage: "archivebox")
+                            Label("toolbar_project_open_short", systemImage: "archivebox")
                         }
-                        .help(String(localized: "toolbar_project_open") + " (⌘O)")
+                        .customTooltip(String(localized: "toolbar_project_open") + " (⌘O)")
                     } label: {
                         Text("toolbar_zone_project")
                     }
                     .controlGroupStyle(.automatic)
                     .labelStyle(.titleAndIcon)
+                    .disabled(isPreviewing)
                     
                     Rectangle()
                         .fill(Color.white.opacity(0.4))
@@ -1027,15 +1189,15 @@ struct ContentView: View {
                         Button(action: {
                             handleUnsavedChanges(before: .selectModel)
                         }) {
-                            Label("toolbar_open", systemImage: "doc.badge.plus")
+                            Label("toolbar_open_short", systemImage: "doc.badge.plus")
                         }
-                        .help(String(localized: "toolbar_open") + " (⇧⌘O)")
+                        .customTooltip(String(localized: "toolbar_open") + " (⇧⌘O)")
                     } label: {
                         Text("toolbar_zone_open")
                     }
                     .controlGroupStyle(.automatic)
                     .labelStyle(.titleAndIcon)
-                    .disabled(settings.isModelLoaded)
+                    .disabled(settings.isModelLoaded || isPreviewing)
                     
                     Rectangle()
                         .fill(Color.white.opacity(0.4))
@@ -1044,15 +1206,15 @@ struct ContentView: View {
                     // Zone 1: 2D Image to 3DGS Conversion
                     ControlGroup {
                         Button(action: { isShowingGenerationSheet = true }) {
-                            Label("toolbar_generate", systemImage: "sparkles.rectangle.stack")
+                            Label("toolbar_generate_short", systemImage: "sparkles.rectangle.stack")
                         }
-                        .help(String(localized: "toolbar_generate") + " (⌘G)")
+                        .customTooltip(String(localized: "toolbar_generate") + " (⌘G)")
                     } label: {
                         Text("toolbar_zone_generate")
                     }
                     .controlGroupStyle(.automatic)
                     .labelStyle(.titleAndIcon)
-                    .disabled(settings.isModelLoaded)
+                    .disabled(settings.isModelLoaded || isPreviewing)
 
                     Rectangle()
                         .fill(Color.white.opacity(0.4))
@@ -1061,10 +1223,10 @@ struct ContentView: View {
                     // Zone 3: Viewing Controls
                     ControlGroup {
                         Button(action: togglePreview) {
-                            Label("toolbar_playback", systemImage: isPreviewing ? "stop.fill" : "play.fill")
+                            Label("toolbar_playback_short", systemImage: isPreviewing ? "stop.fill" : "play.fill")
                         }
-                        .help(String(localized: "toolbar_playback") + " (⌘P)")
-                        .disabled(!isShowingPLYPreview || bookmarks.isEmpty)
+                        .customTooltip(String(localized: "toolbar_playback") + " (⌘P)")
+                        .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
                     } label: {
                         Text("toolbar_zone_view")
                     }
@@ -1076,47 +1238,92 @@ struct ContentView: View {
                         .frame(width: 1, height: 24)
                     
                     // Zone 4: Inspector Navigation
-                    HStack(spacing: 8) {
-                        ControlGroup {
-                            Button(action: { navigateToSection("viewer_controls") }) {
-                                Label("viewer_controls", systemImage: "slider.horizontal.3")
-                                    .foregroundColor(.brightBlue)
-                            }
-                            .help(String(localized: "viewer_controls") + " (⌘1)")
-                            
-                            Button(action: { navigateToSection("keyframe_settings") }) {
-                                Label("keyframe_settings_section", systemImage: "bookmark.fill")
-                                    .foregroundColor(.brightPurple)
-                            }
-                            .help(String(localized: "keyframe_settings_section") + " (⌘2)")
-
-                            Button(action: { navigateToSection("video_export") }) {
-                                Label("video_export_section", systemImage: "video.fill")
-                                    .foregroundColor(.brightTeal)
-                            }
-                            .help(String(localized: "video_export_section") + " (⌘3)")
-                        } label: {
-                            Text("toolbar_zone_navigator")
+                    ControlGroup {
+                        Button(action: { navigateToSection("viewer_controls") }) {
+                            Label("viewer_controls", systemImage: "slider.horizontal.3")
                         }
-                        .controlGroupStyle(.automatic)
-                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(Color.brightBlue)
+                        .customTooltip(String(localized: "viewer_controls") + " (⌘1)")
+                        
+                        Button(action: { navigateToSection("keyframe_settings") }) {
+                            Label("keyframe_settings_section", systemImage: "bookmark.fill")
+                        }
+                        .foregroundStyle(Color.brightPurple)
+                        .customTooltip(String(localized: "keyframe_settings_section") + " (⌘2)")
+
+                        Button(action: { navigateToSection("video_export") }) {
+                            Label("video_export_section", systemImage: "video.fill")
+                        }
+                        .foregroundStyle(Color.brightTeal)
+                        .customTooltip(String(localized: "video_export_section") + " (⌘3)")
 
                         Button(action: { expandAllSections() }) {
                             Label("toolbar_show_all", systemImage: "uiwindow.split.2x1")
                         }
-                        .help("toolbar_show_all")
-                        .buttonStyle(.bordered)
-                        .labelStyle(.titleAndIcon)
+                        .customTooltip(String(localized: "toolbar_show_all"))
+                    } label: {
+                        Text("toolbar_zone_navigator")
                     }
+                    .controlGroupStyle(.automatic)
+                    .labelStyle(.titleAndIcon)
+                    .disabled(!isShowingPLYPreview || bookmarks.isEmpty || isPreviewing || settings.isModelFileMissing)
                 }
+                .disabled(settings.isModelLoading)
             }
         }
-        .labelStyle(.iconOnly) // Standard macOS behavior, but help tags and accessible names are updated.
+        .labelStyle(.titleAndIcon)
         .onChange(of: isPreviewing) { _, newValue in
-            // When preview stops, jump to the selected bookmark to sync view
-            if !newValue, let id = selectedBookmarkId, let bookmark = bookmarks.first(where: { $0.id == id }) {
-                jumpToBookmark = bookmark
+            AppSettings.shared.isPreviewing = newValue
+            if newValue {
+                // プレビュー開始時に、現在のキーフレーム選択状態を退避保存
+                previewPreselectedBookmarkId = selectedBookmarkId
+                previewPreselectedBookmarkIds = selectedBookmarkIds
+            } else {
+                // プレビュー終了時
+                if let preselectedId = previewPreselectedBookmarkId,
+                   let preselected = bookmarks.first(where: { $0.id == preselectedId }) {
+                    // 退避していた選択状態を正確に復元
+                    selectedBookmarkId = preselectedId
+                    selectedBookmarkIds = previewPreselectedBookmarkIds
+                    
+                    // インスペクターのスライダー値や各パラメータを復元キーフレームに再同期
+                    settings.focus = preselected.focus
+                    settings.depth = preselected.depth
+                    settings.roll = preselected.roll
+                    settings.fov = preselected.fov
+                    settings.modelOffset = preselected.modelOffset
+                    
+                    exportPreset = preselected.videoPreset
+                    exportOrbitAngle = preselected.orbitAngle
+                    exportOrbitDirection = Double(preselected.orbitDirection)
+                    exportMoveAmount = preselected.moveAmount
+                    exportMoveAxis = preselected.moveAxis
+                    exportSwingPivot = preselected.swingPivot
+                    exportShakeSpeed = preselected.shakeSpeed
+                    exportUseShake = preselected.useCameraShake
+                    exportShakeAmount = preselected.shakeAmount
+                    
+                    // カメラ視点を復元キーフレームにジャンプ
+                    jumpToBookmark = preselected
+                    lastJumpedBookmarkId = preselected.id
+                } else {
+                    // 退避データがない場合は、従来通り最初のキーフレームへ
+                    if let firstBookmark = bookmarks.first {
+                        selectBookmark(firstBookmark, forceSingle: true)
+                        jumpToBookmark = firstBookmark
+                        lastJumpedBookmarkId = firstBookmark.id
+                    }
+                }
+                // 退避データをクリア
+                previewPreselectedBookmarkId = nil
+                previewPreselectedBookmarkIds = []
             }
+        }
+        .onChange(of: isExportingVideo) { _, newValue in
+            AppSettings.shared.isExportingVideo = newValue
+        }
+        .onChange(of: runner.isProcessing) { _, newValue in
+            AppSettings.shared.isGenerating3DGS = newValue
         }
         // For "At a glance" with text, we could use .titleAndIcon if the toolbar allows, 
         // but grouping and icons already make it much clearer.
@@ -1168,31 +1375,81 @@ struct ContentView: View {
                 
                 // Quick Start Guide - High Precision Card
                 HStack(alignment: .top, spacing: 0) {
-                    guideItem(icon: "film.stack", 
-                               title: "guide_step_1_title", 
-                               desc: "guide_step_1_desc", 
-                               color: .blue)
+                    GuideItemButton(icon: "film.stack", 
+                                    title: "guide_step_1_title", 
+                                    desc: "guide_step_1_desc", 
+                                    color: .blue) {
+                        isShowingStep1Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep1Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step1_title",
+                            detail: "tutorial_step1_detail",
+                            actionTitle: "tutorial_step1_action",
+                            icon: "film.stack",
+                            color: .blue
+                        ) {
+                            isShowingStep1Tutorial = false
+                            handleUnsavedChanges(before: .selectModel)
+                        }
+                    }
                     
                     chevronSpacer
                     
-                    guideItem(icon: "sparkles.tv", 
-                               title: "guide_step_2_title", 
-                               desc: "guide_step_2_desc", 
-                               color: Color(red: 0.4, green: 0.6, blue: 1.0))
+                    GuideItemButton(icon: "sparkles.tv", 
+                                    title: "guide_step_2_title", 
+                                    desc: "guide_step_2_desc", 
+                                    color: Color(red: 0.4, green: 0.6, blue: 1.0)) {
+                        isShowingStep2Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep2Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step2_title",
+                            detail: "tutorial_step2_detail",
+                            actionTitle: "tutorial_step2_action",
+                            icon: "sparkles.tv",
+                            color: Color(red: 0.4, green: 0.6, blue: 1.0)
+                        ) {
+                            isShowingStep2Tutorial = false
+                            isShowingGenerationSheet = true
+                        }
+                    }
                     
                     chevronSpacer
 
-                    guideItem(icon: "video.and.waveform", 
-                               title: "guide_step_3_title", 
-                               desc: "guide_step_3_desc", 
-                               color: .cyan)
+                    GuideItemButton(icon: "video.and.waveform", 
+                                    title: "guide_step_3_title", 
+                                    desc: "guide_step_3_desc", 
+                                    color: .cyan) {
+                        isShowingStep3Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep3Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step3_title",
+                            detail: "tutorial_step3_detail",
+                            actionTitle: nil,
+                            icon: "video.and.waveform",
+                            color: .cyan
+                        )
+                    }
 
                     chevronSpacer
 
-                    guideItem(icon: "film.fill", 
-                               title: "guide_step_4_title", 
-                               desc: "guide_step_4_desc", 
-                               color: Color(red: 0.3, green: 0.4, blue: 0.8))
+                    GuideItemButton(icon: "film.fill", 
+                                    title: "guide_step_4_title", 
+                                    desc: "guide_step_4_desc", 
+                                    color: Color(red: 0.3, green: 0.4, blue: 0.8)) {
+                        isShowingStep4Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep4Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step4_title",
+                            detail: "tutorial_step4_detail",
+                            actionTitle: nil,
+                            icon: "film.fill",
+                            color: Color(red: 0.3, green: 0.4, blue: 0.8)
+                        )
+                    }
                 }
                 .padding(.vertical, 32)
                 .padding(.horizontal, 24)
@@ -1224,36 +1481,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 40)
             
-            // Action Buttons
-            HStack(spacing: 24) {
-                Button(action: {
-                    handleUnsavedChanges(before: .selectModel)
-                }) {
-                    Label("Open 3D File", systemImage: "doc.badge.plus")
-                        .font(.headline)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.bordered)
-                .tint(.white)
-                .controlSize(.large)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(.white.opacity(0.05))
-                )
-                
-                Button(action: { isShowingGenerationSheet = true }) {
-                    Label("Create from Image", systemImage: "sparkles")
-                        .font(.headline)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue)
-                .controlSize(.large)
-                .shadow(color: .blue.opacity(0.3), radius: 15, x: 0, y: 8)
-            }
-            .padding(.top, 10)
+
             
             VStack(spacing: 6) {
                 Text("Supports .ply, .splat, .spz, .ksplat")
@@ -1264,7 +1492,7 @@ struct ContentView: View {
                 HStack(spacing: 8) {
                     Circle().fill(.green).frame(width: 6, height: 6)
                     Text("Ready for AI Processing")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.secondary.opacity(0.6))
                         .kerning(1.0)
                         .textCase(.uppercase)
@@ -1272,11 +1500,23 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            ZStack {
+                Image("HeroBackground")
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .ignoresSafeArea()
+                
+                // Darkening overlay for contrast
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+            }
+        )
     }
 
     private var chevronSpacer: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 10, weight: .black))
+            .font(.system(size: 12, weight: .black))
             .foregroundColor(.white.opacity(0.15))
             .padding(.top, 22)
             .padding(.horizontal, 8)
@@ -1346,7 +1586,7 @@ struct ContentView: View {
             
             Button(action: { handleUnsavedChanges(before: .new) }) {
                 Text(String(localized: "relink_reset_to_new_text", defaultValue: "新しいプロジェクトとしてリセット"))
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
                     .underline()
             }
@@ -1366,34 +1606,67 @@ struct ContentView: View {
     }
     
     @ViewBuilder
-    private func guideItem(icon: String, title: String, desc: String, color: Color) -> some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(color.opacity(0.12))
-                    .frame(width: 52, height: 52)
+    private func tutorialPopoverContent(
+        title: String,
+        detail: String,
+        actionTitle: String?,
+        icon: String,
+        color: Color,
+        action: (() -> Void)? = nil
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(color.opacity(0.12))
+                        .frame(width: 36, height: 36)
+                    
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(color)
+                }
                 
-                Image(systemName: icon)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundColor(color)
-                    .shadow(color: color.opacity(0.3), radius: 8, x: 0, y: 4)
+                Text(NSLocalizedString(title, comment: ""))
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
             }
             
-            VStack(spacing: 6) {
-                Text(NSLocalizedString(title, comment: ""))
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
+            Text(NSLocalizedString(detail, comment: ""))
+                .font(.system(size: 13, weight: .regular))
+                .foregroundColor(.white.opacity(0.7))
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 280, alignment: .leading)
+            
+            if let actionTitle = actionTitle, let action = action {
+                Button(action: action) {
+                    HStack(spacing: 8) {
+                        Text(NSLocalizedString(actionTitle, comment: ""))
+                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        Image(systemName: "arrow.right.circle.fill")
+                            .font(.system(size: 14))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(
+                        LinearGradient(
+                            colors: [color, color.opacity(0.8)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
                     .foregroundColor(.white)
-                
-                Text(NSLocalizedString(desc, comment: ""))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white.opacity(0.5))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(height: 32)
+                    .cornerRadius(10)
+                    .shadow(color: color.opacity(0.3), radius: 6, x: 0, y: 3)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
             }
         }
-        .frame(width: 140)
+        .padding(20)
+        .background(VisualEffectView(material: .popover, blendingMode: .withinWindow))
     }
+
     
     // MARK: - Helper Methods
 
@@ -1472,41 +1745,8 @@ struct ContentView: View {
     private func resetViewer() {
         isShowingPLYPreview = false
         outputPLYURL = nil
-    }
-
-    fileprivate func resetViewerToDefaults() {
-        settings.focus = 0.0
-        settings.depth = 30.0
-        settings.roll = 0.0
-        settings.isSwapped = false
-        settings.bgMode = 0      // Solid
-        settings.stereoMode = 0  // SBS
-        settings.displayMode = 0 // Native
-        settings.stereoBorderSize = 2.0
-        settings.stereoBorderColor = "#000000FF"
-        
-        exportPreset = "bookmark"
-        exportFrameDrop = 60
-        exportDuration = 5.0
-        exportRepeats = 1
-        isSmoothTransition = true
-        isPlayContinuously = false
-        isLoopSequence = true
-        
-        stopPreview(resetProgress: true)
-        settings.backgroundColor = "#000000FF"
-        settings.backgroundColorBottom = "#333333FF"
-        hasAutoCapturedInitial = false
-        
-        // Clear all bookmarks/sequence
-        self.bookmarks = []
-        self.selectedBookmarkId = nil
-
-        // Signal WebView to release current GPU/WebGL resources before loading new scene
-        self.gpuReleaseSignal += 1
-
-        self.nstSignal = true
-        self.reloadSignal = true
+        settings.isModelLoading = false
+        settings.isModelFileMissing = false
     }
     
     private func toggle2D3D() {
@@ -1521,28 +1761,62 @@ struct ContentView: View {
     }
     
     fileprivate func navigateToSection(_ id: String) {
-        // Ensure the sidebar is visible
-        withAnimation {
-            isShowingInspector = true
+        let wasInspectorHidden = !settings.isShowingInspector
+        
+        // 1. Ensure the sidebar is visible
+        if wasInspectorHidden {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                settings.isShowingInspector = true
+            }
         }
         
-        // Exclusive expansion: expand target, collapse others
-        withAnimation {
-            isViewerControlsExpanded = (id == "viewer_controls")
-            isKeyframeSettingsExpanded = (id == "keyframe_settings")
-            isVideoExportExpanded = (id == "video_export")
-        }
+        // 2. Clear previous target
+        scrollTarget = nil
         
-        // Trigger scroll
-        scrollTarget = id
+        // 3. Expand target section and collapse others
+        let expansionDelay = wasInspectorHidden ? 0.15 : 0.0
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + expansionDelay) {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                self.isViewerControlsExpanded = (id == "viewer_controls")
+                self.isKeyframeSettingsExpanded = (id == "keyframe_settings")
+                self.isVideoExportExpanded = (id == "video_export")
+            }
+            
+            // 4. Persistent Multi-pulse Scroll with forced onChange trigger
+            let scrollPulses = [0.05, 0.2, 0.4, 0.7, 1.1]
+            for pulse in scrollPulses {
+                DispatchQueue.main.asyncAfter(deadline: .now() + pulse) {
+                    // Clear and set to trigger onChange reliably
+                    self.scrollTarget = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+                        self.scrollTarget = id
+                    }
+                }
+            }
+        }
     }
-    
+
     fileprivate func expandAllSections() {
-        withAnimation {
-            isShowingInspector = true
-            isViewerControlsExpanded = true
-            isKeyframeSettingsExpanded = true
-            isVideoExportExpanded = true
+        if !settings.isShowingInspector {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                settings.isShowingInspector = true
+            }
+        }
+        
+        scrollTarget = nil
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                self.isViewerControlsExpanded = true
+                self.isKeyframeSettingsExpanded = true
+                self.isVideoExportExpanded = true
+            }
+            
+            // On "Show All", jump to top
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.scrollTarget = "viewer_controls"
+            }
         }
     }
     
@@ -1555,8 +1829,55 @@ struct ContentView: View {
             if bookmarks.isEmpty {
                 isShowingNoKeyframesAlert = true
             } else {
+                // Force reset to the first keyframe for full sequence playback
+                if let firstBookmark = bookmarks.first {
+                    selectBookmark(firstBookmark, forceSingle: true)
+                    jumpToBookmark = firstBookmark
+                    lastJumpedBookmarkId = firstBookmark.id
+                }
+                self.isIndividualExportMode = false
+                self.exportPreset = "bookmark"
                 startPreview()
             }
+        }
+    }
+    
+    fileprivate func previewSelectedKeyframe() {
+        guard !selectedBookmarkIds.isEmpty else { return }
+        
+        // 1. Sync settings and determine preset
+        if selectedBookmarkIds.count > 1 {
+            // Multiple selection: Force bookmark interpolation mode
+            self.exportPreset = "bookmark"
+            if let primaryId = selectedBookmarkId, let primary = bookmarks.first(where: { $0.id == primaryId }) {
+                self.jumpToBookmark = primary
+                self.lastJumpedBookmarkId = primary.id
+            }
+        } else if let primaryId = selectedBookmarkId, let primary = bookmarks.first(where: { $0.id == primaryId }) {
+            // Single selection: Sync ALL keyframe settings
+            self.exportPreset = primary.videoPreset
+            self.exportOrbitAngle = primary.orbitAngle
+            self.exportOrbitDirection = Double(primary.orbitDirection)
+            self.exportMoveAmount = primary.moveAmount
+            self.exportMoveAxis = primary.moveAxis
+            self.exportSwingPivot = primary.swingPivot
+            self.exportRepeats = Int(primary.repeats)
+            self.exportShakeSpeed = primary.shakeSpeed
+            self.exportUseShake = primary.useCameraShake
+            self.exportShakeAmount = primary.shakeAmount
+            
+            // Ensure we jump to the correct state first
+            self.jumpToBookmark = primary
+            self.lastJumpedBookmarkId = primary.id
+        }
+        
+        // 2. Start previewing in individual mode
+        self.isIndividualExportMode = true
+        if isPreviewing {
+            // Already previewing, restart from the beginning of this animation
+            exportProgress = 0.0
+        } else {
+            startPreview()
         }
     }
     
@@ -1567,8 +1888,9 @@ struct ContentView: View {
         exportProgress = 0.0
     }
     
-    private func stopPreview(resetProgress: Bool = true) {
+    fileprivate func stopPreview(resetProgress: Bool = true) {
         isPreviewing = false
+        isIndividualExportMode = false
         if resetProgress {
             exportProgress = 0.0
         }
@@ -1576,27 +1898,136 @@ struct ContentView: View {
     }
     
     fileprivate func toggleFullScreen() {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            if !isFullScreenPreview {
-                wasInspectorShowingBeforeFullScreen = isShowingInspector
-                isFullScreenPreview = true
-                isShowingInspector = false
-            } else {
-                isFullScreenPreview = false
-                isShowingInspector = wasInspectorShowingBeforeFullScreen
-            }
+        // システム標準の全画面表示を切り替える
+        // keyWindow が存在しない場合は何もしない
+        if let window = NSApp.mainWindow ?? NSApp.keyWindow {
+            window.toggleFullScreen(nil)
         }
     }
     
     fileprivate func startVideoExport() {
         stopPreview()
+        
+        // Ensure we always export the full sequence (bookmarks) regardless of selection
+        isIndividualExportMode = false
+        exportPreset = "bookmark"
+        
+        // Jump to the first keyframe to ensure we start from the beginning of the timeline
+        if let firstBookmark = bookmarks.first {
+            selectedBookmarkId = firstBookmark.id
+            jumpToBookmark = firstBookmark
+            lastJumpedBookmarkId = firstBookmark.id
+        }
+        
         exportPrepareSignal += 1
         
         let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [.mpeg4Movie]
+        if exportSpatialVideo {
+            savePanel.allowedContentTypes = [.quickTimeMovie]
+        } else {
+            savePanel.allowedContentTypes = [.mpeg4Movie]
+        }
         
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
-        savePanel.nameFieldStringValue = baseName + ".mp4"
+        let ext = exportSpatialVideo ? ".mov" : ".mp4"
+        savePanel.nameFieldStringValue = baseName + ext
+        
+        if savePanel.runModal() == .OK, let url = savePanel.url {
+            let width: CGFloat
+            let height: CGFloat
+            
+            if exportSpatialVideo {
+                // 空間ビデオの場合: 1眼分映像の最大長辺を 720p=1280px, 1080p=1920px, 4K=3840px とする
+                let maxDim: CGFloat
+                switch exportResolution {
+                case "720p": maxDim = 1280
+                case "4K": maxDim = 3840
+                default: maxDim = 1920
+                }
+                
+                let ratio: CGFloat
+                switch settings.displayMode {
+                case 1: ratio = 16.0 / 9.0
+                case 2: ratio = 4.0 / 3.0
+                case 3: ratio = 1.0
+                case 4: ratio = 5.0 / 6.0
+                default: ratio = 16.0 / 9.0
+                }
+                
+                if ratio >= 1.0 {
+                    width = maxDim
+                    height = round(maxDim / ratio)
+                } else {
+                    width = round(maxDim * ratio)
+                    height = maxDim
+                }
+                print("[Swift] 空間ビデオ書き出し解像度決定 (1眼分長辺 \(maxDim)px, 比率 \(ratio)) -> \(width)x\(height)")
+            } else {
+                // 通常ビデオ(Side-by-Side等)の場合: 映像の縦（高さ）を 720p=720px, 1080p=1080px, 4K=2160px に一致させる
+                let h: CGFloat
+                switch exportResolution {
+                case "720p": h = 720
+                case "4K": h = 2160
+                default: h = 1080
+                }
+                
+                let ratio = currentAspectRatio ?? (16.0 / 9.0)
+                width = round(h * ratio)
+                height = h
+                print("[Swift] 通常ビデオ書き出し解像度決定 (縦 \(h)px, 比率 \(ratio)) -> \(width)x\(height)")
+            }
+            
+            // Ensure dimensions are even (required by AVAssetWriter)
+            let finalWidth = CGFloat(Int(width + 1) / 2 * 2)
+            let finalHeight = CGFloat(Int(height + 1) / 2 * 2)
+            let size = CGSize(width: finalWidth, height: finalHeight)
+            
+            isExportingVideo = true
+            isShowingVideoExportSheet = true
+            
+            let totalDuration = totalSequenceDuration
+            
+            videoExporter.startExport(to: url, size: size, fps: exportFPS, duration: totalDuration, isSpatial: exportSpatialVideo, fov: settings.fov) { outputURL in
+                isExportingVideo = false
+                isShowingVideoExportSheet = false
+                // Trigger one last signal to JS to resume autonomous rendering
+                exportFrameSignal += 1
+            }
+            
+            // Trigger first frame of export
+            exportProgress = 0.0
+            exportFrameSignal += 1
+        }
+    }
+
+    fileprivate func startSelectedVideoExport() {
+        guard !selectedBookmarkIds.isEmpty else { return }
+        
+        isIndividualExportMode = true
+        
+        var presetNameForFile = "selected"
+        if selectedBookmarkIds.count > 1 {
+            // Multiple selection: Force bookmark interpolation mode
+            exportPreset = "bookmark"
+            presetNameForFile = "sequence"
+        } else if let primaryId = selectedBookmarkId, let bookmark = bookmarks.first(where: { $0.id == primaryId }) {
+            // Single selection: Use bookmark's own preset
+            exportPreset = bookmark.videoPreset
+            presetNameForFile = bookmark.videoPreset
+        }
+        
+        exportPrepareSignal += 1
+        
+        let savePanel = NSSavePanel()
+        if exportSpatialVideo {
+            savePanel.allowedContentTypes = [.quickTimeMovie]
+        } else {
+            savePanel.allowedContentTypes = [.mpeg4Movie]
+        }
+        
+        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
+        let ext = exportSpatialVideo ? ".mov" : ".mp4"
+        savePanel.nameFieldStringValue = baseName + "_\(presetNameForFile)" + ext
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             let height: CGFloat
@@ -1606,7 +2037,18 @@ struct ContentView: View {
             default: height = 1080
             }
             
-            let ratio = currentAspectRatio ?? (16.0 / 9.0) // Fallback to 16:9 if SHARP mode
+            let ratio: CGFloat
+            if exportSpatialVideo {
+                switch settings.displayMode {
+                case 1: ratio = 16.0 / 9.0
+                case 2: ratio = 4.0 / 3.0
+                case 3: ratio = 1.0
+                case 4: ratio = 5.0 / 6.0
+                default: ratio = 16.0 / 9.0
+                }
+            } else {
+                ratio = currentAspectRatio ?? (16.0 / 9.0)
+            }
             let width = height * ratio
             
             // Ensure dimensions are even (required by AVAssetWriter)
@@ -1619,7 +2061,7 @@ struct ContentView: View {
             
             let totalDuration = totalSequenceDuration
             
-            videoExporter.startExport(to: url, size: size, fps: exportFPS, duration: totalDuration) { outputURL in
+            videoExporter.startExport(to: url, size: size, fps: exportFPS, duration: totalDuration, isSpatial: exportSpatialVideo, fov: settings.fov) { outputURL in
                 isExportingVideo = false
                 isShowingVideoExportSheet = false
                 // Trigger one last signal to JS to resume autonomous rendering
@@ -1640,11 +2082,11 @@ struct ContentView: View {
         
         switch mode {
         case .model:
-            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat]
+            panel.allowedContentTypes = [.ply, .splat, .spz, .ksplat]
         case .project:
-            panel.allowedContentTypes = [UTType(exportedAs: "com.okano.splatstereo.project")]
+            panel.allowedContentTypes = [.json, UTType(filenameExtension: "ssplat") ?? .json]
         case .all:
-            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat, UTType(exportedAs: "com.okano.splatstereo.project")]
+            panel.allowedContentTypes = [.ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "ssplat") ?? .json]
         }
         
         if panel.runModal() == .OK {
@@ -1695,11 +2137,52 @@ struct ContentView: View {
     }
     
     private func newProject() {
-        resetViewerToDefaults()
+        settings.focus = 0.0
+        settings.depth = 30.0
+        settings.roll = 0.0
+        settings.isSwapped = false
+        settings.bgMode = 0
+        settings.stereoMode = 4
+        settings.displayMode = 0
+        settings.stereoBorderSize = 2.0
+        settings.stereoBorderColor = "#000000FF"
+        settings.fov = 45.0
+        settings.modelOffset = 0.0
+        settings.backgroundColor = "#000000FF"
+        settings.backgroundColorBottom = "#333333FF"
         resetViewer()
         settings.currentProjectPath = nil
-        settings.isDirty = false
+        DispatchQueue.main.async {
+            self.settings.isDirty = false
+        }
+        
+        bookmarks = []
+        selectedBookmarkId = nil
+        selectedBookmarkIds = []
+        updatingBookmarkId = nil
+        draggedBookmark = nil
+        editingBookmarkId = nil
+        
+        isSmoothTransition = true
+        isPlayContinuously = false
+        isLoopSequence = true
+        playbackSpeed = 1.0
+        
+        exportFPS = 30
+        exportResolution = "720p"
+        exportDuration = 5.0
+        exportPreset = "bookmark"
+        useFrameDrop = false
+        exportFrameDrop = 6
+        
         hasAutoCapturedInitial = false
+        isWaitingForInitialCapture = false
+        
+        if isPreviewing {
+            previewTimer?.invalidate()
+            previewTimer = nil
+            isPreviewing = false
+        }
     }
     
     fileprivate func saveProject() {
@@ -1755,7 +2238,10 @@ struct ContentView: View {
             backgroundColorBottom: settings.backgroundColorBottom,
             displayMode: settings.displayMode,
             stereoBorderSize: settings.stereoBorderSize,
-            stereoBorderColor: settings.stereoBorderColor
+            stereoBorderColor: settings.stereoBorderColor,
+            fov: settings.fov,
+            isSwapped: settings.isSwapped,
+            modelOffset: settings.modelOffset
         )
         
         let data = ProjectData(
@@ -1788,12 +2274,18 @@ struct ContentView: View {
     }
     
     private func loadProject(url: URL) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        
         do {
             let data = try Data(contentsOf: url)
             let decoder = JSONDecoder()
             let project = try decoder.decode(ProjectData.self, from: data)
             
             stopPreview(resetProgress: true)
+            resetViewer()
+            missingPLYPath = nil
+            settings.isModelFileMissing = false
             
             // Restore settings
             settings.stereoMode = project.settings.stereoMode
@@ -1806,6 +2298,8 @@ struct ContentView: View {
             settings.displayMode = project.settings.displayMode
             settings.stereoBorderSize = project.settings.stereoBorderSize
             settings.stereoBorderColor = project.settings.stereoBorderColor
+            settings.fov = project.settings.fov
+            settings.isSwapped = project.settings.isSwapped
             
             exportPreset = project.exportPreset
             exportDuration = project.exportDuration
@@ -1814,14 +2308,18 @@ struct ContentView: View {
             isPlayContinuously = project.isPlayContinuously
             isLoopSequence = project.isLoopSequence
             exportFrameDrop = project.exportFrameDrop
+            useFrameDrop = project.useFrameDrop
             
             // Restore bookmarks
             bookmarks = project.bookmarks
-            if let last = project.bookmarks.last {
-                selectedBookmarkId = last.id
-                jumpToBookmark = last
+            if let first = project.bookmarks.first {
+                selectedBookmarkId = first.id
+                selectedBookmarkIds = [first.id]
+                jumpToBookmark = first
+                lastJumpedBookmarkId = first.id
             } else {
                 selectedBookmarkId = nil
+                selectedBookmarkIds = []
             }
             
             // Restore PLY if path is valid
@@ -1830,71 +2328,29 @@ struct ContentView: View {
                 if FileManager.default.fileExists(atPath: plyURL.path) {
                     processDroppedURL(plyURL, shouldReset: false)
                 } else {
-                    missingPLYPath = path
+                    // プロジェクトファイルと同じディレクトリに同じ名前のファイルがあるか確認
+                    let filename = plyURL.lastPathComponent
+                    let alternatePLYURL = url.deletingLastPathComponent().appendingPathComponent(filename)
+                    if FileManager.default.fileExists(atPath: alternatePLYURL.path) {
+                        processDroppedURL(alternatePLYURL, shouldReset: false)
+                    } else {
+                        missingPLYPath = path
+                        settings.isModelFileMissing = true
+                    }
                 }
             }
             
             // Ensure model loaded state is true after restoration
             settings.isModelLoaded = true
             settings.currentProjectPath = url.path
-            settings.isDirty = false
-            hasAutoCapturedInitial = true
+            DispatchQueue.main.async {
+                self.settings.isDirty = false
+            }
+            hasAutoCapturedInitial = false
         } catch {
+            print("[Swift] ERROR: Failed to load project at \(url.path): \(error)")
             errorMessage = "Failed to load project: \(error.localizedDescription)"
         }
-    }
-    
-    private func resetViewerToDefaultsWithUndo() {
-        let s = settings
-        // Capture current state for undo
-        let oldStereoMode = s.stereoMode
-        let oldFocus = s.focus
-        let oldDepth = s.depth
-        let oldRoll = s.roll
-        let oldBgMode = s.bgMode
-        let oldBgColor = s.backgroundColor
-        let oldBgColorBottom = s.backgroundColorBottom
-        let oldDisplayMode = s.displayMode
-        let oldBorderSize = s.stereoBorderSize
-        let oldBorderColor = s.stereoBorderColor
-        let um = undoManager
-        um?.registerUndo(withTarget: s) { target in
-            let newStereoMode = target.stereoMode
-            let newFocus = target.focus
-            let newDepth = target.depth
-            let newRoll = target.roll
-            let newBgMode = target.bgMode
-            let newBgColor = target.backgroundColor
-            let newBgColorBottom = target.backgroundColorBottom
-            let newDisplayMode = target.displayMode
-            let newBorderSize = target.stereoBorderSize
-            let newBorderColor = target.stereoBorderColor
-            target.stereoMode = oldStereoMode
-            target.focus = oldFocus
-            target.depth = oldDepth
-            target.roll = oldRoll
-            target.bgMode = oldBgMode
-            target.backgroundColor = oldBgColor
-            target.backgroundColorBottom = oldBgColorBottom
-            target.displayMode = oldDisplayMode
-            target.stereoBorderSize = oldBorderSize
-            target.stereoBorderColor = oldBorderColor
-            target.isDirty = true
-            um?.registerUndo(withTarget: target) { t in
-                t.stereoMode = newStereoMode
-                t.focus = newFocus
-                t.depth = newDepth
-                t.roll = newRoll
-                t.bgMode = newBgMode
-                t.backgroundColor = newBgColor
-                t.backgroundColorBottom = newBgColorBottom
-                t.displayMode = newDisplayMode
-                t.stereoBorderSize = newBorderSize
-                t.stereoBorderColor = newBorderColor
-                t.isDirty = true
-            }
-        }
-        resetViewerToDefaults()
     }
     
     private func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
@@ -1907,30 +2363,69 @@ struct ContentView: View {
             if isProject {
                 self.loadProject(url: url)
             } else if is3DGS {
-                if shouldReset {
-                    self.resetViewerToDefaults()
-                }
+                self.settings.isModelLoading = true
                 self.outputPLYURL = url
                 self.missingPLYPath = nil
+                self.settings.isModelFileMissing = false
                 self.isShowingPLYPreview = true
                 self.settings.isModelLoaded = true
+                if shouldReset {
+                    self.settings.stereoMode = 4
+                    self.settings.focus = 0.0
+                    self.settings.depth = 30.0
+                    self.settings.roll = 0.0
+                    self.settings.isSwapped = false
+                    self.settings.bgMode = 0
+                    self.settings.displayMode = 0
+                    self.settings.stereoBorderSize = 2.0
+                    self.settings.stereoBorderColor = "#000000FF"
+                    self.settings.fov = 45.0
+                    self.settings.modelOffset = 0.0
+                    self.settings.backgroundColor = "#000000FF"
+                    self.settings.backgroundColorBottom = "#333333FF"
+                    
+                    self.bookmarks = []
+                    self.selectedBookmarkId = nil
+                    self.selectedBookmarkIds = []
+                    self.updatingBookmarkId = nil
+                    self.draggedBookmark = nil
+                    self.editingBookmarkId = nil
+                    
+                    self.isSmoothTransition = true
+                    self.isPlayContinuously = false
+                    self.isLoopSequence = true
+                    self.playbackSpeed = 1.0
+                    
+                    self.exportFPS = 30
+                    self.exportResolution = "720p"
+                    self.exportDuration = 5.0
+                    self.exportPreset = "bookmark"
+                    self.useFrameDrop = false
+                    self.exportFrameDrop = 6
+                    
+                    self.hasAutoCapturedInitial = false
+                    self.isWaitingForInitialCapture = false
+                    
+                    if self.isPreviewing {
+                        self.previewTimer?.invalidate()
+                        self.previewTimer = nil
+                        self.isPreviewing = false
+                    }
+                }
             } else if isImage {
-                self.isShowingGenerationSheet = true
+                // 1. ドラッグIPCから脱出するため非同期化し、まず画像URLを確定させる
+                DispatchQueue.main.async {
+                    self.droppedImageURL = url
+                    // 2. データがUIツリーにコミットされた後、別フレーム（0.2秒後）でシートを開く
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.isShowingGenerationSheet = true
+                    }
+                }
             }
         }
     }
     
-    private func handleDrop(providers: [NSItemProvider]) {
-        if let provider = providers.first {
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
-                if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                    processDroppedURL(url, shouldReset: true)
-                } else if let url = item as? URL {
-                    processDroppedURL(url, shouldReset: true)
-                }
-            }
-        }
-    }
+
 }
 
 // MARK: - AI Generation Sheet
@@ -1940,78 +2435,39 @@ struct AIGenerationSheet: View {
     @ObservedObject var runner: SHARPModelRunner
     @StateObject private var settings = AppSettings.shared
     
-    @State private var inputImageURL: URL?
+    @Binding var inputImageURL: URL?
     @State private var errorMessage: String?
+    @State private var inferenceTask: Task<Void, Never>? = nil
     
     // Callback to return the generated PLY URL
     var onCompletion: (URL) -> Void
     
+    init(runner: SHARPModelRunner, inputImageURL: Binding<URL?>, onCompletion: @escaping (URL) -> Void) {
+        self.runner = runner
+        self._inputImageURL = inputImageURL
+        self.onCompletion = onCompletion
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            HStack {
-                HStack(spacing: 12) {
-                    Image(systemName: "sparkles.rectangle.stack.fill")
-                        .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.6, green: 0.4, blue: 0.9)], startPoint: .top, endPoint: .bottom))
-                        .font(.title2)
-                    
-                    Text("generate_button")
-                        .font(.system(.headline, design: .rounded))
-                }
-                
-                Spacer()
-                
-                if !runner.isProcessing {
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.secondary)
-                            .padding(8)
-                            .background(Circle().fill(Color.secondary.opacity(0.15)))
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.escape, modifiers: [])
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
-            .padding(.bottom, 20)
+            headerSection
             
             Divider()
             
             ScrollView {
                 VStack(spacing: 32) {
-                    // Description
-                    HStack(spacing: 16) {
-                        Image(systemName: "wand.and.stars")
-                            .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
-                            .font(.title3)
-                        
-                        Text("AIGeneration_description")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(16)
-                    .background(Color.blue.opacity(0.05))
-                    .cornerRadius(12)
+                    descriptionSection
                     
-                    // 1. Image Drop/Select Section
                     imageSelectionSection
                     
-                    // 2. Model Settings Section
                     modelSettingsSection
                     
                     if let error = errorMessage {
-                        HStack {
-                            Image(systemName: "exclamationmark.octagon.fill")
-                            Text(error)
-                        }
-                        .foregroundColor(.red)
-                        .font(.system(.caption, design: .rounded).bold())
-                        .padding(12)
-                        .background(Color.red.opacity(0.1))
-                        .cornerRadius(8)
+                        Text(error)
+                            .font(.system(.caption, design: .rounded).bold())
+                            .padding(12)
+                            .background(Color.red.opacity(0.1))
+                            .cornerRadius(8)
                     }
                 }
                 .padding(32)
@@ -2019,19 +2475,65 @@ struct AIGenerationSheet: View {
             
             Divider()
             
-            // Footer Action
             footerSection
         }
-        .frame(width: 580, height: 680)
+        .frame(width: 580)
+        .frame(minHeight: 400, maxHeight: 680)
         .background(Color(NSColor.windowBackgroundColor))
         .onAppear {
-            if !runner.isModelLoaded && !settings.modelPath.isEmpty {
+            if !runner.isModelLoaded && !settings.isAIModelInstalled {
                 loadModel()
             }
         }
     }
     
     // MARK: - Subviews
+    
+    private var headerSection: some View {
+        HStack {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles.rectangle.stack.fill")
+                    .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.6, green: 0.4, blue: 0.9)], startPoint: .top, endPoint: .bottom))
+                    .font(.title2)
+                
+                Text("generate_button")
+                    .font(.system(.headline, design: .rounded))
+            }
+            
+            Spacer()
+            
+            if !runner.isProcessing {
+                Button(action: { dismiss() }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.secondary)
+                        .padding(8)
+                        .background(Circle().fill(Color.secondary.opacity(0.15)))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.escape, modifiers: [])
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 20)
+    }
+    
+    private var descriptionSection: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "wand.and.stars")
+                .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
+                .font(.title3)
+            
+            Text("AIGeneration_description")
+                .font(.system(size: 15, design: .rounded))
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(Color.blue.opacity(0.05))
+        .cornerRadius(12)
+    }
     
     private var imageSelectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -2097,23 +2599,48 @@ struct AIGenerationSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .onDrop(of: [.image, .fileURL], isTargeted: nil) { providers in
-                handleDrop(providers: providers)
-                return true
+            .dropDestination(for: URL.self) { items, location in
+                if let url = items.first {
+                    let ext = url.pathExtension.lowercased()
+                    if ["png", "jpg", "jpeg", "heic", "webp"].contains(ext) {
+                        self.inputImageURL = url
+                        return true
+                    }
+                }
+                return false
             }
         }
     }
     
     private var modelSettingsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            let modelExists: Bool = {
-                let path = settings.modelPath
-                guard !path.isEmpty else { return false }
-                let ext = URL(fileURLWithPath: path).pathExtension.lowercased()
-                let validExtensions = ["mlpackage", "mlmodel", "mlmodelc"]
-                return validExtensions.contains(ext) && FileManager.default.fileExists(atPath: path)
-            }()
+        VStack(alignment: .leading, spacing: 18) {
+            let modelExists = settings.isAIModelInstalled
             
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("high_precision_mode", systemImage: "sparkles")
+                        .font(.system(.subheadline, design: .rounded).bold())
+                        .foregroundColor(.primary)
+                    
+                    Spacer()
+                    
+                    Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
+                        .font(.system(.subheadline, design: .monospaced).bold())
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.blue.opacity(0.1)))
+                }
+                
+                Slider(value: $settings.blackPoint, in: -0.1...0.0, step: 0.01)
+                    .tint(.blue)
+                
+                Text("high_precision_desc")
+                    .font(.system(size: 14, design: .rounded))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.vertical, 4)
+
             Group {
                 if !modelExists {
                     VStack(alignment: .leading, spacing: 12) {
@@ -2126,17 +2653,13 @@ struct AIGenerationSheet: View {
                         }
                         
                         Text("model_description")
-                            .font(.system(.caption, design: .rounded))
+                            .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
                         
-                        Button(action: {
-                            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                        }) {
-                            Label("goto_settings", systemImage: "gearshape.fill")
-                                .font(.system(.caption, design: .rounded).bold())
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.blue)
+                        Label("model_install_instruction", systemImage: "info.circle")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .padding(.top, 4)
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -2160,6 +2683,36 @@ struct AIGenerationSheet: View {
                         .font(.system(.caption, design: .rounded))
                         .foregroundColor(.blue)
                         .italic()
+                    
+                    if !runner.isModelLoaded {
+                        Text("msg_first_time_notice")
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundColor(.orange)
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 2)
+                    }
+                    
+                    // 生成中止ボタン
+                    Button(action: cancelInference) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "xmark.circle.fill")
+                            Text("cancel_button")
+                        }
+                        .font(.system(.subheadline, design: .rounded).bold())
+                        .foregroundColor(.red)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color.red.opacity(0.1))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color.red.opacity(0.2), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 8)
                 }
                 .padding(.horizontal, 32)
             }
@@ -2237,6 +2790,12 @@ struct AIGenerationSheet: View {
         }
     }
     
+    private func cancelInference() {
+        inferenceTask?.cancel()
+        inferenceTask = nil
+        runner.isProcessing = false
+    }
+    
     private func runInference() {
         guard let imageURL = inputImageURL, let modelURL = settings.modelURL else { return }
         let savePanel = NSSavePanel()
@@ -2244,32 +2803,51 @@ struct AIGenerationSheet: View {
         savePanel.nameFieldStringValue = imageURL.deletingPathExtension().lastPathComponent + ".ply"
         if savePanel.runModal() == .OK {
             guard let outputURL = savePanel.url else { return }
-            Task {
+            
+            // ① 保存決定直後にメインスレッドで瞬時にUIを「処理中」「準備実行中...」にする
+            runner.isProcessing = true
+            runner.progressMessage = String(localized: "msg_preparing_execution")
+            
+            // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
+            inferenceTask = Task {
                 do {
+                    // (A) モデルのロード＆コンパイルは通常の非同期で実行（Neural Engine/GPUをフル稼働させて10秒で最速ロード）
                     try await runner.loadModel(at: modelURL)
-                    try await runner.process(imageURL: imageURL, outputPath: outputURL)
+                    
+                    // (B) 同期推論とPLY保存を伴う「実際の重い変換処理」のみ、Task.detached で完全にメインスレッドから切り離して裏で実行（ハング防止）
+                    let blackPoint = settings.blackPoint
+                    let detachedTask = Task.detached(priority: .userInitiated) { [weak runner] in
+                        guard let runner = runner else { return }
+                        try await runner.process(imageURL: imageURL, outputPath: outputURL, blackPoint: blackPoint)
+                    }
+                    
+                    // 親タスクがキャンセルされたら、バックグラウンドの detachedTask も追随して安全にキャンセルする
+                    try await withTaskCancellationHandler {
+                        detachedTask.cancel()
+                    } operation: {
+                        try await detachedTask.value
+                    }
+                    
                     await MainActor.run {
                         onCompletion(outputURL)
+                        inferenceTask = nil
                         dismiss()
                     }
                 } catch {
-                    errorMessage = error.localizedDescription
+                    await MainActor.run {
+                        runner.isProcessing = false
+                        inferenceTask = nil
+                        // ユーザーの意思によるキャンセル（CancellationError）の場合はエラー文を表示せず静かに終了する
+                        if !(error is CancellationError) {
+                            errorMessage = error.localizedDescription
+                        }
+                    }
                 }
             }
         }
     }
     
-    private func handleDrop(providers: [NSItemProvider]) {
-        if let provider = providers.first {
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
-                if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                    DispatchQueue.main.async { self.inputImageURL = url }
-                } else if let url = item as? URL {
-                    DispatchQueue.main.async { self.inputImageURL = url }
-                }
-            }
-        }
-    }
+
 }
 
 // MARK: - Camera Guide Grid
@@ -2313,11 +2891,14 @@ extension View {
     @ViewBuilder
     func applySheetModifiers(parent: ContentView) -> some View {
         self
-            .sheet(isPresented: parent.$isShowingGenerationSheet) {
-                AIGenerationSheet(runner: parent.runner) { url in
-                    parent.resetViewerToDefaults()
-                    parent.outputPLYURL = url
-                    parent.isShowingPLYPreview = true
+            .sheet(isPresented: parent.$isShowingGenerationSheet, onDismiss: {
+                parent.$droppedImageURL.wrappedValue = nil
+            }) {
+                AIGenerationSheet(runner: parent.runner, inputImageURL: parent.$droppedImageURL) { url in
+                    parent.settings.isModelLoading = true
+                    parent.$outputPLYURL.wrappedValue = url
+                    parent.$isShowingPLYPreview.wrappedValue = true
+                    parent.settings.stereoMode = 4
                 }
             }
             .sheet(isPresented: parent.$isShowingBatchSheet) {
@@ -2338,16 +2919,35 @@ extension View {
         self
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerGeneration"))) { _ in parent.isShowingGenerationSheet = true }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerBatch"))) { _ in parent.isShowingBatchSheet = true }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetView"))) { _ in parent.resetViewerToDefaults() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveImage"))) { _ in parent.saveImageSignal = true }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExport"))) { _ in parent.startVideoExport() }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportSelected"))) { _ in parent.startSelectedVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in parent.zoomInSignal = true }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomOut"))) { _ in parent.zoomOutSignal = true }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleFullScreen"))) { _ in
                 parent.toggleFullScreen()
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { _ in
+                // システム側で全画面になったことを検知して UI を同期
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    parent.wasInspectorShowingBeforeFullScreen = parent.settings.isShowingInspector
+                    parent.isFullScreenPreview = true
+                    parent.settings.isShowingInspector = false
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
+                // 全画面が解除されたことを検知して UI を復元
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    parent.isFullScreenPreview = false
+                    parent.settings.isShowingInspector = parent.wasInspectorShowingBeforeFullScreen
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPreview"))) { _ in parent.togglePreview() }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPreviewSelected"))) { _ in
+                parent.previewSelectedKeyframe()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerStopPreview"))) { _ in parent.stopPreview() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateAll"))) { _ in parent.expandAllSections() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToSection("viewer_controls") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToSection("keyframe_settings") }
@@ -2364,6 +2964,17 @@ extension View {
                     parent.exportPrepareSignal += 1
                     parent.captureBookmarkSignal += 1
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerDuplicateKeyframe"))) { _ in
+                if let selectedId = parent.selectedBookmarkId {
+                    parent.duplicateBookmark(id: selectedId)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPrevKeyframe"))) { _ in
+                parent.selectPreviousBookmark()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerNextKeyframe"))) { _ in
+                parent.selectNextBookmark()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
@@ -2439,23 +3050,11 @@ extension View {
     @ViewBuilder
     private func applyVisualDirtyCheck(parent: ContentView) -> some View {
         self
-            .onChange(of: parent.settings.bgMode) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.settings.backgroundColor) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.settings.backgroundColorBottom) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.settings.stereoBorderSize) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.settings.stereoBorderColor) { _, _ in parent.settings.isDirty = true }
     }
     
     @ViewBuilder
     private func applySequenceDirtyCheck(parent: ContentView) -> some View {
         self
-            .onChange(of: parent.bookmarks) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.exportPreset) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.exportDuration) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.exportRepeats) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.isSmoothTransition) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.isPlayContinuously) { _, _ in parent.settings.isDirty = true }
-            .onChange(of: parent.isLoopSequence) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.outputPLYURL) { _, _ in
                 parent.settings.isModelLoaded = parent.outputPLYURL != nil
             }
@@ -2468,8 +3067,46 @@ extension ContentView {
         undoManager?.registerUndo(withTarget: undoManager!) { _ in
             self.applyBookmarkChange(oldBookmarks)
         }
-        withAnimation {
-            bookmarks = newBookmarks
+        
+        // Mark as dirty directly instead of using onChange to avoid recursion
+        settings.isDirty = true
+        
+        DispatchQueue.main.async {
+            withAnimation {
+                self.bookmarks = newBookmarks
+            }
+            
+            // Safety check: Ensure something is selected if bookmarks exist
+            if !newBookmarks.isEmpty {
+                if self.selectedBookmarkId == nil || !newBookmarks.contains(where: { $0.id == self.selectedBookmarkId }) {
+                    let fallback = newBookmarks.last!
+                    self.selectedBookmarkId = fallback.id
+                    self.selectedBookmarkIds = [fallback.id]
+                }
+            } else {
+                self.selectedBookmarkId = nil
+                self.selectedBookmarkIds = []
+            }
+            
+            if let id = self.selectedBookmarkId, let bookmark = newBookmarks.first(where: { $0.id == id }) {
+                self.settings.focus = bookmark.focus
+                self.settings.depth = bookmark.depth
+                self.settings.roll = bookmark.roll
+                self.settings.fov = bookmark.fov
+                self.settings.modelOffset = bookmark.modelOffset
+                
+                self.exportPreset = bookmark.videoPreset
+                self.exportOrbitAngle = bookmark.orbitAngle
+                self.exportOrbitDirection = Double(bookmark.orbitDirection)
+                self.exportMoveAmount = bookmark.moveAmount
+                self.exportMoveAxis = bookmark.moveAxis
+                self.exportSwingPivot = bookmark.swingPivot
+                self.exportShakeSpeed = bookmark.shakeSpeed
+                self.exportUseShake = bookmark.useCameraShake
+                self.exportShakeAmount = bookmark.shakeAmount
+
+                self.jumpToBookmark = bookmark
+            }
         }
     }
 
@@ -2483,11 +3120,136 @@ extension ContentView {
         applyBookmarkChange(newBookmarks)
     }
 
+    fileprivate func duplicateBookmark(id: UUID) {
+        if let idx = bookmarks.firstIndex(where: { $0.id == id }) {
+            var newBookmark = bookmarks[idx]
+            newBookmark = Bookmark(
+                id: UUID(),
+                thumbnail: newBookmark.thumbnail,
+                position: newBookmark.position,
+                target: newBookmark.target,
+                up: newBookmark.up,
+                fov: newBookmark.fov,
+                roll: newBookmark.roll,
+                focus: newBookmark.focus,
+                depth: newBookmark.depth,
+                duration: newBookmark.duration,
+                waitTime: newBookmark.waitTime,
+                interpolation: newBookmark.interpolation,
+                fps: newBookmark.fps,
+                useFrameDrop: newBookmark.useFrameDrop,
+                useCameraShake: newBookmark.useCameraShake,
+                shakeSpeed: newBookmark.shakeSpeed,
+                videoPreset: newBookmark.videoPreset,
+                orbitAngle: newBookmark.orbitAngle,
+                orbitDirection: newBookmark.orbitDirection,
+                moveAxis: newBookmark.moveAxis,
+                moveAmount: newBookmark.moveAmount,
+                repeats: newBookmark.repeats,
+                modelOffset: newBookmark.modelOffset,
+                swingPivot: newBookmark.swingPivot
+            )
+            addBookmark(newBookmark, after: idx)
+            
+            // Select the newly created bookmark
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                self.selectBookmark(newBookmark)
+            }
+        }
+    }
+
+    fileprivate func selectPreviousBookmark() {
+        guard !bookmarks.isEmpty else { return }
+        if let currentId = selectedBookmarkId,
+           let currentIdx = bookmarks.firstIndex(where: { $0.id == currentId }) {
+            let prevIdx = currentIdx - 1
+            if prevIdx >= 0 {
+                selectBookmark(bookmarks[prevIdx], forceSingle: true)
+            }
+        } else {
+            selectBookmark(bookmarks[0], forceSingle: true)
+        }
+    }
+
+    fileprivate func selectNextBookmark() {
+        guard !bookmarks.isEmpty else { return }
+        if let currentId = selectedBookmarkId,
+           let currentIdx = bookmarks.firstIndex(where: { $0.id == currentId }) {
+            let nextIdx = currentIdx + 1
+            if nextIdx < bookmarks.count {
+                selectBookmark(bookmarks[nextIdx], forceSingle: true)
+            }
+        } else {
+            selectBookmark(bookmarks[0], forceSingle: true)
+        }
+    }
+
+    private func selectBookmark(_ bookmark: Bookmark, forceSingle: Bool = false) {
+        // 1. まず「同期的（即時）」にフォーカスを解除する
+        // これにより、キーフレーム切り替え（値の同期）の「前」に入力中の値が安全に確定・適用されます
+        NSApp.keyWindow?.makeFirstResponder(nil)
+
+        // 2. フォーカス解除に伴う状態の適用（apply等）が完了した「後」で、非同期にキーフレームを切り替える
+        DispatchQueue.main.async {
+            let modifiers = forceSingle ? [] : NSEvent.modifierFlags
+            let isShift = modifiers.contains(.shift)
+            let isCmd = modifiers.contains(.command)
+
+            if isShift, let primaryId = self.selectedBookmarkId, let startIdx = self.bookmarks.firstIndex(where: { $0.id == primaryId }), let endIdx = self.bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                // Range selection
+                let range = startIdx < endIdx ? startIdx...endIdx : endIdx...startIdx
+                let ids = self.bookmarks[range].map { $0.id }
+                self.selectedBookmarkIds = Set(ids)
+                self.selectedBookmarkId = bookmark.id
+            } else if isCmd {
+                // Toggle selection
+                if self.selectedBookmarkIds.contains(bookmark.id) {
+                    // Only allow removal if there are other bookmarks selected
+                    if self.selectedBookmarkIds.count > 1 {
+                        self.selectedBookmarkIds.remove(bookmark.id)
+                        if self.selectedBookmarkId == bookmark.id {
+                            self.selectedBookmarkId = self.selectedBookmarkIds.first
+                        }
+                    }
+                } else {
+                    self.selectedBookmarkIds.insert(bookmark.id)
+                    self.selectedBookmarkId = bookmark.id
+                }
+            } else {
+                // Single selection
+                self.selectedBookmarkId = bookmark.id
+                self.selectedBookmarkIds = [bookmark.id]
+            }
+            
+            // Sync Inspector Settings (from the primary selected bookmark)
+            guard let primary = self.bookmarks.first(where: { $0.id == self.selectedBookmarkId }) else { return }
+            
+            self.settings.focus = primary.focus
+            self.settings.depth = primary.depth
+            self.settings.roll = primary.roll
+            self.settings.fov = primary.fov
+            self.settings.modelOffset = primary.modelOffset
+            
+            if !self.isPreviewing && !self.isExportingVideo {
+                self.exportPreset = primary.videoPreset
+            }
+            self.exportOrbitAngle = primary.orbitAngle
+            self.exportOrbitDirection = Double(primary.orbitDirection)
+            self.exportMoveAmount = primary.moveAmount
+            self.exportMoveAxis = primary.moveAxis
+            self.exportSwingPivot = primary.swingPivot
+            self.exportShakeSpeed = primary.shakeSpeed
+            self.exportUseShake = primary.useCameraShake
+            self.exportShakeAmount = primary.shakeAmount
+            
+            self.jumpToBookmark = primary
+            self.lastJumpedBookmarkId = primary.id
+        }
+    }
+
     private func updateBookmark(id: UUID, with content: Bookmark) {
         if let idx = bookmarks.firstIndex(where: { $0.id == id }) {
-            let oldDuration = bookmarks[idx].duration
-            let oldInterpolation = bookmarks[idx].interpolation
-            let oldFPS = bookmarks[idx].fps
+            let old = bookmarks[idx]
             
             // Create a new bookmark using the ORIGINAL ID but NEW visual content
             let updated = Bookmark(
@@ -2500,16 +3262,52 @@ extension ContentView {
                 roll: content.roll,
                 focus: content.focus,
                 depth: content.depth,
-                duration: oldDuration,
-                waitTime: bookmarks[idx].waitTime,
-                interpolation: oldInterpolation,
-                fps: oldFPS
+                duration: old.duration,
+                waitTime: old.waitTime,
+                interpolation: old.interpolation,
+                fps: old.fps,
+                useFrameDrop: old.useFrameDrop,
+                useCameraShake: old.useCameraShake,
+                shakeSpeed: old.shakeSpeed,
+                shakeAmount: old.shakeAmount,
+                videoPreset: old.videoPreset,
+                orbitAngle: old.orbitAngle,
+                orbitDirection: old.orbitDirection,
+                moveAxis: old.moveAxis,
+                moveAmount: old.moveAmount,
+                repeats: old.repeats,
+                modelOffset: content.modelOffset,
+                swingPivot: old.swingPivot
             )
             
             var newBookmarks = bookmarks
             newBookmarks[idx] = updated
             applyBookmarkChange(newBookmarks)
         }
+    }
+    
+    fileprivate func triggerKeyframeFlash(id: UUID) {
+        withAnimation(.easeOut(duration: 0.1)) {
+            flashBookmarkId = id
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            withAnimation {
+                if flashBookmarkId == id {
+                    flashBookmarkId = nil
+                }
+            }
+        }
+    }
+    
+    fileprivate func syncSelectedKeyframeFromGlobalSettings() {
+        guard let id = selectedBookmarkId, let idx = bookmarks.firstIndex(where: { $0.id == id }) else { return }
+        bookmarks[idx].focus = settings.focus
+        bookmarks[idx].depth = settings.depth
+        bookmarks[idx].fov = settings.fov
+        bookmarks[idx].roll = settings.roll
+        bookmarks[idx].modelOffset = settings.modelOffset
+        triggerKeyframeFlash(id: id)
+        settings.isDirty = true
     }
 
     private var bookmarkTimelineView: some View {
@@ -2587,13 +3385,10 @@ extension ContentView {
                                     tempDuration: $tempDuration,
                                     tempDurationString: $tempDurationString,
                                     onSelect: { b in
-                                        selectedBookmarkId = b.id
-                                        settings.focus = b.focus
-                                        settings.depth = b.depth
-                                        settings.roll = b.roll
-                                        jumpToBookmark = b
+                                        selectBookmark(b)
                                     },
-                                    isSelected: selectedBookmarkId == bookmark.id,
+                                    isSelected: selectedBookmarkIds.contains(bookmark.id),
+                                    flashBookmarkId: flashBookmarkId,
                                     onApplyChange: { applyBookmarkChange($0) }
                                 )
                                 .id(bookmark.id)
@@ -2723,21 +3518,31 @@ extension ContentView {
                 .shadow(color: .black.opacity(0.35), radius: 6)
             
             VStack(alignment: .leading, spacing: 2) {
-                Text(settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? (outputPLYURL != nil ? String(localized: "untitled_project") : String(localized: "toolbar_new_project")))
-                    .font(.system(size: outputPLYURL == nil ? 24 : 18, weight: .black, design: .rounded))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.blue, Color(red: 0.4, green: 0.7, blue: 1.0)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
+                HStack(spacing: 6) {
+                    Text(settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? (outputPLYURL != nil ? String(localized: "untitled_project") : String(localized: "toolbar_new_project")))
+                        .font(.system(size: outputPLYURL == nil ? 24 : 18, weight: .black, design: .rounded))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    
+                    if settings.isDirty {
+                        Circle()
+                            .fill(Color.orange)
+                            .frame(width: 8, height: 8)
+                            .shadow(color: .orange.opacity(0.5), radius: 3)
+                            .help("未保存の変更があります")
+                    }
+                }
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [.blue, Color(red: 0.4, green: 0.7, blue: 1.0)],
+                        startPoint: .leading,
+                        endPoint: .trailing
                     )
+                )
                 
                 if let plyURL = outputPLYURL {
                     Text(plyURL.lastPathComponent)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 13, design: .monospaced))
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -2746,16 +3551,16 @@ extension ContentView {
                         HStack(spacing: 4) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundColor(.orange)
-                                .font(.system(size: 10))
+                                .font(.system(size: 12))
                             
                             Text(URL(fileURLWithPath: missingPath).lastPathComponent)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 13, design: .monospaced))
                                 .foregroundColor(.orange)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             
                             Text("relink_button")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.system(size: 12, weight: .bold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Color.orange.opacity(0.2))
@@ -2772,148 +3577,602 @@ extension ContentView {
     }
 
     private var totalSequenceDuration: Double {
-        if exportPreset == "bookmark" {
-            // Bookmarks have their own per-segment durations
-            // If not looping, the last bookmark's duration/wait is not used for a transition
-            let activeSegments = isLoopSequence ? bookmarks.count : max(0, bookmarks.count - 1)
-            let sum = bookmarks.prefix(activeSegments).reduce(0) { $0 + $1.duration + $1.waitTime }
-            return max(0.1, sum * Double(exportRepeats))
-        } else {
-            // For presets, exportDuration * repeats is the total length
-            return exportDuration * Double(exportRepeats)
+        // If we are in individual mode (preview or export),
+        // return just that bookmark's duration.
+        if isIndividualExportMode {
+            let selectedItems = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
+            if !selectedItems.isEmpty {
+                let count = selectedItems.count
+                if count == 1 {
+                    return selectedItems[0].duration + selectedItems[0].waitTime
+                }
+                // Match JS logic: segments = isLoop ? count : count - 1, plus extra segment for last KF
+                let segments = isLoopSequence ? count : count - 1
+                var oneCycle = selectedItems.prefix(segments).reduce(0.0) { $0 + $1.duration + $1.waitTime }
+                // Non-loop: add extra segment for the last KF's own animation
+                if !isLoopSequence, let last = selectedItems.last {
+                    oneCycle += last.duration + last.waitTime
+                }
+                
+                // Use the global repeat count from "Video Creation" section as the master multiplier
+                let total = oneCycle * Double(exportRepeats)
+                return max(0.1, total)
+            }
+            return 5.0
         }
+
+        // Always calculate the total sequence length from all bookmarks,
+        // since we now force "bookmark" preset for export.
+        let activeSegments: Int
+        if bookmarks.count == 1 {
+            let p = bookmarks[0]
+            if p.videoPreset != "bookmark" || p.useCameraShake {
+                activeSegments = 1
+            } else {
+                activeSegments = 0
+            }
+        } else {
+            activeSegments = isLoopSequence ? bookmarks.count : max(0, bookmarks.count - 1)
+        }
+        var sum = bookmarks.prefix(activeSegments).reduce(0.0) { $0 + $1.duration + $1.waitTime }
+        // Non-loop with 2+ bookmarks: add extra segment for the last KF's own animation
+        if !isLoopSequence && bookmarks.count > 1, let last = bookmarks.last {
+            sum += last.duration + last.waitTime
+        }
+        let multiplier = isExportingVideo ? Double(exportRepeats) : 1.0
+        return max(0.1, sum * multiplier)
     }
 
     private var playbackStartOffset: Double {
+        // When in individual/selected mode, we always start from the beginning of the transmitted subset
+        if isIndividualExportMode { return 0.0 }
+        
         guard exportPreset == "bookmark", let selectedId = selectedBookmarkId else { return 0 }
         var offset = 0.0
         for b in bookmarks {
             if b.id == selectedId { break }
-            offset += b.duration
+            offset += b.duration + b.waitTime
         }
         return offset
     }
 
     private var bookmarkInspectorView: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("bookmark_settings_title")
-                    .font(.headline)
-                Spacer()
-                
-                // Project Save/Load Buttons
-                HStack(spacing: 8) {
-                    Button(action: { selectFile() }) {
-                        Image(systemName: "folder.badge.plus")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.primary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(String(localized: "menu_load_project") + " (⌘O)")
-
-                    Button(action: { saveProject() }) {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(outputPLYURL == nil ? .secondary : .blue)
-                    }
-                    .buttonStyle(.plain)
-                    .help(outputPLYURL == nil ? String(localized: "menu_save_project") : String(localized: "menu_save_project") + " (⌘S)")
-                    .disabled(outputPLYURL == nil)
-                }
-                .padding(.trailing, 8)
-
-                if !bookmarks.isEmpty {
-                    Text(String(format: "%.1fs", totalSequenceDuration))
-                        .font(.system(.subheadline, design: .rounded).bold())
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(6)
-                }
-            }
-            
             if let selectedId = selectedBookmarkId, 
                let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                let isLocked = bookmarks[idx].isLocked
                 
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("bookmark_duration")
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("video_preset")
                             .font(.caption)
-                        Spacer()
-                        Text(String(format: "%.1fs", bookmarks[idx].duration))
-                            .font(.caption.monospacedDigit())
-                            .foregroundColor(.brightPurple)
+                            .foregroundColor(.secondary)
+                        Picker("video_preset", selection: Binding(
+                            get: {
+                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return "bookmark" }
+                                return bookmarks[currentIdx].videoPreset
+                            },
+                            set: { newValue in
+                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                var newBookmarks = bookmarks
+                                newBookmarks[currentIdx].videoPreset = newValue
+                                self.exportPreset = newValue
+                                
+                                // Initialize default values only when manually selecting from menu
+                                if newValue == "swing" || newValue == "pan" {
+                                    newBookmarks[currentIdx].moveAmount = 0.2
+                                    self.exportMoveAmount = 0.2
+                                } else if newValue == "circular_swing" {
+                                    newBookmarks[currentIdx].moveAmount = 0.5
+                                    self.exportMoveAmount = 0.5
+                                } else if newValue == "orbit" {
+                                    newBookmarks[currentIdx].orbitAngle = 20.0
+                                    self.exportOrbitAngle = 20.0
+                                }
+                                
+                                applyBookmarkChange(newBookmarks)
+                                triggerKeyframeFlash(id: selectedId)
+                            }
+                        )) {
+                            Text("video_preset_bookmark").tag("bookmark")
+                            Text("video_preset_swing").tag("swing")
+                            Text("video_preset_circular_swing").tag("circular_swing")
+                            Text("video_preset_pan").tag("pan")
+                            Text("video_preset_pulse").tag("pulse")
+                        }
+                        .pickerStyle(.menu)
                     }
                     
-                    Slider(value: Binding(
-                        get: { 
-                            if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                return bookmarks[idx].duration
-                            }
-                            return 5.0
-                        },
-                        set: { newValue in
-                            if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                bookmarks[idx].duration = newValue
+                    if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                       (bookmarks[currentIdx].videoPreset == "swing" || bookmarks[currentIdx].videoPreset == "pan") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("video_move_axis")
+                                    .font(.headline.bold())
+                                    .foregroundColor(.white)
+                                Picker("video_move_axis", selection: Binding(
+                                    get: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return "horizontal" }
+                                        return bookmarks[cIdx].moveAxis
+                                    },
+                                    set: { newValue in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].moveAxis = newValue
+                                        self.exportMoveAxis = newValue
+                                        applyBookmarkChange(nb)
+                                        triggerKeyframeFlash(id: selectedId)
+
+                                    }
+                                )) {
+                                    Text("video_axis_horizontal").tag("horizontal")
+                                    Text("video_axis_vertical").tag("vertical")
+                                }
+                                .pickerStyle(.segmented)
                             }
                         }
-                    ), in: 0.1...30.0, step: 0.1, onEditingChanged: { isEditing in
-                        if isEditing {
-                            bookmarksSnapshotBeforeDrag = bookmarks
-                        } else {
-                            if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
-                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                    self.applyBookmarkChange(snapshot)
+                        
+                        // circular_swing 専用コントロール
+                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                           bookmarks[currentIdx].videoPreset == "circular_swing" {
+                            VStack(alignment: .leading, spacing: 8) {
+                                // 固定位置 (swingPivot 流用)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("固定位置")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: Binding(
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
+                                                return bookmarks[cIdx].swingPivot
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].swingPivot = newValue
+                                                self.exportSwingPivot = newValue
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), range: -1.0...1.0, format: "%.2f") {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                    }
+                                    Slider(value: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
+                                            return bookmarks[cIdx].swingPivot
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].swingPivot = newValue
+                                            self.exportSwingPivot = newValue
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        if editing { startSliderUndo(for: "swingPivot_cs", value: bookmarks[cIdx].swingPivot) }
+                                        else {
+                                            if let old = initialSliderValues["swingPivot_cs"], old != bookmarks[cIdx].swingPivot {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "swingPivot_cs")
+                                        }
+                                    })
+                                    .tint(.brightPurple)
+                                    .frame(minHeight: 24)
+                                    .scaleEffect(0.9)
+                                    HStack {
+                                        Text("カメラ寄り")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text("ターゲット (中心)")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text("背景寄り")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .padding(.horizontal, 4)
+                                }
+                                // 回転方向 (orbitDirection 流用)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("circular_swing_direction")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                    Picker("circular_swing_direction", selection: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1 }
+                                            return bookmarks[cIdx].orbitDirection
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].orbitDirection = newValue
+                                            applyBookmarkChange(nb)
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                    )) {
+                                        Text("circular_swing_clockwise").tag(1)
+                                        Text("circular_swing_counterclockwise").tag(-1)
+                                    }
+                                    .pickerStyle(.segmented)
                                 }
                             }
-                            bookmarksSnapshotBeforeDrag = nil
                         }
-                    })
-                    .tint(.brightPurple)
+
+                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                           (bookmarks[currentIdx].videoPreset == "swing" || bookmarks[currentIdx].videoPreset == "infinity") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("固定位置")
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        NumericInput(value: Binding(
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
+                                                return bookmarks[cIdx].swingPivot
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].swingPivot = newValue
+                                                self.exportSwingPivot = newValue
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), range: -1.0...1.0, format: "%.2f") {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                    }
+                                    
+                                    Slider(value: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
+                                            return bookmarks[cIdx].swingPivot
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].swingPivot = newValue
+                                            self.exportSwingPivot = newValue
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        if editing { startSliderUndo(for: "swingPivot", value: bookmarks[cIdx].swingPivot) }
+                                        else {
+                                            if let old = initialSliderValues["swingPivot"], old != bookmarks[cIdx].swingPivot {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "swingPivot")
+                                        }
+                                    })
+                                    .tint(.brightPurple)
+                                    .frame(minHeight: 24)
+                                    .scaleEffect(0.9)
+                                    
+                                    HStack {
+                                        Text("カメラ寄り")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text("ターゲット (中心)")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text("背景寄り")
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .padding(.horizontal, 4)
+                                }
+                            }
+                        }
+                        
+                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                           bookmarks[currentIdx].videoPreset == "orbit" {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("video_orbit_angle")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    NumericInput(value: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 20.0 }
+                                            return bookmarks[cIdx].orbitAngle
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].orbitAngle = newValue
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), range: 5...360, format: "%.0f") {
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
+                                }
+                                Slider(value: Binding(
+                                    get: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 20.0 }
+                                        return bookmarks[cIdx].orbitAngle
+                                    },
+                                    set: { newValue in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].orbitAngle = newValue
+                                        applyBookmarkChange(nb)
+                                    }
+                                ), in: 5...360, step: 5, onEditingChanged: { editing in
+                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                    if editing { startSliderUndo(for: "orbitAngle", value: bookmarks[cIdx].orbitAngle) }
+                                    else {
+                                        if let old = initialSliderValues["orbitAngle"], old != bookmarks[cIdx].orbitAngle {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                        initialSliderValues.removeValue(forKey: "orbitAngle")
+                                    }
+                                })
+                                .tint(.brightPurple)
+                                .scaleEffect(0.9)
+                            }
+                        }
+                        
+                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                           bookmarks[currentIdx].videoPreset != "bookmark" {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("video_intensity")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                     NumericInput(value: Binding(
+                                         get: {
+                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                             let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                             let minAmt = 0.01
+                                             let maxAmt = isCircular ? 0.5 : 3.0
+                                             let fraction = (bookmarks[cIdx].moveAmount - minAmt) / (maxAmt - minAmt)
+                                             return (1.0 + 99.0 * fraction).rounded()
+                                         },
+                                         set: { newValue in
+                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                             let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                             let minAmt = 0.01
+                                             let maxAmt = isCircular ? 0.5 : 3.0
+                                             let clampedDisplay = max(1.0, min(100.0, newValue))
+                                             let frac = (clampedDisplay - 1.0) / 99.0
+                                             let targetAmount = minAmt + frac * (maxAmt - minAmt)
+                                             
+                                             var nb = bookmarks
+                                             nb[cIdx].moveAmount = targetAmount
+                                             self.exportMoveAmount = targetAmount
+                                             applyBookmarkChange(nb)
+                                         }
+                                     ), range: 1.0...100.0, format: "%.0f") {
+                                         triggerKeyframeFlash(id: selectedId)
+                                     }
+                                 }
+                                 Slider(value: Binding(
+                                     get: {
+                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                         let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                         let minAmt = 0.01
+                                         let maxAmt = isCircular ? 0.5 : 3.0
+                                         let fraction = (bookmarks[cIdx].moveAmount - minAmt) / (maxAmt - minAmt)
+                                         return (1.0 + 99.0 * fraction).rounded()
+                                     },
+                                     set: { newValue in
+                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                         let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                         let minAmt = 0.01
+                                         let maxAmt = isCircular ? 0.5 : 3.0
+                                         let clampedDisplay = max(1.0, min(100.0, newValue))
+                                         let frac = (clampedDisplay - 1.0) / 99.0
+                                         let targetAmount = minAmt + frac * (maxAmt - minAmt)
+                                         
+                                         var nb = bookmarks
+                                         nb[cIdx].moveAmount = targetAmount
+                                         self.exportMoveAmount = targetAmount
+                                         applyBookmarkChange(nb)
+                                         triggerKeyframeFlash(id: selectedId)
+                                     }
+                                 ), in: 1.0...100.0, step: 1.0, onEditingChanged: { editing in
+                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                     if editing { startSliderUndo(for: "moveAmount", value: bookmarks[cIdx].moveAmount) }
+                                     else {
+                                         if let old = initialSliderValues["moveAmount"], old != bookmarks[cIdx].moveAmount {
+                                             triggerKeyframeFlash(id: selectedId)
+                                         }
+                                         initialSliderValues.removeValue(forKey: "moveAmount")
+                                     }
+                                 })
+                                .tint(.brightPurple)
+                                .scaleEffect(0.9)
+                            }
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("video_repeats")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                    NumericInput(value: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                            return bookmarks[cIdx].repeats
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].repeats = newValue
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), range: 0.5...10.0, format: "%.1f") {
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
+                                }
+                                Slider(value: Binding(
+                                    get: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                        return bookmarks[cIdx].repeats
+                                    },
+                                    set: { newValue in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].repeats = newValue
+                                        applyBookmarkChange(nb)
+                                    }
+                                ), in: 0.5...10.0, step: 0.5, onEditingChanged: { editing in
+                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                    if editing { startSliderUndo(for: "repeats", value: bookmarks[cIdx].repeats) }
+                                    else {
+                                        if let old = initialSliderValues["repeats"], old != bookmarks[cIdx].repeats {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                        initialSliderValues.removeValue(forKey: "repeats")
+                                    }
+                                })
+                                .tint(.brightPurple)
+                                .scaleEffect(0.9)
+                            }
+                        }
+
+
                     
-                    HStack {
-                        Text("bookmark_wait_time")
-                            .font(.caption)
-                        Spacer()
-                        Text(String(format: "%.1fs", bookmarks[idx].waitTime))
-                            .font(.caption.monospacedDigit())
-                            .foregroundColor(.brightPurple)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("bookmark_duration")
+                                .font(.subheadline)
+                            Spacer()
+                            NumericInput(value: Binding(
+                                get: { 
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        return bookmarks[idx].duration
+                                    }
+                                    return 5.0
+                                },
+                                set: { newValue in
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        var nb = bookmarks
+                                        nb[idx].duration = newValue
+                                        applyBookmarkChange(nb)
+                                    }
+                                }
+                            ), range: 0.1...10.0, format: "%.1f") {
+                                triggerKeyframeFlash(id: selectedId)
+                            }
+                            Text("s")
+                                .font(.subheadline)
+                                .foregroundColor(.brightPurple)
+                        }
+                    
+                        Slider(value: Binding(
+                            get: { 
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    return bookmarks[idx].duration
+                                }
+                                return 5.0
+                            },
+                            set: { newValue in
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    var nb = bookmarks
+                                    nb[idx].duration = newValue
+                                    applyBookmarkChange(nb)
+                                }
+                            }
+                        ), in: 0.1...10.0, step: 0.1, onEditingChanged: { isEditing in
+                            if isEditing {
+                                bookmarksSnapshotBeforeDrag = bookmarks
+                            } else {
+                                if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
+                                    undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                        self.applyBookmarkChange(snapshot)
+                                    }
+                                    triggerKeyframeFlash(id: selectedId)
+                                }
+                                bookmarksSnapshotBeforeDrag = nil
+                            }
+                        })
+                        .tint(.brightPurple)
                     }
                     
-                    Slider(value: Binding(
-                        get: { 
-                            if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                return bookmarks[idx].waitTime
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("bookmark_wait_time")
+                                .font(.subheadline)
+                            Spacer()
+                            NumericInput(value: Binding(
+                                get: { 
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        return bookmarks[idx].waitTime
+                                    }
+                                    return 0.0
+                                },
+                                set: { newValue in
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        var nb = bookmarks
+                                        nb[idx].waitTime = newValue
+                                        applyBookmarkChange(nb)
+                                    }
+                                }
+                            ), range: 0.0...10.0, format: "%.1f") {
+                                triggerKeyframeFlash(id: selectedId)
                             }
-                            return 0.0
-                        },
-                        set: { newValue in
-                            if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                bookmarks[idx].waitTime = newValue
-                            }
+                            Text("s")
+                                .font(.subheadline)
+                                .foregroundColor(.brightPurple)
                         }
-                    ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
-                        if isEditing {
-                            bookmarksSnapshotBeforeDrag = bookmarks
-                        } else {
-                            if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
-                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                    self.applyBookmarkChange(snapshot)
+                        
+                        Slider(value: Binding(
+                            get: { 
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    return bookmarks[idx].waitTime
+                                }
+                                return 0.0
+                            },
+                            set: { newValue in
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    var nb = bookmarks
+                                    nb[idx].waitTime = newValue
+                                    applyBookmarkChange(nb)
                                 }
                             }
-                            bookmarksSnapshotBeforeDrag = nil
-                        }
-                    })
-                    .tint(.brightPurple)
+                        ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
+                            if isEditing {
+                                bookmarksSnapshotBeforeDrag = bookmarks
+                            } else {
+                                if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
+                                    undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                        self.applyBookmarkChange(snapshot)
+                                    }
+                                    triggerKeyframeFlash(id: selectedId)
+                                }
+                                bookmarksSnapshotBeforeDrag = nil
+                            }
+                        })
+                        .tint(.brightPurple)
+                    }
 
                     VStack(alignment: .leading, spacing: 8) {
                         if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
                             Toggle("video_frame_drop_enable", isOn: Binding(
-                                get: { bookmarks[idx].useFrameDrop },
+                                get: {
+                                    guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                    return bookmarks[currentIdx].useFrameDrop
+                                },
                                 set: { newValue in
-                                    bookmarks[idx].useFrameDrop = newValue
+                                    guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                    var nb = bookmarks
+                                    nb[currentIdx].useFrameDrop = newValue
+                                    applyBookmarkChange(nb)
                                     settings.isDirty = true
+                                    triggerKeyframeFlash(id: selectedId)
                                 }
                             ))
                             .toggleStyle(.switch)
@@ -2927,25 +4186,50 @@ extension ContentView {
                                             .font(.caption)
                                             .foregroundColor(.secondary)
                                         Spacer()
-                                        Text("\(bookmarks[idx].fps) fps")
-                                            .font(.caption.monospacedDigit())
+                                        NumericInput(value: Binding(
+                                            get: {
+                                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 10.0 }
+                                                return Double(min(24, max(1, bookmarks[currentIdx].fps)))
+                                            },
+                                            set: { newValue in
+                                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[currentIdx].fps = Int(newValue)
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), range: 1...24, format: "%.0f") {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                        Text("fps")
+                                            .font(.subheadline)
                                             .foregroundColor(.brightPurple)
                                     }
                                     
                                     Slider(value: Binding(
-                                        get: { Double(bookmarks[idx].fps) },
-                                        set: { bookmarks[idx].fps = Int($0) }
-                                    ), in: 1...10, step: 1, onEditingChanged: { editing in
-                                        if editing { startSliderUndo(for: "bookmarkFPS", value: Double(bookmarks[idx].fps)) }
+                                        get: {
+                                            guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 10.0 }
+                                            return Double(min(24, max(1, bookmarks[currentIdx].fps)))
+                                        },
+                                        set: { newValue in
+                                            guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[currentIdx].fps = Int(newValue)
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), in: 1...24, step: 1, onEditingChanged: { editing in
+                                        guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        if editing { startSliderUndo(for: "bookmarkFPS", value: Double(bookmarks[currentIdx].fps)) }
                                         else {
-                                            if let old = initialSliderValues["bookmarkFPS"], old != Double(bookmarks[idx].fps) {
-                                                let bookmarksAtStart = bookmarks.map { b in b.id == bookmarks[idx].id ? { var nb = b; nb.fps = Int(old); return nb }() : b }
+                                            if let old = initialSliderValues["bookmarkFPS"], old != Double(bookmarks[currentIdx].fps) {
+                                                let targetId = bookmarks[currentIdx].id
+                                                let bookmarksAtStart = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.fps = Int(old); return nb }() : b }
                                                 undoManager?.registerUndo(withTarget: undoManager!) { [self, bookmarksAtStart] _ in
                                                     self.applyBookmarkChange(bookmarksAtStart)
                                                 }
+                                                triggerKeyframeFlash(id: selectedId)
                                             }
                                             initialSliderValues.removeValue(forKey: "bookmarkFPS")
-                                            settings.isDirty = true 
+                                            settings.isDirty = true
                                         }
                                     })
                                     .tint(.brightPurple)
@@ -2955,14 +4239,21 @@ extension ContentView {
                         }
                     }
                     .padding(.top, 4)
-                    
+
                     VStack(alignment: .leading, spacing: 8) {
                         if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
                             Toggle("hand_shake_enable", isOn: Binding(
-                                get: { bookmarks[idx].useCameraShake },
+                                get: {
+                                    guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                    return bookmarks[currentIdx].useCameraShake
+                                },
                                 set: { newValue in
-                                    bookmarks[idx].useCameraShake = newValue
+                                    guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                    var nb = bookmarks
+                                    nb[currentIdx].useCameraShake = newValue
+                                    applyBookmarkChange(nb)
                                     settings.isDirty = true
+                                    triggerKeyframeFlash(id: selectedId)
                                 }
                             ))
                             .toggleStyle(.switch)
@@ -2971,37 +4262,6 @@ extension ContentView {
                             
                             if bookmarks[idx].useCameraShake {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    // Shake Amount
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("hand_shake_amount")
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
-                                            Spacer()
-                                            Text(String(format: NSLocalizedString("hand_shake_amount_label %lld", comment: ""), Int64(bookmarks[idx].shakeAmount)))
-                                                .font(.caption.monospacedDigit())
-                                                .foregroundColor(.brightPurple)
-                                        }
-                                        
-                                        Slider(value: Binding(
-                                            get: { Double(bookmarks[idx].shakeAmount) },
-                                            set: { bookmarks[idx].shakeAmount = Int($0) }
-                                        ), in: 1...10, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "shakeAmount", value: Double(bookmarks[idx].shakeAmount)) }
-                                            else {
-                                                if let old = initialSliderValues["shakeAmount"], old != Double(bookmarks[idx].shakeAmount) {
-                                                    let snapshot = bookmarks.map { b in b.id == bookmarks[idx].id ? { var nb = b; nb.shakeAmount = Int(old); return nb }() : b }
-                                                    undoManager?.registerUndo(withTarget: undoManager!) { [self, snapshot] _ in
-                                                        self.applyBookmarkChange(snapshot)
-                                                    }
-                                                }
-                                                initialSliderValues.removeValue(forKey: "shakeAmount")
-                                                settings.isDirty = true
-                                            }
-                                        })
-                                        .tint(.brightPurple)
-                                    }
-                                    
                                     // Shake Speed
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
@@ -3009,22 +4269,44 @@ extension ContentView {
                                                 .font(.caption)
                                                 .foregroundColor(.secondary)
                                             Spacer()
-                                            Text(String(format: NSLocalizedString("hand_shake_speed_label %lld", comment: ""), Int64(bookmarks[idx].shakeSpeed)))
-                                                .font(.caption.monospacedDigit())
-                                                .foregroundColor(.brightPurple)
+                                            NumericInput(value: Binding(
+                                                get: {
+                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 5.0 }
+                                                    return Double(bookmarks[cIdx].shakeSpeed)
+                                                },
+                                                set: { newValue in
+                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                    var nb = bookmarks
+                                                    nb[cIdx].shakeSpeed = Int(newValue)
+                                                    applyBookmarkChange(nb)
+                                                }
+                                            ), range: 1...100, format: "%.0f") {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
                                         }
                                         
                                         Slider(value: Binding(
-                                            get: { Double(bookmarks[idx].shakeSpeed) },
-                                            set: { bookmarks[idx].shakeSpeed = Int($0) }
-                                        ), in: 1...10, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "shakeSpeed", value: Double(bookmarks[idx].shakeSpeed)) }
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 5.0 }
+                                                return Double(bookmarks[cIdx].shakeSpeed)
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].shakeSpeed = Int(newValue)
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), in: 1...100, step: 1, onEditingChanged: { editing in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            if editing { startSliderUndo(for: "shakeSpeed", value: Double(bookmarks[cIdx].shakeSpeed)) }
                                             else {
-                                                if let old = initialSliderValues["shakeSpeed"], old != Double(bookmarks[idx].shakeSpeed) {
-                                                    let snapshot = bookmarks.map { b in b.id == bookmarks[idx].id ? { var nb = b; nb.shakeSpeed = Int(old); return nb }() : b }
+                                                if let old = initialSliderValues["shakeSpeed"], old != Double(bookmarks[cIdx].shakeSpeed) {
+                                                    let targetId = bookmarks[cIdx].id
+                                                    let snapshot = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.shakeSpeed = Int(old); return nb }() : b }
                                                     undoManager?.registerUndo(withTarget: undoManager!) { [self, snapshot] _ in
                                                         self.applyBookmarkChange(snapshot)
                                                     }
+                                                    triggerKeyframeFlash(id: selectedId)
                                                 }
                                                 initialSliderValues.removeValue(forKey: "shakeSpeed")
                                                 settings.isDirty = true
@@ -3032,13 +4314,66 @@ extension ContentView {
                                         })
                                         .tint(.brightPurple)
                                     }
+                                    
+                                    // Shake Amount
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HStack {
+                                            Text("hand_shake_amount")
+                                                .font(.caption)
+                                                .foregroundColor(.secondary)
+                                            Spacer()
+                                            NumericInput(value: Binding(
+                                                get: {
+                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.5 }
+                                                    return bookmarks[cIdx].shakeAmount
+                                                },
+                                                set: { newValue in
+                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                    var nb = bookmarks
+                                                    nb[cIdx].shakeAmount = newValue
+                                                    applyBookmarkChange(nb)
+                                                }
+                                            ), range: 0.01...2.0, format: "%.2f") {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
+                                        }
+                                        
+                                        Slider(value: Binding(
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.5 }
+                                                return bookmarks[cIdx].shakeAmount
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].shakeAmount = newValue
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), in: 0.01...2.0, step: 0.01, onEditingChanged: { editing in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            if editing { startSliderUndo(for: "shakeAmount_h", value: bookmarks[cIdx].shakeAmount) }
+                                            else {
+                                                if let old = initialSliderValues["shakeAmount_h"], old != bookmarks[cIdx].shakeAmount {
+                                                    let targetId = bookmarks[cIdx].id
+                                                    let snapshot = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.shakeAmount = old; return nb }() : b }
+                                                    undoManager?.registerUndo(withTarget: undoManager!) { [self, snapshot] _ in
+                                                        self.applyBookmarkChange(snapshot)
+                                                    }
+                                                    triggerKeyframeFlash(id: selectedId)
+                                                }
+                                                initialSliderValues.removeValue(forKey: "shakeAmount_h")
+                                                settings.isDirty = true
+                                            }
+                                        })
+                                        .tint(.brightPurple)
+                                    }
                                 }
                                 .padding(.top, 4)
-                                .transition(.opacity)
                             }
                         }
                     }
                     .padding(.top, 4)
+                    
                     
                     VStack(alignment: .leading, spacing: 4) {
                         Text("interpolation_title")
@@ -3053,7 +4388,10 @@ extension ContentView {
                             },
                             set: { newValue in
                                 if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                    bookmarks[idx].interpolation = newValue
+                                    var nb = bookmarks
+                                    nb[idx].interpolation = newValue
+                                    applyBookmarkChange(nb)
+                                    triggerKeyframeFlash(id: selectedId)
                                 }
                             }
                         )) {
@@ -3066,32 +4404,51 @@ extension ContentView {
                     }
                     .padding(.vertical, 4)
 
-                    HStack(spacing: 8) {
+                    HStack {
+                        Spacer()
                         Button(action: {
-                            updatingBookmarkId = selectedId
-                            captureBookmarkSignal += 1
+                            duplicateBookmark(id: selectedId)
                         }) {
-                            Label("bookmark_update_btn", systemImage: "camera.viewfinder")
-                                .font(.caption2)
-                                .frame(maxWidth: .infinity)
+                            Label("bookmark_duplicate_btn", systemImage: "plus.square.on.square")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
                         }
                         .buttonStyle(.bordered)
-                        
-                        Button(action: {
-                            if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                        .tint(.brightPurple)
+
+                        Button(role: .destructive, action: {
+                            if !selectedBookmarkIds.isEmpty {
+                                // Calculate new selection before deleting
+                                let firstSelectedIndex = bookmarks.firstIndex(where: { selectedBookmarkIds.contains($0.id) }) ?? 0
+                                
                                 var newBookmarks = bookmarks
-                                newBookmarks.remove(at: idx)
+                                newBookmarks.removeAll(where: { selectedBookmarkIds.contains($0.id) })
+                                
+                                if !newBookmarks.isEmpty {
+                                    let newIndex = min(firstSelectedIndex, newBookmarks.count - 1)
+                                    let nextToSelect = newBookmarks[newIndex]
+                                    selectedBookmarkId = nextToSelect.id
+                                    selectedBookmarkIds = [nextToSelect.id]
+                                    jumpToBookmark = nextToSelect
+                                } else {
+                                    selectedBookmarkId = nil
+                                    selectedBookmarkIds = []
+                                }
+                                
                                 applyBookmarkChange(newBookmarks)
-                                selectedBookmarkId = nil
                             }
                         }) {
                             Label("bookmark_delete_btn", systemImage: "trash")
-                                .font(.caption2)
-                                .foregroundColor(.red)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
                         }
                         .buttonStyle(.bordered)
+                        .tint(.red)
+                        Spacer()
                     }
                 }
+                .disabled(isLocked)
+                .opacity(isLocked ? 0.6 : 1.0)
                 .transition(.opacity)
             } else {
                 Text("bookmark_not_selected")
@@ -3101,7 +4458,6 @@ extension ContentView {
             }
         }
     }
-
 }
 
 // MARK: - Subviews
@@ -3116,6 +4472,7 @@ struct BookmarkCell: View {
     @State private var bookmarksSnapshotBeforeDrag: [Bookmark]?
     var onSelect: (Bookmark) -> Void
     var isSelected: Bool = false
+    var flashBookmarkId: UUID? = nil // Added for visual feedback
     var onApplyChange: ([Bookmark]) -> Void
 
     var body: some View {
@@ -3132,6 +4489,11 @@ struct BookmarkCell: View {
                                     .id(bookmark.thumbnail) 
                                     .aspectRatio(contentMode: .fit)
                                     .frame(width: 80, height: 60)
+                                    .overlay(
+                                        Rectangle()
+                                            .fill(Color.white)
+                                            .opacity(flashBookmarkId == bookmark.id ? 0.8 : 0)
+                                    )
                             }
                             .frame(width: 80, height: 60)
                             .clipped()
@@ -3170,9 +4532,9 @@ struct BookmarkCell: View {
             .cornerRadius(8)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.keyframePurple : Color.white.opacity(0.2), lineWidth: isSelected ? 3 : 1)
+                    .stroke(isSelected ? Color.brightPurple : Color.white.opacity(0.2), lineWidth: isSelected ? 3.5 : 1)
             )
-            .shadow(color: isSelected ? .keyframePurple.opacity(0.5) : .clear, radius: isSelected ? 8 : 0)
+            .shadow(color: isSelected ? .brightPurple.opacity(0.8) : .clear, radius: isSelected ? 10 : 0)
             
             // Individual Delete Button (Red X)
             Button(action: { 
@@ -3185,12 +4547,33 @@ struct BookmarkCell: View {
                         .fill(Color.red)
                         .frame(width: 16, height: 16)
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .black))
+                        .font(.system(size: 12, weight: .black))
                         .foregroundColor(.white)
                 }
             }
             .buttonStyle(.plain)
             .offset(x: -2, y: 2)
+            
+            // Lock Button (Key Icon)
+            Button(action: {
+                if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                    var newBookmarks = bookmarks
+                    newBookmarks[idx].isLocked.toggle()
+                    onApplyChange(newBookmarks)
+                }
+            }) {
+                ZStack {
+                    Circle()
+                        .fill(bookmark.isLocked ? Color.orange : Color.gray.opacity(0.8))
+                        .frame(width: 16, height: 16)
+                    Image(systemName: bookmark.isLocked ? "lock.fill" : "lock.open.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.white)
+                }
+            }
+            .buttonStyle(.plain)
+            .frame(width: 80, height: 60, alignment: .topLeading)
+            .offset(x: 2, y: 2)
         }
     }
 
@@ -3208,7 +4591,7 @@ struct BookmarkCell: View {
                     .foregroundColor(.blue)
             }
             
-            Slider(value: $tempDuration, in: 0.1...30.0, step: 0.1, onEditingChanged: { isEditing in
+            Slider(value: $tempDuration, in: 0.1...10.0, step: 0.1, onEditingChanged: { isEditing in
                 if isEditing {
                     bookmarksSnapshotBeforeDrag = bookmarks
                 } else {
@@ -3264,6 +4647,45 @@ struct BookmarkCell: View {
                 .tint(.darkBlue)
                 .controlSize(.small)
             }
+
+            Divider()
+
+            // Wait Time Section
+            HStack(alignment: .lastTextBaseline) {
+                Text("bookmark_wait_time")
+                    .font(.headline)
+                Spacer()
+                if let item = editingBookmarkId,
+                   let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
+                    Text(String(format: "%.1f", bookmarks[idx].waitTime))
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .foregroundColor(.purple)
+                }
+                Text("s")
+                    .font(.headline)
+                    .foregroundColor(.purple)
+            }
+
+            if let item = editingBookmarkId,
+               let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
+                Slider(value: Binding(
+                    get: { bookmarks[idx].waitTime },
+                    set: { bookmarks[idx].waitTime = $0 }
+                ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
+                    if isEditing {
+                        bookmarksSnapshotBeforeDrag = bookmarks
+                    } else {
+                        if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
+                            undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                self.onApplyChange(snapshot)
+                            }
+                        }
+                        bookmarksSnapshotBeforeDrag = nil
+                    }
+                })
+                .controlSize(.small)
+                .tint(.purple)
+            }
         }
         .padding(20)
         .frame(width: 260)
@@ -3309,6 +4731,56 @@ extension Color {
                       lroundf(a * 255))
     }
 }
+
+// MARK: - Numeric Input Helper
+struct NumericInput: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var format: String = "%.2f"
+    var onCommit: () -> Void = {}
+    
+    @State private var textValue: String = ""
+    @FocusState private var isFocused: Bool
+    
+    var body: some View {
+        TextField("", text: $textValue)
+            .textFieldStyle(.plain)
+            .font(.headline.monospacedDigit())
+            .foregroundColor(.white)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 60)
+            .padding(.horizontal, 4)
+            .background(Color.white.opacity(0.1))
+            .cornerRadius(4)
+            .focused($isFocused)
+            .onSubmit {
+                apply()
+                onCommit()
+            }
+            .onChange(of: isFocused) { _, focused in
+                if !focused {
+                    apply()
+                    onCommit()
+                }
+            }
+            .onAppear {
+                textValue = String(format: format, value)
+            }
+            .onChange(of: value) { _, newValue in
+                if !isFocused {
+                    textValue = String(format: format, newValue)
+                }
+            }
+    }
+    
+    private func apply() {
+        if let val = Double(textValue) {
+            value = max(range.lowerBound, min(range.upperBound, val))
+        }
+        textValue = String(format: format, value)
+    }
+}
+
 // MARK: - UUID Helper for Popover
 struct IdentifiableUUID: Identifiable {
     let id: UUID
@@ -3330,12 +4802,12 @@ struct SidebarZone<Content: View>: View {
                 .padding(.top, 8)
         } label: {
             Label(LocalizedStringKey(titleKey), systemImage: icon)
-                .font(.headline.bold())
+                .font(.title3.bold())
                 .foregroundColor(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
                 .background(tintColor)
-                .cornerRadius(8)
+                .cornerRadius(10)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     withAnimation {
@@ -3343,21 +4815,257 @@ struct SidebarZone<Content: View>: View {
                     }
                 }
         }
-        .padding(4)
-        .background(
-            ZStack {
-                tintColor.opacity(0.2)
-                LinearGradient(
-                    gradient: Gradient(colors: [tintColor.opacity(0.15), tintColor.opacity(0.05)]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        .accentColor(.white)
+    }
+}
+
+// MARK: - WebView Layer
+extension ContentView {
+    private func webViewLayer(config: WebViewPreviewConfig) -> some View {
+        let isAnySheetPresented = isShowingGenerationSheet || isShowingBatchSheet || isShowingVideoExportSheet
+        
+        return WebViewPreview(
+            url: outputPLYURL,
+            stereoMode: $settings.stereoMode,
+            focus: $settings.focus,
+            fov: $settings.fov,
+            depth: $settings.depth,
+            isSwapped: $settings.isSwapped,
+            reloadSignal: $reloadSignal,
+            nstSignal: $nstSignal,
+            saveImageSignal: $saveImageSignal,
+            exportSpatialPhoto: $exportSpatialPhoto,
+            imageExportResolution: $imageExportResolution,
+            isSharpMode: settings.isSharpMode,
+            roll: $settings.roll,
+            zoomSensitivity: $settings.zoomSensitivity,
+            backgroundColor: $settings.backgroundColor,
+            isInteracting: $isInteractingWithPreview,
+            modelOffset: $settings.modelOffset,
+            backgroundColorBottom: $settings.backgroundColorBottom,
+            bgMode: $settings.bgMode,
+            isIndividualExportMode: $isIndividualExportMode,
+            selectedBookmarkIds: $selectedBookmarkIds,
+            isExportingVideo: $isExportingVideo,
+            prepareSignal: $exportPrepareSignal,
+            captureBookmarkSignal: $captureBookmarkSignal,
+            hasAutoCapturedInitial: $hasAutoCapturedInitial,
+            isWaitingForInitialCapture: $isWaitingForInitialCapture,
+            bookmarks: $bookmarks,
+            selectedBookmarkId: $selectedBookmarkId,
+            jumpToBookmark: $jumpToBookmark,
+            isPreviewing: $isPreviewing,
+            zoomInSignal: $zoomInSignal,
+            zoomOutSignal: $zoomOutSignal,
+            exportFrameSignal: $exportFrameSignal,
+            exportProgress: $exportProgress,
+            config: config,
+            isActive: true,
+            gpuReleaseSignal: gpuReleaseSignal,
+            isDropEnabled: !isAnySheetPresented
+        ) { image in
+            NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: image)
+        } onBookmarkCaptured: { bookmark in
+            if let updateId = updatingBookmarkId {
+                updateBookmark(id: updateId, with: bookmark)
+                selectedBookmarkId = updateId
+                lastJumpedBookmarkId = updateId
+                updatingBookmarkId = nil
+                withAnimation(.easeOut(duration: 0.1)) {
+                    flashBookmarkId = updateId
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    withAnimation {
+                        if flashBookmarkId == updateId {
+                            flashBookmarkId = nil
+                        }
+                    }
+                }
+            } else {
+                let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
+                addBookmark(bookmark, after: idx)
+                selectBookmark(bookmark)
             }
-        )
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(tintColor.opacity(0.4), lineWidth: 1.5)
-        )
+        } onURLDropped: { url in
+            // 3DGSモデルが読み込まれている状態ではドロップを禁止
+            guard !self.settings.isModelLoaded else { return }
+            processDroppedURL(url, shouldReset: true)
+        }
+        .allowsHitTesting(!isAnySheetPresented)
+        .onChange(of: isInteractingWithPreview) { (old: Bool, interacting: Bool) in
+            if !interacting {
+                if let id = selectedBookmarkId {
+                    updatingBookmarkId = id
+                    lastJumpedBookmarkId = id
+                    captureBookmarkSignal += 1
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Waiting Overlay Helper
+extension ContentView {
+    private var autoCaptureWaitingOverlay: some View {
+        Group {
+            if isWaitingForInitialCapture {
+                VStack {
+                    Spacer()
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .controlSize(.regular)
+                        Text("初期表示のキーフレームを自動生成しています...")
+                            .font(.title3.bold())
+                            .foregroundColor(.white)
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 24)
+                    .background(VisualEffectView(material: .hudWindow, blendingMode: .withinWindow).cornerRadius(24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.15), lineWidth: 1))
+                    .shadow(color: Color.black.opacity(0.3), radius: 15, x: 0, y: 8)
+                    Spacer()
+                }
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
+                .zIndex(100)
+            }
+        }
+    }
+}
+
+// MARK: - Guide Item Button Component
+struct GuideItemButton: View {
+    let icon: String
+    let title: String
+    let desc: String
+    let color: Color
+    let action: () -> Void
+    
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 16) {
+                ZStack {
+                    Circle()
+                        .fill(color.opacity(isHovered ? 0.20 : 0.12))
+                        .frame(width: 52, height: 52)
+                        .scaleEffect(isHovered ? 1.08 : 1.0)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isHovered)
+                    
+                    Image(systemName: icon)
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundColor(color)
+                        .shadow(color: color.opacity(isHovered ? 0.5 : 0.3), radius: isHovered ? 12 : 8, x: 0, y: isHovered ? 6 : 4)
+                        .scaleEffect(isHovered ? 1.08 : 1.0)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isHovered)
+                }
+                
+                VStack(spacing: 6) {
+                    Text(NSLocalizedString(title, comment: ""))
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                    
+                    Text(NSLocalizedString(desc, comment: ""))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(isHovered ? .white : .white.opacity(0.5))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: 32)
+                        .animation(.easeInOut(duration: 0.2), value: isHovered)
+                }
+            }
+            .frame(width: 140)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+// MARK: - Visual Effect View Wrapper
+struct VisualEffectView: NSViewRepresentable {
+    var material: NSVisualEffectView.Material
+    var blendingMode: NSVisualEffectView.BlendingMode
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = blendingMode
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = blendingMode
+    }
+}
+
+// MARK: - Custom Tooltip
+struct CustomTooltipModifier: ViewModifier {
+    let text: String
+    let delay: Double
+    @State private var isHovering = false
+    @State private var showTooltip = false
+    @State private var timer: Timer?
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering in
+                isHovering = hovering
+                if hovering {
+                    timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
+                        if isHovering {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                showTooltip = true
+                            }
+                        }
+                    }
+                } else {
+                    timer?.invalidate()
+                    timer = nil
+                    withAnimation(.easeIn(duration: 0.1)) {
+                        showTooltip = false
+                    }
+                }
+            }
+            .overlay(
+                Group {
+                    if showTooltip {
+                        TooltipView(text: text)
+                            .offset(y: 48) // Position below the button, adjusted to avoid mouse cursor overlap
+                    }
+                }
+                , alignment: .top
+            )
+    }
+}
+
+struct TooltipView: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .medium, design: .rounded))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 0.5)
+            )
+            .foregroundColor(.white)
+            .fixedSize()
+    }
+}
+
+extension View {
+    func customTooltip(_ text: String, delay: Double = 0.2) -> some View {
+        self.modifier(CustomTooltipModifier(text: text, delay: delay))
     }
 }

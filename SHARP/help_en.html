@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.0.4β)</title>
+    <title>SplatStereo Help - Official Manual (v5.12.1β)</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -139,9 +139,10 @@
         <a href="#view">View & Controls</a>
         <a href="#anim">Animation</a>
         <a href="#video">Export</a>
-        <a href="#keys">Keyboard</a>
+        <a href="#ply-handling">PLY Output</a>
+        <a href="#keys">Keys</a>
         <a href="#requirements">Requirements</a>
-        <a href="#setup">Initial Setup</a>
+        <a href="#setup">Setup</a>
     </nav>
 
     <section id="setup">
@@ -270,6 +271,37 @@
         <p style="font-size: 0.9rem; margin-top: 16px;">* Intel-based Macs are not officially supported. Apple Silicon (M1 or later) is required for optimal performance.</p>
     </section>
 
+    <section id="ply-handling">
+        <h2>📦 Handling of Generated .ply (Point Cloud) Files</h2>
+        <p>This application generates high-definition 3D point cloud data (.ply format) from 2D images. Since these files contain extremely dense information, please be aware of the following points regarding standard macOS features.</p>
+
+        <div class="highlight-box">
+            <p><strong>⚠️ Memory Consumption by macOS System Rendering</strong></p>
+            <p>When displaying thumbnails in Finder or using "Quick Look" (previewing with the space key), the macOS internal rendering mechanism (<strong>Hydra Rendering Framework</strong>) operates automatically. Depending on the file content, this process may temporarily use <strong>several gigabytes or more of memory</strong>.</p>
+        </div>
+
+        <h3>💡 Primary Cases for Increased Memory Usage</h3>
+        <ul style="margin-left: 20px; color: var(--text-secondary); margin-bottom: 20px;">
+            <li>When a large number of .ply files exist within the same folder.</li>
+            <li>When Finder is set to "Icon View" (thumbnail display).</li>
+            <li>When previewing particularly high-density point cloud data.</li>
+        </ul>
+        <p style="font-size: 0.95rem;">This is not a malfunction of the application, but rather standard macOS behavior designed to provide rich 3D data visualization.</p>
+
+        <h3>✅ Recommended Actions</h3>
+        <ul style="margin-left: 20px; color: var(--text-secondary);">
+            <li><strong>Change Finder View to "List":</strong> This prevents automatic thumbnail generation and keeps the system responsive.</li>
+            <li><strong>Manage Files Proportionately:</strong> Avoid keeping an excessive number of .ply files in a single folder.</li>
+            <li><strong>Organize Unnecessary Files:</strong> Move intermediate files that are no longer needed to a separate folder or delete them as appropriate.</li>
+            <li><strong>Load Reduction via Settings (Planned):</strong> An update is planned to allow users to disable the saving of intermediate .ply files in the app settings.</li>
+        </ul>
+
+        <div class="highlight-box" style="border-left-color: var(--accent-teal);">
+            <p><strong>■ Additional Note</strong></p>
+            <p>SplatStereo is designed not to retain unnecessary memory. Since the macOS preview feature operates as an independent process, system-level memory usage may temporarily continue even after closing the app, but it will be reclaimed by the OS over time.</p>
+        </div>
+    </section>
+
     <section id="keys">
         <h2>Keyboard Shortcuts</h2>
         <table class="shortcut-table">
@@ -296,6 +328,7 @@
 
     <div class="footer">
         <p>&copy; 2026 SplatStereo Project. All Rights Reserved.</p>
+        <p style="margin-top: 10px;">Official Website: <a href="https://splatstereo.p-media.jp/" style="color: var(--accent-blue); text-decoration: none;">https://splatstereo.p-media.jp/</a></p>
         <p style="margin-top: 10px;">Created for Cinematic Spatial Experience.</p>
     </div>
 </div>

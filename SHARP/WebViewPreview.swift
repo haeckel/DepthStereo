@@ -7,21 +7,34 @@ import UniformTypeIdentifiers
 class DroppableWebView: WKWebView {
     var onURLDropped: ((URL) -> Void)?
     var onInteractionChanged: ((Bool) -> Void)?
+    var isDropEnabled: Bool = true {
+        didSet {
+            if isDropEnabled {
+                registerForDraggedTypes([.fileURL, .URL])
+            } else {
+                unregisterDraggedTypes()
+            }
+        }
+    }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard isDropEnabled else { return [] }
         let valid = hasValidFile(in: sender)
         return valid ? .copy : []
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard isDropEnabled else { return [] }
         return hasValidFile(in: sender) ? .copy : []
     }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard isDropEnabled else { return false }
         return hasValidFile(in: sender)
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard isDropEnabled else { return false }
         let pb = sender.draggingPasteboard
         guard let urls = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] else {
             return false
@@ -39,6 +52,17 @@ class DroppableWebView: WKWebView {
     }
 
     // MARK: - Mouse Interaction
+    private var interactionTimer: Timer?
+
+    private func resetInteractionTimer() {
+        interactionTimer?.invalidate()
+        onInteractionChanged?(true)
+        interactionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+            self?.onInteractionChanged?(false)
+            self?.interactionTimer = nil
+        }
+    }
+
     override func mouseDown(with event: NSEvent) {
         onInteractionChanged?(true)
         let pt = convert(event.locationInWindow, from: nil)
@@ -72,10 +96,12 @@ class DroppableWebView: WKWebView {
     }
     
     override func scrollWheel(with event: NSEvent) {
+        resetInteractionTimer()
         evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(-event.deltaY), 0, 1) }")
     }
     
     override func magnify(with event: NSEvent) {
+        resetInteractionTimer()
         evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(event.magnification * 10), 0, 1) }")
     }
 }
@@ -94,6 +120,32 @@ class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 }
 
 // MARK: - SwiftUI ラッパー
+struct WebViewPreviewConfig {
+    var exportPreset: String
+    var orbitAngle: Double
+    var orbitDirection: Int
+    var moveAmount: Double
+    var repeats: Double
+    var moveAxis: String
+    var swingPivot: Double
+    var isSmoothTransition: Bool = true
+    var isPlayContinuously: Bool = false
+    var isLoopSequence: Bool = true
+    var exportFrameDrop: Int = 60
+    var useFrameDrop: Bool = false
+    var exportShakeAmount: Double = 0.5
+    var playbackSpeed: Double = 1.0
+    var totalSequenceDuration: Double
+    var playbackStartOffset: Double = 0.0
+    var shakeSpeed: Double = 5.0
+    var useShake: Bool = false
+    var exportWidth: Double = 1920
+    var exportHeight: Double = 1080
+    var exportFrameSignal: Int = 0
+    var exportProgress: Double = 0.0
+    var isSpatialVideo: Bool = false
+}
+
 struct WebViewPreview: NSViewRepresentable {
     let url: URL?
     @Binding var stereoMode: Int
@@ -104,48 +156,87 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var reloadSignal: Bool
     @Binding var nstSignal: Bool
     @Binding var saveImageSignal: Bool
+    @Binding var exportSpatialPhoto: Bool
+    @Binding var imageExportResolution: String
     let isSharpMode: Bool
     @Binding var roll: Double
     @Binding var zoomSensitivity: Double
     @Binding var backgroundColor: String
     @Binding var isInteracting: Bool
+    @Binding var modelOffset: Double
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
-    @Binding var exportFrameSignal: Int
-    @Binding var exportProgress: Double
-    @Binding var exportPreset: String
+    @Binding var selectedBookmarkIds: Set<UUID>
     @Binding var isExportingVideo: Bool
-    var orbitAngle: Double
-    var orbitDirection: Int
-    var moveAmount: Double
-    @Binding var repeats: Double
     @Binding var prepareSignal: Int
-    @Binding var moveAxis: String
     @Binding var captureBookmarkSignal: Int
     @Binding var hasAutoCapturedInitial: Bool
+    @Binding var isWaitingForInitialCapture: Bool
     @Binding var bookmarks: [Bookmark]
     @Binding var selectedBookmarkId: UUID?
     @Binding var jumpToBookmark: Bookmark?
-    var isSmoothTransition: Bool = true
-    var isPlayContinuously: Bool = false
-    var isLoopSequence: Bool = true
-    var exportFrameDrop: Int = 60
-    var playbackSpeed: Double = 1.0
     @Binding var isPreviewing: Bool
-    var totalSequenceDuration: Double
-    var playbackStartOffset: Double = 0.0
-    
     @Binding var zoomInSignal: Bool
     @Binding var zoomOutSignal: Bool
+    @Binding var isIndividualExportMode: Bool
+    @Binding var exportFrameSignal: Int
+    @Binding var exportProgress: Double
+
+    var config: WebViewPreviewConfig
+    
     var isActive: Bool = true
     var gpuReleaseSignal: Int = 0  // Flush GPU memory on scene switch
+    var isDropEnabled: Bool = true
 
-    var exportWidth: Double = 1920
-    var exportHeight: Double = 1080
     var onFrameCaptured: ((NSImage) -> Void)?
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Bool>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil) {
+        self.url = url
+        self._stereoMode = stereoMode
+        self._focus = focus
+        self._fov = fov
+        self._depth = depth
+        self._isSwapped = isSwapped
+        self._reloadSignal = reloadSignal
+        self._nstSignal = nstSignal
+        self._saveImageSignal = saveImageSignal
+        self._exportSpatialPhoto = exportSpatialPhoto
+        self._imageExportResolution = imageExportResolution
+        self.isSharpMode = isSharpMode
+        self._roll = roll
+        self._zoomSensitivity = zoomSensitivity
+        self._backgroundColor = backgroundColor
+        self._isInteracting = isInteracting
+        self._modelOffset = modelOffset
+        self._backgroundColorBottom = backgroundColorBottom
+        self._bgMode = bgMode
+        self._isIndividualExportMode = isIndividualExportMode
+        self._selectedBookmarkIds = selectedBookmarkIds
+        self._isExportingVideo = isExportingVideo
+        self._prepareSignal = prepareSignal
+        self._captureBookmarkSignal = captureBookmarkSignal
+        self._hasAutoCapturedInitial = hasAutoCapturedInitial
+        self._isWaitingForInitialCapture = isWaitingForInitialCapture
+        self._bookmarks = bookmarks
+        self._selectedBookmarkId = selectedBookmarkId
+        self._jumpToBookmark = jumpToBookmark
+        self._isPreviewing = isPreviewing
+        self._zoomInSignal = zoomInSignal
+        self._zoomOutSignal = zoomOutSignal
+        self.config = config
+        self.isActive = isActive
+        self.gpuReleaseSignal = gpuReleaseSignal
+        self.isDropEnabled = isDropEnabled
+        self._exportFrameSignal = exportFrameSignal
+        self._exportProgress = exportProgress
+        self.onFrameCaptured = onFrameCaptured
+        self.onBookmarkCaptured = onBookmarkCaptured
+        self.onURLDropped = onURLDropped
+    }
+
 
     func makeNSView(context: Context) -> DroppableWebView {
         let webConfiguration = WKWebViewConfiguration()
@@ -219,26 +310,95 @@ struct WebViewPreview: NSViewRepresentable {
         context.coordinator.lastLoadedURL = self.url
         context.coordinator.loadHTML(into: webView, parent: self)
 
+        webView.isHidden = !self.isDropEnabled
         return webView
     }
 
     func updateNSView(_ nsView: DroppableWebView, context: Context) {
+        // プロジェクトファイルが開かれている場合、またはシート表示中はドラッグ＆ドロップを禁止
+        nsView.isDropEnabled = self.isDropEnabled && AppSettings.shared.currentProjectPath == nil
+        nsView.isHidden = !self.isDropEnabled
         let coord = context.coordinator
         coord.parent = self
+        
+        // Keep the coordinator's local guard in sync with SwiftUI state
+        coord.hasAutoCapturedInitial = hasAutoCapturedInitial
+
+        let wasPreviewing = coord.lastWasPreviewing
+        let wasExporting = coord.lastWasExporting
+        
+        let forceParamUpdate = (wasPreviewing && !isPreviewing) || (wasExporting && !isExportingVideo)
+        
+        // Immediate stop to prevent the animation loop from overwriting the upcoming parameter sync.
+        // This ensures that when the JS engine stops, it doesn't perform one last frame update 
+        // that ignores the interactive parameters we're about to send.
+        if forceParamUpdate {
+            // Safety stop: Always attempt to stop playback in JS when we detect the end signal.
+            nsView.evaluateJavaScript("try { if (typeof StopInternalPlayback === 'function') { StopInternalPlayback(); } } catch(e) { console.error(e); }")
+            coord.isInternalPlaybackActive = false
+            coord.lastSyncedPlaybackStartKey = ""
+            coord.lastSyncedPlaybackParamsKey = ""
+            coord.lastPlaybackCommandTime = Date().timeIntervalSince1970
+        }
         
         if saveImageSignal && isActive {
             DispatchQueue.main.async { saveImageSignal = false }
             
-            nsView.evaluateJavaScript("if (typeof GetImageDataURL === 'function') { GetImageDataURL(3840, 2160) } else { null }") { result, error in
-                if let dataURL = result as? String {
-                    self.saveImageFromDataURL(dataURL)
+            // 現在描画されているビューの実サイズを取得
+            let currentWidth = nsView.frame.width
+            let currentHeight = nsView.frame.height
+            
+            // 安全のためのフォールバック値（サイズが極小、または未確定の場合）
+            let width = currentWidth > 0 ? currentWidth : 800
+            let height = currentHeight > 0 ? currentHeight : 600
+            let aspect = width / height
+            
+            // 選択された画像解像度設定(720p, 1080p, 4K)から動的に基準ピクセル数をマッピング
+            let selectedRes = self.imageExportResolution
+            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
+            let sbsHeight: CGFloat = (selectedRes == "720p" ? 720 : (selectedRes == "1080p" ? 1080 : 2160))
+            
+            let targetWidth: Int
+            let targetHeight: Int
+            
+            if self.stereoMode == 0 {
+                // Side-by-Sideでの画像書き出し時、アスペクト比を維持して縦（短辺）を解像度設定(720 / 1080 / 2160)にする
+                targetHeight = Int(sbsHeight)
+                targetWidth = Int(round(sbsHeight * aspect))
+                print("[Swift] Side-by-Side解像度決定: アスペクト比を維持して縦(短辺)を\(targetHeight)pxに設定 -> \(targetWidth)x\(targetHeight)")
+            } else {
+                if aspect >= 1.0 {
+                    targetWidth = Int(maxDimension)
+                    targetHeight = Int(round(maxDimension / aspect))
                 } else {
-                    nsView.takeSnapshot(with: nil) { image, error in
-                        if let image = image {
-                            self.saveNSImage(image)
-                        }
-                    }
+                    targetWidth = Int(round(maxDimension * aspect))
+                    targetHeight = Int(maxDimension)
                 }
+            }
+            
+            // HEIC(HEVC)エンコーダは奇数サイズでエラーになるため、強制的に偶数に揃える
+            let finalTargetWidth = targetWidth - (targetWidth % 2)
+            let finalTargetHeight = targetHeight - (targetHeight % 2)
+            
+            print("[Swift] スナップショット解像度決定: \(Int(width))x\(Int(height)) (比率: \(String(format: "%.3f", aspect))) -> \(finalTargetWidth)x\(finalTargetHeight)")
+            
+            // 保存ダイアログを先に表示
+            // 複数の WebView インスタンスが同時にダイアログを開くことや、
+            // ダイアログを閉じた瞬間に SwiftUI の再評価ループによって再表示されるのを防ぐため、
+            // グローバルロックとタイムスタンプベースの強力なデバウンス（クールダウン）を使用する
+            let now = Date().timeIntervalSince1970
+            if !Coordinator.globalIsPromptingForSave && (now - Coordinator.lastPromptTime > 1.5) {
+                Coordinator.globalIsPromptingForSave = true
+                Coordinator.lastPromptTime = now
+                
+                // Binding フラグを強制的に false に戻して、再評価時に再度ここに入らないようにする
+                DispatchQueue.main.async {
+                    self.saveImageSignal = false
+                    coord.promptForImageSave(url: self.url, targetWidth: finalTargetWidth, targetHeight: finalTargetHeight, nsView: nsView)
+                }
+            } else {
+                // ロック中またはクールダウン中の場合はフラグだけ下ろして無視
+                DispatchQueue.main.async { self.saveImageSignal = false }
             }
             return
         }
@@ -248,6 +408,44 @@ struct WebViewPreview: NSViewRepresentable {
             coord.loadHTML(into: nsView, parent: self, isNST: true)
             return 
         }
+
+        // ─── Navigation signals: process BEFORE isLoading guard ────────────────
+        // gpuReleaseSignal and reloadSignal MUST be consumed here, during the loading
+        // phase, so they are not re-processed after isLoading becomes false.
+        // If we skip them with "return" while isLoading==true, they fire again once
+        // the page finishes loading – loading about:blank AFTER plyReady and wiping
+        // the freshly injected PLY scene (→ blank gray screen).
+
+        // GPU flush: consume signal immediately; skip about:blank when reloadSignal is
+        // also set (loadHTML already performs a full reload, no need for about:blank).
+        if gpuReleaseSignal > coord.lastProcessedGPUReleaseID && isActive {
+            coord.lastProcessedGPUReleaseID = gpuReleaseSignal
+            if !reloadSignal {
+                nsView.load(URLRequest(url: URL(string: "about:blank")!))
+            }
+        }
+
+        if reloadSignal && isActive {
+            // Guard against redundant reloads caused by SwiftUI state update cycles
+            if coord.lastProcessedReloadSignal { return }
+            coord.lastProcessedReloadSignal = true
+            
+            DispatchQueue.main.async { reloadSignal = false }
+            
+            coord.autoCaptureWorkItem?.cancel() // Cancel any pending auto-capture from previous model
+            DispatchQueue.main.async { isWaitingForInitialCapture = false }
+            coord.isPageLoaded = false
+            coord.lastLoadedURL = nil
+            coord.lastInjectedPLYPath = url?.path
+            coord.hasAutoCapturedInitial = false
+            
+            // Synchronize capture ID to prevent immediate capture trigger on the new page
+            coord.lastProcessedCaptureID = captureBookmarkSignal
+            
+            coord.loadHTML(into: nsView, parent: self)
+            return
+        }
+        // ────────────────────────────────────────────────────────────────────────
 
         if nsView.isLoading {
             return
@@ -263,9 +461,11 @@ struct WebViewPreview: NSViewRepresentable {
                                coord.lastSyncedBackgroundColor != backgroundColor ||
                                coord.lastSyncedBackgroundColorBottom != backgroundColorBottom ||
                                coord.lastSyncedBackgroundMode != bgMode ||
-                               coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize
+                               coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize ||
+                               coord.lastSyncedStereoBorderColor != AppSettings.shared.stereoBorderColor ||
+                               coord.lastSyncedModelOffset != modelOffset
         
-        if needsParamUpdate && !isPreviewing && !isExportingVideo {
+        if (needsParamUpdate || forceParamUpdate) && !isPreviewing && !isExportingVideo {
             let params: [String: Any] = [
                 "stereoMode": stereoMode,
                 "focus": focus,
@@ -278,7 +478,8 @@ struct WebViewPreview: NSViewRepresentable {
                 "backgroundColorBottom": backgroundColorBottom,
                 "bgMode": bgMode,
                 "stereoBorderSize": AppSettings.shared.stereoBorderSize,
-                "stereoBorderColor": AppSettings.shared.stereoBorderColor
+                "stereoBorderColor": AppSettings.shared.stereoBorderColor,
+                "modelOffset": modelOffset
             ]
             
             if let data = try? JSONSerialization.data(withJSONObject: params),
@@ -295,49 +496,86 @@ struct WebViewPreview: NSViewRepresentable {
                 coord.lastSyncedBackgroundColor = backgroundColor
                 coord.lastSyncedBackgroundColorBottom = backgroundColorBottom
                 coord.lastSyncedBackgroundMode = bgMode
+                coord.lastSyncedModelOffset = modelOffset
                 coord.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
+                coord.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor
+                
+                // Commit the state change ONLY after we successfully triggered the sync
+                coord.lastWasPreviewing = isPreviewing
+                coord.lastWasExporting = isExportingVideo
             }
+        } else {
+            // Even if no sync happened, keep the state tracker updated for cases where we are already in sync
+            coord.lastWasPreviewing = isPreviewing
+            coord.lastWasExporting = isExportingVideo
         }
 
-        // GPU flush: when gpuReleaseSignal advances, load about:blank first to free Metal buffers.
-        // The reloadSignal (which immediately follows) will then load the new scene into a clean GPU state.
-        if gpuReleaseSignal > coord.lastProcessedGPUReleaseID && isActive {
-            coord.lastProcessedGPUReleaseID = gpuReleaseSignal
-            nsView.load(URLRequest(url: URL(string: "about:blank")!))
-            // Don't return - let reloadSignal process in the same cycle
-        }
 
-        if reloadSignal && isActive {
-            DispatchQueue.main.async { reloadSignal = false }
-            coord.isPageLoaded = false
-            coord.lastLoadedURL = nil
-            coord.lastInjectedPLYPath = url?.path
-            coord.hasAutoCapturedInitial = false
-            coord.loadHTML(into: nsView, parent: self)
-            return
-        }
-
-        if let currentPLYPath = url?.path, coord.lastInjectedPLYPath != currentPLYPath {
-            coord.lastInjectedPLYPath = currentPLYPath
-            if coord.isPageLoaded {
-                coord.hasAutoCapturedInitial = false
-                coord.injectPLYData(into: nsView)
+        if let currentPLYPath = url?.path {
+            if coord.lastInjectedPLYPath != currentPLYPath {
+                coord.lastInjectedPLYPath = currentPLYPath
+                coord.pendingInjectionPath = currentPLYPath  // keep in sync for plyReady race guard
+                
+                // Cancel any pending auto-capture and hide waiting overlay immediately on new model load start
+                coord.autoCaptureWorkItem?.cancel()
+                coord.autoCaptureWorkItem = nil
+                DispatchQueue.main.async {
+                    self.isWaitingForInitialCapture = false
+                }
+                
+                if coord.isPageLoaded {
+                    coord.hasAutoCapturedInitial = false
+                    coord.injectPLYData(into: nsView)
+                } else {
+                    print("[Swift] Model changed, loading HTML page first...")
+                    coord.hasAutoCapturedInitial = false
+                    coord.loadHTML(into: nsView, parent: self)
+                }
+                return
             } else {
-                print("[Swift] Model changed, loading HTML page first...")
-                coord.hasAutoCapturedInitial = false
-                coord.loadHTML(into: nsView, parent: self)
+                // モデルのパスが現在ロードされているものと同一の場合、モデルは既にWebViewにロードされています。
+                // 再ロードは不要ですが、UIの操作ロックが解除されるように isModelLoading フラグを即座にクリアします。
+                if AppSettings.shared.isModelLoading {
+                    print("[Swift] Model path is identical to currently loaded model ('\(URL(fileURLWithPath: currentPLYPath).lastPathComponent)'). Skipping reload and clearing isModelLoading flag.")
+                    DispatchQueue.main.async {
+                        AppSettings.shared.isModelLoading = false
+                    }
+                }
             }
-            return
+        } else {
+            if coord.lastInjectedPLYPath != nil {
+                coord.lastInjectedPLYPath = nil
+                coord.pendingInjectionPath = nil
+                coord.hasAutoCapturedInitial = false
+                
+                // Immediately freeze and reset JS render stabilization variables on model unload
+                nsView.evaluateJavaScript("""
+                (function() {
+                    if (typeof splatReadySent !== 'undefined') splatReadySent = true;
+                    if (typeof activeSplatFileName !== 'undefined') activeSplatFileName = "";
+                    if (typeof loadCompleteTime !== 'undefined') loadCompleteTime = 0;
+                })();
+                """)
+                
+                // Cancel pending auto-capture on model unload
+                coord.autoCaptureWorkItem?.cancel()
+                coord.autoCaptureWorkItem = nil
+                DispatchQueue.main.async {
+                    self.isWaitingForInitialCapture = false
+                }
+            }
         }
 
         if prepareSignal > coord.lastProcessedPrepareID {
-            nsView.evaluateJavaScript("if (typeof PrepareForExport === 'function') { PrepareForExport() }")
+            let drop = config.useFrameDrop ? config.exportFrameDrop : 60
+            nsView.evaluateJavaScript("if (typeof PrepareForExport === 'function') { PrepareForExport(\(config.isLoopSequence), \(drop), \(config.totalSequenceDuration)) }")
             coord.lastProcessedPrepareID = prepareSignal
         }
 
-        if exportFrameSignal > coord.lastProcessedExportFrameID {
-            nsView.evaluateJavaScript("if (typeof SetAnimationFrameFromNative === 'function') { SetAnimationFrameFromNative(\(exportProgress), '\(exportPreset)', \(isExportingVideo), \(orbitAngle), \(orbitDirection), \(moveAmount), \(repeats), \(exportWidth), \(exportHeight), '\(moveAxis)') }")
-            coord.lastProcessedExportFrameID = exportFrameSignal
+        if config.exportFrameSignal > coord.lastProcessedExportFrameID {
+            print("[Swift] evaluateJavaScript: SetAnimationFrameFromNative isSpatialVideo=\(config.isSpatialVideo)")
+            nsView.evaluateJavaScript("if (typeof SetAnimationFrameFromNative === 'function') { SetAnimationFrameFromNative(\(config.exportProgress), '\(config.exportPreset)', \(isExportingVideo), \(config.orbitAngle), \(config.orbitDirection), \(config.moveAmount), \(config.exportShakeAmount), \(config.repeats), \(config.exportWidth), \(config.exportHeight), '\(config.moveAxis)', \(config.swingPivot), \(config.shakeSpeed), \(config.useShake), \(config.isSpatialVideo)) }")
+            coord.lastProcessedExportFrameID = config.exportFrameSignal
         }
 
         if captureBookmarkSignal > coord.lastProcessedCaptureID && isActive {
@@ -345,35 +583,59 @@ struct WebViewPreview: NSViewRepresentable {
             coord.lastProcessedCaptureID = captureBookmarkSignal
         }
 
-            let bookmarksContentKey = bookmarks.map { 
-                "\($0.id)_\($0.duration)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useCameraShake)_\($0.shakeAmount)_\($0.shakeSpeed)" 
-            }.joined(separator: "|")
-            let bookmarkStateKey = "\(bookmarks.count)_\(bookmarksContentKey)_\(isSmoothTransition)_\(isPlayContinuously)_\(isLoopSequence)_\(String(format: "%.2f", playbackSpeed))_\(exportPreset)_\(exportFrameDrop)"
+            let bookmarksToSync: [Bookmark]
+            if isIndividualExportMode {
+                let selected = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
+                bookmarksToSync = selected.isEmpty ? bookmarks : selected
+            } else {
+                bookmarksToSync = bookmarks
+            }
             
-            let playbackParamsKey = "\(String(format: "%.2f", totalSequenceDuration))_\(exportPreset)_\(Int(orbitAngle))_\(orbitDirection)_\(String(format: "%.2f", moveAmount))_\(repeats)_\(moveAxis)_\(isLoopSequence)_\(String(format: "%.2f", playbackStartOffset))"
+            let selectedIdsKey = selectedBookmarkIds.map { $0.uuidString }.sorted().joined(separator: ",")
+            let bookmarksContentKey = bookmarksToSync.map { 
+                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))" 
+            }.joined(separator: "|")
+            let bookmarkStateKey = "\(bookmarksToSync.count)_\(bookmarksContentKey)_\(config.isSmoothTransition)_\(config.isPlayContinuously)_\(config.isLoopSequence)_\(String(format: "%.2f", config.playbackSpeed))_\(config.exportPreset)_\(config.exportFrameDrop)_\(config.useFrameDrop)_\(isIndividualExportMode)_\(selectedIdsKey)"
+            
+            let playbackParamsKey = "\(String(format: "%.4f", config.totalSequenceDuration))_\(config.exportPreset)_\(String(format: "%.4f", config.orbitAngle))_\(config.orbitDirection)_\(String(format: "%.4f", config.moveAmount))_\(String(format: "%.4f", config.exportShakeAmount))_\(config.repeats)_\(config.moveAxis)_\(String(format: "%.4f", config.swingPivot))_\(config.isLoopSequence)_\(String(format: "%.4f", config.playbackStartOffset))_\(config.shakeSpeed)_\(config.useShake)_\(isIndividualExportMode)"
             
             let needsBookmarkSync = (coord.lastSyncedBookmarkStateKey != bookmarkStateKey)
-            
             if needsBookmarkSync {
-                let shouldForceImmediate = isPreviewing && (!coord.isInternalPlaybackActive || coord.lastSyncedPlaybackParamsKey != playbackParamsKey)
+                // When previewing or exporting a specific range, we must sync bookmarks IMMEDIATELY
+                // to ensure the JS engine has the correct subset before playback starts.
+                let shouldForceImmediate = (isPreviewing || isExportingVideo)
                 
                 coord.queueBookmarkSync(
                     nsView: nsView,
-                    bookmarks: bookmarks,
-                    isSmooth: isSmoothTransition,
-                    isContinuous: isPlayContinuously,
-                    isLoop: isLoopSequence,
-                    speed: playbackSpeed,
-                    preset: exportPreset,
-                    globalFrameDrop: exportFrameDrop,
-                    totalDuration: totalSequenceDuration,
+                    bookmarks: bookmarksToSync,
+                    isSmooth: config.isSmoothTransition,
+                    isContinuous: config.isPlayContinuously,
+                    isLoop: config.isLoopSequence,
+                    speed: config.playbackSpeed,
+                    preset: config.exportPreset,
+                    globalFrameDrop: config.useFrameDrop ? config.exportFrameDrop : 60,
+                    totalDuration: config.totalSequenceDuration,
                     forceImmediate: shouldForceImmediate
                 )
                 coord.lastSyncedBookmarkStateKey = bookmarkStateKey
             }
+
+            if let bookmark = jumpToBookmark {
+                if let data = try? JSONEncoder().encode(bookmark), let json = String(data: data, encoding: .utf8) {
+                    nsView.evaluateJavaScript("try { if (typeof JumpToBookmark === 'function') { JumpToBookmark(\(json)) } } catch(e) { console.error(e); }")
+                }
+                DispatchQueue.main.async { jumpToBookmark = nil }
+            }
             
             if isPreviewing {
-                let playbackStartKey = "\(String(format: "%.3f", totalSequenceDuration))_\(exportPreset)_\(Int(orbitAngle))_\(orbitDirection)_\(String(format: "%.2f", moveAmount))_\(repeats)_\(moveAxis)_\(isLoopSequence)_\(String(format: "%.3f", playbackStartOffset))"
+                // CRITICAL: If we still need a bookmark sync, wait for the next update cycle 
+                // to ensure JS has received the latest subset before we trigger StartInternalPlayback.
+                if needsBookmarkSync {
+                    return
+                }
+                
+                let effectiveOffset = isIndividualExportMode ? 0.0 : config.playbackStartOffset
+                let playbackStartKey = "\(config.exportPreset)_\(config.orbitDirection)_\(config.moveAxis)_\(String(format: "%.3f", effectiveOffset))"
                 
                 let now = Date().timeIntervalSince1970
                 let timeSinceLastCommand = now - coord.lastPlaybackCommandTime
@@ -381,39 +643,31 @@ struct WebViewPreview: NSViewRepresentable {
                 let isSameKey = (coord.lastSyncedPlaybackStartKey == playbackStartKey)
                 
                 if !coord.isInternalPlaybackActive || !isSameKey {
-                    if timeSinceLastCommand > 0.25 {
-                        let js = "try { if (typeof StartInternalPlayback === 'function') { StartInternalPlayback(\(totalSequenceDuration), '\(exportPreset)', \(orbitAngle), \(orbitDirection), \(moveAmount), \(repeats), '\(moveAxis)', \(isLoopSequence), \(playbackStartOffset)); } } catch(e) { console.error(e); }"
+                    // Always allow if key changed, or if it's been long enough
+                    if !isSameKey || timeSinceLastCommand > 0.25 {
+                        let js = "try { if (typeof StartInternalPlayback === 'function') { StartInternalPlayback(\(config.totalSequenceDuration), '\(config.exportPreset)', \(config.orbitAngle), \(config.orbitDirection), \(config.moveAmount), \(config.exportShakeAmount), \(config.repeats), '\(config.moveAxis)', \(config.isLoopSequence), \(effectiveOffset), \(config.swingPivot), \(config.shakeSpeed), \(config.useShake)); } } catch(e) { console.error(e); }"
                         nsView.evaluateJavaScript(js)
                         coord.lastPlaybackCommandTime = now
                         coord.isInternalPlaybackActive = true
                         coord.lastSyncedPlaybackStartKey = playbackStartKey
                     }
                 } else if coord.lastSyncedPlaybackParamsKey != playbackParamsKey {
-                    if exportPreset != "bookmark" {
-                        nsView.evaluateJavaScript("try { if (typeof UpdatePlaybackParams === 'function') { UpdatePlaybackParams(\(String(format: "%.3f", orbitAngle)), \(Int(orbitDirection)), \(String(format: "%.3f", moveAmount)), \(Int(repeats)), '\(moveAxis)', \(isLoopSequence)); } } catch(e) { console.error(e); }")
-                    }
+                    nsView.evaluateJavaScript("try { if (typeof UpdatePlaybackParams === 'function') { UpdatePlaybackParams(\(config.totalSequenceDuration), '\(config.exportPreset)', \(String(format: "%.4f", config.orbitAngle)), \(Int(config.orbitDirection)), \(String(format: "%.4f", config.moveAmount)), \(Int(config.repeats)), '\(config.moveAxis)', \(config.isLoopSequence), \(config.playbackStartOffset), \(String(format: "%.4f", config.swingPivot)), \(config.shakeSpeed), \(config.useShake)); } } catch(e) { console.error(e); }")
                     coord.lastSyncedPlaybackParamsKey = playbackParamsKey
                 }
             } else {
                 if coord.isInternalPlaybackActive {
-                    let now = Date().timeIntervalSince1970
-                    if (now - coord.lastPlaybackCommandTime) > 0.25 {
-                        nsView.evaluateJavaScript("try { if (typeof StopInternalPlayback === 'function') { StopInternalPlayback(); } } catch(e) { console.error(e); }")
-                        coord.isInternalPlaybackActive = false
-                        coord.lastSyncedPlaybackStartKey = ""
-                        coord.lastSyncedPlaybackParamsKey = ""
-                        coord.lastPlaybackCommandTime = now
-                    }
+                    // STOP playback immediately when requested. 
+                    // No debounce here to ensure interactive controls resume instantly.
+                    nsView.evaluateJavaScript("try { if (typeof StopInternalPlayback === 'function') { StopInternalPlayback(); } } catch(e) { console.error(e); }")
+                    coord.isInternalPlaybackActive = false
+                    coord.lastSyncedPlaybackStartKey = ""
+                    coord.lastSyncedPlaybackParamsKey = ""
+                    coord.lastPlaybackCommandTime = Date().timeIntervalSince1970
                 }
-                coord.lastSyncedPreset = exportPreset
+                coord.lastSyncedPreset = config.exportPreset
             }
             
-            if let bookmark = jumpToBookmark {
-                if let data = try? JSONEncoder().encode(bookmark), let json = String(data: data, encoding: .utf8) {
-                    nsView.evaluateJavaScript("try { if (typeof JumpToBookmark === 'function') { JumpToBookmark(\(json)) } } catch(e) { console.error(e); }")
-                }
-                DispatchQueue.main.async { jumpToBookmark = nil }
-            }
 
             if zoomInSignal && isActive {
                 nsView.evaluateJavaScript("if (typeof zoomIn === 'function') { zoomIn() }")
@@ -448,8 +702,15 @@ struct WebViewPreview: NSViewRepresentable {
         let fps: Int
         let useFrameDrop: Bool
         let useCameraShake: Bool
-        let shakeAmount: Int
         let shakeSpeed: Int
+        let videoPreset: String
+        let orbitAngle: Double
+        let orbitDirection: Int
+        let moveAxis: String
+        let moveAmount: Double
+        let repeats: Double
+        let swingPivot: Double
+        let shakeAmount: Double
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -466,12 +727,18 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedPreset: String = ""
         var lastSyncedTotalDuration: Double = -1.0
         var isInternalPlaybackActive: Bool = false
+        var lastWasPreviewing: Bool = false
+        var lastWasExporting: Bool = false
+        var lastPlaybackCommandTime: TimeInterval = 0
         var lastSyncedPlaybackStartKey: String = ""
         var lastSyncedPlaybackParamsKey: String = ""
         var lastSyncedBookmarkStateKey: String = ""
-        var lastPlaybackCommandTime: TimeInterval = 0
         var lastLoadedURL: URL? = nil
         var lastInjectedPLYPath: String? = nil
+        /// The PLY path that was active when loadHTML() was called.
+        /// Used by injectPLYData() to avoid a race where outputPLYURL changes
+        /// between loadHTML() and the plyReady callback firing.
+        var pendingInjectionPath: String? = nil
         var isPageLoaded: Bool = false
         var isLoadingPage: Bool = false
         
@@ -480,6 +747,11 @@ struct WebViewPreview: NSViewRepresentable {
         var lastProcessedCaptureID: Int = 0
         var lastProcessedGPUReleaseID: Int = 0  // Tracks GPU flush signal
         var hasAutoCapturedInitial = false
+        
+        
+        // アプリ全体で保存ダイアログが多重起動するのを防ぐグローバルフラグとクールダウンタイマー
+        static var globalIsPromptingForSave = false
+        static var lastPromptTime: TimeInterval = 0
 
         func loadHTML(into webView: WKWebView, parent: WebViewPreview, isNST: Bool = false) {
             if isLoadingPage { return }
@@ -529,7 +801,13 @@ struct WebViewPreview: NSViewRepresentable {
                 // Start security-scoped access so the app process can read this file after page load.
                 _ = plyURL.startAccessingSecurityScopedResource()
                 self.lastInjectedPLYPath = plyURL.path
+                // Snapshot the target PLY at load-start time. This prevents the race where
+                // outputPLYURL is updated (e.g. by a second SHARP run completing) before
+                // plyReady fires, which would inject the wrong file into the loading page.
+                self.pendingInjectionPath = plyURL.path
                 // NOTE: PLY data is injected via userContentController("plyReady")
+            } else {
+                self.pendingInjectionPath = nil
             }
 
             // Use the clean htmlURL directly and append query string via string manipulation
@@ -550,14 +828,29 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedZoomSensitivity: Double = -1.0
         var lastSyncedBackgroundColor: String = ""
         var lastSyncedBackgroundColorBottom: String = ""
-        var lastSyncedBackgroundMode: Int = 0
-        var lastSyncedStereoBorderSize: Double = 0.0
+        var lastSyncedBackgroundMode: Int = -1
+        var lastSyncedModelOffset: Double = -999.0
+        var lastSyncedStereoBorderSize: Double = -1.0
+        var lastSyncedStereoBorderColor: String = ""
         
+        var autoCaptureWorkItem: DispatchWorkItem?
+        var lastProcessedReloadSignal = false
         private var bookmarkSyncWorkItem: DispatchWorkItem?
         private var pendingSyncData: (bookmarks: [Bookmark], isSmooth: Bool, isContinuous: Bool, isLoop: Bool, speed: Double, preset: String, globalFrameDrop: Int, totalDuration: Double)?
 
         init(_ parent: WebViewPreview) {
             self.parent = parent
+            
+            // CRITICAL: Initialize processed signal IDs to match the parent's current 
+            // binding values upon coordinator instantiation. This prevents the newly 
+            // allocated Coordinator from falsely detecting old retained binding values 
+            // as "newly incoming changes" (which otherwise happens because Coordinator IDs 
+            // default to 0 while SwiftUI bindings retain their last positive values across 
+            // view recreations).
+            self.lastProcessedCaptureID = parent.captureBookmarkSignal
+            self.lastProcessedExportFrameID = parent.config.exportFrameSignal
+            self.lastProcessedPrepareID = parent.prepareSignal
+            
             super.init()
             
             // Register for app termination to ensure we cleanup GPU resources
@@ -565,6 +858,9 @@ struct WebViewPreview: NSViewRepresentable {
         }
 
         @objc func cleanup() {
+            autoCaptureWorkItem?.cancel()
+            autoCaptureWorkItem = nil
+            
             guard let webView = currentWebView else { return }
             print("[Swift] Deep cleaning WebView resources...")
             performCleanup(on: webView)
@@ -651,8 +947,15 @@ struct WebViewPreview: NSViewRepresentable {
                         fps: b.fps,
                         useFrameDrop: b.useFrameDrop,
                         useCameraShake: b.useCameraShake,
-                        shakeAmount: b.shakeAmount,
-                        shakeSpeed: b.shakeSpeed
+                        shakeSpeed: b.shakeSpeed,
+                        videoPreset: b.videoPreset,
+                        orbitAngle: b.orbitAngle,
+                        orbitDirection: b.orbitDirection,
+                        moveAxis: b.moveAxis,
+                        moveAmount: b.moveAmount,
+                        repeats: b.repeats,
+                        swingPivot: b.swingPivot,
+                        shakeAmount: b.shakeAmount
                     )
                 }
                 
@@ -687,6 +990,10 @@ struct WebViewPreview: NSViewRepresentable {
         }
 
         func resetSyncState() {
+            // Cancel any pending auto-capture tasks immediately on reset
+            autoCaptureWorkItem?.cancel()
+            autoCaptureWorkItem = nil
+            
             lastSyncedBookmarksCount = -1
             lastSyncedIsSmooth = false
             lastSyncedIsContinuous = false
@@ -698,6 +1005,10 @@ struct WebViewPreview: NSViewRepresentable {
             lastSyncedPlaybackStartKey = ""
             lastSyncedPlaybackParamsKey = ""
             lastSyncedBookmarkStateKey = ""
+            
+            lastInjectedPLYPath = nil
+            pendingInjectionPath = nil
+            hasAutoCapturedInitial = false
             
             lastProcessedCaptureID = parent.captureBookmarkSignal
             lastProcessedPrepareID = parent.prepareSignal
@@ -713,6 +1024,7 @@ struct WebViewPreview: NSViewRepresentable {
             lastSyncedBackgroundColor = ""
             lastSyncedBackgroundColorBottom = ""
             lastSyncedStereoBorderSize = -1.0
+            lastSyncedStereoBorderColor = ""
         }
         private func toDouble(_ value: Any?) -> Double? {
             if let d = value as? Double { return d }
@@ -759,10 +1071,16 @@ struct WebViewPreview: NSViewRepresentable {
                     self.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
                 }
 
+                self.lastProcessedReloadSignal = false // Reset reload guard
                 injectPLYData(into: message.webView)
             }
 
             if message.name == "paramUpdate", let body = message.body as? [String: Any] {
+                // モデル読込中（1.5秒の描画安定化処理中を含む）は、古いモデルの描画ループから届く不要なパラメータ更新を無視する
+                if AppSettings.shared.isModelLoading {
+                    return
+                }
+                
                 DispatchQueue.main.async { [self] in
                     if let f = toDouble(body["focus"]) { self.parent.focus = f }
                     if let fov = toDouble(body["fov"]) { self.parent.fov = fov }
@@ -772,33 +1090,74 @@ struct WebViewPreview: NSViewRepresentable {
             }
 
             if message.name == "splatReady" {
+                // Check if the ready event is for the CURRENTLY expected model to prevent stale race triggers
+                var incomingFileName: String? = nil
+                if let body = message.body as? [String: Any], let name = body["fileName"] as? String {
+                    incomingFileName = name
+                } else if let bodyStr = message.body as? String {
+                    incomingFileName = bodyStr
+                }
+                
+                let expectedFileName = parent.url?.lastPathComponent
+                print("[Swift] splatReady received for file: '\(incomingFileName ?? "nil")', expected: '\(expectedFileName ?? "nil")'")
+                
+                if let incoming = incomingFileName, let expected = expectedFileName {
+                    if incoming != expected {
+                        print("[Swift] Ignored splatReady for stale/old model '\(incoming)' (current model is '\(expected)')")
+                        return
+                    }
+                }
+
+                DispatchQueue.main.async {
+                    AppSettings.shared.isModelLoading = false
+                }
+
                 // Check local guard first to avoid races with SwiftUI state
                 if self.hasAutoCapturedInitial { return }
                 self.hasAutoCapturedInitial = true
                 
-                // Also update the global state for other components if needed
-                DispatchQueue.main.async {
+                // Dispatch all SwiftUI state reads/writes, UI modifications and capture task registrations to the main thread
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    
                     self.parent.hasAutoCapturedInitial = true
-                }
-
-                // The 3D model is definitively loaded and added to the scene.
-                // This is the correct time to jump to a bookmark.
-                print("[Swift] splatReady received. Performing auto-jump...")
-                
-                if let selectedId = self.parent.selectedBookmarkId,
-                   let bookmark = self.parent.bookmarks.first(where: { $0.id == selectedId }) {
-                    if let data = try? JSONEncoder().encode(bookmark), 
-                       let json = String(data: data, encoding: .utf8) {
-                        message.webView?.evaluateJavaScript("try { if (typeof JumpToBookmark === 'function') { JumpToBookmark(\(json)) } } catch(e) { console.error(e); }")
+                    
+                    // The 3D model is definitively loaded and added to the scene.
+                    // This is the correct time to jump to a bookmark.
+                    print("[Swift] splatReady received. Performing auto-jump...")
+                    
+                    if let selectedId = self.parent.selectedBookmarkId,
+                       let bookmark = self.parent.bookmarks.first(where: { $0.id == selectedId }) {
+                        if let data = try? JSONEncoder().encode(bookmark), 
+                           let json = String(data: data, encoding: .utf8) {
+                            message.webView?.evaluateJavaScript("try { if (typeof JumpToBookmark === 'function') { JumpToBookmark(\(json)) } } catch(e) { console.error(e); }")
+                        }
                     }
-                }
-                
-                // If this is a fresh load (no bookmarks), add an initial keyframe automatically
-                // Added a small delay to ensure the model has finished being added to the scene and rendered correctly.
-                if self.parent.bookmarks.isEmpty {
-                    print("[Swift] No bookmarks found. Waiting for render before capturing initial keyframe...")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                        self.parent.captureBookmarkSignal += 1
+                    
+                    // If this is a fresh load (no bookmarks), add an initial keyframe automatically.
+                    // We use a cancellable DispatchWorkItem to avoid duplicate keyframes if splatReady fires multiple times,
+                    // and use a 1.0s delay to ensure the 3D scene is fully rendered even for large models.
+                    if self.parent.bookmarks.isEmpty {
+                        self.autoCaptureWorkItem?.cancel()
+                        
+                        let workItem = DispatchWorkItem { [weak self] in
+                            guard let self = self else { return }
+                            // Final check before capturing to ensure no bookmarks were added manually in the meantime
+                            if self.parent.bookmarks.isEmpty && self.isPageLoaded {
+                                print("[Swift] Render stabilization delay passed. Capturing initial keyframe now.")
+                                self.parent.captureBookmarkSignal += 1
+                            }
+                            self.autoCaptureWorkItem = nil
+                            self.parent.isWaitingForInitialCapture = false
+                        }
+                        
+                        self.autoCaptureWorkItem = workItem
+                        print("[Swift] No bookmarks found. Waiting 1.0s for render stabilization before capturing initial keyframe...")
+                        
+                        // Show the waiting indicator immediately (Main Thread safe)
+                        self.parent.isWaitingForInitialCapture = true
+                        
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: workItem)
                     }
                 }
             }
@@ -839,6 +1198,16 @@ struct WebViewPreview: NSViewRepresentable {
                     // but for now, letting the print guide the dev is a good start.
                 }
 
+                // If spatial video base64 data is present, decode both eyes and trigger notification
+                if let leftBase64 = body["left"] as? String,
+                   let rightBase64 = body["right"] as? String {
+                    if let leftImage = parent.imageFromDataURL(leftBase64),
+                       let rightImage = parent.imageFromDataURL(rightBase64) {
+                        NotificationCenter.default.post(name: NSNotification.Name("SpatialFrameCaptured"), object: [leftImage, rightImage])
+                        return
+                    }
+                }
+
                 // If Base64 data is present, use it directly (Flicker-free path)
                 if let dataURL = body["data"] as? String {
                     if let image = parent.imageFromDataURL(dataURL) {
@@ -874,6 +1243,24 @@ struct WebViewPreview: NSViewRepresentable {
             }
             
             if message.name == "bookmarkReady", let body = message.body as? [String: Any] {
+                // Ensure this capture belongs to the CURRENTLY loaded model session.
+                // Discard any stale delayed captures from previous models or deleted projects.
+                let incomingFileName = body["fileName"] as? String
+                let expectedFileName = parent.url?.lastPathComponent
+                print("[Swift] bookmarkReady received for file: '\(incomingFileName ?? "nil")', expected: '\(expectedFileName ?? "nil")'")
+                
+                if parent.url == nil {
+                    print("[Swift] Discarded bookmark capture because no model is currently loaded (project reset/new project).")
+                    return
+                }
+                
+                if let incoming = incomingFileName, let expected = expectedFileName {
+                    if incoming != expected {
+                        print("[Swift] Discarded stale delayed bookmark capture for old model '\(incoming)' (current model is '\(expected)').")
+                        return
+                    }
+                }
+                
                 let id = UUID()
                 let thumbnailData: Data? = {
                     guard let dataURL = body["thumbnail"] as? String,
@@ -889,6 +1276,8 @@ struct WebViewPreview: NSViewRepresentable {
                 let focus = toDouble(body["focus"]) ?? 0.0
                 let depth = toDouble(body["depth"]) ?? 30.0
                 
+                let modelOffset = toDouble(body["modelOffset"]) ?? 0.0
+                
                 let bookmark = Bookmark(
                     id: id,
                     thumbnail: thumbnailData,
@@ -899,7 +1288,8 @@ struct WebViewPreview: NSViewRepresentable {
                     roll: roll,
                     focus: focus,
                     depth: depth,
-                    fps: 60
+                    fps: 60,
+                    modelOffset: modelOffset
                 )
                 parent.onBookmarkCaptured?(bookmark)
             }
@@ -919,10 +1309,25 @@ struct WebViewPreview: NSViewRepresentable {
         }
         
         func injectPLYData(into webView: WKWebView?) {
-            guard let webView = webView, let plyURL = parent.url else { 
-                print("[Swift] injectPLYData aborted: webView or URL is nil")
-                return 
+            guard let webView = webView else {
+                print("[Swift] injectPLYData aborted: webView is nil")
+                return
             }
+            // Prefer pendingInjectionPath (the path captured when loadHTML() was called)
+            // to avoid a race where outputPLYURL is updated BEFORE plyReady fires, causing
+            // the wrong file to be injected into an already-loading page.
+            let plyPath: String
+            if let pending = pendingInjectionPath {
+                plyPath = pending
+            } else if let cached = lastInjectedPLYPath {
+                plyPath = cached
+            } else if let url = parent.url {
+                plyPath = url.path
+            } else {
+                print("[Swift] injectPLYData aborted: no PLY path available")
+                return
+            }
+            let plyURL = URL(fileURLWithPath: plyPath)
             let fileName = plyURL.lastPathComponent
             let safeFileName = fileName
                 .replacingOccurrences(of: "\\", with: "\\\\")
@@ -930,10 +1335,22 @@ struct WebViewPreview: NSViewRepresentable {
             
             // Construct ssplat:// URL for the local file
             // The SplatStereoSchemeHandler expects ssplat://host/local/<full-path>
-            let ssplatURL = "ssplat://host/local\(plyURL.path)"
+            let ssplatURL = "ssplat://host/local\(plyPath)"
             
             print("[Swift] Injecting PLY URL: \(ssplatURL)")
-            let js = "if (typeof window.LoadFromURL === 'function') { window.LoadFromURL('\(ssplatURL)', '\(safeFileName)'); }"
+            let js = """
+            (function() {
+                // Immediately reset and freeze any render stabilization checks on the old model
+                if (typeof splatReadySent !== 'undefined') splatReadySent = true; // Set to true to block any further triggers from update()
+                if (typeof activeSplatFileName !== 'undefined') activeSplatFileName = "";
+                if (typeof loadCompleteTime !== 'undefined') loadCompleteTime = 0;
+                
+                // Now trigger the actual asynchronous model load
+                if (typeof window.LoadFromURL === 'function') {
+                    window.LoadFromURL('\(ssplatURL)', '\(safeFileName)');
+                }
+            })();
+            """
             
             DispatchQueue.main.async {
                 webView.evaluateJavaScript(js) { _, error in
@@ -945,37 +1362,261 @@ struct WebViewPreview: NSViewRepresentable {
                 }
             }
         }
-    }
-    
-    private func imageFromDataURL(_ dataURL: String) -> NSImage? {
-        guard let url = URL(string: dataURL),
-              let data = try? Data(contentsOf: url) else { return nil }
-        return NSImage(data: data)
-    }
-
-    private func saveNSImage(_ image: NSImage) {
-        let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [.png]
+        class SaveAccessoryController: NSObject {
+            weak var savePanel: NSSavePanel?
+            var baseName: String
+            private var popUp: NSPopUpButton?
+            
+            init(savePanel: NSSavePanel, baseName: String) {
+                self.savePanel = savePanel
+                self.baseName = baseName
+                super.init()
+            }
+            
+            var selectedIndex: Int {
+                return popUp?.indexOfSelectedItem ?? 0
+            }
+            
+            @objc func formatChanged(_ sender: NSPopUpButton) {
+                guard let panel = savePanel else { return }
+                
+                let ext: String
+                let contentType: UTType
+                
+                switch sender.indexOfSelectedItem {
+                case 0:
+                    ext = "png"
+                    contentType = .png
+                case 1:
+                    ext = "jpg"
+                    contentType = .jpeg
+                case 2:
+                    ext = "heic"
+                    if #available(macOS 11.0, *) {
+                        contentType = .heic
+                    } else {
+                        contentType = .png
+                    }
+                case 3:
+                    ext = "tiff"
+                    contentType = .tiff
+                default:
+                    ext = "png"
+                    contentType = .png
+                }
+                
+                // macOSの仕様により、NSSavePanelが表示されている最中に nameFieldStringValue を変更すると、
+                // ViewBridge のレイアウトフェーズと衝突してダイアログが操作不能になる（NSViewBridgeErrorIncorrectPhase）。
+                // そのため、ここでは allowedContentTypes (または allowedFileTypes) のみを設定する。
+                // 拡張子はOSが自動でファイル名フィールドに反映してくれるため手動変更は不要。
+                if #available(macOS 11.0, *) {
+                    panel.allowedContentTypes = [contentType]
+                } else {
+                    panel.allowedFileTypes = [ext]
+                }
+            }
+            
+            func getView() -> NSView {
+                let container = NSStackView()
+                container.orientation = .horizontal
+                container.spacing = 8
+                container.alignment = .centerY
+                
+                let label = NSTextField(labelWithString: NSLocalizedString("フォーマット:", comment: "Format:"))
+                label.isBordered = false
+                label.drawsBackground = false
+                label.isEditable = false
+                container.addArrangedSubview(label)
+                
+                let popUpBtn = NSPopUpButton(frame: .zero, pullsDown: false)
+                popUpBtn.addItems(withTitles: ["PNG", "JPEG", "HEIC", "TIFF"])
+                popUpBtn.target = self
+                popUpBtn.action = #selector(formatChanged(_:))
+                self.popUp = popUpBtn
+                container.addArrangedSubview(popUpBtn)
+                
+                container.edgeInsets = NSEdgeInsets(top: 8, left: 16, bottom: 8, right: 16)
+                return container
+            }
+        }
         
-        let baseName = AppSettings.shared.currentProjectURL?.deletingPathExtension().lastPathComponent ?? url?.deletingPathExtension().lastPathComponent ?? "capture"
-        savePanel.nameFieldStringValue = baseName + ".png"
-        savePanel.begin { response in
-            if response == .OK, let url = savePanel.url {
-                if let tiffData = image.tiffRepresentation,
-                   let bitmap = NSBitmapImageRep(data: tiffData),
-                   let pngData = bitmap.representation(using: .png, properties: [:]) {
-                    try? pngData.write(to: url)
+        var saveAccessoryController: SaveAccessoryController?
+        
+        func promptForImageSave(url: URL?, targetWidth: Int, targetHeight: Int, nsView: WKWebView) {
+            let savePanel = NSSavePanel()
+            let isSpatialPhotoActive = self.parent.exportSpatialPhoto
+            
+            let baseName = AppSettings.shared.currentProjectURL?.deletingPathExtension().lastPathComponent ?? url?.deletingPathExtension().lastPathComponent ?? "capture"
+            
+            if isSpatialPhotoActive {
+                if #available(macOS 11.0, *) {
+                    savePanel.allowedContentTypes = [.heic]
+                } else {
+                    savePanel.allowedFileTypes = ["heic"]
+                }
+                savePanel.nameFieldStringValue = baseName + ".heic"
+                self.saveAccessoryController = nil
+                savePanel.accessoryView = nil
+            } else {
+                if #available(macOS 11.0, *) {
+                    savePanel.allowedContentTypes = [.png]
+                } else {
+                    savePanel.allowedFileTypes = ["png"]
+                }
+                savePanel.nameFieldStringValue = baseName + ".png"
+                
+                let controller = SaveAccessoryController(savePanel: savePanel, baseName: baseName)
+                self.saveAccessoryController = controller
+                savePanel.accessoryView = controller.getView()
+            }
+            
+            savePanel.begin { [weak self] response in
+                // ダイアログを即座に画面から消す
+                savePanel.orderOut(nil)
+                Coordinator.globalIsPromptingForSave = false
+                
+                guard let self = self, response == .OK, let fileUrl = savePanel.url else {
+                    self?.saveAccessoryController = nil
+                    return
+                }
+                
+                let formatIndex: Int
+                if isSpatialPhotoActive {
+                    formatIndex = 4 // 空間写真 HEIC 固定
+                } else {
+                    formatIndex = self.saveAccessoryController?.selectedIndex ?? 0
+                }
+                self.saveAccessoryController = nil
+                
+                // パネルの消失アニメーションが確実に終わるのを待つため、少し長めに遅延
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    if formatIndex == 4 {
+                        var finalW = targetWidth
+                        var finalH = targetHeight
+                        
+                        // 空間写真が選択された時は、立体表示方式（Side-by-Side == 0）の影響を完全にキャンセルし、
+                        // すべての表示方式において全く同一の1眼分のアスペクト比（4K解像度：3840x2160等）に統一する
+                        if self.parent.stereoMode == 0 {
+                            let sbsAspect = CGFloat(targetWidth) / CGFloat(targetHeight)
+                            let singleAspect = sbsAspect / 2.0 // 片目あたりの正規アスペクト比
+                            
+                            // 解像度設定(720p / 1080p / 4K)に連動して1眼分の最大長辺をマッピング
+                            let selectedRes = self.parent.imageExportResolution
+                            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
+                            let tw: Int
+                            let th: Int
+                            if singleAspect >= 1.0 {
+                                tw = Int(maxDimension)
+                                th = Int(round(maxDimension / singleAspect))
+                            } else {
+                                tw = Int(round(maxDimension * singleAspect))
+                                th = Int(maxDimension)
+                            }
+                            finalW = tw - (tw % 2)
+                            finalH = th - (th % 2)
+                            print("[Swift] Side-by-Side 立体表示をキャンセルし、空間写真用にアスペクト比を1眼分（\(finalW)x\(finalH)）に統一しました")
+                        }
+                        
+                        let jsCommand = "if (typeof GetSpatialImageDataURLs === 'function') { GetSpatialImageDataURLs(\(finalW), \(finalH)) } else { null }"
+                        nsView.evaluateJavaScript(jsCommand) { result, error in
+                            if let jsonString = result as? String,
+                               let jsonData = jsonString.data(using: .utf8),
+                               let dict = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+                               let leftBase64 = dict["left"] as? String,
+                               let rightBase64 = dict["right"] as? String,
+                               let leftData = URL(string: leftBase64).flatMap({ try? Data(contentsOf: $0) }),
+                               let rightData = URL(string: rightBase64).flatMap({ try? Data(contentsOf: $0) }),
+                               let leftImage = NSImage(data: leftData)?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                               let rightImage = NSImage(data: rightData)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                                
+                                let fov = dict["fov"] as? Double ?? 90.0
+                                let baseline = dict["baseline"] as? Double ?? 65.0
+                                
+                                DispatchQueue.global(qos: .userInitiated).async {
+                                    let success = SpatialPhotoExporter.export(
+                                        leftImage: leftImage,
+                                        rightImage: rightImage,
+                                        to: fileUrl,
+                                        fovHorizontalDegrees: CGFloat(fov),
+                                        baselineMM: CGFloat(baseline),
+                                        disparityAdjustment: 0.0
+                                    )
+                                    if !success {
+                                        print("[Swift] Spatial Photo Export Failed")
+                                    }
+                                }
+                            } else {
+                                print("[Swift] Failed to get spatial image data")
+                            }
+                        }
+                    } else {
+                        let jsCommand = "if (typeof GetImageDataURL === 'function') { GetImageDataURL(\(targetWidth), \(targetHeight)) } else { null }"
+                        
+                        nsView.evaluateJavaScript(jsCommand) { result, error in
+                            if let dataURL = result as? String,
+                               let urlData = URL(string: dataURL),
+                               let data = try? Data(contentsOf: urlData),
+                               let image = NSImage(data: data) {
+                                self.processAndSaveImage(image, to: fileUrl, formatIndex: formatIndex)
+                            } else {
+                                nsView.takeSnapshot(with: nil) { snapshotImage, error in
+                                    if let image = snapshotImage {
+                                        self.processAndSaveImage(image, to: fileUrl, formatIndex: formatIndex)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+        
+        func processAndSaveImage(_ image: NSImage, to fileUrl: URL, formatIndex: Int) {
+            guard let tiffData = image.tiffRepresentation,
+                  let bitmap = NSBitmapImageRep(data: tiffData) else { return }
+            
+            var dataToWrite: Data? = nil
+            
+            switch formatIndex {
+                case 0:
+                    dataToWrite = bitmap.representation(using: .png, properties: [:])
+                case 1:
+                    dataToWrite = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 1.0])
+                case 2:
+                    guard let jpegData = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 1.0]),
+                          let opaqueBitmap = NSBitmapImageRep(data: jpegData),
+                          let cgImage = opaqueBitmap.cgImage else { return }
+                    
+                    let mutableData = NSMutableData()
+                    if let destination = CGImageDestinationCreateWithData(mutableData, UTType.heic.identifier as CFString, 1, nil) {
+                        CGImageDestinationAddImage(destination, cgImage, nil)
+                        if CGImageDestinationFinalize(destination) {
+                            dataToWrite = mutableData as Data
+                        }
+                    }
+                case 3:
+                    dataToWrite = bitmap.representation(using: .tiff, properties: [:])
+                default:
+                    dataToWrite = bitmap.representation(using: .png, properties: [:])
+                }
+            
+            if let data = dataToWrite {
+                do {
+                    try data.write(to: fileUrl)
+                    print("[Swift-Save] ✅ ファイル保存成功: \(fileUrl.path)")
+                } catch {
+                    print("[Swift-Save] ❌ ファイル保存エラー: \(error)")
+                }
+            } else {
+                print("[Swift-Save] ❌ 保存するデータが生成されませんでした (dataToWrite is nil)")
+            }
+        }
     }
-
-    private func saveImageFromDataURL(_ dataURL: String) {
-        // "data:image/png;base64,..." をパース
+    
+    fileprivate func imageFromDataURL(_ dataURL: String) -> NSImage? {
         guard let url = URL(string: dataURL),
-              let data = try? Data(contentsOf: url),
-              let image = NSImage(data: data) else { return }
-        saveNSImage(image)
+              let data = try? Data(contentsOf: url) else { return nil }
+        return NSImage(data: data)
     }
 
     func setStereoBorder(nsView: WKWebView, size: Double, hex: String) {
@@ -1003,7 +1644,7 @@ class SplatStereoSchemeHandler: NSObject, WKURLSchemeHandler {
             if let resourceDir = Bundle.main.resourceURL {
                 let fileURL = resourceDir.appendingPathComponent(components)
                 if FileManager.default.fileExists(atPath: fileURL.path) {
-                    serveFile(at: fileURL, to: urlSchemeTask)
+                    serveFileAsync(at: fileURL, requestURL: url, to: urlSchemeTask)
                 } else {
                     print("[SchemeHandler] BUNDLE 404: \(components) at \(fileURL.path)")
                     urlSchemeTask.didFailWithError(NSError(domain: "SplatStereoScheme", code: 404, userInfo: [NSLocalizedDescriptionKey: "Resource not found in bundle: \(components)"]))
@@ -1014,51 +1655,67 @@ class SplatStereoSchemeHandler: NSObject, WKURLSchemeHandler {
         } else if path.hasPrefix("/local/") {
             let filePath = "/" + String(path.dropFirst("/local/".count))
             let fileURL = URL(fileURLWithPath: filePath)
-            
-            let accessed = fileURL.startAccessingSecurityScopedResource()
-            serveFile(at: fileURL, to: urlSchemeTask)
-            if accessed {
-                fileURL.stopAccessingSecurityScopedResource()
-            }
+            serveFileAsync(at: fileURL, requestURL: url, to: urlSchemeTask, needsSecurityScope: true)
         } else {
             urlSchemeTask.didFailWithError(NSError(domain: "SplatStereoScheme", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid path prefix: \(path)"]))
         }
     }
     
     func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
-        // No-op
+        // Track cancellation via the task's own validity – WebKit will reject
+        // any didReceive/didFinish calls on a stopped task, so we let that
+        // happen naturally; no state to clean up here.
     }
     
-    private func serveFile(at fileURL: URL, to task: WKURLSchemeTask) {
-        autoreleasepool {
-            print("[SchemeHandler] Serving: \(fileURL.path)")
-            do {
-                let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
-                let mimeType = getMimeType(for: fileURL)
-                
-                let headers: [String: String] = [
-                    "Content-Type": mimeType,
-                    "Content-Length": "\(data.count)",
-                    "Access-Control-Allow-Origin": "*",
-                    "Cache-Control": "no-cache"
-                ]
-                
-                let response = HTTPURLResponse(
-                    url: task.request.url!,
-                    statusCode: 200,
-                    httpVersion: "HTTP/1.1",
-                    headerFields: headers
-                )!
-                
-                task.didReceive(response)
-                task.didReceive(data)
-                task.didFinish()
-                print("[SchemeHandler] Served \(data.count) bytes (\(mimeType)): \(fileURL.lastPathComponent)")
-            } catch {
-                print("[SchemeHandler] ERROR reading \(fileURL.path): \(error)")
-                let errResponse = HTTPURLResponse(url: task.request.url!, statusCode: 500, httpVersion: "HTTP/1.1", headerFields: nil)!
-                task.didReceive(errResponse)
-                task.didFinish()
+    /// Serves a file asynchronously on a background thread to avoid blocking
+    /// the main thread (which would starve WebKit's IPC and cause
+    /// WebProcessProxy::didBecomeUnresponsive for large PLY files).
+    private func serveFileAsync(at fileURL: URL,
+                                requestURL: URL,
+                                to task: WKURLSchemeTask,
+                                needsSecurityScope: Bool = false) {
+        // Capture the task reference; WKURLSchemeTask is reference-counted.
+        // Reading starts on a high-priority background queue.
+        DispatchQueue.global(qos: .userInitiated).async {
+            autoreleasepool {
+                print("[SchemeHandler] Serving (async): \(fileURL.path)")
+
+                let accessed = needsSecurityScope && fileURL.startAccessingSecurityScopedResource()
+                defer { if accessed { fileURL.stopAccessingSecurityScopedResource() } }
+
+                do {
+                    // .mappedIfSafe = memory-map for large files; avoids full RAM copy
+                    let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+                    let mimeType = self.getMimeType(for: fileURL)
+
+                    let headers: [String: String] = [
+                        "Content-Type": mimeType,
+                        "Content-Length": "\(data.count)",
+                        "Access-Control-Allow-Origin": "*",
+                        "Cache-Control": "no-cache"
+                    ]
+
+                    let response = HTTPURLResponse(
+                        url: requestURL,
+                        statusCode: 200,
+                        httpVersion: "HTTP/1.1",
+                        headerFields: headers
+                    )!
+
+                    // WKURLSchemeTask is thread-safe; deliver response inline.
+                    task.didReceive(response)
+                    task.didReceive(data)
+                    task.didFinish()
+                    print("[SchemeHandler] Served \(data.count) bytes (\(mimeType)): \(fileURL.lastPathComponent)")
+                } catch {
+                    print("[SchemeHandler] ERROR reading \(fileURL.path): \(error)")
+                    // Best-effort error response – task may already be stopped.
+                    if let errResponse = HTTPURLResponse(url: requestURL, statusCode: 500,
+                                                         httpVersion: "HTTP/1.1", headerFields: nil) {
+                        task.didReceive(errResponse)
+                        task.didFinish()
+                    }
+                }
             }
         }
     }

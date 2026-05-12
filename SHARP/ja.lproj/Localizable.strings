@@ -8,17 +8,18 @@
 "settings_model" = "AIモデル";
 "model_not_installed" = "モデル未インストール";
 "model_installed" = "インストール済み";
-"goto_settings" = "システム設定でダウンロードする";
+"model_install_instruction" = "※ 「設定 > AIモデル」からダウンロードできます";
 "model_description" = "画像から3DGSを生成するには、このAIモデル（約2.67GB）のインストールが必要です。";
 "reinstall_model_btn" = "AIモデルを再ダウンロード";
 
 /* Viewer Controls */
-"viewer_controls" = "表示設定";
+"viewer_controls" = "表示";
 "viewer_type" = "表示レイアウト";
 "viewer_sharp" = "SplatStereo";
 "aspect_ratio" = "アスペクト比";
 "viewer_general" = "一般";
 "stereo_mode" = "立体視方式";
+"aspect_ratio" = "アスペクト比";
 "aspect_native" = "画面サイズ (SplatStereo)";
 "aspect_16_9" = "ワイド (16:9)";
 "aspect_4_3" = "標準 (4:3)";
@@ -31,19 +32,24 @@
 "stereo_color_anaglyph" = "カラーアナグリフ";
 "stereo_gray_anaglyph" = "グレイアナグリフ";
 "stereo_interlaced" = "インターレース";
+"viewer_focus" = "フォーカス";
+"viewer_depth" = "奥行き";
+"viewer_zoom" = "ズーム (倍率)";
+"camera_roll" = "カメラロール (傾き)";
+"model_offset" = "モデル位置 (前後)";
 "viewer_focus_label %lld" = "フォーカス: (%lld)";
 "viewer_depth_label %lld" = "奥行き: (%lld)";
 "stereo_border_settings" = "境界線の設定";
 "stereo_border_size" = "線の太さ";
 "stereo_border_color" = "線の色";
-"viewer_depth_label %lld" = "奥行き: (%lld)";
 "viewer_zoom_label %.1f" = "ズーム (倍率): (%.1f)";
 "zoom_sensitivity_label %.1f" = "ズーム感度 (操作速度): (%.1f)";
 "camera_roll_label" = "カメラロール (傾き): ";
 "camera_roll_label %lld" = "カメラロール (傾き): (%lld)";
+"model_offset_label %lld" = "モデル位置 (前後): (%lld)";
 "swap_lr" = "左右スワップ";
 "reset_button" = "表示設定をリセットする";
-"save_image" = "画像を保存";
+"save_image" = "画像書き出し";
 "bg_section" = "背景";
 "bg_mode" = "背景モード";
 "bg_color" = "背景色";
@@ -53,14 +59,17 @@
 "bg_color_bottom" = "下部カラー";
 
 /* Generation */
-"generate_button" = "3DGS 生成";
+"generate_button" = "3DGS生成";
 "change_image_button" = "画像を変更";
 "processing" = "処理中...";
+"cancel_button" = "生成中止";
 
 /* Messages */
 "drop_message" = "ここに画像または3DGSをドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
 "drop_message_image_only" = "ここに画像をドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
 "select_file" = "ファイルを選択";
+"msg_first_time_notice" = "※初回起動時のみ、AIモデルのセットアップ（ロード・コンパイル）のため、10秒〜15秒ほど時間がかかる場合があります。";
+"msg_preparing_execution" = "準備実行中...";
 "msg_processing" = "処理中...";
 "msg_preprocessing_image" = "画像を前処理中...";
 "msg_running_inference" = "推論実行中...";
@@ -106,25 +115,31 @@
 "input_files_label" = "入力アイテム:";
 "output_folder_label" = "出力フォルダ:";
 "files_count %lld" = "%lld 個のファイルを検出";
+"high_precision_mode" = "ハイプレシジョン・モード";
+"high_precision_desc" = "ブラックポイント調整により、暗部のディテールを保持し、再構成精度を大幅に向上させることが可能です。設定値を `-0.10` 程度に下げることで、黒潰れを防ぎ精緻な復元が可能になります。";
 
 /* Toolbar */
 "toolbar_generate" = "3DGSファイルを生成して読み込む";
+"toolbar_generate_short" = "3DGS生成";
 "toolbar_batch" = "一括生成";
 
 "toolbar_open" = "3DGSファイルを読み込む";
+"toolbar_open_short" = "読み込む";
 "toolbar_reset" = "表示設定をリセットする";
 "toolbar_sidebar" = "サイドバー";
 "toolbar_playback" = "プレビュー再生";
-"toolbar_zone_open" = "3DGSファイルを読み込む";
-"toolbar_zone_generate" = "3DGS生成";
+"toolbar_playback_short" = "再生";
+"toolbar_zone_open" = "読み込み";
+"toolbar_zone_generate" = "生成";
 "toolbar_zone_reset" = "表示設定をリセットする";
 "toolbar_project_open" = "プロジェクトを開く";
 "toolbar_zone_project" = "プロジェクト";
 
-"batch_description" = "複数のフォルダに含まれる画像を、一括で3DGSファイルへ変換します。";
+"batch_description" = "複数の画像を3DGSへ一括変換します。※大量のファイル生成時はメモリ消費にご注意ください（詳細はヘルプ参照）";
 "AIGeneration_description" = "1枚の画像からAIが形状を推論し、高品質な3DGSファイルを生成してプロジェクトに読み込みます。";
 
 /* Menu Bar */
+"menu_project" = "プロジェクト";
 "menu_view" = "表示";
 "menu_controls" = "操作";
 "menu_new_project" = "新規...";
@@ -137,7 +152,8 @@
 "menu_open_3dgs" = "3DGSファイルを読み込む...";
 "menu_generate_3dgs" = "3DGSファイルを生成して読み込む...";
 "menu_export_video" = "動画書き出し...";
-"menu_save_snapshot" = "画像を保存...";
+"menu_export_selected_video" = "選択動画書き出し...";
+"menu_save_snapshot" = "画像書き出し...";
 "menu_batch_generate" = "フォルダ内の画像を3DGSファイルへ一括生成する...";
 "menu_reset_display" = "表示設定をリセットする";
 "menu_swap_lr" = "左右スワップ";
@@ -145,16 +161,31 @@
 "menu_decrease_focus" = "フォーカスを減らす";
 "menu_increase_depth" = "奥行きを増やす";
 "menu_decrease_depth" = "奥行きを減らす";
+"menu_increase_model_offset" = "モデル位置を前へ";
+"menu_decrease_model_offset" = "モデル位置を後ろへ";
 "menu_reset_roll" = "ポーズリセット";
 "menu_zoom_in" = "ズームイン";
 "menu_zoom_out" = "ズームアウト";
 "menu_toggle_preview" = "プレビュー再生 / 停止";
+"menu_preview_selected" = "選択されたキーフレームをプレビュー再生";
+"menu_stop_preview" = "プレビュー再生を停止";
 "menu_help" = "SplatStereo ヘルプ";
+"menu_online_manual" = "オンラインマニュアル...";
+"menu_playback" = "再生";
+"menu_navigation" = "セクション移動";
+"menu_undo" = "取り消す";
+"menu_redo" = "やり直す";
+"menu_cut" = "カット";
+"menu_copy" = "コピー";
+"menu_paste" = "ペースト";
+"menu_delete" = "削除";
+"menu_select_all" = "すべてを選択";
+
 
 
 
 /* Video Export */
-"video_export_section" = "動画作成";
+"video_export_section" = "動画";
 "video_preset" = "動画スタイル";
 "video_preset_spiral" = "スパイラル";
 "video_preset_dollyzoom" = "ドリーズーム";
@@ -163,7 +194,13 @@
 "video_preset_swing" = "スイング";
 "video_preset_infinity" = "インフィニティ (8の字)";
 "video_preset_pulse" = "パルス";
-"video_preset_bookmark" = "キーフレーム動画";
+"video_preset_handheld" = "手持ちカメラ";
+"video_preset_bookmark" = "なし";
+"video_preset_circular_swing" = "円形スイング";
+
+"circular_swing_direction" = "回転方向";
+"circular_swing_clockwise" = "右回転";
+"circular_swing_counterclockwise" = "左回転";
 
 "video_orbit_angle" = "回転角度";
 "video_direction" = "回転方向";
@@ -171,13 +208,17 @@
 "video_direction_left" = "左回転";
 "menu_show_all" = "すべて表示";
 "menu_navigate_viewer" = "表示設定へ移動";
-"menu_navigate_keyframe" = "キーフレーム設定へ移動";
-"menu_navigate_video" = "動画作成へ移動";
-"menu_toggle_fullscreen" = "全画面プレビューの切替";
+"menu_navigate_keyframe" = "キーフレームへ移動";
+"menu_navigate_video" = "動画へ移動";
+"menu_toggle_fullscreen" = "フルスクリーンにする";
+"menu_sidebar" = "サイドバーを表示";
 "exit_full_screen" = "全画面表示を終了";
 "menu_keyframe" = "キーフレーム";
 "menu_add_keyframe" = "キーフレームを追加";
+"menu_duplicate_keyframe" = "キーフレームを複製";
 "menu_update_keyframe" = "キーフレームを更新";
+"menu_prev_keyframe" = "前のキーフレームへ移動";
+"menu_next_keyframe" = "次のキーフレームへ移動";
 "interpolation_title" = "補間方式";
 "interpolation_default" = "デフォルト";
 "interpolation_smooth" = "スムーズ";
@@ -186,6 +227,10 @@
 "video_duration_cycle" = "再生時間（合計）";
 "video_duration_label %lld" = "%lld秒";
 "video_move_axis" = "移動軸";
+"video_swing_pivot" = "スイング支点";
+"video_swing_pivot_front" = "手前";
+"video_swing_pivot_center" = "中央";
+"video_swing_pivot_back" = "奥";
 "video_axis_horizontal" = "水平";
 "video_axis_vertical" = "垂直";
 "video_repeats" = "リピート回数";
@@ -194,7 +239,10 @@
 "video_intensity" = "動きの大きさ";
 "video_intensity_label %.1f" = "強さ: %.1f倍";
 "video_res" = "解像度";
+"image_res" = "解像度";
 "video_fps" = "FPS";
+"video_spatial_toggle" = "空間ビデオ (MV-HEVC)";
+"photo_spatial_toggle" = "空間写真 (HEIC)";
 "video_preview_start" = "プレビュー再生";
 "video_preview_stop" = "再生を停止";
 "video_export_btn" = "動画を書き出す";
@@ -202,7 +250,9 @@
 /* Toolbar */
 "toolbar_zone_project" = "プロジェクト管理";
 "toolbar_new_project" = "新規プロジェクト";
+"toolbar_new_project_short" = "新規";
 "toolbar_project_open" = "プロジェクトを開く";
+"toolbar_project_open_short" = "プロジェクト";
 "toolbar_zone_view" = "表示切替";
 "toolbar_mode_2d" = "2D表示に切替";
 "toolbar_mode_3d" = "3D表示に切替";
@@ -215,11 +265,11 @@
 "video_speed" = "速度";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "キーフレーム設定";
+"keyframe_settings_section" = "キーフレーム";
 "show_timeline" = "タイムラインを表示";
 "bookmark_settings_title" = "選択中のキーフレーム";
-"bookmark_duration" = "遷移時間";
-"bookmark_frame_drop" = "コマ落とし (fps)";
+"bookmark_duration" = "継続時間";
+"bookmark_frame_drop" = "コマ落とし設定 (fps)";
 "video_frame_drop_enable" = "コマ落とし設定";
 "hand_shake_enable" = "手持ちカメラ撮影モード（手ブレ）";
 "hand_shake_amount" = "揺れ幅";
@@ -227,9 +277,13 @@
 "hand_shake_speed" = "揺れ速度";
 "hand_shake_speed_label %lld" = "速度: %lld";
 "frame_drop_smooth" = "スムーズ (OFF)";
-"bookmark_update_btn" = "キーフレームを更新";
+"bookmark_update_btn" = "現在のカメラを反映";
 "bookmark_delete_btn" = "削除";
+"bookmark_duplicate_btn" = "複製";
 "bookmark_not_selected" = "キーフレームを選択して編集";
+"update_confirm_title" = "キーフレームを上書きしますか？";
+"update_confirm_message" = "最後にプレビュー（Jump）した項目とは別のキーフレームが選択されています。上書きしてよろしいですか？";
+"update_confirm_ok" = "上書きする";
 "menu_save_project" = "プロジェクトを保存...";
 "menu_load_project" = "プロジェクトを開く...";
 
@@ -257,3 +311,20 @@
 
 "relink_button" = "再リンク...";
 "file_missing" = "ファイルが見つかりません";
+"zoom_sensitivity_description" = "ズーム感度は、3Dビューアーでズームする際のマウスホイールやトラックパッドの反応速度に影響します。";
+
+/* Interactive Tutorial Popovers */
+"tutorial_step1_title" = "素材の読み込み";
+"tutorial_step1_detail" = "SplatStereoでは、様々な3DGS形式（.ply、.splat、.spz、.ksplat）を読み込むことができますが、最大限のパフォーマンスと最適化のため、本アプリで生成された .ply ファイルのご利用を推奨しています。\n\n【操作方法】\n1. 3Dファイルをこのウィンドウに直接ドラッグ＆ドロップします。\n2. または、上部メニューの「読み込む」ボタン、もしくは下のボタンからファイルを選択して読み込みます。";
+"tutorial_step1_action" = "3DGSファイルを開く…";
+
+"tutorial_step2_title" = "AI空間生成";
+"tutorial_step2_detail" = "1枚の平面画像（2D）から、AIが形状と奥行きを推論してリアルな3D空間を瞬時に生成します。生成されたデータは自動的にプロジェクトへ読み込まれます。\n\n【操作方法】\n1. 通常の画像をこのウィンドウにドラッグ＆ドロップすると生成画面が開きます。\n2. または、上部メニューの「3DGS生成」ボタン、もしくは下のボタンを押して画像を読み込み、生成を開始します。";
+"tutorial_step2_action" = "画像から3D生成を開始…";
+
+"tutorial_step3_title" = "演出・カメラワーク";
+"tutorial_step3_detail" = "3Dデータを読み込んだ後、カメラの動きや様々な視覚効果を思い通りにデザインすることができます。\n\n【操作方法】\n1. マウスやトラックパッドで3D空間内の視点を調整します。\n2. 右側インスペクターの「キーフレームを追加（⌘K）」ボタンを押し、カメラ位置をタイムラインに記録します。\n3. 複数のキーフレームを配置すると、自動的にその間を滑らかに移動するカメラワークが設計されます。";
+
+"tutorial_step4_title" = "ビデオレンダリング";
+"tutorial_step4_detail" = "設計したカメラアニメーションを、高解像度（最大4K）の高品質なビデオとして書き出すことができます。\n\n【特徴】\n・Apple Vision Proなどに対応した「空間ビデオ (MV-HEVC)」形式での書き出しをサポートしています。\n・タイムラインを作らなくても、1クリックで適用できる「スイング」や「円軌道」といった多彩なカメラスタイルプリセットも用意されています。";
+

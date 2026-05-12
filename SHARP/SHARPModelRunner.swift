@@ -1,16 +1,21 @@
 import Foundation
 import CoreML
 import CoreImage
+import CoreImage.CIFilterBuiltins
 import AppKit
 
 class SHARPModelRunner: ObservableObject {
-    private var model: MLModel?
     private let modelInputSize: Int = 1536
 
     @Published var isProcessing: Bool = false
     @Published var progressMessage: String = ""
+    @Published var isModelLoaded: Bool = false
     
-    var isModelLoaded: Bool { model != nil }
+    private var model: MLModel? {
+        didSet {
+            isModelLoaded = model != nil
+        }
+    }
 
     // MARK: - Model Loading
 
@@ -26,7 +31,10 @@ class SHARPModelRunner: ObservableObject {
             }
         }
         let compiledURL = try await compileModelIfNeeded(at: modelURL)
-        self.model = try MLModel(contentsOf: compiledURL, configuration: config)
+        let loadedModel = try MLModel(contentsOf: compiledURL, configuration: config)
+        await MainActor.run {
+            self.model = loadedModel
+        }
     }
 
     private func compileModelIfNeeded(at path: URL) async throws -> URL {
@@ -45,27 +53,25 @@ class SHARPModelRunner: ObservableObject {
 
     /// メイン処理エントリポイント。
     /// - Parameters:
-    ///   - imageURL:    入力画像
-    ///   - outputPath:  出力 .ply パス
-    ///   - focalLength: 焦点距離 (px)。nil の場合は元画像幅を自動使用（Python デフォルトと一致）
-    ///   - decimation:  間引き率 0–1（1.0 = 全点保持）
-    func process(imageURL: URL, outputPath: URL, focalLength: Float? = nil, decimation: Float = 1.0) async throws {
+      ///   - decimation:  間引き率 0–1（1.0 = 全点保持）
+    ///   - blackPoint: ブラックポイント調整値（負の値で黒を持ち上げる）
+    func process(imageURL: URL, outputPath: URL, focalLength: Float? = nil, decimation: Float = 1.0, blackPoint: Double = 0.0) async throws {
         await MainActor.run { self.isProcessing = true; self.progressMessage = String(localized: "msg_processing") }
         defer { DispatchQueue.main.async { self.isProcessing = false } }
         guard let model = self.model else { return }
-
+ 
         // ① 前処理: 元画像を 1536×1536 に強制リサイズ（Python と同じ）
+        try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_preprocessing_image") }
-        let (imageArray, originalWidth, originalHeight) = try preprocessImage(at: imageURL)
+        let (imageArray, originalWidth, originalHeight) = try preprocessImage(at: imageURL, blackPoint: blackPoint)
 
         // ② 焦点距離を解決
-        //    Python の io.load_rgb() は f_px = originalWidth を返す（デフォルト）。
-        //    これにより disparity_factor = f_px / width = 1.0 となり、
-        //    モデルの学習条件（1536×1536, f=1536, disparity_factor=1.0）と一致する。
-      //  let focalLengthPx: Float = focalLength ?? Float(originalWidth)
+        try Task.checkCancellation()
         let focalLengthPx: Float = Float(originalWidth)
         print("originalWidth=\(originalWidth), focalLengthPx=\(focalLengthPx)")
+        
         // ③ 推論: NDC 空間のガウスを取得
+        try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_running_inference") }
         let gaussiansNDC = try predict(
             model: model,
@@ -75,10 +81,7 @@ class SHARPModelRunner: ObservableObject {
         )
 
         // ④ Unproject: NDC 空間 → メトリック空間
-        //    Python predict_image() の後処理と同じ処理:
-        //      intrinsics_resized[0] *= 1536/W, [1] *= 1536/H
-        //      gaussians = unproject_gaussians(ndc, eye(4), intrinsics_resized, (1536,1536))
-        //    f_px=originalWidth のとき scaleX=0.5, scaleY=H/(2W)
+        try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_correcting_aspect") }
         let gaussians = unprojectGaussians(
             gaussiansNDC,
@@ -88,6 +91,7 @@ class SHARPModelRunner: ObservableObject {
         )
 
         // ⑤ PLY 保存: 元画像サイズの intrinsics で保存（Python save_ply と同一）
+        try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_saving_ply") }
         try savePLY(
             gaussians: gaussians,
@@ -98,6 +102,7 @@ class SHARPModelRunner: ObservableObject {
             decimation: decimation
         )
 
+        try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_done") }
     }
 
@@ -106,7 +111,7 @@ class SHARPModelRunner: ObservableObject {
     /// 画像を読み込み、1536×1536 に強制リサイズして MLMultiArray (1,3,H,W) を返す。
     /// Python: F.interpolate(image, size=(1536,1536), mode="bilinear", align_corners=True)
     /// ※ アスペクト比は保持しない（強制スケール）。Python の動作と完全一致させるため。
-    private func preprocessImage(at url: URL) throws -> (MLMultiArray, originalWidth: Int, originalHeight: Int) {
+    private func preprocessImage(at url: URL, blackPoint: Double) throws -> (MLMultiArray, originalWidth: Int, originalHeight: Int) {
         guard let nsImg = NSImage(contentsOf: url),
               let cgImg = nsImg.cgImage(forProposedRect: nil, context: nil, hints: nil)
         else { throw SHARPError.imageLoadFailed }
@@ -115,7 +120,26 @@ class SHARPModelRunner: ObservableObject {
         let originalHeight = cgImg.height
 
         // 強制スケール（アスペクト比無視） — Python と同じ
-        let ciImg  = CIImage(cgImage: cgImg)
+        var ciImg  = CIImage(cgImage: cgImg)
+        
+        if blackPoint != 0.0 {
+            // ブラックポイント調整（負の値で黒を持ち上げる）
+            // 例: blackPoint = -0.10 の場合、[0, 1] -> [0.10, 1.0] にマップ
+            // R' = R * (1.0 + blackPoint) - blackPoint
+            let bias = Float(-blackPoint)
+            let scale = Float(1.0 + blackPoint)
+            
+            let matrixFilter = CIFilter.colorMatrix()
+            matrixFilter.inputImage = ciImg
+            matrixFilter.rVector = CIVector(x: CGFloat(scale), y: 0, z: 0, w: 0)
+            matrixFilter.gVector = CIVector(x: 0, y: CGFloat(scale), z: 0, w: 0)
+            matrixFilter.bVector = CIVector(x: 0, y: 0, z: CGFloat(scale), w: 0)
+            matrixFilter.biasVector = CIVector(x: CGFloat(bias), y: CGFloat(bias), z: CGFloat(bias), w: 0)
+            if let output = matrixFilter.outputImage {
+                ciImg = output
+            }
+        }
+
         let scaleX = CGFloat(modelInputSize) / CGFloat(originalWidth)
         let scaleY = CGFloat(modelInputSize) / CGFloat(originalHeight)
         let scaled = ciImg.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))

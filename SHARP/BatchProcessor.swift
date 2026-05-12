@@ -122,7 +122,7 @@ class BatchProcessor: ObservableObject {
                 do {
                     // runnerの既存のprocessメソッドを使用。内部で isProcessing を管理しているため、
                     // ここでは await して完了を待つ。
-                    try await runner.process(imageURL: imageURL, outputPath: dest)
+                    try await runner.process(imageURL: imageURL, outputPath: dest, blackPoint: AppSettings.shared.blackPoint)
                 } catch {
                     print("Error processing \(imageURL.lastPathComponent): \(error)")
                     // 個別エラーはログに出すが、バッチは続行
@@ -154,5 +154,18 @@ class BatchProcessor: ObservableObject {
     }
     
     // UI側の管理用フラグ
-    @Published var isProcessing: Bool = false
+    @Published var isProcessing: Bool = false {
+        didSet {
+            let value = isProcessing
+            DispatchQueue.main.async {
+                AppSettings.shared.isBatchProcessing = value
+            }
+        }
+    }
+    
+    deinit {
+        DispatchQueue.main.async {
+            AppSettings.shared.isBatchProcessing = false
+        }
+    }
 }

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Documentation | SplatStereo</title>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="styles.css">
     <style>
         .docs-layout {
@@ -155,22 +156,22 @@
             
             <h3>Japanese / 日本語</h3>
             <ul>
-                <li><a href="#setup-ja">初期セットアップ</a></li>
-                <li><a href="#security-ja">セキュリティ</a></li>
-                <li><a href="#gen-ja">生成と管理</a></li>
+                <li><a href="#intro-ja">はじめに</a></li>
+                <li><a href="#setup-ja">セットアップ</a></li>
+                <li><a href="#gen-ja">AI空間生成</a></li>
                 <li><a href="#view-ja">ビューアー操作</a></li>
                 <li><a href="#anim-ja">アニメーション</a></li>
-                <li><a href="#video-ja">動画出力</a></li>
-                <li><a href="#requirements-ja">動作環境</a></li>
+                <li><a href="#video-ja">動画書き出し</a></li>
+                <li><a href="#requirements-ja">動作環境・保守</a></li>
                 <li><a href="#keys-ja">ショートカット</a></li>
             </ul>
 
             <h3>English</h3>
             <ul>
-                <li><a href="#setup-en">Initial Setup</a></li>
-                <li><a href="#security-en">Security</a></li>
-                <li><a href="#gen-en">Generation</a></li>
-                <li><a href="#view-en">Viewer & Controls</a></li>
+                <li><a href="#intro-en">Introduction</a></li>
+                <li><a href="#setup-en">Setup</a></li>
+                <li><a href="#gen-en">AI Generation</a></li>
+                <li><a href="#view-en">Viewer</a></li>
                 <li><a href="#anim-en">Animation</a></li>
                 <li><a href="#video-en">Video Export</a></li>
                 <li><a href="#requirements-en">Requirements</a></li>
@@ -179,201 +180,176 @@
         </aside>
 
         <main class="docs-content">
+            <!-- Japanese Section -->
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v5.12.1β)</div>
                 
-                <section id="setup-ja">
-                    <h2>初期セットアップ：AIモデルの準備</h2>
-                    <p>SplatStereoの主要機能である「画像からの3D生成」を利用するには、Appleシリコンに最適化されたCoreMLモデル（約2.67GB）のインストールが必要です。</p>
+                <section id="intro-ja">
+                    <h2>1. はじめに</h2>
+                    <p>SplatStereoは、Appleの最新AI技術「SHARP」を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのプロフェッショナル・ツールです。</p>
                     <div class="highlight-box">
-                        <strong>■ AIモデルのインストール手順</strong>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>アプリメニューから <strong>[設定...]</strong> を開くか、ショートカットキー <strong>[ ⌘ , ]</strong> を押します。</li>
-                            <li>[AIモデル] タブを選択します。</li>
-                            <li>[AIモデルをダウンロード] ボタンをクリックして開始します。</li>
-                        </ol>
+                        <strong>3D Gaussian Splattingとは？</strong>
+                        <p>点群でもメッシュでもない、光の粒子が舞うような写実的で滑らかな空間表現が可能な次世代の3Dレンダリング技術です。</p>
                     </div>
                 </section>
 
-                <section id="security-ja">
-                    <h2>インストール後の初回起動について</h2>
-                    <p>SplatStereo β版は現在開発中のため、Appleによる公証（Notarization）をスキップして配布しています。初回起動時にはmacOSのセキュリティ機能（Gatekeeper）により実行が制限されるため、以下のいずれかの手順で起動を行ってください。</p>
-                    
-                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
-                        <strong>■ 手順A：コンテキストメニューから開く（推奨）</strong>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>ダウンロードした <code>SplatStereo.app</code> を「アプリケーション」フォルダへ移動します。</li>
-                            <li>アプリを <strong>[右クリック（または Control + クリック）]</strong> し、メニューから <strong>[開く]</strong> を選択します。</li>
-                            <li>「開発元を確認できませんが、開いてもよろしいですか？」というダイアログが表示されたら、<strong>[開く]</strong> をクリックしてください。</li>
-                        </ol>
-                    </div>
-
-                    <div class="highlight-box" style="border-left-color: var(--accent-indigo);">
-                        <strong>■ 手順B：システム設定から許可する</strong>
-                        <p style="font-size: 0.95rem; margin-top: 10px;">手順Aで「開く」が表示されない場合は、以下の操作を行ってください。</p>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li><code>SplatStereo.app</code> を一度ダブルクリックし、警告が表示されたら <strong>[キャンセル]</strong> で閉じます。</li>
-                            <li><strong>[システム設定] &gt; [プライバシーとセキュリティ]</strong> を開きます。</li>
-                            <li>「"SplatStereo.app"は開発元を確認できないためブロックされました」という表示を確認し、<strong>[そのまま開く]</strong> をクリックします。</li>
-                        </ol>
-                    </div>
-
-                    <div class="highlight-box" style="border-left-color: var(--accent-sky);">
-                        <strong>■ 最終手段：ターミナルで属性を削除する</strong>
-                        <p style="font-size: 0.95rem; margin-top: 10px;">上記の方法でも起動できない場合、隔離属性（Quarantine）を削除します。</p>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>ターミナル.app を起動します。</li>
-                            <li><code>sudo xattr -dr com.apple.quarantine </code> と入力（最後にスペース）。</li>
-                            <li>アプリをターミナルへドラッグ＆ドロップしてパスを入力し、Enter。</li>
-                            <li>Macのパスワードを入力して確定します。</li>
-                        </ol>
-                        <p style="font-size: 0.85rem; margin-top: 10px; font-family: monospace; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;">sudo xattr -dr com.apple.quarantine /Applications/SplatStereo.app</p>
+                <section id="setup-ja">
+                    <h2>2. セットアップとインストール</h2>
+                    <h3>■ セキュリティ許可 (Gatekeeper)</h3>
+                    <p>初回起動時に警告が表示される場合は、アプリを<strong>右クリックして「開く」</strong>を選択し、ダイアログで再度「開く」をクリックしてください。</p>
+                    <div class="highlight-box">
+                        <strong>■ AIモデルの準備</strong>
+                        <p>生成機能の利用には約2.67GBのモデルデータが必要です。<code>設定 (⌘,) > AIモデル</code> タブからダウンロードを開始してください。</p>
                     </div>
                 </section>
 
                 <section id="gen-ja">
-                    <h2>3D空間の生成と管理</h2>
-                    <p>1枚の静止画から、AIが深度と形状を推定して高精細な 3D Gaussian Splatting モデルを構築します。</p>
-                    <h3>✨ AI Studio</h3>
-                    <p>画像をウィンドウにドラッグ＆ドロップし、ツールバーの [3DGS生成] をクリックします。数秒〜数十秒でリアルな 3D 空間が生成され、プロジェクトへ自動的に読み込まれます。</p>
+                    <h2>3. 3D空間の生成 (AI Studio)</h2>
+                    <p>1枚の静止画から、AIが深度と形状を推定して高精細な 3DGS モデルを構築します。</p>
+                    <h3>✨ ハイプレシジョン・モード</h3>
+                    <p>v5.6.1βより搭載された<strong>ブラックポイント調整</strong>により、暗部のディテールを保持し、再構成精度を大幅に向上させることが可能です。設定値を `-0.10` 程度に下げることで、黒潰れを防ぎ精緻な復元が可能になります。</p>
                     <div class="highlight-box">
-                        <strong>フォルダ一括変換:</strong> ツールバーの一括変換アイコンから、複数の画像を一度に 3DGS ファイルへ変換できます。
+                        <strong>フォルダ一括変換:</strong> ツールバーの一括生成アイコンから、大量の画像を自動で順次変換できます。サブフォルダの自動スキャンや、同名ファイルが存在する場合の「スキップ/上書き」設定も可能です。
                     </div>
                 </section>
 
                 <section id="view-ja">
-                    <h2>ビューアーの操作方法</h2>
-                    <p>生成された空間を自由自在に移動し、立体的な体験を調整できます。</p>
+                    <h2>4. ビューアーと表示設定</h2>
+                    <p>多彩な立体視方式と直感的な操作系を備えています。</p>
                     <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
-                        <li><strong>左クリック + ドラッグ:</strong> 空間の回転 (Rotate)</li>
-                        <li><strong>右クリック + ドラッグ:</strong> 平行移動 (Pan)</li>
-                        <li><strong>スクロール / スワイプ:</strong> ズーム (Zoom)</li>
+                        <li><strong>左ドラッグ:</strong> 空間の回転 (Rotate)</li>
+                        <li><strong>右ドラッグ:</strong> 平行移動 (Pan) / <strong>スクロール:</strong> ズーム (Zoom)</li>
+                        <li><strong>Xキー:</strong> 左右スワップ（視差の反転）</li>
                     </ul>
-                    <p>サイドバーの <strong>フォーカス (Focus)</strong> と <strong>奥行き (Depth)</strong> を調整することで、空間の「空気感」をシネマティックに演出できます。</p>
+                    <p>サイドバーの<strong>フォーカス (Focus)</strong>、<strong>奥行き (Depth)</strong>、<strong>カメラロール (Roll)</strong>、<strong>モデル位置 (Offset)</strong>を調整して、最適な空間演出を行ってください。</p>
                 </section>
 
                 <section id="anim-ja">
-                    <h2>キーフレームアニメーション</h2>
-                    <p>時間の経過に沿ったカメラの動きを設計します。SplatStereoのキーフレームは、位置だけでなくズームやピントの状態もすべて記録します。</p>
+                    <h2>5. キーフレームアニメーション</h2>
+                    <p>タイムライン上にカメラの状態（座標、ズーム、エフェクト値）を保存し、滑らかなカメラワークをデザインします。</p>
                     <div class="highlight-box">
-                        <strong>スムーズな遷移:</strong> [Smooth] 設定を有効にすると、キーフレーム間が滑らかな曲線で繋がり、プロフェッショナルなカメラワークになります。
+                        <strong>スムーズな遷移:</strong> 補間方式に「スムーズ」を選択することで、キーフレーム間をスプライン曲線で繋ぎ、プロフェッショナルなカメラワークを実現します。
                     </div>
+                    <h3>🔒 静止時間とロック</h3>
+                    <p>各キーフレームに<strong>静止時間 (Wait Time)</strong>を設定したり、<strong>ロック機能</strong>（サムネイル左上の鍵アイコン）で誤った設定変更を防止したりすることが可能です。</p>
                 </section>
 
                 <section id="video-ja">
-                    <h2>プロ品質の動画出力</h2>
-                    <p>最大 4K 解像度での動画書き出しに対応しています。タイムラインを手動で作らなくても、[円軌道] や [スイング] などのプリセットで手軽に動画を作成できます。</p>
+                    <h2>6. プロ品質の動画出力</h2>
+                    <p>最大 4K 解像度、60fps での動画書き出しに対応。プリセットを利用すれば、数クリックで高度な演出を実現できます。</p>
+                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
+                        <strong>■ 主なオプション</strong>
+                        <ul style="margin-left: 20px; color: var(--text-secondary); line-height: 1.8;">
+                            <li><strong>スタイル:</strong> 円形スイング、手持ちカメラ（手ブレ量/速度調整可）、インフィニティなど。</li>
+                            <li><strong>コマ落とし (Frame Drop):</strong> あえてフレームレートを落とし、ストップモーション風の質感を演出。</li>
+                            <li><strong>ループ再生:</strong> シーケンスをループさせた動画の作成。</li>
+                        </ul>
+                    </div>
                 </section>
 
                 <section id="requirements-ja">
-                    <h2>🖥️ 動作環境と推奨スペック</h2>
-                    <p>SplatStereoは3D Gaussian SplattingのリアルタイムGPUレンダリングを行うため、標準的なアプリより多くのメモリを必要とします。</p>
-                    <div class="highlight-box">
-                        <strong>⚠️ メモリ使用量について</strong>
-                        <p style="margin-top: 10px;">操作中、macOSのGPUコンポジタがレンダリングバッファとして <strong>5〜6 GB</strong> のメモリを使用します。これはアプリの仕様であり、アプリ終了後はOSが自動的に解放します。</p>
-                    </div>
+                    <h2>7. 動作環境と保守</h2>
                     <table class="shortcut-table">
-                        <tr><th>項目</th><th>最小</th><th>推奨</th><th>理想</th></tr>
-                        <tr><td><strong>RAM（統合メモリ）</strong></td><td>16 GB</td><td><strong>24 GB</strong></td><td>32 GB以上</td></tr>
-                        <tr><td><strong>CPU / GPU</strong></td><td>Apple M1</td><td>Apple M2以降</td><td>Apple M3 Pro / M4以降</td></tr>
-                        <tr><td><strong>macOS</strong></td><td>Ventura 13</td><td>Sonoma 14以降</td><td>最新版</td></tr>
-                        <tr><td><strong>空きストレージ</strong></td><td>3 GB以上</td><td>5 GB以上</td><td>10 GB以上</td></tr>
+                        <tr><th>項目</th><th>最小</th><th>推奨</th></tr>
+                        <tr><td><strong>メモリ (RAM)</strong></td><td>16 GB</td><td>24 GB以上</td></tr>
+                        <tr><td><strong>プロセッサ</strong></td><td>Apple M1</td><td>M2 / M3 / M4以降</td></tr>
                     </table>
-                    <p style="font-size: 0.9rem; margin-top: 16px;">※ Intel Mac での動作は保証対象外です。Apple Silicon（M1以降）搭載のMacを推奨します。</p>
+                    <div class="highlight-box">
+                        <strong>⚠️ パフォーマンスのヒント:</strong> Finderで大量の.plyファイルをサムネイル表示すると、macOSの仕様によりシステムメモリを極端に消費します。作業中はFinderを<strong>「リスト表示」</strong>に設定することを強く推奨します。
+                    </div>
                 </section>
 
                 <section id="keys-ja">
-                    <h2>ショートカットキー一覧</h2>
+                    <h2>8. ショートカットキー一覧</h2>
                     <table class="shortcut-table">
                         <tr><th>機能</th><th>操作</th></tr>
                         <tr><td>プロジェクト保存 / 開く</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
                         <tr><td>3DGS生成</td><td><kbd>⌘ G</kbd></td></tr>
-                        <tr><td>プレビュー再生</td><td><kbd>⌘ P</kbd></td></tr>
-                        <tr><td>フル画面切替</td><td><kbd>⌘ F</kbd></td></tr>
-                        <tr><td>キーフレーム追加</td><td><kbd>⌘ K</kbd></td></tr>
-                        <tr><td>ピント調整</td><td><kbd>⌘ [</kbd> / <kbd>⌘ ]</kbd></td></tr>
+                        <tr><td>プレビュー再生 / 停止</td><td><kbd>⌘ P</kbd> / <kbd>.</kbd></td></tr>
+                        <tr><td>キーフレーム追加 / 更新</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
+                        <tr><td>左右スワップ</td><td><kbd>X</kbd></td></tr>
+                        <tr><td>セクション移動</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd></td></tr>
                     </table>
                 </section>
+            </div>
 
-                <hr style="border: 0; border-top: 1px solid var(--border-glass); margin: 80px 0;">
-
-                <div class="lang-switch-info" id="docs-en">English Manual</div>
+            <!-- English Section -->
+            <div class="lang-section" id="docs-en">
+                <div class="lang-switch-info">English Manual (v5.12.1β)</div>
                 
-                <section id="setup-en">
-                    <h2>Initial Setup: AI Model</h2>
-                    <p>To access the generation features, you need to download the CoreML model (approx. 2.67GB) optimized for Apple Silicon.</p>
+                <section id="intro-en">
+                    <h2>1. Introduction</h2>
+                    <p>SplatStereo is a professional tool powered by Apple's "SHARP" AI technology, designed for generating, editing, and exporting high-definition 3D Gaussian Splatting (3DGS) scenes from single images.</p>
                 </section>
 
-                <section id="security-en">
-                    <h2>Security & First-time Launch</h2>
-                    <p>As a beta version, SplatStereo is distributed without Apple Notarization. macOS security (Gatekeeper) may restrict its execution on the first launch. Please follow one of the procedures below.</p>
-
-                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
-                        <strong>■ Procedure A: Context Menu (Recommended)</strong>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>Move <code>SplatStereo.app</code> to your Applications folder.</li>
-                            <li><strong>Right-Click</strong> the app and select <strong>Open</strong>.</li>
-                            <li>Click <strong>Open</strong> again to confirm the launch.</li>
-                        </ol>
-                    </div>
-
-                    <div class="highlight-box" style="border-left-color: var(--accent-indigo);">
-                        <strong>■ Procedure B: System Settings</strong>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>Go to <strong>System Settings > Privacy & Security</strong>.</li>
-                            <li>Find "SplatStereo.app was blocked..." and click <strong>Open Anyway</strong>.</li>
-                        </ol>
-                    </div>
-
-                    <div class="highlight-box" style="border-left-color: var(--accent-sky);">
-                        <strong>■ Final Resort: Terminal</strong>
-                        <p style="font-size: 0.95rem; margin-top: 10px;">Remove the quarantine attribute manually:</p>
-                        <ol style="margin-left: 20px; color: var(--text-secondary);">
-                            <li>Run <code>sudo xattr -dr com.apple.quarantine </code> (add a space).</li>
-                            <li>Drag the app into Terminal and press Enter.</li>
-                        </ol>
-                    </div>
+                <section id="setup-en">
+                    <h2>2. Setup & Installation</h2>
+                    <p>If restricted by Gatekeeper, <strong>right-click the app and select "Open"</strong> to launch. A one-time download of approx. 2.67GB of AI model data is required in Settings (⌘,).</p>
                 </section>
 
                 <section id="gen-en">
-                    <h2>Generation & Workflow</h2>
-                    <p>Drag an image into the interface and hit **[Generate 3DGS]**. The AI will reconstruct the 3D scene from the single 2D input in seconds.</p>
+                    <h2>3. 3D Generation & Batch Mode</h2>
+                    <p>AI estimates depth and shape to build high-definition 3DGS models from a single photo.</p>
+                    <h3>✨ High Precision Mode</h3>
+                    <p>Introduced in v5.6.1β, <strong>Black Point Adjustment</strong> preserves dark detail and significantly improves reconstruction accuracy. Setting it to around `-0.10` prevents clipping in dark areas.</p>
+                    <div class="highlight-box">
+                        <strong>Batch Conversion:</strong> Automatically convert entire folders of images. Supports recursive scanning and file conflict management (Skip/Overwrite).
+                    </div>
                 </section>
 
                 <section id="view-en">
-                    <h2>Controls</h2>
+                    <h2>4. Viewer & Display Settings</h2>
                     <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
-                        <li><strong>Left Click + Drag:</strong> Rotate</li>
-                        <li><strong>Right Click + Drag:</strong> Pan</li>
-                        <li><strong>Scroll:</strong> Zoom</li>
+                        <li><strong>Left Drag:</strong> Rotate</li>
+                        <li><strong>Right Drag:</strong> Pan / <strong>Scroll:</strong> Zoom</li>
+                        <li><strong>X key:</strong> Swap L/R vision</li>
                     </ul>
+                    <p>Fine-tune <strong>Focus</strong>, <strong>Depth</strong>, <strong>Roll</strong>, and <strong>Model Offset</strong> for optimal spatial presentation.</p>
+                </section>
+
+                <section id="anim-en">
+                    <h2>5. Keyframe Animation</h2>
+                    <p>Save camera states on the timeline to design smooth cinematic paths.</p>
+                    <div class="highlight-box">
+                        <strong>Smooth Transitions:</strong> "Smooth" interpolation connects keyframes with spline curves for professional results.
+                    </div>
+                    <h3>🔒 Wait Time & Locking</h3>
+                    <p>Set <strong>Wait Time</strong> per keyframe or use the <strong>Lock feature</strong> (lock icon on thumbnails) to prevent accidental overwriting of settings.</p>
+                </section>
+
+                <section id="video-en">
+                    <h2>6. Professional Video Export</h2>
+                    <p>Supports up to 4K resolution at 60fps. Use presets like Circular Swing, Handheld (Shake), and Infinity for instant dynamic results.</p>
+                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
+                        <strong>■ Advanced Options</strong>
+                        <ul style="margin-left: 20px; color: var(--text-secondary); line-height: 1.8;">
+                            <li><strong>Frame Drop:</strong> Simulate a stop-motion aesthetic by lowering the effective frame rate.</li>
+                            <li><strong>Looping:</strong> Create perfectly looped video sequences.</li>
+                        </ul>
+                    </div>
                 </section>
 
                 <section id="requirements-en">
-                    <h2>🖥️ System Requirements</h2>
-                    <p>SplatStereo performs real-time GPU rendering of 3D Gaussian Splatting (3DGS) scenes, requiring significantly more memory than typical apps.</p>
-                    <div class="highlight-box">
-                        <strong>⚠️ About Memory Usage</strong>
-                        <p style="margin-top: 10px;">During operation, the macOS GPU compositor uses <strong>5–6 GB</strong> of memory for rendering buffers. This is by design; the OS automatically reclaims all memory after the app exits.</p>
-                    </div>
+                    <h2>7. Requirements & Maintenance</h2>
                     <table class="shortcut-table">
-                        <tr><th>Spec</th><th>Minimum</th><th>Recommended</th><th>Ideal</th></tr>
-                        <tr><td><strong>RAM (Unified Memory)</strong></td><td>16 GB</td><td><strong>24 GB</strong></td><td>32 GB or more</td></tr>
-                        <tr><td><strong>CPU / GPU</strong></td><td>Apple M1</td><td>Apple M2 or later</td><td>Apple M3 Pro / M4 or later</td></tr>
-                        <tr><td><strong>macOS</strong></td><td>Ventura 13</td><td>Sonoma 14 or later</td><td>Latest</td></tr>
-                        <tr><td><strong>Free Storage</strong></td><td>3 GB+</td><td>5 GB+</td><td>10 GB+</td></tr>
+                        <tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr>
+                        <tr><td><strong>RAM</strong></td><td>16 GB</td><td>24 GB or more</td></tr>
+                        <tr><td><strong>CPU/GPU</strong></td><td>Apple M1</td><td>M2 / M3 / M4 or later</td></tr>
                     </table>
-                    <p style="font-size: 0.9rem; margin-top: 16px;">* Intel-based Macs are not officially supported. Apple Silicon (M1 or later) is required.</p>
+                    <div class="highlight-box">
+                        <strong>⚠️ Performance Tip:</strong> Browsing many .ply files with thumbnails in Finder can consume significant system memory. <strong>"List View"</strong> is strongly recommended.
+                    </div>
                 </section>
 
                 <section id="keys-en">
-                    <h2>Keyboard Shortcuts</h2>
+                    <h2>8. Keyboard Shortcuts</h2>
                     <table class="shortcut-table">
                         <tr><th>Feature</th><th>Shortcut</th></tr>
-                        <tr><td>Save / Open Project</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
+                        <tr><td>Save / Open</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
                         <tr><td>Generate 3DGS</td><td><kbd>⌘ G</kbd></td></tr>
-                        <tr><td>Preview Playback</td><td><kbd>⌘ P</kbd></td></tr>
-                        <tr><td>Add Keyframe</td><td><kbd>⌘ K</kbd></td></tr>
+                        <tr><td>Preview / Stop</td><td><kbd>⌘ P</kbd> / <kbd>.</kbd></td></tr>
+                        <tr><td>Add / Update Key</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
+                        <tr><td>L/R Swap</td><td><kbd>X</kbd></td></tr>
                     </table>
                 </section>
             </div>

@@ -8,12 +8,12 @@
 "settings_model" = "AI Model";
 "model_not_installed" = "Model Not Installed";
 "model_installed" = "Installed";
-"goto_settings" = "Download in System Settings";
+"model_install_instruction" = "Note: You can download the model in Settings > AI Model";
 "model_description" = "This AI model (approx. 2.67GB) is required to generate 3DGS from images.";
 "reinstall_model_btn" = "Reinstall AI Model";
 
 /* Viewer Controls */
-"viewer_controls" = "Viewer Controls";
+"viewer_controls" = "View";
 "viewer_type" = "Viewer type";
 "viewer_sharp" = "SplatStereo";
 "aspect_ratio" = "Aspect Ratio";
@@ -31,19 +31,23 @@
 "stereo_color_anaglyph" = "Color Anaglyph";
 "stereo_gray_anaglyph" = "Gray Anaglyph";
 "stereo_interlaced" = "Interlaced";
+"viewer_focus" = "Focus";
+"viewer_depth" = "Depth";
+"viewer_zoom" = "Zoom (Magnification)";
+"camera_roll" = "Camera Roll (Tilt)";
+"model_offset" = "Model Offset (Z)";
 "viewer_focus_label %lld" = "Viewer: Focus (%lld)";
 "viewer_depth_label %lld" = "Viewer: Depth (%lld)";
 "stereo_border_settings" = "Border Settings";
 "stereo_border_size" = "Border Size";
 "stereo_border_color" = "Border Color";
-"viewer_depth_label %lld" = "Depth: (%lld)";
 "viewer_zoom_label %.1f" = "Zoom (Magnification): (%.1f)";
 "zoom_sensitivity_label %.1f" = "Zoom Sensitivity (Mouse): (%.1f)";
-"camera_roll" = "Camera Roll (Tilt)";
 "camera_roll_label %lld" = "Camera Roll (Tilt): (%lld)";
+"model_offset_label %lld" = "Model Offset (Z): (%lld)";
 "swap_lr" = "Swap L/R";
 "reset_button" = "Reset";
-"save_image" = "Save Image";
+"save_image" = "Export Image";
 "bg_section" = "Background";
 "bg_mode" = "Background Mode";
 "bg_color" = "Background Color";
@@ -56,11 +60,14 @@
 "generate_button" = "Generate 3DGS";
 "change_image_button" = "Change Image";
 "processing" = "Processing...";
+"cancel_button" = "Cancel Generation";
 
 /* Messages */
 "drop_message" = "Drag & Drop an Image or 3DGS here\nor click to Select";
 "drop_message_image_only" = "Drag & Drop an Image here\nor click to Select";
 "select_file" = "Select File";
+"msg_first_time_notice" = "*First-time only: Setup of the AI model (loading/compilation) may take 10 to 15 seconds.";
+"msg_preparing_execution" = "Preparing execution...";
 "msg_processing" = "Processing...";
 "msg_preprocessing_image" = "Preprocessing image...";
 "msg_running_inference" = "Running inference...";
@@ -106,6 +113,8 @@
 "input_files_label" = "Input Items:";
 "output_folder_label" = "Output Folder:";
 "files_count %lld" = "%lld files found";
+"high_precision_mode" = "High Precision Mode";
+"high_precision_desc" = "Black point adjustment preserves dark detail and significantly improves reconstruction accuracy. Setting it to around -0.10 prevents black clipping and enables precise reconstruction.";
 
 /* Toolbar */
 "toolbar_generate" = "Generate and Load 3DGS File";
@@ -121,10 +130,11 @@
 "toolbar_project_open" = "Open Project";
 "toolbar_zone_project" = "Project";
 
-"batch_description" = "Batch convert images in multiple folders into 3DGS files.";
+"batch_description" = "Batch convert images to 3DGS. *Note: Memory usage may increase with many files (see Help for details).";
 "AIGeneration_description" = "AI infers shape from a single image to generate a high-quality 3DGS file and load it into the project.";
 
 /* Menu Bar */
+"menu_project" = "Project";
 "menu_view" = "View";
 "menu_controls" = "Controls";
 "menu_new_project" = "New...";
@@ -137,7 +147,8 @@
 "menu_open_3dgs" = "Load 3DGS File...";
 "menu_generate_3dgs" = "Generate and Load 3DGS File...";
 "menu_export_video" = "Export Video...";
-"menu_save_snapshot" = "Save Snapshot...";
+"menu_export_selected_video" = "Export Selected Video...";
+"menu_save_snapshot" = "Export Image...";
 "menu_batch_generate" = "Batch Generate 3DGS Files from Images in Folder...";
 "menu_reset_display" = "Reset Display Settings";
 "menu_swap_lr" = "Swap Left/Right";
@@ -145,11 +156,26 @@
 "menu_decrease_focus" = "Decrease Focus";
 "menu_increase_depth" = "Increase Depth";
 "menu_decrease_depth" = "Decrease Depth";
+"menu_increase_model_offset" = "Increase Model Offset (Forward)";
+"menu_decrease_model_offset" = "Decrease Model Offset (Backward)";
 "menu_reset_roll" = "Reset Camera Roll";
 "menu_zoom_in" = "Zoom In";
 "menu_zoom_out" = "Zoom Out";
 "menu_toggle_preview" = "Toggle Preview Playback";
+"menu_preview_selected" = "Preview Selected Keyframe";
+"menu_stop_preview" = "Stop Preview Playback";
 "menu_help" = "SplatStereo Help";
+"menu_online_manual" = "Online Manual...";
+"menu_playback" = "Playback";
+"menu_navigation" = "Navigation";
+"menu_undo" = "Undo";
+"menu_redo" = "Redo";
+"menu_cut" = "Cut";
+"menu_copy" = "Copy";
+"menu_paste" = "Paste";
+"menu_delete" = "Delete";
+"menu_select_all" = "Select All";
+
 
 
 
@@ -161,9 +187,15 @@
 "video_preset_swing" = "Swing";
 "video_preset_infinity" = "Infinity (Figure-8)";
 "video_preset_pulse" = "Pulse";
+"video_preset_handheld" = "Handheld Camera";
 "video_preset_spiral" = "Spiral";
 "video_preset_dollyzoom" = "Dolly Zoom";
 "video_preset_bookmark" = "Keyframe Video";
+"video_preset_circular_swing" = "Circular Swing";
+
+"circular_swing_direction" = "Rotation Direction";
+"circular_swing_clockwise" = "Clockwise";
+"circular_swing_counterclockwise" = "Counter-Clockwise";
 
 "video_orbit_angle" = "Orbit Angle";
 "video_direction" = "Direction";
@@ -173,11 +205,15 @@
 "menu_navigate_viewer" = "Go to Display Settings";
 "menu_navigate_keyframe" = "Go to Keyframe Settings";
 "menu_navigate_video" = "Go to Video Creation";
-"menu_toggle_fullscreen" = "Toggle Full Screen Preview";
+"menu_toggle_fullscreen" = "Enter Full Screen";
+"menu_sidebar" = "Show Sidebar";
 "exit_full_screen" = "Exit Full Screen";
 "menu_keyframe" = "Keyframe";
 "menu_add_keyframe" = "Add Keyframe";
+"menu_duplicate_keyframe" = "Duplicate Keyframe";
 "menu_update_keyframe" = "Update Keyframe";
+"menu_prev_keyframe" = "Previous Keyframe";
+"menu_next_keyframe" = "Next Keyframe";
 "interpolation_title" = "Interpolation";
 "interpolation_default" = "Default";
 "interpolation_smooth" = "Smooth";
@@ -186,6 +222,10 @@
 "video_duration_cycle" = "Total Duration";
 "video_duration_label %lld" = "%llds";
 "video_move_axis" = "Axis";
+"video_swing_pivot" = "Swing Pivot";
+"video_swing_pivot_front" = "Front";
+"video_swing_pivot_center" = "Center";
+"video_swing_pivot_back" = "Back";
 "video_axis_horizontal" = "Horizontal";
 "video_axis_vertical" = "Vertical";
 "video_repeats" = "Repeats";
@@ -194,7 +234,10 @@
 "video_intensity" = "Movement Intensity";
 "video_intensity_label %.1f" = "Intensity: %.1fx";
 "video_res" = "Resolution";
+"image_res" = "Resolution";
 "video_fps" = "FPS";
+"video_spatial_toggle" = "Spatial Video (MV-HEVC)";
+"photo_spatial_toggle" = "Spatial Photo (HEIC)";
 "video_preview_start" = "Preview";
 "video_preview_stop" = "Stop Preview";
 "video_export_btn" = "Export Video";
@@ -227,9 +270,13 @@
 "hand_shake_speed" = "Shake Speed";
 "hand_shake_speed_label %lld" = "Speed: %lld";
 "frame_drop_smooth" = "Smooth (OFF)";
-"bookmark_update_btn" = "Update Keyframe";
+"bookmark_update_btn" = "Reflect Current Camera";
 "bookmark_delete_btn" = "Delete";
+"bookmark_duplicate_btn" = "Duplicate";
 "bookmark_not_selected" = "Select a keyframe to edit";
+"update_confirm_title" = "Overwrite Keyframe?";
+"update_confirm_message" = "The selected keyframe is different from the one you last previewed. Overwrite anyway?";
+"update_confirm_ok" = "Overwrite";
 "menu_save_project" = "Save Project...";
 "menu_load_project" = "Open Project...";
 
@@ -257,3 +304,20 @@
 
 "relink_button" = "Relink...";
 "file_missing" = "File missing";
+"zoom_sensitivity_description" = "Zoom sensitivity affects how responsive the mouse wheel and trackpad are when zooming in the 3D viewer.";
+
+/* Interactive Tutorial Popovers */
+"tutorial_step1_title" = "Import Source";
+"tutorial_step1_detail" = "In SplatStereo, you can import various 3DGS files (.ply, .splat, .spz, .ksplat). However, for optimal performance and compatibility, we highly recommend using .ply files generated directly by this app.\n\n[How to Operate]\n1. Simply drag and drop your 3DGS files directly into this window.\n2. Or, click the 'Load' button in the toolbar or click below to choose a file.";
+"tutorial_step1_action" = "Open 3DGS File...";
+
+"tutorial_step2_title" = "AI Scene Studio";
+"tutorial_step2_detail" = "AI infers shape and depth from a single flat 2D image, generating a realistic 3D scene in seconds. The generated file is loaded into the project automatically.\n\n[How to Operate]\n1. Drag and drop any 2D image into this window to open the generator sheet.\n2. Or, click the 'Generate 3DGS' button in the toolbar or click below to choose an image and start generation.";
+"tutorial_step2_action" = "Start 3D Generation...";
+
+"tutorial_step3_title" = "Camera Direction";
+"tutorial_step3_detail" = "Once your 3D data is loaded, you can freely design camera paths and various visual effects.\n\n[How to Operate]\n1. Rotate, pan, and zoom to adjust your viewpoint using the mouse or trackpad.\n2. Click the 'Add Keyframe (⌘K)' button in the inspector on the right to save the viewpoint to the timeline.\n3. Add multiple keyframes to create a smooth, beautiful camera path.";
+
+"tutorial_step4_title" = "Video Production";
+"tutorial_step4_detail" = "You can render your designed camera animation into high-resolution (up to 4K) videos.\n\n[Features]\n- Supports exporting stereoscopic 'Spatial Video (MV-HEVC)' compatible with Apple Vision Pro.\n- Even without keyframes, you can quickly apply ready-to-use pro cinematic camera presets such as Orbit, Pan, or Swing.";
+

@@ -28,10 +28,10 @@ struct VideoExportSheet: View {
                 
                 HStack {
                     Text("\(Int(exporter.progress * 100))%")
-                        .font(.caption)
+                        .font(.subheadline.bold())
                     Spacer()
                     Text("video_frame_captured")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
             }
@@ -40,7 +40,7 @@ struct VideoExportSheet: View {
             Divider()
             
             Button("video_cancel_export") {
-                // In a real app we'd stop the exporter, but for now we just close
+                exporter.cancelExport()
                 dismiss()
             }
             .padding()
@@ -51,12 +51,26 @@ struct VideoExportSheet: View {
                 handleFrameCaptured(image: image)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SpatialFrameCaptured"))) { notification in
+            if let images = notification.object as? [NSImage], images.count == 2 {
+                handleSpatialFrameCaptured(left: images[0], right: images[1])
+            }
+        }
     }
     
     // This is called when a frame is captured by WebViewPreview
     func handleFrameCaptured(image: NSImage) {
         if exporter.isExporting {
             exporter.appendFrame(image: image)
+            if exporter.isExporting { // If not finished
+                triggerNextFrame()
+            }
+        }
+    }
+    
+    func handleSpatialFrameCaptured(left: NSImage, right: NSImage) {
+        if exporter.isExporting {
+            exporter.appendSpatialFrame(leftImage: left, rightImage: right)
             if exporter.isExporting { // If not finished
                 triggerNextFrame()
             }
@@ -82,7 +96,7 @@ struct SectionView<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.caption)
+                .font(.subheadline.bold())
                 .foregroundColor(.secondary)
             content
         }
