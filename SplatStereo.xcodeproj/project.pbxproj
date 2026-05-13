@@ -106,9 +106,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		T10000012A00000100000001 /* MLSharp */ = {
+		T10000012A00000100000001 /* SplatStereo */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "MLSharp" */;
+			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "SplatStereo" */;
 			buildPhases = (
 				S10000012A00000100000001 /* Sources */,
 				R10000012A00000100000001 /* Resources */,
@@ -117,7 +117,7 @@
 			);
 			dependencies = (
 			);
-			name = MLSharp;
+			name = SplatStereo;
 			productName = SHARP;
 			productReference = A10000012A00000100000001 /* SplatStereo.app */;
 			productType = "com.apple.product-type.application";
@@ -152,7 +152,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				T10000012A00000100000001 /* MLSharp */,
+				T10000012A00000100000001 /* SplatStereo */,
 			);
 		};
 /* End PBXProject section */
@@ -344,7 +344,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = "5.12.1β";
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -370,7 +370,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = "5.12.1β";
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -390,7 +390,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "MLSharp" */ = {
+		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "SplatStereo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BC0000032A00000100000001 /* Debug */,

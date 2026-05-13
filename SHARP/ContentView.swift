@@ -43,11 +43,13 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var moveAmount: Double = 1.0
     var repeats: Double = 1.0
     var modelOffset: Double = 0.0
+    var modelOffsetX: Double = 0.0
+    var modelOffsetY: Double = 0.0
     var shakeAmount: Double = 0.5
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.0, repeats: Double = 1.0, modelOffset: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.0, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -71,13 +73,15 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.moveAmount = moveAmount
         self.repeats = repeats
         self.modelOffset = modelOffset
+        self.modelOffsetX = modelOffsetX
+        self.modelOffsetY = modelOffsetY
         self.shakeAmount = shakeAmount
         self.swingPivot = swingPivot
         self.isLocked = isLocked
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, swingPivot, shakeAmount, isLocked
+        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, swingPivot, shakeAmount, isLocked
     }
 
     init(from decoder: Decoder) throws {
@@ -105,6 +109,8 @@ struct Bookmark: Identifiable, Codable, Equatable {
         moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 1.0
         repeats = try container.decodeIfPresent(Double.self, forKey: .repeats) ?? 1.0
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
+        modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
+        modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
         swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
         shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.5
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
@@ -135,6 +141,8 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(moveAmount, forKey: .moveAmount)
         try container.encode(repeats, forKey: .repeats)
         try container.encode(modelOffset, forKey: .modelOffset)
+        try container.encode(modelOffsetX, forKey: .modelOffsetX)
+        try container.encode(modelOffsetY, forKey: .modelOffsetY)
         try container.encode(swingPivot, forKey: .swingPivot)
         try container.encode(shakeAmount, forKey: .shakeAmount)
         try container.encode(isLocked, forKey: .isLocked)
@@ -155,12 +163,14 @@ struct ProjectSettings: Codable {
     let fov: Double
     let isSwapped: Bool
     let modelOffset: Double
+    let modelOffsetX: Double
+    let modelOffsetY: Double
 
     enum CodingKeys: String, CodingKey {
-        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset
+        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -174,6 +184,8 @@ struct ProjectSettings: Codable {
         self.fov = fov
         self.isSwapped = isSwapped
         self.modelOffset = modelOffset
+        self.modelOffsetX = modelOffsetX
+        self.modelOffsetY = modelOffsetY
     }
 
     init(from decoder: Decoder) throws {
@@ -191,6 +203,8 @@ struct ProjectSettings: Codable {
         fov = try container.decodeIfPresent(Double.self, forKey: .fov) ?? 45.0
         isSwapped = try container.decodeIfPresent(Bool.self, forKey: .isSwapped) ?? false
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
+        modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
+        modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
     }
 }
 
@@ -264,6 +278,9 @@ struct ContentView: View {
     @State fileprivate var saveImageSignal: Bool = false
     @State fileprivate var isShowingPLYPreview = false
     @State fileprivate var gpuReleaseSignal: Int = 0  // Incremented to flush GPU memory before scene switch
+    @State fileprivate var cameraX: Double = 0.0
+    @State fileprivate var cameraY: Double = 0.0
+    @State fileprivate var cameraZ: Double = 0.0
     
     // Sheet States
     @State fileprivate var isShowingGenerationSheet = false
@@ -278,6 +295,7 @@ struct ContentView: View {
     @State fileprivate var scrollTarget: String? = nil
     @State fileprivate var isVideoExportExpanded = true
     @State fileprivate var isInteractingWithPreview = false
+    @State fileprivate var isModelPositionExpanded = false
     
     // Video Export States
     @StateObject fileprivate var videoExporter = VideoExporter()
@@ -422,7 +440,7 @@ struct ContentView: View {
                         .padding(.horizontal, 4)
 
                     VStack(alignment: .leading, spacing: 12) { // Settings sections
-                        // Status Guidance for v5.12.1β
+                        // Status Guidance for v1.0.0GM
                         if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) || (isShowingPLYPreview && bookmarks.isEmpty) {
                             HStack(spacing: 8) {
                                 if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) {
@@ -585,24 +603,73 @@ struct ContentView: View {
                                     .tint(.brightBlue)
                                 }
 
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("model_offset")
-                                            .font(.headline.bold())
-                                            .foregroundColor(.white)
-                                        Spacer()
-                                        NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
-                                            syncSelectedKeyframeFromGlobalSettings()
+                                DisclosureGroup(isExpanded: $isModelPositionExpanded) {
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("model_offset")
+                                                    .font(.headline.bold())
+                                                    .foregroundColor(.white)
+                                                Spacer()
+                                                NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            }
+                                            Slider(value: $settings.modelOffset, in: -10...10, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "modelOffset", value: settings.modelOffset) }
+                                                else { 
+                                                    endSliderUndo(for: "modelOffset", property: \.modelOffset)
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            })
+                                            .tint(.brightBlue)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("model_offset_x")
+                                                    .font(.headline.bold())
+                                                    .foregroundColor(.white)
+                                                Spacer()
+                                                NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.0f") {
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            }
+                                            Slider(value: $settings.modelOffsetX, in: -10...10, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "modelOffsetX", value: settings.modelOffsetX) }
+                                                else { 
+                                                    endSliderUndo(for: "modelOffsetX", property: \.modelOffsetX)
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            })
+                                            .tint(.brightBlue)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("model_offset_y")
+                                                    .font(.headline.bold())
+                                                    .foregroundColor(.white)
+                                                Spacer()
+                                                NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.0f") {
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            }
+                                            Slider(value: $settings.modelOffsetY, in: -10...10, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "modelOffsetY", value: settings.modelOffsetY) }
+                                                else { 
+                                                    endSliderUndo(for: "modelOffsetY", property: \.modelOffsetY)
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
+                                            })
+                                            .tint(.brightBlue)
                                         }
                                     }
-                                    Slider(value: $settings.modelOffset, in: -10...10, step: 1, onEditingChanged: { editing in
-                                        if editing { startSliderUndo(for: "modelOffset", value: settings.modelOffset) }
-                                        else { 
-                                            endSliderUndo(for: "modelOffset", property: \.modelOffset)
-                                            syncSelectedKeyframeFromGlobalSettings()
-                                        }
-                                    })
-                                    .tint(.brightBlue)
+                                    .padding(.top, 8)
+                                } label: {
+                                    Text("model_position_settings")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
                                 }
                             }
                                 
@@ -730,6 +797,36 @@ struct ContentView: View {
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.darkBlue)
+
+                                // 絶対座標表示
+                                Divider()
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("coordinates_title")
+                                        .font(.headline.bold())
+                                        .foregroundColor(.white)
+                                        .padding(.bottom, 2)
+                                    
+                                    HStack {
+                                        Text("coordinates_camera")
+                                            .font(.caption.bold())
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text(String(format: "X: %.2f  Y: %.2f  R: %.1f°", cameraX, cameraY, settings.roll))
+                                            .font(.system(.caption, design: .monospaced))
+                                            .foregroundColor(.white)
+                                    }
+                                    
+                                    HStack {
+                                        Text("coordinates_model")
+                                            .font(.caption.bold())
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
+                                            .font(.system(.caption, design: .monospaced))
+                                            .foregroundColor(.white)
+                                    }
+                                }
+                                .padding(.vertical, 4)
                                 }
                                 .disabled(isPreviewing || selectedBookmarkIds.count > 1)
                                 .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
@@ -1282,7 +1379,6 @@ struct ContentView: View {
                 // プレビュー終了時
                 if let preselectedId = previewPreselectedBookmarkId,
                    let preselected = bookmarks.first(where: { $0.id == preselectedId }) {
-                    // 退避していた選択状態を正確に復元
                     selectedBookmarkId = preselectedId
                     selectedBookmarkIds = previewPreselectedBookmarkIds
                     
@@ -1292,6 +1388,8 @@ struct ContentView: View {
                     settings.roll = preselected.roll
                     settings.fov = preselected.fov
                     settings.modelOffset = preselected.modelOffset
+                    settings.modelOffsetX = preselected.modelOffsetX
+                    settings.modelOffsetY = preselected.modelOffsetY
                     
                     exportPreset = preselected.videoPreset
                     exportOrbitAngle = preselected.orbitAngle
@@ -1345,18 +1443,13 @@ struct ContentView: View {
                     .frame(width: 260, height: 260)
                     .blur(radius: 40)
                 
-                // App Icon with glass elevation
-                ZStack {
-                    RoundedRectangle(cornerRadius: 38)
-                        .fill(.ultraThinMaterial)
-                        .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 15)
-                    
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 150, height: 150)
-                }
-                .frame(width: 164, height: 164)
+                // App Icon (No white margins, 1:1 full aspect ratio)
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 220, height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 48))
+                    .shadow(color: .black.opacity(0.35), radius: 25, x: 0, y: 15)
             }
             .padding(.top, 20)
             
@@ -2148,6 +2241,8 @@ struct ContentView: View {
         settings.stereoBorderColor = "#000000FF"
         settings.fov = 45.0
         settings.modelOffset = 0.0
+        settings.modelOffsetX = 0.0
+        settings.modelOffsetY = 0.0
         settings.backgroundColor = "#000000FF"
         settings.backgroundColorBottom = "#333333FF"
         resetViewer()
@@ -2241,7 +2336,9 @@ struct ContentView: View {
             stereoBorderColor: settings.stereoBorderColor,
             fov: settings.fov,
             isSwapped: settings.isSwapped,
-            modelOffset: settings.modelOffset
+            modelOffset: settings.modelOffset,
+            modelOffsetX: settings.modelOffsetX,
+            modelOffsetY: settings.modelOffsetY
         )
         
         let data = ProjectData(
@@ -2381,6 +2478,8 @@ struct ContentView: View {
                     self.settings.stereoBorderColor = "#000000FF"
                     self.settings.fov = 45.0
                     self.settings.modelOffset = 0.0
+                    self.settings.modelOffsetX = 0.0
+                    self.settings.modelOffsetY = 0.0
                     self.settings.backgroundColor = "#000000FF"
                     self.settings.backgroundColorBottom = "#333333FF"
                     
@@ -3094,6 +3193,8 @@ extension ContentView {
                 self.settings.roll = bookmark.roll
                 self.settings.fov = bookmark.fov
                 self.settings.modelOffset = bookmark.modelOffset
+                self.settings.modelOffsetX = bookmark.modelOffsetX
+                self.settings.modelOffsetY = bookmark.modelOffsetY
                 
                 self.exportPreset = bookmark.videoPreset
                 self.exportOrbitAngle = bookmark.orbitAngle
@@ -3147,6 +3248,8 @@ extension ContentView {
                 moveAmount: newBookmark.moveAmount,
                 repeats: newBookmark.repeats,
                 modelOffset: newBookmark.modelOffset,
+                modelOffsetX: newBookmark.modelOffsetX,
+                modelOffsetY: newBookmark.modelOffsetY,
                 swingPivot: newBookmark.swingPivot
             )
             addBookmark(newBookmark, after: idx)
@@ -3229,6 +3332,8 @@ extension ContentView {
             self.settings.roll = primary.roll
             self.settings.fov = primary.fov
             self.settings.modelOffset = primary.modelOffset
+            self.settings.modelOffsetX = primary.modelOffsetX
+            self.settings.modelOffsetY = primary.modelOffsetY
             
             if !self.isPreviewing && !self.isExportingVideo {
                 self.exportPreset = primary.videoPreset
@@ -3277,6 +3382,8 @@ extension ContentView {
                 moveAmount: old.moveAmount,
                 repeats: old.repeats,
                 modelOffset: content.modelOffset,
+                modelOffsetX: content.modelOffsetX,
+                modelOffsetY: content.modelOffsetY,
                 swingPivot: old.swingPivot
             )
             
@@ -3306,6 +3413,8 @@ extension ContentView {
         bookmarks[idx].fov = settings.fov
         bookmarks[idx].roll = settings.roll
         bookmarks[idx].modelOffset = settings.modelOffset
+        bookmarks[idx].modelOffsetX = settings.modelOffsetX
+        bookmarks[idx].modelOffsetY = settings.modelOffsetY
         triggerKeyframeFlash(id: id)
         settings.isDirty = true
     }
@@ -3513,9 +3622,9 @@ extension ContentView {
         HStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 40, height: 40)
-                .cornerRadius(10)
-                .shadow(color: .black.opacity(0.35), radius: 6)
+                .frame(width: 48, height: 48)
+                .cornerRadius(12)
+                .shadow(color: .black.opacity(0.35), radius: 8)
             
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -4842,6 +4951,8 @@ extension ContentView {
             backgroundColor: $settings.backgroundColor,
             isInteracting: $isInteractingWithPreview,
             modelOffset: $settings.modelOffset,
+            modelOffsetX: $settings.modelOffsetX,
+            modelOffsetY: $settings.modelOffsetY,
             backgroundColorBottom: $settings.backgroundColorBottom,
             bgMode: $settings.bgMode,
             isIndividualExportMode: $isIndividualExportMode,
@@ -4859,6 +4970,9 @@ extension ContentView {
             zoomOutSignal: $zoomOutSignal,
             exportFrameSignal: $exportFrameSignal,
             exportProgress: $exportProgress,
+            cameraX: $cameraX,
+            cameraY: $cameraY,
+            cameraZ: $cameraZ,
             config: config,
             isActive: true,
             gpuReleaseSignal: gpuReleaseSignal,

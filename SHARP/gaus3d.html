@@ -297,6 +297,8 @@
     let currentDepth = 30;
     let currentRoll = 0;
     let modelOffset = 0;
+    let modelOffsetX = 0;
+    let modelOffsetY = 0;
     
     let Param = self.location.search;
   //  let mode = Param.substring(1, Param.length);
@@ -631,6 +633,16 @@
             if (params.modelOffset !== undefined) {
                 modelOffset = params.modelOffset;
                 if (spmesh) spmesh.position.z = modelOffset;
+                needsUpdate = true;
+            }
+            if (params.modelOffsetX !== undefined) {
+                modelOffsetX = params.modelOffsetX;
+                if (spmesh) spmesh.position.x = modelOffsetX;
+                needsUpdate = true;
+            }
+            if (params.modelOffsetY !== undefined) {
+                modelOffsetY = params.modelOffsetY;
+                if (spmesh) spmesh.position.y = modelOffsetY;
                 needsUpdate = true;
             }
             
@@ -1161,7 +1173,7 @@
                     
                     if (this.isContinuous && this.posCurve && this.tarCurve) {
                         // Map localT_global to curve parameter space u, respecting segments
-                        let u = (i + localT) / segments;
+                        let u = (i + localT_move) / segments;
                         if (this.isLoop) u = u % 1.0;
                         else u = Math.max(0, Math.min(1.0, u));
                         
@@ -1267,6 +1279,23 @@
                         this.controls.target.copy(baseTarget);
                     }
                     
+                    // Model position interpolation across all three axes (X, Y, Z)
+                    const mOffset1_z = p1.modelOffset !== undefined ? p1.modelOffset : 0;
+                    const mOffset2_z = p2.modelOffset !== undefined ? p2.modelOffset : mOffset1_z;
+                    modelOffset = mOffset1_z + (mOffset2_z - mOffset1_z) * localT_move;
+
+                    const mOffset1_x = p1.modelOffsetX !== undefined ? p1.modelOffsetX : 0;
+                    const mOffset2_x = p2.modelOffsetX !== undefined ? p2.modelOffsetX : mOffset1_x;
+                    modelOffsetX = mOffset1_x + (mOffset2_x - mOffset1_x) * localT_move;
+
+                    const mOffset1_y = p1.modelOffsetY !== undefined ? p1.modelOffsetY : 0;
+                    const mOffset2_y = p2.modelOffsetY !== undefined ? p2.modelOffsetY : mOffset1_y;
+                    modelOffsetY = mOffset1_y + (mOffset2_y - mOffset1_y) * localT_move;
+
+                    if (spmesh) {
+                        spmesh.position.set(modelOffsetX, modelOffsetY, modelOffset);
+                    }
+                    
                     if (p1.useCameraShake) {
                         const amt = (p1.shakeAmount !== undefined ? p1.shakeAmount : 0.5) * 0.06; 
                         const spd = Math.pow(shakeSpeed !== undefined ? shakeSpeed : 5, 3.0) * 0.3;
@@ -1350,7 +1379,9 @@
             roll: calculatedRoll,
             focus: currentFocus,
             depth: currentDepth,
-            modelOffset: modelOffset
+            modelOffset: modelOffset,
+            modelOffsetX: modelOffsetX,
+            modelOffsetY: modelOffsetY
         };
         
         let thumbnail = null;
@@ -1447,6 +1478,23 @@
             if (b.modelOffset !== undefined) {
                 modelOffset = b.modelOffset;
                 if (spmesh) spmesh.position.z = modelOffset;
+            } else {
+                modelOffset = 0;
+                if (spmesh) spmesh.position.z = 0;
+            }
+            if (b.modelOffsetX !== undefined) {
+                modelOffsetX = b.modelOffsetX;
+                if (spmesh) spmesh.position.x = modelOffsetX;
+            } else {
+                modelOffsetX = 0;
+                if (spmesh) spmesh.position.x = 0;
+            }
+            if (b.modelOffsetY !== undefined) {
+                modelOffsetY = b.modelOffsetY;
+                if (spmesh) spmesh.position.y = modelOffsetY;
+            } else {
+                modelOffsetY = 0;
+                if (spmesh) spmesh.position.y = 0;
             }
             
             currentRoll = b.roll || 0;
@@ -1880,8 +1928,8 @@
             }
                 // console.log(renderer.info.memory);
                spmesh = new SplatMesh(init);
-               spmesh.quaternion.set(0, 0, 0, 1);
-               spmesh.position.set(0, 0, modelOffset);
+                spmesh.quaternion.set(0, 0, 0, 1);
+               spmesh.position.set(modelOffsetX, modelOffsetY, modelOffset);
         //    await spmesh.initialized;
               threeScene.add(spmesh);
               
@@ -1971,7 +2019,13 @@
                               focus: currentFocus,
                               depth: currentDepth,
                               roll: currentRoll,
-                              fov: camera.fov
+                              fov: camera.fov,
+                              cameraX: camera.position.x,
+                              cameraY: camera.position.y,
+                              cameraZ: camera.position.z,
+                              modelX: modelOffsetX,
+                              modelY: modelOffsetY,
+                              modelZ: modelOffset
                           });
                       }
                   }

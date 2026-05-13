@@ -32,13 +32,15 @@
 "stereo_color_anaglyph" = "カラーアナグリフ";
 "stereo_gray_anaglyph" = "グレイアナグリフ";
 "stereo_interlaced" = "インターレース";
-"viewer_focus" = "フォーカス";
-"viewer_depth" = "奥行き";
+"viewer_focus" = "ステレオウインドウ";
+"viewer_depth" = "ステレオベース";
 "viewer_zoom" = "ズーム (倍率)";
 "camera_roll" = "カメラロール (傾き)";
 "model_offset" = "モデル位置 (前後)";
-"viewer_focus_label %lld" = "フォーカス: (%lld)";
-"viewer_depth_label %lld" = "奥行き: (%lld)";
+"model_offset_x" = "モデル位置 (左右)";
+"model_offset_y" = "モデル位置 (上下)";
+"viewer_focus_label %lld" = "ステレオウインドウ: (%lld)";
+"viewer_depth_label %lld" = "ステレオベース: (%lld)";
 "stereo_border_settings" = "境界線の設定";
 "stereo_border_size" = "線の太さ";
 "stereo_border_color" = "線の色";
@@ -57,6 +59,13 @@
 "bg_gradient" = "グラデーション";
 "bg_color_top" = "上部カラー";
 "bg_color_bottom" = "下部カラー";
+
+/* Coordinates */
+"coordinates_title" = "絶対座標";
+"coordinates_camera" = "カメラ:";
+"coordinates_model" = "モデル:";
+
+"model_position_settings" = "モデルの位置";
 
 /* Generation */
 "generate_button" = "3DGS生成";
@@ -157,10 +166,10 @@
 "menu_batch_generate" = "フォルダ内の画像を3DGSファイルへ一括生成する...";
 "menu_reset_display" = "表示設定をリセットする";
 "menu_swap_lr" = "左右スワップ";
-"menu_increase_focus" = "フォーカスを増やす";
-"menu_decrease_focus" = "フォーカスを減らす";
-"menu_increase_depth" = "奥行きを増やす";
-"menu_decrease_depth" = "奥行きを減らす";
+"menu_increase_focus" = "ステレオウインドウ：手前";
+"menu_decrease_focus" = "ステレオウインドウ：奥";
+"menu_increase_depth" = "ステレオベースを広げる";
+"menu_decrease_depth" = "ステレオベースを狭める";
 "menu_increase_model_offset" = "モデル位置を前へ";
 "menu_decrease_model_offset" = "モデル位置を後ろへ";
 "menu_reset_roll" = "ポーズリセット";
@@ -315,11 +324,11 @@
 
 /* Interactive Tutorial Popovers */
 "tutorial_step1_title" = "素材の読み込み";
-"tutorial_step1_detail" = "SplatStereoでは、様々な3DGS形式（.ply、.splat、.spz、.ksplat）を読み込むことができますが、最大限のパフォーマンスと最適化のため、本アプリで生成された .ply ファイルのご利用を推奨しています。\n\n【操作方法】\n1. 3Dファイルをこのウィンドウに直接ドラッグ＆ドロップします。\n2. または、上部メニューの「読み込む」ボタン、もしくは下のボタンからファイルを選択して読み込みます。";
+"tutorial_step1_detail" = "SplatStereoでは、様々な3DGS形式（.ply、.splat、.spz、.ksplat）を読み込むことができますが、最大限のパフォーマンスと最適化のため、本アプリで生成された .ply ファイルのご利用を推奨しています。\n\n【操作方法】\n1. 3Dファイルをこのウインドウに直接ドラッグ＆ドロップします。\n2. または、上部メニューの「読み込む」ボタン、もしくは下のボタンからファイルを選択して読み込みます。";
 "tutorial_step1_action" = "3DGSファイルを開く…";
 
 "tutorial_step2_title" = "AI空間生成";
-"tutorial_step2_detail" = "1枚の平面画像（2D）から、AIが形状と奥行きを推論してリアルな3D空間を瞬時に生成します。生成されたデータは自動的にプロジェクトへ読み込まれます。\n\n【操作方法】\n1. 通常の画像をこのウィンドウにドラッグ＆ドロップすると生成画面が開きます。\n2. または、上部メニューの「3DGS生成」ボタン、もしくは下のボタンを押して画像を読み込み、生成を開始します。";
+"tutorial_step2_detail" = "1枚の平面画像（2D）から、AIが形状と奥行きを推論してリアルな3D空間を瞬時に生成します。生成されたデータは自動的にプロジェクトへ読み込まれます。\n\n【操作方法】\n1. 通常の画像をこのウインドウにドラッグ＆ドロップすると生成画面が開きます。\n2. または、上部メニューの「3DGS生成」ボタン、もしくは下のボタンを押して画像を読み込み、生成を開始します。";
 "tutorial_step2_action" = "画像から3D生成を開始…";
 
 "tutorial_step3_title" = "演出・カメラワーク";

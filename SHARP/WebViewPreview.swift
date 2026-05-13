@@ -164,6 +164,8 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var backgroundColor: String
     @Binding var isInteracting: Bool
     @Binding var modelOffset: Double
+    @Binding var modelOffsetX: Double
+    @Binding var modelOffsetY: Double
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
@@ -182,6 +184,9 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var isIndividualExportMode: Bool
     @Binding var exportFrameSignal: Int
     @Binding var exportProgress: Double
+    @Binding var cameraX: Double
+    @Binding var cameraY: Double
+    @Binding var cameraZ: Double
 
     var config: WebViewPreviewConfig
     
@@ -193,7 +198,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Bool>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Bool>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -211,6 +216,8 @@ struct WebViewPreview: NSViewRepresentable {
         self._backgroundColor = backgroundColor
         self._isInteracting = isInteracting
         self._modelOffset = modelOffset
+        self._modelOffsetX = modelOffsetX
+        self._modelOffsetY = modelOffsetY
         self._backgroundColorBottom = backgroundColorBottom
         self._bgMode = bgMode
         self._isIndividualExportMode = isIndividualExportMode
@@ -226,6 +233,9 @@ struct WebViewPreview: NSViewRepresentable {
         self._isPreviewing = isPreviewing
         self._zoomInSignal = zoomInSignal
         self._zoomOutSignal = zoomOutSignal
+        self._cameraX = cameraX
+        self._cameraY = cameraY
+        self._cameraZ = cameraZ
         self.config = config
         self.isActive = isActive
         self.gpuReleaseSignal = gpuReleaseSignal
@@ -463,7 +473,9 @@ struct WebViewPreview: NSViewRepresentable {
                                coord.lastSyncedBackgroundMode != bgMode ||
                                coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize ||
                                coord.lastSyncedStereoBorderColor != AppSettings.shared.stereoBorderColor ||
-                               coord.lastSyncedModelOffset != modelOffset
+                               coord.lastSyncedModelOffset != modelOffset ||
+                               coord.lastSyncedModelOffsetX != modelOffsetX ||
+                               coord.lastSyncedModelOffsetY != modelOffsetY
         
         if (needsParamUpdate || forceParamUpdate) && !isPreviewing && !isExportingVideo {
             let params: [String: Any] = [
@@ -479,7 +491,9 @@ struct WebViewPreview: NSViewRepresentable {
                 "bgMode": bgMode,
                 "stereoBorderSize": AppSettings.shared.stereoBorderSize,
                 "stereoBorderColor": AppSettings.shared.stereoBorderColor,
-                "modelOffset": modelOffset
+                "modelOffset": modelOffset,
+                "modelOffsetX": modelOffsetX,
+                "modelOffsetY": modelOffsetY
             ]
             
             if let data = try? JSONSerialization.data(withJSONObject: params),
@@ -497,6 +511,8 @@ struct WebViewPreview: NSViewRepresentable {
                 coord.lastSyncedBackgroundColorBottom = backgroundColorBottom
                 coord.lastSyncedBackgroundMode = bgMode
                 coord.lastSyncedModelOffset = modelOffset
+                coord.lastSyncedModelOffsetX = modelOffsetX
+                coord.lastSyncedModelOffsetY = modelOffsetY
                 coord.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
                 coord.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor
                 
@@ -593,7 +609,7 @@ struct WebViewPreview: NSViewRepresentable {
             
             let selectedIdsKey = selectedBookmarkIds.map { $0.uuidString }.sorted().joined(separator: ",")
             let bookmarksContentKey = bookmarksToSync.map { 
-                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))" 
+                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))" 
             }.joined(separator: "|")
             let bookmarkStateKey = "\(bookmarksToSync.count)_\(bookmarksContentKey)_\(config.isSmoothTransition)_\(config.isPlayContinuously)_\(config.isLoopSequence)_\(String(format: "%.2f", config.playbackSpeed))_\(config.exportPreset)_\(config.exportFrameDrop)_\(config.useFrameDrop)_\(isIndividualExportMode)_\(selectedIdsKey)"
             
@@ -711,6 +727,9 @@ struct WebViewPreview: NSViewRepresentable {
         let repeats: Double
         let swingPivot: Double
         let shakeAmount: Double
+        let modelOffset: Double
+        let modelOffsetX: Double
+        let modelOffsetY: Double
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -830,6 +849,8 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedBackgroundColorBottom: String = ""
         var lastSyncedBackgroundMode: Int = -1
         var lastSyncedModelOffset: Double = -999.0
+        var lastSyncedModelOffsetX: Double = -999.0
+        var lastSyncedModelOffsetY: Double = -999.0
         var lastSyncedStereoBorderSize: Double = -1.0
         var lastSyncedStereoBorderColor: String = ""
         
@@ -955,7 +976,10 @@ struct WebViewPreview: NSViewRepresentable {
                         moveAmount: b.moveAmount,
                         repeats: b.repeats,
                         swingPivot: b.swingPivot,
-                        shakeAmount: b.shakeAmount
+                        shakeAmount: b.shakeAmount,
+                        modelOffset: b.modelOffset,
+                        modelOffsetX: b.modelOffsetX,
+                        modelOffsetY: b.modelOffsetY
                     )
                 }
                 
@@ -1086,6 +1110,9 @@ struct WebViewPreview: NSViewRepresentable {
                     if let fov = toDouble(body["fov"]) { self.parent.fov = fov }
                     if let d = toDouble(body["depth"]) { self.parent.depth = d }
                     if let r = toDouble(body["roll"]) { self.parent.roll = r }
+                    if let cx = toDouble(body["cameraX"]) { self.parent.cameraX = cx }
+                    if let cy = toDouble(body["cameraY"]) { self.parent.cameraY = cy }
+                    if let cz = toDouble(body["cameraZ"]) { self.parent.cameraZ = cz }
                 }
             }
 
@@ -1277,6 +1304,8 @@ struct WebViewPreview: NSViewRepresentable {
                 let depth = toDouble(body["depth"]) ?? 30.0
                 
                 let modelOffset = toDouble(body["modelOffset"]) ?? 0.0
+                let modelOffsetX = toDouble(body["modelOffsetX"]) ?? 0.0
+                let modelOffsetY = toDouble(body["modelOffsetY"]) ?? 0.0
                 
                 let bookmark = Bookmark(
                     id: id,
@@ -1289,7 +1318,9 @@ struct WebViewPreview: NSViewRepresentable {
                     focus: focus,
                     depth: depth,
                     fps: 60,
-                    modelOffset: modelOffset
+                    modelOffset: modelOffset,
+                    modelOffsetX: modelOffsetX,
+                    modelOffsetY: modelOffsetY
                 )
                 parent.onBookmarkCaptured?(bookmark)
             }

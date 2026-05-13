@@ -29,6 +29,8 @@ class AppSettings: ObservableObject {
     @AppStorage("fov") var fov: Double = 45.0
     @AppStorage("zoomSensitivity") var zoomSensitivity: Double = 0.5
     @AppStorage("modelOffset") var modelOffset: Double = 0.0
+    @AppStorage("modelOffsetX") var modelOffsetX: Double = 0.0
+    @AppStorage("modelOffsetY") var modelOffsetY: Double = 0.0
     @AppStorage("blackPoint") var blackPoint: Double = 0.0
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0

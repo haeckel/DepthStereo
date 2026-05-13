@@ -32,12 +32,14 @@
 "stereo_gray_anaglyph" = "Gray Anaglyph";
 "stereo_interlaced" = "Interlaced";
 "viewer_focus" = "Focus";
-"viewer_depth" = "Depth";
+"viewer_depth" = "Stereo Base";
 "viewer_zoom" = "Zoom (Magnification)";
 "camera_roll" = "Camera Roll (Tilt)";
 "model_offset" = "Model Offset (Z)";
+"model_offset_x" = "Model Offset (Left/Right)";
+"model_offset_y" = "Model Offset (Up/Down)";
 "viewer_focus_label %lld" = "Viewer: Focus (%lld)";
-"viewer_depth_label %lld" = "Viewer: Depth (%lld)";
+"viewer_depth_label %lld" = "Viewer: Stereo Base (%lld)";
 "stereo_border_settings" = "Border Settings";
 "stereo_border_size" = "Border Size";
 "stereo_border_color" = "Border Color";
@@ -55,6 +57,13 @@
 "bg_gradient" = "Gradient";
 "bg_color_top" = "Top Color";
 "bg_color_bottom" = "Bottom Color";
+
+/* Coordinates */
+"coordinates_title" = "Absolute Coordinates";
+"coordinates_camera" = "Camera:";
+"coordinates_model" = "Model:";
+
+"model_position_settings" = "Model Position";
 
 /* Generation */
 "generate_button" = "Generate 3DGS";
@@ -154,8 +163,8 @@
 "menu_swap_lr" = "Swap Left/Right";
 "menu_increase_focus" = "Increase Focus";
 "menu_decrease_focus" = "Decrease Focus";
-"menu_increase_depth" = "Increase Depth";
-"menu_decrease_depth" = "Decrease Depth";
+"menu_increase_depth" = "Increase Stereo Base";
+"menu_decrease_depth" = "Decrease Stereo Base";
 "menu_increase_model_offset" = "Increase Model Offset (Forward)";
 "menu_decrease_model_offset" = "Decrease Model Offset (Backward)";
 "menu_reset_roll" = "Reset Camera Roll";
