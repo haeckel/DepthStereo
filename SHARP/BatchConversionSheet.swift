@@ -183,7 +183,7 @@ struct BatchConversionSheet: View {
                         .background(Capsule().fill(Color.blue.opacity(0.1)))
                 }
                 
-                Slider(value: $settings.blackPoint, in: -0.1...0.0, step: 0.01)
+                Slider(value: $settings.blackPoint, in: -0.03...0.0, step: 0.01)
                     .tint(.blue)
                 
                 Text("high_precision_desc")

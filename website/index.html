@@ -40,12 +40,12 @@
     <section class="hero">
         <div class="hero-background"></div>
         <div class="hero-content">
-            <div class="hero-app-icon reveal">
+            <a href="#download" class="hero-app-icon reveal">
                 <img src="assets/app_icon.png" alt="SplatStereo Icon">
-            </div>
+            </a>
             <div class="hero-text-panel reveal">
                 <div class="hero-app-name">SplatStereo</div>
-                <div class="hero-version" data-i18n="hero-version">v1.0.1 (2026.05.14)</div>
+                <div class="hero-version" data-i18n="hero-version">v1.0.2 (2026.05.14)</div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">SplatStereo は、1枚の画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。</p>
@@ -143,6 +143,18 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v1.0.2 -->
+            <div class="update-card">
+                <div class="update-header">
+                    <span class="version-tag">v1.0.2</span>
+                    <span class="update-date">2026.05.14</span>
+                </div>
+                <ul class="update-list">
+                    <li>「暗部復元モード（ブラックポイント調整）」の調整範囲を 0.0 〜 -0.03 に最適化し、より直感的にモデルの欠損を補完できるよう改善しました。</li>
+                    <li>UIの変更に合わせて、日本語ユーザーマニュアル、プロジェクト仕様書、および公式サイトの情報を最新の仕様に更新しました。</li>
+                </ul>
+            </div>
+
             <!-- v1.0.1 -->
             <div class="update-card">
                 <div class="update-header">
@@ -509,7 +521,7 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-sky); font-weight: 600; text-shadow: 0 0 15px rgba(14, 165, 233, 0.3); margin-bottom: 40px;">SplatStereo v1.0.1 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-sky); font-weight: 600; text-shadow: 0 0 15px rgba(14, 165, 233, 0.3); margin-bottom: 40px;">SplatStereo v1.0.2 がリリースされました。</p>
             <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
 

@@ -124,7 +124,7 @@ class SHARPModelRunner: ObservableObject {
         
         if blackPoint != 0.0 {
             // ブラックポイント調整（負の値で黒を持ち上げる）
-            // 例: blackPoint = -0.10 の場合、[0, 1] -> [0.10, 1.0] にマップ
+            // 例: blackPoint = -0.01 の場合、[0, 1] -> [0.01, 1.0] にマップ
             // R' = R * (1.0 + blackPoint) - blackPoint
             let bias = Float(-blackPoint)
             let scale = Float(1.0 + blackPoint)

@@ -1205,7 +1205,7 @@ struct ContentView: View {
                 }
                 .aspectRatio(effectiveRatio, contentMode: .fit)
                     .frame(minWidth: settings.displayMode != 0 ? 400 : nil, minHeight: settings.displayMode != 0 ? 300 : nil)
-                    .background(settings.displayMode != 0 ? Color.black.opacity(0.1) : Color.clear)
+                                            .background(settings.displayMode != 0 ? Color.black.opacity(0.1) : Color.clear)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
                 }
@@ -1220,13 +1220,30 @@ struct ContentView: View {
             if let error = errorMessage {
                 VStack {
                     Spacer()
-                    Text(error)
-                        .padding()
-                        .background(Color.red.opacity(0.8))
-                        .foregroundColor(.white)
-                        .cornerRadius(8)
-                        .padding()
+                    HStack(spacing: 12) {
+                        Text(error)
+                            .font(.system(.subheadline, design: .rounded).bold())
+                        
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(
+                        Capsule()
+                            .fill(Color.red.opacity(0.9))
+                            .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                    )
+                    .foregroundColor(.white)
+                    .onTapGesture {
+                        withAnimation {
+                            errorMessage = nil
+                        }
+                    }
+                    .padding(.bottom, 24)
                 }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(999)
             }
         }
         .dropDestination(for: URL.self) { items, location in
@@ -1466,7 +1483,7 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 60)
                 
-                // Quick Start Guide - High Precision Card
+                // Quick Start Guide - Black Recovery Card
                 HStack(alignment: .top, spacing: 0) {
                     GuideItemButton(icon: "film.stack", 
                                     title: "guide_step_1_title", 
@@ -2731,7 +2748,7 @@ struct AIGenerationSheet: View {
                         .background(Capsule().fill(Color.blue.opacity(0.1)))
                 }
                 
-                Slider(value: $settings.blackPoint, in: -0.1...0.0, step: 0.01)
+                Slider(value: $settings.blackPoint, in: -0.03...0.0, step: 0.01)
                     .tint(.blue)
                 
                 Text("high_precision_desc")

@@ -169,11 +169,15 @@
         <p style="color: #d92d20; font-size: 0.9rem; font-weight: 600; margin-top: -8px; margin-bottom: 20px;">
             ※画像からの生成にはAIモデル（約2.67GB）のインストールが必須です。SplatStereoの「設定（Settings）」画面にある「AIモデル」タブよりインストールを行ってください。
         </p>
-        
-        <div class="highlight-box">
+                <div class="highlight-box">
             <strong>📁 一括変換:</strong> ツールバーのアイコン（四角が重なったマーク）から、指定フォルダ内の全画像を自動で順次変換できます。変換済みのファイルがある場合は「スキップ」か「上書き」を選択可能です。
         </div>
 
+        <div class="highlight-box" style="border-left-color: var(--accent-purple); background: rgba(112, 77, 214, 0.05);">
+            <p><strong>💡 暗部復元モード（ブラックポイント調整）の活用</strong></p>
+            <p>生成元の画像に「真っ黒（RGB: 0,0,0）」な領域が含まれていると、AIが形状を正しく推定できず、モデルに<strong>「抜け（穴）」</strong>ができることがあります（特に黒いスーツや影の部分など）。</p>
+            <p>この現象を防ぐには、生成画面の「暗部復元モード」スライダーを <strong>-0.01</strong> 程度に設定してください。わずかにブラックポイントを下げるだけで、暗部のディテールが保持され、精緻な復元が可能になります。</p>
+        </div>
         <h3>📦 プロジェクト保存</h3>
         <p>保存アイコン（または <kbd>⌘ S</kbd>）により、現在の全設定（読込中の3DGS、表示モード、タイムライン、カメラパス）を `.ssplat` 形式で保存。作業を中断しても、いつでも途中から再開できます。</p>
     </section>

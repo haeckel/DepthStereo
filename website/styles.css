@@ -204,12 +204,25 @@ nav {
 
 /* Hero App Icon */
 .hero-app-icon {
+    display: block;
     width: 120px;
     height: 120px;
     margin: 0 auto 30px;
     position: relative;
     filter: drop-shadow(0 0 30px rgba(79, 70, 229, 0.4));
     animation: heroIconFloat 3s ease-in-out infinite;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+    text-decoration: none;
+}
+
+.hero-app-icon:hover {
+    filter: drop-shadow(0 0 50px rgba(79, 70, 229, 0.7));
+    transform: scale(1.1);
+}
+
+.hero-app-icon:active {
+    transform: scale(0.95);
 }
 
 .hero-app-icon img {

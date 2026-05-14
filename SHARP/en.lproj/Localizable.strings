@@ -122,8 +122,8 @@
 "input_files_label" = "Input Items:";
 "output_folder_label" = "Output Folder:";
 "files_count %lld" = "%lld files found";
-"high_precision_mode" = "High Precision Mode";
-"high_precision_desc" = "Black point adjustment preserves dark detail and significantly improves reconstruction accuracy. Setting it to around -0.10 prevents black clipping and enables precise reconstruction.";
+"high_precision_mode" = "Black Recovery Mode";
+"high_precision_desc" = "Prevents model 'gaps' caused by pure black (0,0,0) in the source image. Lowering the value slightly to around `-0.01` ensures dark details are preserved for precise reconstruction.";
 
 /* Toolbar */
 "toolbar_generate" = "Generate and Load 3DGS File";

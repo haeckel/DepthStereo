@@ -183,7 +183,7 @@
         <main class="docs-content">
             <!-- Japanese Section -->
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.0.1)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.0.2)</div>
                 
                 <section id="intro-ja">
                     <h2>1. はじめに</h2>
@@ -206,8 +206,8 @@
                 <section id="gen-ja">
                     <h2>3. 3D空間の生成 (AI Studio)</h2>
                     <p>1枚の静止画から、AIが深度と形状を推定して高精細な 3DGS モデルを構築します。</p>
-                    <h3>✨ ハイプレシジョン・モード</h3>
-                    <p>v5.6.1βより搭載された<strong>ブラックポイント調整</strong>により、暗部のディテールを保持し、再構成精度を大幅に向上させることが可能です。設定値を `-0.10` 程度に下げることで、黒潰れを防ぎ精緻な復元が可能になります。</p>
+                    <h3>✨ 暗部復元モード</h3>
+                    <p>元画像に「真っ黒（RGB: 0,0,0）」が含まれている場合、AIが形状を正しく推定できず、モデルに「抜け（穴）」が生じることがあります。生成画面の「暗部復元モード」スライダーを `-0.01` 程度に下げることで、黒潰れを防ぎ精緻な復元が可能になります。</p>
                     <div class="highlight-box">
                         <strong>フォルダ一括変換:</strong> ツールバーの一括生成アイコンから、大量の画像を自動で順次変換できます。サブフォルダの自動スキャンや、同名ファイルが存在する場合の「スキップ/上書き」設定も可能です。
                     </div>
@@ -275,7 +275,7 @@
 
             <!-- English Section -->
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.0.1)</div>
+                <div class="lang-switch-info">English Manual (v1.0.2)</div>
                 
                 <section id="intro-en">
                     <h2>1. Introduction</h2>
@@ -290,8 +290,8 @@
                 <section id="gen-en">
                     <h2>3. 3D Generation & Batch Mode</h2>
                     <p>AI estimates depth and shape to build high-definition 3DGS models from a single photo.</p>
-                    <h3>✨ High Precision Mode</h3>
-                    <p>Introduced in v5.6.1β, <strong>Black Point Adjustment</strong> preserves dark detail and significantly improves reconstruction accuracy. Setting it to around `-0.10` prevents clipping in dark areas.</p>
+                    <h3>✨ Black Recovery Mode</h3>
+                    <p>Prevents model "gaps" caused by pure black (RGB: 0,0,0) in the source image. Lowering the slider slightly to around `-0.01` ensures dark details are preserved, enabling precise 3D reconstruction.</p>
                     <div class="highlight-box">
                         <strong>Batch Conversion:</strong> Automatically convert entire folders of images. Supports recursive scanning and file conflict management (Skip/Overwrite).
                     </div>
