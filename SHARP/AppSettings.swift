@@ -32,6 +32,7 @@ class AppSettings: ObservableObject {
     @AppStorage("modelOffsetX") var modelOffsetX: Double = 0.0
     @AppStorage("modelOffsetY") var modelOffsetY: Double = 0.0
     @AppStorage("blackPoint") var blackPoint: Double = 0.0
+    @AppStorage("showFPS") var showFPS: Bool = false
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"

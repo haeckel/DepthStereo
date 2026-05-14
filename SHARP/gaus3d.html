@@ -603,6 +603,13 @@
             
             let needsUpdate = false;
             
+            if (params.showFPS !== undefined) {
+                const fpsEl = document.getElementById('fps');
+                if (fpsEl) {
+                    fpsEl.style.display = params.showFPS ? 'block' : 'none';
+                }
+            }
+            
             if (params.stereoMode !== undefined && params.stereoMode !== stType) {
                 if (effect) {
                     if (typeof effect.end === 'function') effect.end();
@@ -831,12 +838,20 @@
             this.lastFocusLogTime = 0;
             this.globalFrameDrop = 60;
             this.globalDuration = 5.0;
+            
+            // Cached bookmark playback states
+            this.cachedCount = 0;
+            this.cachedSegments = 0;
+            this.cachedUseLastKFAnimation = false;
+            this.cachedTotalSegments = 0;
+            this.cachedWeights = [];
         }
 
         updateCurves() {
             if (this.bookmarks.length < 2) {
                 this.posCurve = null;
                 this.tarCurve = null;
+                this.updateBookmarkCache();
                 return;
             }
             try {
@@ -850,6 +865,39 @@
                 this.posCurve = null;
                 this.tarCurve = null;
             }
+            this.updateBookmarkCache();
+        }
+
+        updateBookmarkCache() {
+            this.cachedCount = this.bookmarks ? this.bookmarks.length : 0;
+            if (this.cachedCount < 1) {
+                this.cachedTotalSegments = 0;
+                this.cachedWeights = [];
+                return;
+            }
+            
+            this.cachedUseLastKFAnimation = !this.isLoop && this.cachedCount > 1;
+            let segments = this.isLoop ? this.cachedCount : this.cachedCount - 1;
+            if (this.cachedCount === 1) segments = 1;
+            this.cachedSegments = segments;
+            
+            const segmentDurations = [];
+            for (let j = 0; j < segments; j++) {
+                const wait = this.bookmarks[j].waitTime || 0;
+                const dur = this.bookmarks[j].duration || 5.0;
+                segmentDurations.push(wait + dur);
+            }
+            
+            if (this.cachedUseLastKFAnimation) {
+                const last = this.bookmarks[this.cachedCount - 1];
+                const wait = last.waitTime || 0;
+                const dur = last.duration || 5.0;
+                segmentDurations.push(wait + dur);
+            }
+            
+            this.cachedTotalSegments = this.cachedUseLastKFAnimation ? segments + 1 : segments;
+            const totalS = segmentDurations.reduce((a, b) => a + b, 0);
+            this.cachedWeights = segmentDurations.map(d => Math.max(d, 0.001) / totalS);
         }
 
         captureStartState() {
@@ -1061,7 +1109,7 @@
                     break;
                 }
                 case 'bookmark': {
-                    if (this.bookmarks.length < 1) break;
+                    if (this.cachedCount < 1 || this.cachedTotalSegments <= 0) break;
                     
                     let localT_global = t;
                     if (repeats > 1) {
@@ -1071,38 +1119,12 @@
                         localT_global = 1.0;
                     }
                     
-                    const count = this.bookmarks.length;
-                    // Non-loop: add an extra segment at the end using the last KF's own settings
-                    const useLastKFAnimation = !this.isLoop && count > 1;
-                    let segments = this.isLoop ? count : count - 1;
-                    if (count === 1) segments = 1;
-                    if (segments <= 0) break;
-
-                    const segmentDurations = [];
-                    // Base segments (existing behaviour)
-                    for (let j = 0; j < segments; j++) {
-                        const wait = this.bookmarks[j].waitTime || 0;
-                        const dur = this.bookmarks[j].duration || 5.0;
-                        segmentDurations.push(wait + dur);
-                    }
-                    // Extra segment: last KF plays its own animation
-                    if (useLastKFAnimation) {
-                        const last = this.bookmarks[count - 1];
-                        const wait = last.waitTime || 0;
-                        const dur = last.duration || 5.0;
-                        segmentDurations.push(wait + dur);
-                    }
-                    
-                    const totalSegments = useLastKFAnimation ? segments + 1 : segments;
-                    const totalS = segmentDurations.reduce((a, b) => a + b, 0);
-                    const weights = segmentDurations.map(d => Math.max(d, 0.001) / totalS);
-                    
                     let cumT = 0;
                     let i = 0;
                     let localT = 0;
                     
-                    for (let j = 0; j < totalSegments; j++) {
-                        const w = weights[j];
+                    for (let j = 0; j < this.cachedTotalSegments; j++) {
+                        const w = this.cachedWeights[j];
                         if (localT_global <= cumT + w + 0.00001) { 
                             i = j;
                             localT = (w > 0) ? (localT_global - cumT) / w : 0;
@@ -1112,9 +1134,9 @@
                     }
 
                     // Extra segment: p1 = p2 = last KF
-                    const isExtraSegment = useLastKFAnimation && (i === segments);
-                    const nextI = isExtraSegment ? (count - 1) : (i + 1) % count;
-                    const p1 = isExtraSegment ? this.bookmarks[count - 1] : this.bookmarks[i];
+                    const isExtraSegment = this.cachedUseLastKFAnimation && (i === this.cachedSegments);
+                    const nextI = isExtraSegment ? (this.cachedCount - 1) : (i + 1) % this.cachedCount;
+                    const p1 = isExtraSegment ? this.bookmarks[this.cachedCount - 1] : this.bookmarks[i];
                     const p2 = this.bookmarks[nextI];
 
                     const wait = p1.waitTime || 0;
@@ -1173,7 +1195,7 @@
                     
                     if (this.isContinuous && this.posCurve && this.tarCurve) {
                         // Map localT_global to curve parameter space u, respecting segments
-                        let u = (i + localT_move) / segments;
+                        let u = (i + localT_move) / this.cachedSegments;
                         if (this.isLoop) u = u % 1.0;
                         else u = Math.max(0, Math.min(1.0, u));
                         
@@ -2057,6 +2079,10 @@
               // Compute FPS
               frameCount++;
               if (now - lastFPSCompute >= 1000) {
+                  const fpsElement = document.getElementById('fps');
+                  if (fpsElement && fpsElement.style.display !== 'none') {
+                      fpsElement.innerHTML = "FPS: " + frameCount;
+                  }
                   frameCount = 0;
                   lastFPSCompute = now;
               }

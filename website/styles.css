@@ -205,14 +205,14 @@ nav {
 /* Hero App Icon */
 .hero-app-icon {
     display: block;
-    width: 120px;
-    height: 120px;
-    margin: 0 auto 30px;
+    width: 360px; /* 120px * 3 = 360px */
+    height: 360px;
+    margin: 0 auto 40px;
     position: relative;
-    filter: drop-shadow(0 0 30px rgba(79, 70, 229, 0.4));
-    animation: heroIconFloat 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 50px rgba(79, 70, 229, 0.4));
+    animation: heroIconFloat 4s ease-in-out infinite;
     cursor: pointer;
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.4s ease;
     text-decoration: none;
 }
 
@@ -229,7 +229,7 @@ nav {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border-radius: 28px;
+    border-radius: 80px; /* Adjusted for 360px size */
 }
 
 @keyframes heroIconFloat {
@@ -581,6 +581,14 @@ footer {
     
     .nav-links {
         display: none;
+    }
+    .hero-app-icon {
+        width: 180px;
+        height: 180px;
+    }
+    
+    .hero-app-icon img {
+        border-radius: 40px;
     }
 }
 

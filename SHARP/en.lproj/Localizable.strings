@@ -330,3 +330,4 @@
 "tutorial_step4_title" = "Video Production";
 "tutorial_step4_detail" = "You can render your designed camera animation into high-resolution (up to 4K) videos.\n\n[Features]\n- Supports exporting stereoscopic 'Spatial Video (MV-HEVC)' compatible with Apple Vision Pro.\n- Even without keyframes, you can quickly apply ready-to-use pro cinematic camera presets such as Orbit, Pan, or Swing.";
 
+"show_fps_label" = "Show Preview FPS";\n"show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";

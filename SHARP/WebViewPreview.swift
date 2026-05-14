@@ -166,6 +166,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var modelOffset: Double
     @Binding var modelOffsetX: Double
     @Binding var modelOffsetY: Double
+    @AppStorage("showFPS") var showFPS: Bool = false
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
@@ -461,60 +462,29 @@ struct WebViewPreview: NSViewRepresentable {
             return
         }
 
-        let needsParamUpdate = coord.lastSyncedStereoMode != stereoMode ||
-                               coord.lastSyncedFocus != focus ||
-                               coord.lastSyncedFov != fov ||
-                               coord.lastSyncedDepth != depth ||
-                               coord.lastSyncedIsSwapped != isSwapped ||
-                               coord.lastSyncedRoll != roll ||
-                               coord.lastSyncedZoomSensitivity != zoomSensitivity ||
-                               coord.lastSyncedBackgroundColor != backgroundColor ||
-                               coord.lastSyncedBackgroundColorBottom != backgroundColorBottom ||
-                               coord.lastSyncedBackgroundMode != bgMode ||
-                               coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize ||
-                               coord.lastSyncedStereoBorderColor != AppSettings.shared.stereoBorderColor ||
-                               coord.lastSyncedModelOffset != modelOffset ||
-                               coord.lastSyncedModelOffsetX != modelOffsetX ||
-                               coord.lastSyncedModelOffsetY != modelOffsetY
+        var changedParams: [String: Any] = [:]
         
-        if (needsParamUpdate || forceParamUpdate) && !isPreviewing && !isExportingVideo {
-            let params: [String: Any] = [
-                "stereoMode": stereoMode,
-                "focus": focus,
-                "fov": fov,
-                "depth": depth,
-                "isSwapped": isSwapped,
-                "roll": roll,
-                "zoomSensitivity": zoomSensitivity,
-                "backgroundColor": backgroundColor,
-                "backgroundColorBottom": backgroundColorBottom,
-                "bgMode": bgMode,
-                "stereoBorderSize": AppSettings.shared.stereoBorderSize,
-                "stereoBorderColor": AppSettings.shared.stereoBorderColor,
-                "modelOffset": modelOffset,
-                "modelOffsetX": modelOffsetX,
-                "modelOffsetY": modelOffsetY
-            ]
-            
-            if let data = try? JSONSerialization.data(withJSONObject: params),
+        if coord.lastSyncedStereoMode != stereoMode || forceParamUpdate { changedParams["stereoMode"] = stereoMode; coord.lastSyncedStereoMode = stereoMode }
+        if coord.lastSyncedFocus != focus || forceParamUpdate { changedParams["focus"] = focus; coord.lastSyncedFocus = focus }
+        if coord.lastSyncedFov != fov || forceParamUpdate { changedParams["fov"] = fov; coord.lastSyncedFov = fov }
+        if coord.lastSyncedDepth != depth || forceParamUpdate { changedParams["depth"] = depth; coord.lastSyncedDepth = depth }
+        if coord.lastSyncedIsSwapped != isSwapped || forceParamUpdate { changedParams["isSwapped"] = isSwapped; coord.lastSyncedIsSwapped = isSwapped }
+        if coord.lastSyncedRoll != roll || forceParamUpdate { changedParams["roll"] = roll; coord.lastSyncedRoll = roll }
+        if coord.lastSyncedZoomSensitivity != zoomSensitivity || forceParamUpdate { changedParams["zoomSensitivity"] = zoomSensitivity; coord.lastSyncedZoomSensitivity = zoomSensitivity }
+        if coord.lastSyncedBackgroundColor != backgroundColor || forceParamUpdate { changedParams["backgroundColor"] = backgroundColor; coord.lastSyncedBackgroundColor = backgroundColor }
+        if coord.lastSyncedBackgroundColorBottom != backgroundColorBottom || forceParamUpdate { changedParams["backgroundColorBottom"] = backgroundColorBottom; coord.lastSyncedBackgroundColorBottom = backgroundColorBottom }
+        if coord.lastSyncedBackgroundMode != bgMode || forceParamUpdate { changedParams["bgMode"] = bgMode; coord.lastSyncedBackgroundMode = bgMode }
+        if coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize || forceParamUpdate { changedParams["stereoBorderSize"] = AppSettings.shared.stereoBorderSize; coord.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize }
+        if coord.lastSyncedStereoBorderColor != AppSettings.shared.stereoBorderColor || forceParamUpdate { changedParams["stereoBorderColor"] = AppSettings.shared.stereoBorderColor; coord.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor }
+        if coord.lastSyncedModelOffset != modelOffset || forceParamUpdate { changedParams["modelOffset"] = modelOffset; coord.lastSyncedModelOffset = modelOffset }
+        if coord.lastSyncedModelOffsetX != modelOffsetX || forceParamUpdate { changedParams["modelOffsetX"] = modelOffsetX; coord.lastSyncedModelOffsetX = modelOffsetX }
+        if coord.lastSyncedModelOffsetY != modelOffsetY || forceParamUpdate { changedParams["modelOffsetY"] = modelOffsetY; coord.lastSyncedModelOffsetY = modelOffsetY }
+        if coord.lastSyncedShowFPS != showFPS || forceParamUpdate { changedParams["showFPS"] = showFPS; coord.lastSyncedShowFPS = showFPS }
+        
+        if !changedParams.isEmpty && !isPreviewing && !isExportingVideo {
+            if let data = try? JSONSerialization.data(withJSONObject: changedParams),
                let json = String(data: data, encoding: .utf8) {
                 nsView.evaluateJavaScript("if (typeof UpdateParamsFromNative === 'function') { UpdateParamsFromNative(\(json)) }")
-                
-                coord.lastSyncedStereoMode = stereoMode
-                coord.lastSyncedFocus = focus
-                coord.lastSyncedFov = fov
-                coord.lastSyncedDepth = depth
-                coord.lastSyncedIsSwapped = isSwapped
-                coord.lastSyncedRoll = roll
-                coord.lastSyncedZoomSensitivity = zoomSensitivity
-                coord.lastSyncedBackgroundColor = backgroundColor
-                coord.lastSyncedBackgroundColorBottom = backgroundColorBottom
-                coord.lastSyncedBackgroundMode = bgMode
-                coord.lastSyncedModelOffset = modelOffset
-                coord.lastSyncedModelOffsetX = modelOffsetX
-                coord.lastSyncedModelOffsetY = modelOffsetY
-                coord.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
-                coord.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor
                 
                 // Commit the state change ONLY after we successfully triggered the sync
                 coord.lastWasPreviewing = isPreviewing
@@ -844,6 +814,7 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedDepth: Double = -1.0
         var lastSyncedIsSwapped: Bool = false
         var lastSyncedRoll: Double = -1.0
+        var lastSyncedShowFPS: Bool = false
         var lastSyncedZoomSensitivity: Double = -1.0
         var lastSyncedBackgroundColor: String = ""
         var lastSyncedBackgroundColorBottom: String = ""
@@ -1075,7 +1046,8 @@ struct WebViewPreview: NSViewRepresentable {
                     "backgroundColorBottom": parent.backgroundColorBottom,
                     "bgMode": parent.bgMode,
                     "stereoBorderSize": AppSettings.shared.stereoBorderSize,
-                    "stereoBorderColor": AppSettings.shared.stereoBorderColor
+                    "stereoBorderColor": AppSettings.shared.stereoBorderColor,
+                    "showFPS": parent.showFPS
                 ]
                 
                 if let data = try? JSONSerialization.data(withJSONObject: params),
@@ -1093,6 +1065,8 @@ struct WebViewPreview: NSViewRepresentable {
                     self.lastSyncedBackgroundColorBottom = parent.backgroundColorBottom
                     self.lastSyncedBackgroundMode = parent.bgMode
                     self.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
+                    self.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor
+                    self.lastSyncedShowFPS = parent.showFPS
                 }
 
                 self.lastProcessedReloadSignal = false // Reset reload guard

@@ -332,6 +332,7 @@ struct ContentView: View {
     @State private var isShowingStep2Tutorial = false
     @State private var isShowingStep3Tutorial = false
     @State private var isShowingStep4Tutorial = false
+    @State private var isHoveringWelcomeIcon = false
 
 
     @State fileprivate var exportFPS: Int = 30
@@ -1460,13 +1461,24 @@ struct ContentView: View {
                     .frame(width: 260, height: 260)
                     .blur(radius: 40)
                 
-                // App Icon (No white margins, 1:1 full aspect ratio)
-                Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 220, height: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 48))
-                    .shadow(color: .black.opacity(0.35), radius: 25, x: 0, y: 15)
+                // App Icon (High-definition fixed asset for maximum clarity)
+                Button(action: {
+                    handleUnsavedChanges(before: .selectProject)
+                }) {
+                    Image("WelcomeIcon")
+                        .resizable()
+                        .interpolation(.high)
+                        .antialiased(true)
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 330, height: 330) // 220 * 1.5 = 330
+                        .clipShape(RoundedRectangle(cornerRadius: 72)) // Adjusted corner radius
+                        .shadow(color: .black.opacity(0.35), radius: 30, x: 0, y: 20)
+                        .scaleEffect(isHoveringWelcomeIcon ? 1.02 : 1.0)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isHoveringWelcomeIcon)
+                }
+                .buttonStyle(.plain)
+                .onHover { isHoveringWelcomeIcon = $0 }
+                .help(String(localized: "toolbar_project_open") + " (⌘O)")
             }
             .padding(.top, 20)
             

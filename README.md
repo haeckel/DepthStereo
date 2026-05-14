@@ -1,0 +1,65 @@
+# MotionSplat (SplatStereo) 🌌
+
+[![Version](https://img.shields.io/badge/version-1.0.3-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
+[![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
+
+**MotionSplat (SplatStereo)** is a professional macOS application for generating, visualizing, and animating **3D Gaussian Splatting (3DGS)** environments from a single static image. 
+
+By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
+
+---
+
+## 🚀 Key Features
+
+### 🧠 SHARP AI Generation
+- **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
+- **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
+- **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).
+
+### 🕶️ Advanced Stereo Vision
+- **Multiple Viewing Modes**: Side-by-Side (SBS), LRRL, Dubois Anaglyph, Color/Gray Anaglyph, and Interlaced.
+- **Interactive Controls**: Fine-tune focus distance and parallax depth in real-time.
+- **Stereo Realist Homage**: A refined UI/UX inspired by the classic 1950s Stereo Realist camera.
+
+### 🎬 Cinematic Animation & Export
+- **Keyframe Editor**: Precision control over camera coordinates, rotation, zoom, and stereo settings.
+- **Animation Presets**: Built-in styles like *Circular Swing*, *Handheld* (natural shake), and *Orbit*.
+- **Professional Export**: High-resolution video output (up to 4K/60fps) via AVFoundation.
+
+---
+
+## 🛠️ Tech Stack
+
+| Component | Technology |
+| :--- | :--- |
+| **Framework** | SwiftUI (App Logic & UI) |
+| **Rendering** | WebGL 2.0 / Three.js (via WKWebView) |
+| **AI Inference** | CoreML (SHARP Model) |
+| **Video Engine** | AVFoundation |
+| **OS Support** | macOS 13.0+ (Apple Silicon Recommended) |
+
+---
+
+## 📦 Installation
+
+1. **Download**: Get the latest `SplatStereo.dmg` from the [official site](https://splatstereo.p-media.jp/).
+2. **Install**: Drag `SplatStereo.app` to your `Applications` folder.
+3. **Launch**: Double-click to open. The app is fully notarized by Apple for a secure experience.
+4. **AI Setup**: Go to `Settings (⌘,) > AI Model` to download the required model data (approx. 2.67GB).
+
+---
+
+## 📖 Documentation
+
+- [**User Manual (日本語)**](manual_ja.md): Detailed usage guide and shortcuts.
+- [**Technical Specification**](specification.md): Architectural details and technical roadmap.
+
+---
+
+## 🤝 Contribution & License
+
+This project is currently a private development. For inquiries or support, please visit the [Official Website](https://splatstereo.p-media.jp/).
+
+© 2026 SplatStereo Project. All rights reserved.
+Inspired by the timeless design of the Stereo Realist.

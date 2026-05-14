@@ -568,6 +568,17 @@ struct AppSettingsView: View {
                         Text("zoom_sensitivity_description")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
+                            
+                        Divider()
+                            .padding(.vertical, 4)
+                            
+                        Toggle(String(localized: "show_fps_label"), isOn: $settings.showFPS)
+                            .font(.system(.headline, design: .rounded))
+                            .tint(.blue)
+                            
+                        Text("show_fps_description")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
                     }
                     .padding(.vertical, 8)
                 }
