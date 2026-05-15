@@ -40,7 +40,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var orbitAngle: Double = 20.0
     var orbitDirection: Int = 1
     var moveAxis: String = "horizontal"
-    var moveAmount: Double = 1.0
+    var moveAmount: Double = 1.5
     var repeats: Double = 1.0
     var modelOffset: Double = 0.0
     var modelOffsetX: Double = 0.0
@@ -49,7 +49,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.0, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -106,7 +106,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         orbitAngle = try container.decodeIfPresent(Double.self, forKey: .orbitAngle) ?? 20.0
         orbitDirection = try container.decodeIfPresent(Int.self, forKey: .orbitDirection) ?? 1
         moveAxis = try container.decodeIfPresent(String.self, forKey: .moveAxis) ?? "horizontal"
-        moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 1.0
+        moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 1.5
         repeats = try container.decodeIfPresent(Double.self, forKey: .repeats) ?? 1.0
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
@@ -1953,13 +1953,20 @@ struct ContentView: View {
             } else {
                 // Force reset to the first keyframe for full sequence playback
                 if let firstBookmark = bookmarks.first {
-                    selectBookmark(firstBookmark, forceSingle: true)
-                    jumpToBookmark = firstBookmark
-                    lastJumpedBookmarkId = firstBookmark.id
+                    if bookmarks.count == 1 {
+                        // Redirect to individual preview function which uses linear orbit/etc paths
+                        selectedBookmarkIds = [firstBookmark.id]
+                        selectedBookmarkId = firstBookmark.id
+                        previewSelectedKeyframe()
+                    } else {
+                        selectBookmark(firstBookmark, forceSingle: true)
+                        jumpToBookmark = firstBookmark
+                        lastJumpedBookmarkId = firstBookmark.id
+                        self.isIndividualExportMode = false
+                        self.exportPreset = "bookmark"
+                        startPreview()
+                    }
                 }
-                self.isIndividualExportMode = false
-                self.exportPreset = "bookmark"
-                startPreview()
             }
         }
     }
@@ -2030,15 +2037,22 @@ struct ContentView: View {
     fileprivate func startVideoExport() {
         stopPreview()
         
-        // Ensure we always export the full sequence (bookmarks) regardless of selection
-        isIndividualExportMode = false
-        exportPreset = "bookmark"
-        
         // Jump to the first keyframe to ensure we start from the beginning of the timeline
         if let firstBookmark = bookmarks.first {
-            selectedBookmarkId = firstBookmark.id
-            jumpToBookmark = firstBookmark
-            lastJumpedBookmarkId = firstBookmark.id
+            if bookmarks.count == 1 {
+                // Redirect to individual export mode for single keyframe loop
+                selectedBookmarkIds = [firstBookmark.id]
+                selectedBookmarkId = firstBookmark.id
+                startSelectedVideoExport()
+                return
+            } else {
+                selectedBookmarkId = firstBookmark.id
+                jumpToBookmark = firstBookmark
+                lastJumpedBookmarkId = firstBookmark.id
+                
+                isIndividualExportMode = false
+                exportPreset = "bookmark"
+            }
         }
         
         exportPrepareSignal += 1
@@ -3757,7 +3771,12 @@ extension ContentView {
         if !isLoopSequence && bookmarks.count > 1, let last = bookmarks.last {
             sum += last.duration + last.waitTime
         }
-        let multiplier = isExportingVideo ? Double(exportRepeats) : 1.0
+        let multiplier: Double
+        if bookmarks.count == 1 {
+            multiplier = 1.0
+        } else {
+            multiplier = isExportingVideo ? Double(exportRepeats) : 1.0
+        }
         return max(0.1, sum * multiplier)
     }
 
@@ -3798,11 +3817,11 @@ extension ContentView {
                                 
                                 // Initialize default values only when manually selecting from menu
                                 if newValue == "swing" || newValue == "pan" {
-                                    newBookmarks[currentIdx].moveAmount = 0.2
-                                    self.exportMoveAmount = 0.2
+                                    newBookmarks[currentIdx].moveAmount = 1.5
+                                    self.exportMoveAmount = 1.5
                                 } else if newValue == "circular_swing" {
-                                    newBookmarks[currentIdx].moveAmount = 0.5
-                                    self.exportMoveAmount = 0.5
+                                    newBookmarks[currentIdx].moveAmount = 0.253
+                                    self.exportMoveAmount = 0.253
                                 } else if newValue == "orbit" {
                                     newBookmarks[currentIdx].orbitAngle = 20.0
                                     self.exportOrbitAngle = 20.0

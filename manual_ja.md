@@ -1,4 +1,4 @@
-# SplatStereo (SHARP) ユーザーマニュアル v1.0.3
+# SplatStereo (SHARP) ユーザーマニュアル v1.0.4
 
 SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのプロフェッショナル・ツールです。
 

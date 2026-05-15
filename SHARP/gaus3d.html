@@ -411,9 +411,16 @@
                 const bms = animationManager.bookmarks;
                 if (bms.length === 1) {
                     const p1 = bms[0];
-                    if (p1.videoPreset === "bookmark" && !p1.useCameraShake) {
+                    if (p1.videoPreset === "bookmark" && !p1.useCameraShake && !playbackIsLooping && playbackRepeats <= 1) {
                         visibleLog("Single bookmark requires a Video Style to play. Playback aborted.");
                         return;
+                    }
+                    
+                    // CRITICAL: Force the preset to the bookmark's own style.
+                    // This ensures we bypass 'case bookmark' in applyFrame and use the 
+                    // linear, high-precision 'case orbit/swing/etc' paths, matching individual preview.
+                    if (targetPreset === "bookmark" && p1.videoPreset !== "bookmark") {
+                        targetPreset = p1.videoPreset;
                     }
                 }
             }
@@ -1159,7 +1166,11 @@
                             localT_move = 0;
                         } else {
                             localT_move = (localT - waitRatio) / (1.0 - waitRatio);
-                            localT_move = localT_move * localT_move * (3 - 2 * localT_move);
+                            // Only apply cubic easing if there are multiple keyframes or explicitly requested.
+                            // For a single keyframe loop, we want linear motion to match Individual preview.
+                            if (this.isSmooth && this.cachedCount > 1) {
+                                localT_move = localT_move * localT_move * (3 - 2 * localT_move);
+                            }
                         }
                     } else {
                         localT_move = 1.0;
@@ -1319,9 +1330,13 @@
                     }
                     
                     if (p1.useCameraShake) {
+                        const spd = (p1.shakeSpeed || 5.0) * (playbackShakeSpeed / 5.0);
+                        // For single keyframe sequences, use global 't' directly to maintain continuity
+                        // even if the sequence is looping every few seconds.
+                        const shakeT = (this.cachedCount === 1) ? t : localT_move;
+                        const sTime = shakeT * spd; 
+                        
                         const amt = (p1.shakeAmount !== undefined ? p1.shakeAmount : 0.5) * 0.06; 
-                        const spd = Math.pow(shakeSpeed !== undefined ? shakeSpeed : 5, 3.0) * 0.3;
-                        const sTime = t * spd; 
                         const sX = (Math.sin(sTime * 1.1) * 0.5 + Math.sin(sTime * 2.3) * 0.3 + Math.cos(sTime * 3.7) * 0.2) * amt;
                         const sY = (Math.cos(sTime * 1.2) * 0.5 + Math.sin(sTime * 2.1) * 0.3 + Math.sin(sTime * 3.4) * 0.2) * amt;
                         const sZ = (Math.sin(sTime * 1.3) * 0.5 + Math.cos(sTime * 2.2) * 0.3 + Math.cos(sTime * 3.5) * 0.2) * amt;
