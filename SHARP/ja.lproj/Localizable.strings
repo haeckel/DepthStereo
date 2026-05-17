@@ -352,3 +352,10 @@
 "preview_res_medium" = "中 (75%)";
 "preview_res_low" = "低 (50%)";
 "preview_res_vlow" = "最低 (25%)";
+
+/* Update Notification */
+"update_available_title" = "新しいアップデートがあります";
+"update_changelog_header" = "更新内容:";
+"update_btn_install" = "今すぐダウンロード";
+"update_btn_later" = "後で";
+"update_btn_skip" = "このバージョンを無視";

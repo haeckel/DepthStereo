@@ -272,6 +272,8 @@ struct ContentView: View {
     @StateObject fileprivate var runner = SHARPModelRunner()
     @StateObject fileprivate var settings = AppSettings.shared
     @Environment(\.undoManager) fileprivate var undoManager
+    @StateObject fileprivate var updateManager = UpdateManager.shared
+    @State fileprivate var isShowingUpdateSheet = false
     
     @State fileprivate var outputPLYURL: URL?
     @State fileprivate var missingPLYPath: String?
@@ -3076,6 +3078,9 @@ extension View {
                     exportPreset: parent.$exportPreset
                 )
             }
+            .sheet(isPresented: parent.$isShowingUpdateSheet) {
+                UpdateNotificationSheet()
+            }
     }
     
     @ViewBuilder
@@ -3144,6 +3149,14 @@ extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
+            }
+            .onAppear {
+                parent.updateManager.checkForUpdates()
+            }
+            .onChange(of: parent.updateManager.updateAvailable) { _, newValue in
+                if newValue {
+                    parent.isShowingUpdateSheet = true
+                }
             }
     }
     
