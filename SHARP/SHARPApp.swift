@@ -6,77 +6,11 @@ import Combine
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Repeatedly prune specific items to fight SwiftUI's re-insertion
-        // We use a shorter interval to ensure it stays hidden
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
-            self?.pruneSpecificItems()
-        }
-
         // Disable automatic window restoration
         NSApplication.shared.isAutomaticCustomizeTouchBarMenuItemEnabled = false
         UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
     }
     
-    @objc func pruneSpecificItems() {
-        guard let mainMenu = NSApp.mainMenu else { return }
-        
-        // CRITICAL: Do not modify the menu while it is being tracked (opened by the user).
-        // Modifying the menu during tracking causes NSRangeException/crashes in AppKit.
-        // We use the RunLoop mode to detect menu tracking.
-        if RunLoop.main.currentMode == .eventTracking { return }
-
-        for item in mainMenu.items {
-            if let submenu = item.submenu {
-                for subitem in submenu.items {
-                    // Hide "Enter Full Screen"
-                    let title = subitem.title.lowercased()
-                    if subitem.action?.description == "toggleFullScreen:" || 
-                       subitem.identifier?.rawValue == "NSToggleFullScreen" ||
-                       title.contains("フルスクリーン") ||
-                       title.contains("full screen") {
-                        subitem.isHidden = true
-                        subitem.title = "" 
-                        subitem.keyEquivalent = ""
-                    }
-                    
-                    // Hide unnecessary Edit menu items
-                    let editSelectors = [
-                        "orderFrontSubstitutionsPanel:",
-                        "orderFrontTransformationsPanel:",
-                        "startDictation:",
-                        "orderFrontCharacterPalette:",
-                        "checkSpelling:",
-                        "showGuessPanel:",
-                        "toggleContinuousSpellChecking:",
-                        "toggleSmartInsertDelete:",
-                        "toggleAutomaticQuoteSubstitution:",
-                        "toggleAutomaticLinkDetection:",
-                        "toggleAutomaticDataDetection:",
-                        "toggleAutomaticDashSubstitution:",
-                        "toggleAutomaticSpellingCorrection:",
-                        "toggleAutomaticTextReplacement:",
-                        "makeLowercase:",
-                        "makeUppercase:",
-                        "capitalizeWord:",
-                        "startSpeaking:",
-                        "stopSpeaking:"
-                    ]
-                    
-                    if let action = subitem.action?.description, editSelectors.contains(action) {
-                        subitem.isHidden = true
-                    }
-                    
-                    // Hide by title for items that might not have easily identifiable selectors
-                    let editTitles = ["検索", "Find", "スペルと文法", "Spelling and Grammar", "自動置換", "Substitutions", "変換", "Transformations", "スピーチ", "Speech", "自動入力", "Auto Fill"]
-                    if editTitles.contains(subitem.title) {
-                        subitem.isHidden = true
-                    }
-                }
-            }
-        }
-    }
-
-
     func applicationWillFinishLaunching(_ notification: Notification) {}
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -224,7 +158,8 @@ struct SplatStereoApp: App {
         }
 
         .commands {
-            CommandGroup(replacing: .undoRedo) {
+            Group {
+                CommandGroup(replacing: .undoRedo) {
                 Button("menu_undo") {
                     NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
                 }
@@ -351,10 +286,13 @@ struct SplatStereoApp: App {
                 .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
             
-            CommandGroup(replacing: .windowSize) { }
+            }
             
             Group {
-                CommandGroup(after: .sidebar) {
+                CommandGroup(replacing: .windowSize) { }
+            CommandGroup(replacing: .textEditing) { }
+            
+            CommandGroup(after: .sidebar) {
                 Toggle("show_timeline", isOn: Binding(
                     get: { menuModel.isShowingTimeline },
                     set: { AppSettings.shared.isShowingTimeline = $0 }
@@ -379,11 +317,6 @@ struct SplatStereoApp: App {
                 Divider()
                 
                 Menu(String(localized: "menu_navigation")) {
-                    Button("menu_show_all") {
-                        NotificationCenter.default.post(name: NSNotification.Name("NavigateAll"), object: nil)
-                    }
-                    .keyboardShortcut("a", modifiers: [.command, .shift])
-                    
                     Button("menu_navigate_viewer") {
                         NotificationCenter.default.post(name: NSNotification.Name("NavigateViewer"), object: nil)
                     }
@@ -398,6 +331,23 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("NavigateVideo"), object: nil)
                     }
                     .keyboardShortcut("3", modifiers: .command)
+
+                    Button("menu_navigate_image") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateImage"), object: nil)
+                    }
+                    .keyboardShortcut("4", modifiers: .command)
+
+                    Divider()
+
+                    Button("menu_show_all") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateAll"), object: nil)
+                    }
+                    .keyboardShortcut("0", modifiers: .command)
+
+                    Button("menu_collapse_all") {
+                        NotificationCenter.default.post(name: NSNotification.Name("CollapseAll"), object: nil)
+                    }
+                    .keyboardShortcut("0", modifiers: [.command, .option])
                 }
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
@@ -563,7 +513,7 @@ struct AppSettingsView: View {
                             .font(.system(.headline, design: .rounded))
                         
                         Slider(value: $settings.zoomSensitivity, in: 0.1...2.0, step: 0.1)
-                            .tint(.blue)
+                            .tint(.palestineGreen)
                         
                         Text("zoom_sensitivity_description")
                             .font(.system(.subheadline, design: .rounded))
@@ -574,11 +524,32 @@ struct AppSettingsView: View {
                             
                         Toggle(String(localized: "show_fps_label"), isOn: $settings.showFPS)
                             .font(.system(.headline, design: .rounded))
-                            .tint(.blue)
+                            .tint(.palestineGreen)
                             
                         Text("show_fps_description")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
+                            
+                        Divider()
+                            .padding(.vertical, 4)
+                            
+                        VStack(alignment: .leading, spacing: 8) {
+                            (Text("preview_resolution_label") + Text(": (\(settings.previewResolutionScale * 100, specifier: "%.0f")%)"))
+                                .font(.system(.headline, design: .rounded))
+                                
+                            Picker("", selection: $settings.previewResolutionScale) {
+                                Text("preview_res_high").tag(1.0)
+                                Text("preview_res_medium").tag(0.75)
+                                Text("preview_res_low").tag(0.5)
+                                Text("preview_res_vlow").tag(0.25)
+                            }
+                            .pickerStyle(.segmented)
+                            
+                            Text("preview_resolution_description")
+                                .font(.system(.subheadline, design: .rounded))
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.vertical, 8)
                 }
@@ -595,7 +566,7 @@ struct AppSettingsView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "cpu")
                                 .font(.title2)
-                                .foregroundColor(.blue)
+                                .foregroundColor(.palestineGreen)
                                 .frame(width: 32)
                             
                             VStack(alignment: .leading, spacing: 2) {
@@ -605,7 +576,7 @@ struct AppSettingsView: View {
                                 let modelExists = !settings.modelPath.isEmpty && FileManager.default.fileExists(atPath: settings.modelPath)
                                 Text(modelExists ? "model_installed" : "model_not_installed")
                                     .font(.subheadline.bold())
-                                    .foregroundColor(modelExists ? .green : .red)
+                                    .foregroundColor(modelExists ? .palestineGreen : .palestineRed)
                             }
                         }
                         
@@ -679,12 +650,12 @@ struct AppSettingsView: View {
                                     Spacer()
                                     Text(String(format: "%.1f%%", downloader.progress * 100))
                                         .font(.subheadline.monospacedDigit().bold())
-                                        .foregroundColor(.blue)
+                                        .foregroundColor(.palestineGreen)
                                 }
                                 
                                 ProgressView(value: downloader.progress)
                                     .progressViewStyle(.linear)
-                                    .tint(.blue)
+                                    .tint(.palestineGreen)
                             }
                         } else {
                             if modelExists {
@@ -713,7 +684,7 @@ struct AppSettingsView: View {
                                         .frame(height: 38)
                                 }
                                 .buttonStyle(.borderedProminent)
-                                .tint(.blue)
+                                .tint(.palestineGreen)
                                 .disabled(downloader.isDownloading)
                             }
                         }
@@ -721,9 +692,9 @@ struct AppSettingsView: View {
                         if let error = downloader.errorMessage {
                             Text(error)
                                 .font(.caption)
-                                .foregroundColor(.red)
+                                .foregroundColor(.palestineRed)
                                 .padding(8)
-                                .background(Color.red.opacity(0.1))
+                                .background(Color.palestineRed.opacity(0.1))
                                 .cornerRadius(6)
                         }
                     }

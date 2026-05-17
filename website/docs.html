@@ -3,148 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation | SplatStereo</title>
+    <title>オンラインマニュアル | SplatStereo</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="styles.css">
     <style>
-        .docs-layout {
-            display: flex;
-            max-width: 1200px;
-            margin: 120px auto 100px;
-            padding: 0 20px;
-            gap: 40px;
-        }
-        .docs-sidebar {
-            width: 280px;
-            position: sticky;
-            top: 120px;
-            height: calc(100vh - 160px);
-            overflow-y: auto;
-            border-right: 1px solid var(--border-glass);
-            padding-right: 20px;
-        }
-        .docs-content {
-            flex: 1;
-        }
-        .docs-sidebar h3 {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--accent-sky);
-            margin: 30px 0 15px;
-        }
-        .docs-sidebar ul {
-            list-style: none;
-        }
-        .docs-sidebar li {
-            margin-bottom: 10px;
-        }
-        .docs-sidebar a {
-            text-decoration: none;
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            transition: color 0.3s;
-        }
-        .docs-sidebar a:hover {
-            color: #fff;
-        }
-        
-        section {
-            margin-bottom: 80px;
-            scroll-margin-top: 120px;
-        }
-        h2 {
-            font-size: 2.5rem;
-            margin-bottom: 30px;
-            background: var(--gradient-primary);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        h3 {
-            font-size: 1.6rem;
-            margin: 40px 0 20px;
-            color: #fff;
-        }
-        p {
-            color: var(--text-secondary);
-            margin-bottom: 20px;
-            line-height: 1.8;
-            font-size: 1.05rem;
-        }
-        
-        .highlight-box {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
-            padding: 30px;
-            border-left: 4px solid var(--accent-indigo);
-            border-radius: 16px;
-            margin: 30px 0;
-        }
-        .highlight-box strong {
-            color: #fff;
-            display: block;
-            margin-bottom: 10px;
-        }
-        
-        kbd {
-            background: #222;
-            border: 1px solid #444;
-            border-radius: 6px;
-            padding: 2px 8px;
-            font-size: 0.85rem;
-            color: #fff;
-            margin: 0 4px;
-        }
-        
-        .shortcut-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 30px 0;
-        }
-        .shortcut-table th {
-            text-align: left;
-            padding: 15px;
-            border-bottom: 2px solid var(--border-glass);
-            color: #fff;
-        }
-        .shortcut-table td {
-            padding: 15px;
-            border-bottom: 1px solid var(--border-glass);
-            color: var(--text-secondary);
-        }
-        
-        .lang-section {
-            margin-bottom: 100px;
-        }
-        .lang-switch-info {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 10px 20px;
-            border-radius: 50px;
-            display: inline-block;
-            margin-bottom: 40px;
-            font-size: 0.9rem;
-            color: var(--accent-sky);
-        }
-
-        @media (max-width: 900px) {
-            .docs-layout {
-                flex-direction: column;
-            }
-            .docs-sidebar {
-                width: 100%;
-                height: auto;
-                position: relative;
-                top: 0;
-                border: none;
-                border-bottom: 1px solid var(--border-glass);
-                padding-bottom: 20px;
-            }
-        }
+        .docs-layout { display: flex; max-width: 1200px; margin: 60px auto 60px; padding: 0 20px; gap: 20px; } /* margin top 120->60, gap 30->20 */
+        .docs-sidebar { width: 280px; position: sticky; top: 120px; height: calc(100vh - 160px); overflow-y: auto; border-right: 1px solid var(--border-glass); padding-right: 20px; }
+        .docs-content { flex: 1; max-width: 850px; }
+        .docs-sidebar h3 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-green-glow); margin: 15px 0 8px; } /* margin 20 0 10 -> 15 0 8 */
+        .docs-sidebar ul { list-style: none; }
+        .docs-sidebar li { margin-bottom: 4px; } /* margin 8->4 */
+        .docs-sidebar a { text-decoration: none; color: var(--text-secondary); font-size: 0.9rem; transition: color 0.3s; } /* size 0.95->0.9 */
+        .docs-sidebar a:hover { color: #fff; }
+        section { margin-bottom: 25px; scroll-margin-top: 120px; } /* margin 50->25 */
+        h2 { font-size: 1.75rem; margin-bottom: 10px; color: #fff; background: var(--gradient-green); -webkit-background-clip: text; -webkit-text-fill-color: transparent; } /* パレスチナ・グリーン */
+        h3 { font-size: 1.35rem; margin: 15px 0 8px; color: #fff; }
+        h4 { font-size: 1.15rem; margin: 10px 0 5px; color: var(--accent-green-glow); }
+        p { color: #e5e5e7; margin-bottom: 8px; line-height: 1.8; font-size: 1.2rem; } /* 1.12->1.2, 1.7->1.8 老眼の方への配慮を最大化 */
+        ul.feature-list { color: #d1d1d6; margin-bottom: 10px; line-height: 1.6; padding-left: 20px; } /* line-height 1.8->1.6, margin 20->10 */
+        ul.feature-list li { margin-bottom: 4px; } /* margin 6->4 */
+        ul.feature-list li strong { color: #fff; }
+        .highlight-box { background: linear-gradient(135deg, rgba(0, 122, 61, 0.1) 0%, rgba(206, 17, 38, 0.1) 100%); padding: 15px; border-left: 4px solid var(--accent-green); border-radius: 16px; margin: 10px 0; } /* 緑と赤の調和 */
+        .highlight-box strong { color: #fff; display: block; margin-bottom: 6px; font-size: 1.05rem; }
+        kbd { background: #1a1a1a; border: 1px solid #444; border-radius: 6px; padding: 2px 8px; font-size: 0.85rem; color: #fff; margin: 0 4px; box-shadow: 0 2px 0 #000; }
+        .shortcut-table { width: 100%; border-collapse: collapse; margin: 10px 0; } /* margin 20->10 */
+        .shortcut-table th { text-align: left; padding: 10px; border-bottom: 2px solid var(--border-glass); color: #fff; font-size: 1.05rem; } /* padding 12->10 */
+        .shortcut-table td { padding: 10px; border-bottom: 1px solid var(--border-glass); color: #d1d1d6; font-size: 0.95rem; } /* padding 12->10 */
+        .lang-section { margin-bottom: 40px; } /* margin 60->40 */
+        .lang-switch-info { background: rgba(255, 255, 255, 0.05); padding: 8px 16px; border-radius: 50px; display: inline-block; margin-bottom: 15px; font-size: 0.95rem; color: var(--accent-green-glow); border: 1px solid var(--border-glass); }
+        @media (max-width: 1000px) { .docs-layout { flex-direction: column; gap: 20px; } .docs-sidebar { width: 100%; height: auto; position: relative; top: 0; border: none; border-bottom: 1px solid var(--border-glass); padding-bottom: 15px; } .docs-content { max-width: 100%; } }
     </style>
 </head>
 <body>
     <nav>
-        <div class="logo">SplatStereo</div>
+        <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
         <div class="nav-links">
             <a href="index.html">Home</a>
             <a href="privacy.html">Privacy</a>
@@ -154,202 +47,157 @@
     <div class="docs-layout">
         <aside class="docs-sidebar">
             <a href="index.html" style="color: var(--text-secondary); display: block; margin-bottom: 20px;">← Back to Home</a>
-            
-            <h3>Japanese / 日本語</h3>
+            <a href="docs_en.html" style="display: block; padding: 8px 16px; background: rgba(255,255,255,0.05); border-radius: 8px; color: var(--accent-green-glow); margin-bottom: 30px; text-align: center; border: 1px solid var(--border-glass);">🌐 English Version</a>
+            <h3>目次</h3>
             <ul>
-                <li><a href="#intro-ja">はじめに</a></li>
-                <li><a href="#setup-ja">セットアップ</a></li>
-                <li><a href="#gen-ja">AI空間生成</a></li>
-                <li><a href="#view-ja">ビューアー操作</a></li>
-                <li><a href="#anim-ja">アニメーション</a></li>
-                <li><a href="#video-ja">動画書き出し</a></li>
-                <li><a href="#requirements-ja">動作環境・保守</a></li>
-                <li><a href="#keys-ja">ショートカット</a></li>
-            </ul>
-
-            <h3>English</h3>
-            <ul>
-                <li><a href="#intro-en">Introduction</a></li>
-                <li><a href="#setup-en">Setup</a></li>
-                <li><a href="#gen-en">AI Generation</a></li>
-                <li><a href="#view-en">Viewer</a></li>
-                <li><a href="#anim-en">Animation</a></li>
-                <li><a href="#video-en">Video Export</a></li>
-                <li><a href="#requirements-en">Requirements</a></li>
-                <li><a href="#keys-en">Keyboard</a></li>
+                <li><a href="#intro-ja">1. イントロダクション</a></li>
+                <li><a href="#setup-ja">2. セットアップ</a></li>
+                <li><a href="#gen-ja">3. 3D空間の生成</a></li>
+                <li><a href="#view-ja">4. 表示設定 (Viewer)</a></li>
+                <li><a href="#anim-ja">5. キーフレーム</a></li>
+                <li><a href="#export-ja">6. 動画・画像書き出し</a></li>
+                <li><a href="#manage-ja">7. プロジェクト管理</a></li>
+                <li><a href="#keys-ja">8. ショートカット一覧</a></li>
             </ul>
         </aside>
 
         <main class="docs-content">
-            <!-- Japanese Section -->
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.0.4)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.0.8)</div>
                 
                 <section id="intro-ja">
-                    <h2>1. はじめに</h2>
-                    <p>SplatStereoは、Appleの最新AI技術「SHARP」を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのプロフェッショナル・ツールです。</p>
-                    <div class="highlight-box">
-                        <strong>3D Gaussian Splattingとは？</strong>
-                        <p>点群でもメッシュでもない、光の粒子が舞うような写実的で滑らかな空間表現が可能な次世代の3Dレンダリング技術です。</p>
-                    </div>
+                    <h2>1. イントロダクション</h2>
+                    <p>SplatStereoは、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのプロフェッショナル・ツールです。</p>
                 </section>
 
                 <section id="setup-ja">
                     <h2>2. セットアップとインストール</h2>
-
+                    <p>ダウンロードした <code>SplatStereo.dmg</code> を開き、<code>SplatStereo.app</code> を「アプリケーション」フォルダにコピーしてください。</p>
                     <div class="highlight-box">
                         <strong>■ AIモデルの準備</strong>
-                        <p>生成機能の利用には約2.67GBのモデルデータが必要です。<code>設定 (⌘,) > AIモデル</code> タブからダウンロードを開始してください。</p>
+                        <p>生成機能を使用するには、約2.67GBのAIモデルデータが必要です。<code>設定 (⌘,) > AIモデル</code> タブからダウンロードしてください。</p>
                     </div>
                 </section>
 
                 <section id="gen-ja">
                     <h2>3. 3D空間の生成 (AI Studio)</h2>
-                    <p>1枚の静止画から、AIが深度と形状を推定して高精細な 3DGS モデルを構築します。</p>
-                    <h3>✨ 暗部復元モード</h3>
-                    <p>元画像に「真っ黒（RGB: 0,0,0）」が含まれている場合、AIが形状を正しく推定できず、モデルに「抜け（穴）」が生じることがあります。生成画面の「暗部復元モード」スライダーを `-0.01` 程度に下げることで、黒潰れを防ぎ精緻な復元が可能になります。</p>
-                    <div class="highlight-box">
-                        <strong>フォルダ一括変換:</strong> ツールバーの一括生成アイコンから、大量の画像を自動で順次変換できます。サブフォルダの自動スキャンや、同名ファイルが存在する場合の「スキップ/上書き」設定も可能です。
-                    </div>
+                    <p>メインウインドウに画像をドラッグ＆ドロップし、ツールバーの <strong>「3DGS生成」</strong> をクリックすると数秒で3D空間が展開されます。</p>
+                    <ul class="feature-list">
+                        <li><strong>暗部復元モード (ブラックポイント調整):</strong> 純粋な黒（RGB: 0,0,0）によるモデルの「抜け」を防ぐため、値を <code>-0.01</code> 程度に下げてディテールを保持します。</li>
+                        <li><strong>一括生成 (Batch Conversion):</strong> フォルダ単位での連続変換機能。</li>
+                        <li><strong>生成の中止:</strong> 実行中に赤い「生成中止」ボタンでいつでも安全に推論をキャンセルできます。</li>
+                    </ul>
                 </section>
 
                 <section id="view-ja">
-                    <h2>4. ビューアーと表示設定</h2>
-                    <p>多彩な立体視方式と直感的な操作系を備えています。</p>
-                    <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
-                        <li><strong>左ドラッグ:</strong> 空間の回転 (Rotate)</li>
-                        <li><strong>右ドラッグ:</strong> 平行移動 (Pan) / <strong>スクロール:</strong> ズーム (Zoom)</li>
-                        <li><strong>Xキー:</strong> 左右スワップ（視差の反転）</li>
+                    <h2>4. 表示設定 (Viewer)</h2>
+                    <p>サイドバーの「表示」セクションでは、立体視の方式や空間の視覚的なパラメータを詳細に制御します。</p>
+                    
+                    <h4>基本設定</h4>
+                    <ul class="feature-list">
+                        <li><strong>アスペクト比:</strong> 標準 (4:3)、ワイド (16:9)、正方形 (1:1)、Instagram (5:6) などの画面比率。</li>
+                        <li><strong>立体視方式:</strong> 2D、Side-by-Side、LR/RL、Dubois / Color / Gray アナグリフ、インターレース。</li>
+                        <li><strong>プレビュー解像度:</strong> プレビュー時のレンダリング品質。動作が重い場合は下げて負荷を軽減します。</li>
                     </ul>
-                    <p>サイドバーの<strong>フォーカス (Focus)</strong>、<strong>奥行き (Depth)</strong>、<strong>カメラロール (Roll)</strong>、<strong>モデル位置 (Offset)</strong>を調整して、最適な空間演出を行ってください。</p>
+
+                    <h4>空間パラメータ調整</h4>
+                    <ul class="feature-list">
+                        <li><strong>ステレオウインドウ:</strong> 左右の視線が交差する位置（収束点）の調整。</li>
+                        <li><strong>ステレオベース:</strong> 左右のカメラ間隔（視差の強弱）の調整。</li>
+                        <li><strong>ズーム (倍率):</strong> カメラの画角調整。</li>
+                        <li><strong>カメラロール (傾き):</strong> 映像の水平方向の傾き。</li>
+                        <li><strong>モデルの位置:</strong> 空間全体を前後・左右・上下にオフセット移動。</li>
+                    </ul>
+
+                    <h4>装飾とその他の設定</h4>
+                    <ul class="feature-list">
+                        <li><strong>境界線の設定:</strong> 映像の周囲の線の太さと色を指定。</li>
+                        <li><strong>背景:</strong> 背景モード（単色 / グラデーション）および背景色。</li>
+                        <li><strong>左右スワップ:</strong> ボタン一つで左右の映像を入れ替え。</li>
+                        <li><strong>絶対座標:</strong> 現在のカメラとモデルの正確なXYZ座標を表示。</li>
+                    </ul>
                 </section>
 
                 <section id="anim-ja">
-                    <h2>5. キーフレームアニメーション</h2>
-                    <p>タイムライン上にカメラの状態（座標、ズーム、エフェクト値）を保存し、滑らかなカメラワークをデザインします。</p>
-                    <div class="highlight-box">
-                        <strong>スムーズな遷移:</strong> 補間方式に「スムーズ」を選択することで、キーフレーム間をスプライン曲線で繋ぎ、プロフェッショナルなカメラワークを実現します。
-                    </div>
-                    <h3>🔒 静止時間とロック</h3>
-                    <p>各キーフレームに<strong>静止時間 (Wait Time)</strong>を設定したり、<strong>ロック機能</strong>（サムネイル左上の鍵アイコン）で誤った設定変更を防止したりすることが可能です。</p>
+                    <h2>5. キーフレーム (Keyframes)</h2>
+                    <p>タイムライン上にカメラの状態を保存し、滑らかなカメラワークをデザインします。サイドバーの「キーフレーム」セクションで選択中のキーフレームを詳細に編集できます。</p>
+                    
+                    <h4>アニメーションとプリセット</h4>
+                    <ul class="feature-list">
+                        <li><strong>動画スタイル:</strong> スイング、円軌道、パン、パルス、スパイラル、ドリーズーム、手持ちカメラなど、1クリックで適用できるダイナミックな動きのプリセット。</li>
+                        <li><strong>移動軸 / 固定位置:</strong> スイング等の際、水平・垂直の軸や、支点（手前・中心・奥）を指定可能。</li>
+                        <li><strong>動きの大きさ / リピート回数:</strong> プリセットアニメーションの振幅や反復を設定。</li>
+                    </ul>
+
+                    <h4>タイミングとエフェクト</h4>
+                    <ul class="feature-list">
+                        <li><strong>継続時間 / 静止時間:</strong> 次のポイントへの移動時間と、その場での待機時間。</li>
+                        <li><strong>コマ落とし設定:</strong> フレームレートを擬似的に落とし、ストップモーション風の演出を付与。</li>
+                        <li><strong>手持ちカメラ撮影モード (手ブレ):</strong> 揺れ幅と揺れ速度を設定し、手持ち撮影のようなリアリティを追加。</li>
+                        <li><strong>補間方式:</strong> デフォルト、スムーズ（スプライン曲線）、直線。</li>
+                        <li><strong>ボタン操作:</strong> 「複製」「更新」「削除」で効率的にタイムラインを構築。</li>
+                    </ul>
                 </section>
 
-                <section id="video-ja">
-                    <h2>6. プロ品質の動画出力</h2>
-                    <p>最大 4K 解像度、60fps での動画書き出しに対応。プリセットを利用すれば、数クリックで高度な演出を実現できます。</p>
-                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
-                        <strong>■ 主なオプション</strong>
-                        <ul style="margin-left: 20px; color: var(--text-secondary); line-height: 1.8;">
-                            <li><strong>スタイル:</strong> 円形スイング、手持ちカメラ（手ブレ量/速度調整可）、インフィニティなど。</li>
-                            <li><strong>コマ落とし (Frame Drop):</strong> あえてフレームレートを落とし、ストップモーション風の質感を演出。</li>
-                            <li><strong>ループ再生:</strong> シーケンスをループさせた動画の作成。</li>
-                        </ul>
-                    </div>
+                <section id="export-ja">
+                    <h2>6. 動画・画像書き出し (Export)</h2>
+                    <p>サイドバー下部から、作成したアニメーションや現在のビューを出力します。</p>
+
+                    <h4>動画書き出し</h4>
+                    <ul class="feature-list">
+                        <li><strong>再生制御:</strong> スムーズな遷移、止まらずに再生、シーケンスをループ。</li>
+                        <li><strong>解像度とFPS:</strong> 最大4K解像度、60fps等の高品質な指定が可能。</li>
+                        <li><strong>空間ビデオ (MV-HEVC):</strong> Apple Vision Pro等で立体視可能なフォーマットでの書き出し。</li>
+                    </ul>
+
+                    <h4>画像書き出し</h4>
+                    <ul class="feature-list">
+                        <li><strong>書き出し解像度:</strong> 4K等の高解像度スナップショット。</li>
+                        <li><strong>空間写真 (HEIC):</strong> 1クリックで立体視対応のHEIC形式として保存。</li>
+                    </ul>
                 </section>
 
-                <section id="requirements-ja">
-                    <h2>7. 動作環境と保守</h2>
-                    <table class="shortcut-table">
-                        <tr><th>項目</th><th>最小</th><th>推奨</th></tr>
-                        <tr><td><strong>メモリ (RAM)</strong></td><td>16 GB</td><td>24 GB以上</td></tr>
-                        <tr><td><strong>プロセッサ</strong></td><td>Apple M1</td><td>M2 / M3 / M4以降</td></tr>
-                    </table>
+                <section id="manage-ja">
+                    <h2>7. プロジェクト管理と保守</h2>
+                    <p>カメラパス、表示設定、モデルパスなどの全設定は <code>.ssplat</code> 形式のJSONファイルとして保存されます。元のアセット（.ply）が見つからない場合は再リンク（Relink）機能で復元可能です。</p>
                     <div class="highlight-box">
-                        <strong>⚠️ パフォーマンスのヒント:</strong> Finderで大量の.plyファイルをサムネイル表示すると、macOSの仕様によりシステムメモリを極端に消費します。作業中はFinderを<strong>「リスト表示」</strong>に設定することを強く推奨します。
+                        <strong>⚠️ パフォーマンスのヒント:</strong> Finderで大量の.plyファイルをサムネイル表示すると、macOSの仕様によりメモリを極端に消費します。Finderは「リスト表示」に設定することを推奨します。
                     </div>
                 </section>
 
                 <section id="keys-ja">
-                    <h2>8. ショートカットキー一覧</h2>
+                    <h2>8. ショートカットキー・リファレンス</h2>
                     <table class="shortcut-table">
-                        <tr><th>機能</th><th>操作</th></tr>
-                        <tr><td>プロジェクト保存 / 開く</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
-                        <tr><td>3DGS生成</td><td><kbd>⌘ G</kbd></td></tr>
-                        <tr><td>プレビュー再生 / 停止</td><td><kbd>⌘ P</kbd> / <kbd>.</kbd></td></tr>
-                        <tr><td>キーフレーム追加 / 更新</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">ファイル・プロジェクト</th></tr>
+                        <tr><td>新規プロジェクト</td><td><kbd>⌘ N</kbd></td></tr>
+                        <tr><td>プロジェクトを開く</td><td><kbd>⌘ O</kbd></td></tr>
+                        <tr><td>保存 / 別名で保存</td><td><kbd>⌘ S</kbd> / <kbd>⇧ ⌘ S</kbd></td></tr>
+                        <tr><td>コピーを保存</td><td><kbd>⌥ ⌘ S</kbd></td></tr>
+                        <tr><td>3DGSファイルを読み込む</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
+                        <tr><td>3DGSファイルを生成</td><td><kbd>⌘ G</kbd></td></tr>
+                        <tr><td>一括生成 (フォルダ)</td><td><kbd>⌘ B</kbd></td></tr>
+                        
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">ビューアー操作</th></tr>
+                        <tr><td>ズームイン / ズームアウト</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
+                        <tr><td>ステレオウインドウ 手前/奥</td><td><kbd>⌘ ]</kbd> / <kbd>⌘ [</kbd></td></tr>
+                        <tr><td>ステレオベース 拡大/縮小</td><td><kbd>⌥ ⌘ ]</kbd> / <kbd>⌥ ⌘ [</kbd></td></tr>
+                        <tr><td>モデル位置 前/後ろへ</td><td><kbd>⌃ ⌘ ]</kbd> / <kbd>⌃ ⌘ [</kbd></td></tr>
+                        <tr><td>セクションすべて表示</td><td><kbd>⌘ 0</kbd></td></tr>
                         <tr><td>左右スワップ</td><td><kbd>X</kbd></td></tr>
-                        <tr><td>セクション移動</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd></td></tr>
-                    </table>
-                </section>
-            </div>
-
-            <!-- English Section -->
-            <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.0.4)</div>
-                
-                <section id="intro-en">
-                    <h2>1. Introduction</h2>
-                    <p>SplatStereo is a professional tool powered by Apple's "SHARP" AI technology, designed for generating, editing, and exporting high-definition 3D Gaussian Splatting (3DGS) scenes from single images.</p>
-                </section>
-
-                <section id="setup-en">
-                    <h2>2. Setup & Installation</h2>
-                    <p>A one-time download of approx. 2.67GB of AI model data is required in Settings (⌘,) to use the generation feature.</p>
-                </section>
-
-                <section id="gen-en">
-                    <h2>3. 3D Generation & Batch Mode</h2>
-                    <p>AI estimates depth and shape to build high-definition 3DGS models from a single photo.</p>
-                    <h3>✨ Black Recovery Mode</h3>
-                    <p>Prevents model "gaps" caused by pure black (RGB: 0,0,0) in the source image. Lowering the slider slightly to around `-0.01` ensures dark details are preserved, enabling precise 3D reconstruction.</p>
-                    <div class="highlight-box">
-                        <strong>Batch Conversion:</strong> Automatically convert entire folders of images. Supports recursive scanning and file conflict management (Skip/Overwrite).
-                    </div>
-                </section>
-
-                <section id="view-en">
-                    <h2>4. Viewer & Display Settings</h2>
-                    <ul style="color: var(--text-secondary); margin-bottom: 20px; line-height: 2;">
-                        <li><strong>Left Drag:</strong> Rotate</li>
-                        <li><strong>Right Drag:</strong> Pan / <strong>Scroll:</strong> Zoom</li>
-                        <li><strong>X key:</strong> Swap L/R vision</li>
-                    </ul>
-                    <p>Fine-tune <strong>Focus</strong>, <strong>Depth</strong>, <strong>Roll</strong>, and <strong>Model Offset</strong> for optimal spatial presentation.</p>
-                </section>
-
-                <section id="anim-en">
-                    <h2>5. Keyframe Animation</h2>
-                    <p>Save camera states on the timeline to design smooth cinematic paths.</p>
-                    <div class="highlight-box">
-                        <strong>Smooth Transitions:</strong> "Smooth" interpolation connects keyframes with spline curves for professional results.
-                    </div>
-                    <h3>🔒 Wait Time & Locking</h3>
-                    <p>Set <strong>Wait Time</strong> per keyframe or use the <strong>Lock feature</strong> (lock icon on thumbnails) to prevent accidental overwriting of settings.</p>
-                </section>
-
-                <section id="video-en">
-                    <h2>6. Professional Video Export</h2>
-                    <p>Supports up to 4K resolution at 60fps. Use presets like Circular Swing, Handheld (Shake), and Infinity for instant dynamic results.</p>
-                    <div class="highlight-box" style="border-left-color: var(--accent-purple);">
-                        <strong>■ Advanced Options</strong>
-                        <ul style="margin-left: 20px; color: var(--text-secondary); line-height: 1.8;">
-                            <li><strong>Frame Drop:</strong> Simulate a stop-motion aesthetic by lowering the effective frame rate.</li>
-                            <li><strong>Looping:</strong> Create perfectly looped video sequences.</li>
-                        </ul>
-                    </div>
-                </section>
-
-                <section id="requirements-en">
-                    <h2>7. Requirements & Maintenance</h2>
-                    <table class="shortcut-table">
-                        <tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr>
-                        <tr><td><strong>RAM</strong></td><td>16 GB</td><td>24 GB or more</td></tr>
-                        <tr><td><strong>CPU/GPU</strong></td><td>Apple M1</td><td>M2 / M3 / M4 or later</td></tr>
-                    </table>
-                    <div class="highlight-box">
-                        <strong>⚠️ Performance Tip:</strong> Browsing many .ply files with thumbnails in Finder can consume significant system memory. <strong>"List View"</strong> is strongly recommended.
-                    </div>
-                </section>
-
-                <section id="keys-en">
-                    <h2>8. Keyboard Shortcuts</h2>
-                    <table class="shortcut-table">
-                        <tr><th>Feature</th><th>Shortcut</th></tr>
-                        <tr><td>Save / Open</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
-                        <tr><td>Generate 3DGS</td><td><kbd>⌘ G</kbd></td></tr>
-                        <tr><td>Preview / Stop</td><td><kbd>⌘ P</kbd> / <kbd>.</kbd></td></tr>
-                        <tr><td>Add / Update Key</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
-                        <tr><td>L/R Swap</td><td><kbd>X</kbd></td></tr>
+                        
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">アニメーション・再生</th></tr>
+                        <tr><td>再生 / 停止</td><td><kbd>⌘ P</kbd> / <kbd>⌘ .</kbd></td></tr>
+                        <tr><td>選択再生</td><td><kbd>⇧ ⌘ P</kbd></td></tr>
+                        <tr><td>キーフレームを追加 / 更新</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
+                        <tr><td>キーフレームを複製</td><td><kbd>⌘ D</kbd></td></tr>
+                        <tr><td>前/次のキーフレームへ移動</td><td><kbd>⌥ ←</kbd> / <kbd>⌥ →</kbd></td></tr>
+                        
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">出力・UIナビゲーション</th></tr>
+                        <tr><td>動画書き出し / 選択動画</td><td><kbd>⌘ E</kbd> / <kbd>⇧ ⌘ E</kbd></td></tr>
+                        <tr><td>画像書き出し</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
+                        <tr><td>セクション移動 (表示/ｷｰ/動画/画像)</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd> / <kbd>⌘ 4</kbd></td></tr>
+                        <tr><td>セクションすべて閉じる</td><td><kbd>⌥ ⌘ 0</kbd></td></tr>
+                        <tr><td>フルスクリーン</td><td><kbd>⌃ ⌘ F</kbd></td></tr>
                     </table>
                 </section>
             </div>
@@ -358,9 +206,9 @@
 
     <footer>
         <div class="footer-content">
-            <div class="logo">SplatStereo</div>
+            <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
             <div class="footer-links">
-                <a href="docs.html">公式ドキュメント</a>
+                <a href="docs.html">オンラインマニュアル</a>
                 <a href="privacy.html">プライバシーポリシー</a>
                 <a href="credits.html">謝辞</a>
             </div>

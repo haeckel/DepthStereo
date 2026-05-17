@@ -24,12 +24,15 @@
 </head>
 <body>
 
+    <div class="mac-exclusive-banner" data-i18n="mac-exclusive"> SplatStereo は macOS 専用アプリケーションです。</div>
+
     <nav>
-        <div class="logo">SplatStereo</div>
+        <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
         <div class="nav-links">
             <a href="#features" data-i18n="nav-features">機能</a>
             <a href="#tech" data-i18n="nav-tech">テクノロジー</a>
             <a href="#download" data-i18n="nav-download">ダウンロード</a>
+            <a href="docs.html" data-i18n="foot-doc">オンラインマニュアル</a>
             <button class="lang-toggle" id="lang-toggle">English</button>
         </div>
         <a href="#download" class="btn-cta" data-i18n="btn-get-beta">無料ダウンロード</a>
@@ -44,8 +47,8 @@
                 <img src="assets/app_icon.png" alt="SplatStereo Icon">
             </a>
             <div class="hero-text-panel reveal">
-                <div class="hero-app-name">SplatStereo</div>
-                <div class="hero-version" data-i18n="hero-version">v1.0.4 (2026.05.15)</div>
+                <div class="hero-app-name"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
+                <div class="hero-version" data-i18n="hero-version">v1.0.8 (2026.05.17)</div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">SplatStereo は、1枚の画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。</p>
@@ -137,12 +140,75 @@
         </div>
     </section>
 
+
+    <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
+        <div class="reveal">
+            <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v1.0.8 がリリースされました。</p>
+            <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
+            <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
+
+        </div>
+    </section>
+
     <section class="updates" id="updates">
         <div class="section-header reveal">
             <h2 data-i18n="upd-header-title">更新履歴</h2>
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v1.0.8 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.0.8</span>
+                    <span class="version-date">2026.05.17</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-108-1">公式オンラインマニュアルの完全多言語化（日本語・英語）に対応し、英語専用のドキュメント（docs_en.html）を新規に導入しました。</li>
+                    <li data-i18n="upd-108-2">アプリケーションおよび公式マニュアル、ウェブサイトのバージョン表記・記述を最新のv1.0.8仕様に完全に同期・更新しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.0.7 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.0.7</span>
+                    <span class="version-date">2026.05.16</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-107-1">ユーザーインターフェースおよび公式ウェブサイトに、パレスチナ国旗のカラーコーディネイト（Black, White, Green, Red）を象徴的に導入しました。</li>
+                    <li data-i18n="upd-107-2">インスペクターのセクション移動メニューを強化。ツールバーの並び順に合わせた項目の再整理と、新たに「すべて閉じる」機能を追加しました。</li>
+                    <li data-i18n="upd-107-3">各セクションへの移動にショートカットキー（Command + 1〜4）を、全体表示および折りたたみに（Command + 0, Command + Option + 0）を割り当てました。</li>
+                    <li data-i18n="upd-107-4">内部的な構文エラーの修正および設定画面のビジュアル一貫性の向上を実施しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.0.6 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.0.6</span>
+                    <span class="version-date">2026.05.16</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-106-1">メニュー構築ロジックを刷新し、特定の操作環境下で発生していたメニューバー由来のクラッシュ問題を根本的に解決しました。</li>
+                    <li data-i18n="upd-106-2">プレビュー再生コントロールをインスペクターからツールバーおよびメインメニューへ移動し、編集エリアをより広く活用できるUIに改善しました。</li>
+                    <li data-i18n="upd-106-3">プレビュー時の「レンダリング解像度（スケール）」設定を追加。GPU負荷を抑え、あらゆる Mac での快適なプレビュー操作を可能にしました。</li>
+                    <li data-i18n="upd-106-4">「再生」および「選択再生」への用語統一を行い、操作体系をよりシンプルで直感的なものへと洗練させました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.0.5 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.0.5</span>
+                    <span class="version-date">2026.05.15</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-105-1">アプリケーションアイコンのデザインを細部まで磨き上げ、立体感とプレミアム感を向上させました。</li>
+                    <li data-i18n="upd-105-2">UIの微調整とパフォーマンスの最適化を行い、操作の安定性を高めました。</li>
+                </ul>
+            </div>
+
             <!-- v1.0.4 -->
             <div class="changelog-item">
                 <div class="version-header">
@@ -150,8 +216,8 @@
                     <span class="version-date">2026.05.15</span>
                 </div>
                 <ul class="change-list">
-                    <li>アプリケーションアイコンのデザインを最終ブラッシュアップ。文字とカメラ図形を統合したアイコニックなデザインを採用しました。</li>
-                    <li>内部コードのクリーンアップとプロジェクト構成の最適化を実施しました。</li>
+                    <li data-i18n="upd-104-1">アプリケーションアイコンのデザインを最終ブラッシュアップ。文字とカメラ図形を統合したアイコニックなデザインを採用しました。</li>
+                    <li data-i18n="upd-104-2">内部コードのクリーンアップとプロジェクト構成の最適化を実施しました。</li>
                 </ul>
             </div>
 
@@ -162,9 +228,9 @@
                     <span class="update-date">2026.05.14</span>
                 </div>
                 <ul class="update-list">
-                    <li>アプリケーションアイコンの高解像度化と、デザインの細部調整を行いました。</li>
-                    <li>「連続再生（止まらずに再生）」モードが有効な際、ビデオのプレビューおよび書き出し時にアニメーションが不安定になる不具合を修正しました。</li>
-                    <li>高精細ディスプレイでの表示に合わせて、UIのビジュアルバランスを最適化しました。</li>
+                    <li data-i18n="upd-103-1">アプリケーションアイコンの高解像度化と、デザインの細部調整を行いました。</li>
+                    <li data-i18n="upd-103-2">「連続再生（止まらずに再生）」モードが有効な際、ビデオのプレビューおよび書き出し時にアニメーションが不安定になる不具合を修正しました。</li>
+                    <li data-i18n="upd-103-3">高精細ディスプレイでの表示に合わせて、UIのビジュアルバランスを最適化しました。</li>
                 </ul>
             </div>
 
@@ -175,8 +241,8 @@
                     <span class="update-date">2026.05.14</span>
                 </div>
                 <ul class="update-list">
-                    <li>「暗部復元モード（ブラックポイント調整）」の調整範囲を 0.0 〜 -0.03 に最適化し、より直感的にモデルの欠損を補完できるよう改善しました。</li>
-                    <li>UIの変更に合わせて、日本語ユーザーマニュアル、プロジェクト仕様書、および公式サイトの情報を最新の仕様に更新しました。</li>
+                    <li data-i18n="upd-102-1">「暗部復元モード（ブラックポイント調整）」の調整範囲を 0.0 〜 -0.03 に最適化し、より直感的にモデルの欠損を補完できるよう改善しました。</li>
+                    <li data-i18n="upd-102-2">UIの変更に合わせて、日本語ユーザーマニュアル、プロジェクト仕様書、および公式サイトの情報を最新の仕様に更新しました。</li>
                 </ul>
             </div>
 
@@ -187,8 +253,8 @@
                     <span class="update-date">2026.05.14</span>
                 </div>
                 <ul class="update-list">
-                    <li>アプリケーションアイコンを、1950年代のステレオカメラ「Stereo Realist」へのオマージュを込めた高級感あふれるデザインに刷新しました。</li>
-                    <li>アプリ内ウィンドウのアイコンおよび配布用ディスクイメージのデザインを統一し、ブランド体験を向上させました。</li>
+                    <li data-i18n="upd-101-1">アプリケーションアイコンを、1950年代のステレオカメラ「Stereo Realist」へのオマージュを込めた高級感あふれるデザインに刷新しました。</li>
+                    <li data-i18n="upd-101-2">アプリ内ウィンドウのアイコンおよび配布用ディスクイメージのデザインを統一し、ブランド体験を向上させました。</li>
                 </ul>
             </div>
 
@@ -199,9 +265,9 @@
                     <span class="update-date">2026.05.13</span>
                 </div>
                 <ul class="update-list">
-                    <li>カメラおよびモデルの絶対（ワールド）座標表示機能を追加し、より精密な位置合わせ・カメラワーク制御を可能にしました。</li>
-                    <li>インスペクター内の「モデル位置設定」の開閉アコーディオンを追加し、UIの効率化と誤操作防止を両立しました。</li>
-                    <li>タイムライン再生時におけるキーフレーム静止時間（waitTime）の正確な反映を最適化しました。</li>
+                    <li data-i18n="upd-100-1">カメラおよびモデルの絶対（ワールド）座標表示機能を追加し、より精密な位置合わせ・カメラワーク制御を可能にしました。</li>
+                    <li data-i18n="upd-100-2">インスペクター内の「モデル位置設定」の開閉アコーディオンを追加し、UIの効率化と誤操作防止を両立しました。</li>
+                    <li data-i18n="upd-100-3">タイムライン再生時におけるキーフレーム静止時間（waitTime）の正確な反映を最適化しました。</li>
                 </ul>
             </div>
 
@@ -212,11 +278,11 @@
                     <span class="update-date">2026.05.12</span>
                 </div>
                 <ul class="update-list">
-                    <li>タイムラインでのキーフレーム選択時に、インスペクターやプレビュー側のフォーカスおよび同期が正しく反映されない不具合を解消しました。</li>
-                    <li>キーフレーム間を素早く移動するショートカットキーの操作性を改善しました。</li>
-                    <li>表示設定の「奥行き（depth）」情報を変更した際、キーフレームに正しく保存・反映されない不具合や、キーフレーム間の遷移時に奥行きがリセットされる不具合を修正しました。</li>
-                    <li>プレビュー再生時に特定の条件で再生が止まる不具合を修正し、スムーズなアニメーション再生を実現しました。</li>
-                    <li>動画エクスポート設定における「シーケンスをループ」（isLoopSequence）のデフォルト値をONに変更し、ループ動画をより直感的に作成可能にしました。</li>
+                    <li data-i18n="upd-512b-1">タイムラインでのキーフレーム選択時に、インスペクターやプレビュー側のフォーカスおよび同期が正しく反映されない不具合を解消しました。</li>
+                    <li data-i18n="upd-512b-2">キーフレーム間を素早く移動するショートカットキーの操作性を改善しました。</li>
+                    <li data-i18n="upd-512b-3">表示設定の「奥行き（depth）」情報を変更した際、キーフレームに正しく保存・反映されない不具合や、キーフレーム間の遷移時に奥行きがリセットされる不具合を修正しました。</li>
+                    <li data-i18n="upd-512b-4">プレビュー再生時に特定の条件で再生が止まる不具合を修正し、スムーズなアニメーション再生を実現しました。</li>
+                    <li data-i18n="upd-512b-5">動画エクスポート設定における「シーケンスをループ」（isLoopSequence）のデフォルト値をONに変更し、ループ動画をより直感的に作成可能にしました。</li>
                 </ul>
             </div>
 
@@ -227,7 +293,7 @@
                     <span class="update-date">2026.05.11</span>
                 </div>
                 <ul class="update-list">
-                    <li>キーフレーム設定における「手持ちカメラ：揺れ幅（shakeAmount）」の設定が、表示設定スライダーを操作したり「現在の視点で更新」を行った際に、デフォルト値（0.5）にクリアされてしまう重大な不具合を修正しました。</li>
+                    <li data-i18n="upd-511b-1">キーフレーム設定における「手持ちカメラ：揺れ幅（shakeAmount）」の設定が、表示設定スライダーを操作したり「現在の視点で更新」を行った際に、デフォルト値（0.5）にクリアされてしまう重大な不具合を修正しました。</li>
                 </ul>
             </div>
 
@@ -260,7 +326,7 @@
                     <span class="update-date">2026.05.10</span>
                 </div>
                 <ul class="update-list">
-                    <li>空間ビデオ設定時の制約による不整合の解消（ロールバック）： 「Apple Vision Pro 用の空間ビデオ (MV-HEVC)」エクスポート設定をONにした際、立体視モードやアスペクト比が強制的に変更されたり制限（グレーアウト）されたりする仕組みを撤廃し、以前の自由な仕様に安全に復元しました。</li>
+                    <li data-i18n="upd-510b-1">空間ビデオ設定時の制約による不整合の解消（ロールバック）： 「Apple Vision Pro 用の空間ビデオ (MV-HEVC)」エクスポート設定をONにした際、立体視モードやアスペクト比が強制的に変更されたり制限（グレーアウト）されたりする仕組みを撤廃し、以前の自由な仕様に安全に復元しました。</li>
                 </ul>
             </div>
 
@@ -271,7 +337,7 @@
                     <span class="update-date">2026.05.10</span>
                 </div>
                 <ul class="update-list">
-                    <li>参照先の 3DGS モデル（.ply / .splat）ファイルが紛失・リンク切れしている場合の保護（安全設計）：プロジェクトファイルをロードした際、何らかの理由で元の 3D モデルファイルが移動または削除されている場合、不正なエクスポートやプレビューの実行を防ぐため、関連するUI要素（ビデオ・画像書き出し、プレビュー再生、インスペクター操作など）を安全にグレーアウトして再リンクを促すよう設計を強化しました。</li>
+                    <li data-i18n="upd-510b-2">参照先の 3DGS モデル（.ply / .splat）ファイルが紛失・リンク切れしている場合の保護（安全設計）：プロジェクトファイルをロードした際、何らかの理由で元の 3D モデルファイルが移動または削除されている場合、不正なエクスポートやプレビューの実行を防ぐため、関連するUI要素（ビデオ・画像書き出し、プレビュー再生、インスペクター操作など）を安全にグレーアウトして再リンクを促すよう設計を強化しました。</li>
                 </ul>
             </div>
 
@@ -282,8 +348,8 @@
                     <span class="update-date">2026.05.10</span>
                 </div>
                 <ul class="update-list">
-                    <li>プロジェクトオープンを何度も繰り返した際、「モデルをロード中…」が表示され続けてアプリが進行不能になる不具合を完全に解消。</li>
-                    <li>初回起動時以降でも、Clean 状態（未保存の変更がない状態）であれば、プロジェクトを開いた直後に「プロジェクトを保存 (⌘S)」メニューが即座にグレーアウトされるように修正。</li>
+                    <li data-i18n="upd-510b-3">プロジェクトオープンを何度も繰り返した際、「モデルをロード中…」が表示され続けてアプリが進行不能になる不具合を完全に解消。</li>
+                    <li data-i18n="upd-510b-4">初回起動時以降でも、Clean 状態（未保存の変更がない状態）であれば、プロジェクトを開いた直後に「プロジェクトを保存 (⌘S)」メニューが即座にグレーアウトされるように修正。</li>
                 </ul>
             </div>
 
@@ -294,7 +360,7 @@
                     <span class="update-date">2026.05.10</span>
                 </div>
                 <ul class="update-list">
-                    <li>App起動後の初回プロジェクト読み込み時のカメラ自動ジャンプ不具合の解消：アプリ起動直後にプロジェクトファイルを読み込んだ際、1枚目のキーフレーム（カメラアングル等）が自動適用されずにデフォルトの初期アングルで表示されてしまうタイミング問題（レースコンディション）を完全に解消。モデル読み込み完了・安定描画イベントを検知して確実に自動ジャンプを実行するように制御ロジックを最適化しました。</li>
+                    <li data-i18n="upd-510b-5">App起動後の初回プロジェクト読み込み時のカメラ自動ジャンプ不具合の解消：アプリ起動直後にプロジェクトファイルを読み込んだ際、1枚目のキーフレーム（カメラアングル等）が自動適用されずにデフォルトの初期アングルで表示されてしまうタイミング問題（レースコンディション）を完全に解消。モデル読み込み完了・安定描画イベントを検知して確実に自動ジャンプを実行するように制御ロジックを最適化しました。</li>
                 </ul>
             </div>
 
@@ -305,8 +371,8 @@
                     <span class="update-date">2026.05.10</span>
                 </div>
                 <ul class="update-list">
-                    <li>3DGSモデル読み込み中のドラッグ＆ドロップ禁止仕様に伴い、WebView内のドロップイベントをビューの非表示（isHidden = true）を伴わず、コールバック内部（onURLDropped）にて安全にガードするように見直しました。これにより、3DGSモデル読み込み後に画面が真っ暗になる重大なバグを完全に解消。</li>
-                    <li>3DGSモデルのロード時に SwiftUI がメニュー再構築を行うタイミングと、AppKit 側が不要なメニューの非表示処理（pruneSpecificItems）を行うタイミングが競合してクラッシュ（NSRangeException）していた問題を、不要な Combine サブスクライバーの削除により根絶しました。</li>
+                    <li data-i18n="upd-510b-6">3DGSモデル読み込み中のドラッグ＆ドロップ禁止仕様に伴い、WebView内のドロップイベントをビューの非表示（isHidden = true）を伴わず、コールバック内部（onURLDropped）にて安全にガードするように見直しました。これにより、3DGSモデル読み込み後に画面が真っ暗になる重大なバグを完全に解消。</li>
+                    <li data-i18n="upd-510b-7">3DGSモデルのロード時に SwiftUI がメニュー再構築を行うタイミングと、AppKit 側が不要なメニューの非表示処理（pruneSpecificItems）を行うタイミングが競合してクラッシュ（NSRangeException）していた問題を、不要な Combine サブスクライバーの削除により根絶しました。</li>
                 </ul>
             </div>
 
@@ -317,10 +383,10 @@
                     <span class="update-date">2026.05.09</span>
                 </div>
                 <ul class="update-list">
-                    <li>macOS 14+ で発生していた、ドラッグ＆ドロップ完了時のOS Drag IPC競合によるクラッシュや強制終了を完全に解決。</li>
-                    <li>古い NSItemProvider 処理を全面的に廃止し、最新の Transferable API (.dropDestination) に移行することでサンドボックス環境下での安全なファイルロードを保証。</li>
-                    <li>シート起動中、プレビューの WKWebView に対する物理登録解除と一時的な非表示による「完全物理隔離」を実装し、ドラッグ競合を永久に防止。</li>
-                    <li>起動時のインタラクティブ・チュートリアルにおいて、3DGSファイルのロード時に本アプリで生成された .ply ファイルを推奨する案内を追加。</li>
+                    <li data-i18n="upd-509b-1">macOS 14+ で発生していた、ドラッグ＆ドロップ完了時のOS Drag IPC競合によるクラッシュや強制終了を完全に解決。</li>
+                    <li data-i18n="upd-509b-2">古い NSItemProvider 処理を全面的に廃止し、最新の Transferable API (.dropDestination) に移行することでサンドボックス環境下での安全なファイルロードを保証。</li>
+                    <li data-i18n="upd-509b-3">シート起動中、プレビューの WKWebView に対する物理登録解除と一時的な非表示による「完全物理隔離」を実装し、ドラッグ競合を永久に防止。</li>
+                    <li data-i18n="upd-509b-4">起動時のインタラクティブ・チュートリアルにおいて、3DGSファイルのロード時に本アプリで生成された .ply ファイルを推奨する案内を追加。</li>
                 </ul>
             </div>
 
@@ -331,10 +397,10 @@
                     <span class="update-date">2026.05.09</span>
                 </div>
                 <ul class="update-list">
-                    <li>アプリ起動時の紹介画面（プレミアム・ランディングビュー）を、触って学べる「インタラクティブ・チュートリアル」へと全面的に刷新</li>
-                    <li>各ステップアイコンをクリックすると、使い方やショートカットキー（⌘Kなど）を詳しく教える、美しい磨りガラス効果（Material）のポップオーバー解説が表示される機能を追加</li>
-                    <li>ステップ1およびステップ2のポップオーバー内に「3DGSファイルを開く…」や「画像から3D生成を開始…」のアクション起動ボタンを追加し、チュートリアルからスムーズに実操作へ移行できるUXを構築</li>
-                    <li>アイコンをインタラクティブなボタン（GuideItemButton）へとアップグレードし、ホバー時に心地よく拡大・発光グローするモダンで美しいアニメーション演出（WOW要素）を適用</li>
+                    <li data-i18n="upd-509b-5">アプリ起動時の紹介画面（プレミアム・ランディングビュー）を、触って学べる「インタラクティブ・チュートリアル」へと全面的に刷新</li>
+                    <li data-i18n="upd-509b-6">各ステップアイコンをクリックすると、使い方やショートカットキー（⌘Kなど）を詳しく教える、美しい磨りガラス効果（Material）のポップオーバー解説が表示される機能を追加</li>
+                    <li data-i18n="upd-509b-7">ステップ1およびステップ2のポップオーバー内に「3DGSファイルを開く…」や「画像から3D生成を開始…」のアクション起動ボタンを追加し、チュートリアルからスムーズに実操作へ移行できるUXを構築</li>
+                    <li data-i18n="upd-509b-8">アイコンをインタラクティブなボタン（GuideItemButton）へとアップグレードし、ホバー時に心地よく拡大・発光グローするモダンで美しいアニメーション演出（WOW要素）を適用</li>
                 </ul>
             </div>
 
@@ -345,10 +411,10 @@
                     <span class="update-date">2026.05.07</span>
                 </div>
                 <ul class="update-list">
-                    <li>インスペクター・サイドバーの各セクション（「表示設定」、「キーフレーム設定」、「動画書き出し設定」）において、小さな開閉用矢印（ &gt; ）だけでなく、タイトルラベル（カラフルな背景の丸角長方形全体）をクリックすることでもスムーズにセクションを開閉できる機能を追加</li>
-                    <li>アイコンや文字が存在しない「透明な余白エリア」をクリックしてもクリック空振りが起きないよう、ヒットテスト判定（<code>.contentShape</code>）をピクセル単位で最適化し、高い操作反応信頼性を確保</li>
-                    <li>SwiftUI標準のアニメーションと完全に連動させ、自然で心地よいスライド＆フェード開閉ビジュアルを実現</li>
-                    <li>複数セクションを行き来する際、カーソル操作にかかる時間とストレスを劇的に減らすワークフローの効率化を適用</li>
+                    <li data-i18n="upd-507b-1">インスペクター・サイドバーの各セクション（「表示設定」、「キーフレーム設定」、「動画書き出し設定」）において、小さな開閉用矢印（ &gt; ）だけでなく、タイトルラベル（カラフルな背景の丸角長方形全体）をクリックすることでもスムーズにセクションを開閉できる機能を追加</li>
+                    <li data-i18n="upd-507b-2">アイコンや文字が存在しない「透明な余白エリア」をクリックしてもクリック空振りが起きないよう、ヒットテスト判定（<code>.contentShape</code>）をピクセル単位で最適化し、高い操作反応信頼性を確保</li>
+                    <li data-i18n="upd-507b-3">SwiftUI標準のアニメーションと完全に連動させ、自然で心地よいスライド＆フェード開閉ビジュアルを実現</li>
+                    <li data-i18n="upd-507b-4">複数セクションを行き来する際、カーソル操作にかかる時間とストレスを劇的に減らすワークフローの効率化を適用</li>
                 </ul>
             </div>
 
@@ -359,8 +425,8 @@
                     <span class="update-date">2026.05.06</span>
                 </div>
                 <ul class="update-list">
-                    <li>複数選択されたキーフレームに対するインスペクター表示設定の一括無効化ロック（誤操作防止）機能を実装</li>
-                    <li>選択中のキーフレーム枠線のカラーを「明るいパープル（ラベンダー）」に刷新し、太さとグロー発光効果を大幅に強化して暗いタイムライン上での視認性を劇的に向上</li>
+                    <li data-i18n="upd-506b-1">複数選択されたキーフレームに対するインスペクター表示設定の一括無効化ロック（誤操作防止）機能を実装</li>
+                    <li data-i18n="upd-506b-2">選択中のキーフレーム枠線のカラーを「明るいパープル（ラベンダー）」に刷新し、太さとグロー発光効果を大幅に強化して暗いタイムライン上での視認性を劇的に向上</li>
                 </ul>
             </div>
 
@@ -371,10 +437,10 @@
                     <span class="update-date">2026.05.06</span>
                 </div>
                 <ul class="update-list">
-                    <li>3DGS初回生成時のCoreMLモデル起動（コンパイル・ロード）を従来の最高速度（約10秒）に最適化</li>
-                    <li>推論処理の非同期スレッド処理（Task.detached）の適正化により、生成中のUI完全フリーズを完全に防止</li>
-                    <li>ホバー対応の美しいカプセル型「生成中止」赤いボタンの搭載と、安全な非同期キャンセル設計の実現</li>
-                    <li>初回生成時のみプログレスバー直下に自動で現れる「初回セットアップ通知メッセージ」の導入</li>
+                    <li data-i18n="upd-506b-3">3DGS初回生成時のCoreMLモデル起動（コンパイル・ロード）を従来の最高速度（約10秒）に最適化</li>
+                    <li data-i18n="upd-506b-4">推論処理の非同期スレッド処理（Task.detached）の適正化により、生成中のUI完全フリーズを完全に防止</li>
+                    <li data-i18n="upd-506b-5">ホバー対応の美しいカプセル型「生成中止」赤いボタンの搭載と、安全な非同期キャンセル設計の実現</li>
+                    <li data-i18n="upd-506b-6">初回生成時のみプログレスバー直下に自動で現れる「初回セットアップ通知メッセージ」の導入</li>
                 </ul>
             </div>
 
@@ -385,9 +451,9 @@
                     <span class="update-date">2026.05.05</span>
                 </div>
                 <ul class="update-list">
-                    <li>「表示設定をリセットする」機能を削除（UIの簡素化）</li>
-                    <li>トップメニュー（編集）の不要な項目を非表示化し、操作性を向上</li>
-                    <li>メニュー操作中の安定性を強化（NSRangeExceptionクラッシュの解消）</li>
+                    <li data-i18n="upd-551b-1">「表示設定をリセットする」機能を削除（UIの簡素化）</li>
+                    <li data-i18n="upd-551b-2">トップメニュー（編集）の不要な項目を非表示化し、操作性を向上</li>
+                    <li data-i18n="upd-551b-3">メニュー操作中の安定性を強化（NSRangeExceptionクラッシュの解消）</li>
                 </ul>
             </div>
 
@@ -543,21 +609,10 @@
         </div>
     </section>
 
-    <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
-        <div class="reveal">
-            <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-sky); font-weight: 600; text-shadow: 0 0 15px rgba(14, 165, 233, 0.3); margin-bottom: 40px;">SplatStereo v1.0.4 がリリースされました。</p>
-            <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
-            <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
-
-        </div>
-    </section>
-
     <footer>
         <div class="footer-content">
-            <div class="logo">SplatStereo</div>
+            <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
             <div class="footer-links">
-                <a href="docs.html" data-i18n="foot-doc">公式ドキュメント</a>
                 <a href="privacy.html" data-i18n="foot-privacy">プライバシーポリシー</a>
                 <a href="credits.html" data-i18n="foot-credits">謝辞</a>
             </div>

@@ -167,6 +167,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var modelOffsetX: Double
     @Binding var modelOffsetY: Double
     @AppStorage("showFPS") var showFPS: Bool = false
+    @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
@@ -480,8 +481,11 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedModelOffsetX != modelOffsetX || forceParamUpdate { changedParams["modelOffsetX"] = modelOffsetX; coord.lastSyncedModelOffsetX = modelOffsetX }
         if coord.lastSyncedModelOffsetY != modelOffsetY || forceParamUpdate { changedParams["modelOffsetY"] = modelOffsetY; coord.lastSyncedModelOffsetY = modelOffsetY }
         if coord.lastSyncedShowFPS != showFPS || forceParamUpdate { changedParams["showFPS"] = showFPS; coord.lastSyncedShowFPS = showFPS }
+        if coord.lastSyncedPreviewResolutionScale != previewResolutionScale || forceParamUpdate { changedParams["previewResolutionScale"] = previewResolutionScale; coord.lastSyncedPreviewResolutionScale = previewResolutionScale }
         
-        if !changedParams.isEmpty && !isPreviewing && !isExportingVideo {
+        let hasNonResoChanges = changedParams.keys.contains { $0 != "previewResolutionScale" }
+        
+        if !changedParams.isEmpty && ((!isPreviewing && !isExportingVideo) || (!hasNonResoChanges)) {
             if let data = try? JSONSerialization.data(withJSONObject: changedParams),
                let json = String(data: data, encoding: .utf8) {
                 nsView.evaluateJavaScript("if (typeof UpdateParamsFromNative === 'function') { UpdateParamsFromNative(\(json)) }")
@@ -785,6 +789,7 @@ struct WebViewPreview: NSViewRepresentable {
             if let encodedBCol = AppSettings.shared.stereoBorderColor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
                 queryString += "&bcol=\(encodedBCol)"
             }
+            queryString += "&preso=\(AppSettings.shared.previewResolutionScale)"
 
             if let plyURL = parent.url {
                 // Start security-scoped access so the app process can read this file after page load.
@@ -824,6 +829,7 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedModelOffsetY: Double = -999.0
         var lastSyncedStereoBorderSize: Double = -1.0
         var lastSyncedStereoBorderColor: String = ""
+        var lastSyncedPreviewResolutionScale: Double = -1.0
         
         var autoCaptureWorkItem: DispatchWorkItem?
         var lastProcessedReloadSignal = false

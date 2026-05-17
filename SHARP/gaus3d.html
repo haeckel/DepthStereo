@@ -134,6 +134,7 @@
       import { SplatMesh } from "./spark.module.js";
       import { OrbitControls } from "./OrbitControls3d.js?v=2.0.4";
     var stType=0;
+    var previewResolutionScale = 1.0;
     var effect;
     var swap=false;
     var dltx = 0;
@@ -330,6 +331,9 @@
       
     if (urlParams.has('roll')) {
         currentRoll = parseFloat(urlParams.get('roll')) || 0;
+    }
+    if (urlParams.has('preso')) {
+        previewResolutionScale = parseFloat(urlParams.get('preso')) || 1.0;
     }
     // Note: Initial focus/depth will be set by SetFocusFromNative call from Swift
       
@@ -601,6 +605,16 @@
         requestUpdate();
     }
     window.SetBackgroundModeFromNative = SetBackgroundModeFromNative;
+
+    function updateRendererResolution() {
+        if (!renderer) return;
+        var pxr = window.devicePixelRatio * (previewResolutionScale || 1.0);
+        renderer.setPixelRatio(pxr);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (effect && typeof effect.setSize === 'function') {
+            effect.setSize(window.innerWidth, window.innerHeight);
+        }
+    }
     window.SetBGColorFromNative = SetBGColorFromNative;
     export {SetBGColorFromNative};
     
@@ -678,6 +692,12 @@
                     controls._quatInverse.copy(controls._quat).invert();
                 }
                 camera.lookAt(controls.target);
+                needsUpdate = true;
+            }
+            
+            if (params.previewResolutionScale !== undefined && params.previewResolutionScale !== previewResolutionScale) {
+                previewResolutionScale = params.previewResolutionScale;
+                updateRendererResolution();
                 needsUpdate = true;
             }
             
@@ -1710,7 +1730,8 @@
         //        else { pxr = pxr * 0.5;}
         //    }
         //    console.log("PixelRatio_init = " + pxr);
-            renderer.setPixelRatio( pxr );
+            var initPxr = window.devicePixelRatio * (previewResolutionScale || 1.0);
+            renderer.setPixelRatio( initPxr );
    //         renderer.setPixelRatio( 1.0 );
 			renderer.setSize( window.innerWidth, window.innerHeight );
 			renderer.gammaOutput = true;
@@ -1816,9 +1837,10 @@
     //        else { pxr = pxr * 0.5;}
     //    }
       //  console.log("PixelRatio_resize = " + pxr);
-        renderer.setPixelRatio( pxr );
-		renderer.setSize( window.innerWidth, window.innerHeight );
-        effect.setSize( window.innerWidth, window.innerHeight );
+        // renderer.setPixelRatio( pxr );
+		// renderer.setSize( window.innerWidth, window.innerHeight );
+        // effect.setSize( window.innerWidth, window.innerHeight );
+        updateRendererResolution();
         stopTimer = 100;
         if (!requestID) {
             update();

@@ -11,10 +11,9 @@
             --bg-secondary: #ffffff;
             --text-primary: #101828;
             --text-secondary: #475467;
-            --accent-blue: #0052cc;
-            --accent-purple: #704dd6;
-            --accent-teal: #008080;
-            --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+            --accent-green: #007A3D; /* Palestine Green */
+            --accent-red: #CE1126; /* Palestine Red */
+            --accent-gradient: linear-gradient(135deg, #007A3D 0%, #149954 100%); /* Green gradient */
             --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             --border-radius: 20px;
         }
@@ -24,7 +23,8 @@
             font-family: 'Outfit', sans-serif;
             background-color: var(--bg-primary);
             color: var(--text-primary);
-            line-height: 1.7;
+            line-height: 1.9; /* Improved spacing */
+            font-size: 1.15rem; /* Larger base font */
             -webkit-font-smoothing: antialiased;
         }
 
@@ -33,7 +33,7 @@
         header { text-align: center; margin-bottom: 60px; }
         .badge {
             display: inline-block; padding: 4px 14px;
-            background: rgba(79, 70, 229, 0.1); color: #4f46e5;
+            background: rgba(0, 122, 61, 0.1); color: var(--accent-green);
             border-radius: 100px; font-weight: 700; font-size: 0.75rem;
             margin-bottom: 20px; letter-spacing: 0.1em;
         }
@@ -56,10 +56,10 @@
         }
         nav a {
             text-decoration: none; color: var(--text-secondary);
-            font-size: 0.9rem; font-weight: 600;
-            padding: 6px 16px; border-radius: 100px; transition: all 0.2s;
+            font-size: 1.05rem; font-weight: 700; /* Bolder and larger */
+            padding: 8px 20px; border-radius: 100px; transition: all 0.2s;
         }
-        nav a:hover { color: #4f46e5; background: rgba(79, 70, 229, 0.05); }
+        nav a:hover { color: var(--accent-green); background: rgba(0, 122, 61, 0.05); }
 
         section {
             margin-bottom: 32px; background: var(--bg-secondary);
@@ -74,7 +74,7 @@
             background: var(--accent-gradient); border-radius: 10px;
         }
         
-        h3 { font-size: 1.25rem; margin: 24px 0 12px; color: var(--accent-blue); }
+        h3 { font-size: 1.25rem; margin: 24px 0 12px; color: var(--accent-green); }
         p { margin-bottom: 16px; color: var(--text-secondary); }
 
         .feature-grid {
@@ -102,15 +102,15 @@
             padding: 14px; border-bottom: 1px solid #eaecf0; color: var(--text-secondary);
         }
         kbd {
-            background: #ffffff; border: 1px solid #d0d5dd; border-radius: 6px;
-            box-shadow: 0 2px 0 #d0d5dd; display: inline-block;
-            font-family: inherit; font-size: 0.85rem; font-weight: 700;
-            padding: 2px 8px; color: var(--text-primary); margin: 0 2px;
+            background: #ffffff; border: 1px solid #999; border-radius: 6px;
+            box-shadow: 0 3px 0 #999; display: inline-block;
+            font-family: inherit; font-size: 1rem; font-weight: 800; /* Larger for better clarity */
+            padding: 4px 12px; color: #000; margin: 0 4px;
         }
 
         .highlight-box {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.05) 0%, rgba(14, 165, 233, 0.05) 100%);
-            padding: 24px; border-radius: 16px; border-left: 4px solid #4f46e5; margin: 20px 0;
+            background: linear-gradient(135deg, rgba(0, 122, 61, 0.05) 0%, rgba(14, 165, 233, 0.05) 100%);
+            padding: 24px; border-radius: 16px; border-left: 4px solid var(--accent-green); margin: 20px 0;
         }
 
         .info-tag {
@@ -194,7 +194,7 @@
                 <span>Provides a distortion-free front view while maintaining focus and tilt effects.</span>
             </div>
             <div class="feature-card">
-                <strong style="color:var(--accent-blue);">SplatStereo (3D)</strong>
+                <strong style="color:var(--accent-green);">SplatStereo (3D)</strong>
                 <span>Supports various stereoscopic devices including Anaglyph and Side-by-Side.</span>
             </div>
             <div class="feature-card">
@@ -328,7 +328,7 @@
 
     <div class="footer">
         <p>&copy; 2026 SplatStereo Project. All Rights Reserved.</p>
-        <p style="margin-top: 10px;">Official Website: <a href="https://splatstereo.p-media.jp/" style="color: var(--accent-blue); text-decoration: none;">https://splatstereo.p-media.jp/</a></p>
+        <p style="margin-top: 10px;">Official Website: <a href="https://splatstereo.p-media.jp/" style="color: var(--accent-green); text-decoration: none;">https://splatstereo.p-media.jp/</a></p>
         <p style="margin-top: 10px;">Created for Cinematic Spatial Experience.</p>
     </div>
 </div>

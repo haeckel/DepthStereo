@@ -45,6 +45,7 @@
 "stereo_border_color" = "Border Color";
 "viewer_zoom_label %.1f" = "Zoom (Magnification): (%.1f)";
 "zoom_sensitivity_label %.1f" = "Zoom Sensitivity (Mouse): (%.1f)";
+"camera_roll_label" = "Camera Roll (Tilt): ";
 "camera_roll_label %lld" = "Camera Roll (Tilt): (%lld)";
 "model_offset_label %lld" = "Model Offset (Z): (%lld)";
 "swap_lr" = "Swap L/R";
@@ -126,13 +127,17 @@
 "high_precision_desc" = "Prevents model 'gaps' caused by pure black (0,0,0) in the source image. Lowering the value slightly to around `-0.01` ensures dark details are preserved for precise reconstruction.";
 
 /* Toolbar */
-"toolbar_generate" = "Generate and Load 3DGS File";
+"toolbar_generate" = "Generate 3DGS";
+"toolbar_generate_short" = "Generate";
 "toolbar_batch" = "Batch Generate";
 
-"toolbar_open" = "Load 3DGS File";
+"toolbar_open" = "Load 3DGS";
+"toolbar_open_short" = "Load";
 "toolbar_reset" = "Reset";
 "toolbar_sidebar" = "Sidebar";
-"toolbar_playback" = "Preview Playback";
+"toolbar_playback" = "Play";
+"toolbar_playback_short" = "Play";
+"toolbar_playback_selected_short" = "Selected";
 "toolbar_zone_open" = "Load 3DGS File";
 "toolbar_zone_generate" = "Generate 3DGS";
 "toolbar_zone_reset" = "Reset Viewer Settings";
@@ -153,12 +158,12 @@
 "menu_save_project_as" = "Save As...";
 "menu_save_project_copy" = "Save a Copy...";
 "menu_revert_project" = "Revert";
-"menu_open_3dgs" = "Load 3DGS File...";
-"menu_generate_3dgs" = "Generate and Load 3DGS File...";
+"menu_open_3dgs" = "Load 3DGS...";
+"menu_generate_3dgs" = "Generate 3DGS...";
 "menu_export_video" = "Export Video...";
 "menu_export_selected_video" = "Export Selected Video...";
 "menu_save_snapshot" = "Export Image...";
-"menu_batch_generate" = "Batch Generate 3DGS Files from Images in Folder...";
+"menu_batch_generate" = "Batch Generate...";
 "menu_reset_display" = "Reset Display Settings";
 "menu_swap_lr" = "Swap Left/Right";
 "menu_increase_focus" = "Increase Focus";
@@ -170,9 +175,9 @@
 "menu_reset_roll" = "Reset Camera Roll";
 "menu_zoom_in" = "Zoom In";
 "menu_zoom_out" = "Zoom Out";
-"menu_toggle_preview" = "Toggle Preview Playback";
-"menu_preview_selected" = "Preview Selected Keyframe";
-"menu_stop_preview" = "Stop Preview Playback";
+"menu_toggle_preview" = "Play / Stop";
+"menu_preview_selected" = "Play Selected";
+"menu_stop_preview" = "Stop";
 "menu_help" = "SplatStereo Help";
 "menu_online_manual" = "Online Manual...";
 "menu_playback" = "Playback";
@@ -190,6 +195,9 @@
 
 /* Video Export */
 "video_export_section" = "Video Export";
+"image_export_section" = "Image Export";
+"toolbar_video" = "Video";
+"toolbar_image" = "Image";
 "video_preset" = "Video Style";
 "video_preset_orbit" = "Circular Orbit";
 "video_preset_pan" = "Pan";
@@ -211,9 +219,11 @@
 "video_direction_right" = "Right";
 "video_direction_left" = "Left";
 "menu_show_all" = "Show All Sections";
+"menu_collapse_all" = "Collapse All Sections";
 "menu_navigate_viewer" = "Go to Display Settings";
 "menu_navigate_keyframe" = "Go to Keyframe Settings";
-"menu_navigate_video" = "Go to Video Creation";
+"menu_navigate_video" = "Go to Video Export";
+"menu_navigate_image" = "Go to Image Export";
 "menu_toggle_fullscreen" = "Enter Full Screen";
 "menu_sidebar" = "Show Sidebar";
 "exit_full_screen" = "Exit Full Screen";
@@ -242,19 +252,21 @@
 "video_total_label %.1f" = "Total: %.1f s";
 "video_intensity" = "Movement Intensity";
 "video_intensity_label %.1f" = "Intensity: %.1fx";
-"video_res" = "Resolution";
-"image_res" = "Resolution";
+"video_res" = "Export Resolution";
+"image_res" = "Export Resolution";
 "video_fps" = "FPS";
 "video_spatial_toggle" = "Spatial Video (MV-HEVC)";
 "photo_spatial_toggle" = "Spatial Photo (HEIC)";
-"video_preview_start" = "Preview";
-"video_preview_stop" = "Stop Preview";
+"video_preview_start" = "Play";
+"video_preview_stop" = "Stop";
 "video_export_btn" = "Export Video";
 
 /* Toolbar */
 "toolbar_zone_project" = "Project";
 "toolbar_new_project" = "New Project";
+"toolbar_new_project_short" = "New";
 "toolbar_project_open" = "Open Project";
+"toolbar_project_open_short" = "Project";
 "toolbar_zone_view" = "View Mode";
 "toolbar_mode_2d" = "Switch to 2D";
 "toolbar_mode_3d" = "Switch to 3D";
@@ -267,7 +279,7 @@
 "video_speed" = "Speed";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "Keyframe Settings";
+"keyframe_settings_section" = "Keyframe";
 "show_timeline" = "Show Timeline";
 "bookmark_settings_title" = "Selected Keyframe";
 "bookmark_duration" = "Transition Time";
@@ -330,4 +342,12 @@
 "tutorial_step4_title" = "Video Production";
 "tutorial_step4_detail" = "You can render your designed camera animation into high-resolution (up to 4K) videos.\n\n[Features]\n- Supports exporting stereoscopic 'Spatial Video (MV-HEVC)' compatible with Apple Vision Pro.\n- Even without keyframes, you can quickly apply ready-to-use pro cinematic camera presets such as Orbit, Pan, or Swing.";
 
-"show_fps_label" = "Show Preview FPS";\n"show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
+"show_fps_label" = "Show Preview FPS";
+"show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
+
+"preview_resolution_label" = "Preview Resolution";
+"preview_resolution_description" = "Adjusts the rendering resolution during preview. If playback is laggy on lower-spec Macs, lowering this will improve smoothness.";
+"preview_res_high" = "High (Native)";
+"preview_res_medium" = "Medium (75%)";
+"preview_res_low" = "Low (50%)";
+"preview_res_vlow" = "Minimum (25%)";

@@ -2,14 +2,19 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
-    static let darkBlue = Color(red: 0.0, green: 0.3, blue: 0.75) // Deep Sapphire
-    static let keyframePurple = Color(red: 0.45, green: 0.3, blue: 0.9) // Royal Indigo/Purple
-    static let videoTeal = Color(red: 0.0, green: 0.55, blue: 0.65) // Ocean Cyan/Teal
+    static let palestineGreen = Color(red: 0.0, green: 0.48, blue: 0.24) // #007A3D
+    static let palestineRed = Color(red: 0.81, green: 0.07, blue: 0.15) // #CE1126
     
-    // Brighter versions with metallic/glassy feel
+    // 機能ごとの識別性を復元（国旗の緑と赤を取り入れつつ）
+    static let darkBlue = Color(red: 0.0, green: 0.3, blue: 0.75) // 表示・ビューアー (Blue)
+    static let keyframePurple = Color(red: 0.45, green: 0.3, blue: 0.9) // キーフレーム (Purple)
+    static let videoTeal = palestineGreen // 動画書き出し (Flag Green)
+    static let brightGold = palestineRed // 画像書き出し (Flag Red)
+    
+    // 発光感のあるバリエーション
     static let brightBlue = Color(red: 0.4, green: 0.8, blue: 1.0)
     static let brightPurple = Color(red: 0.75, green: 0.65, blue: 1.0)
-    static let brightTeal = Color(red: 0.4, green: 0.95, blue: 0.9)
+    static let brightTeal = Color(red: 0.0, green: 0.8, blue: 0.4)
 }
 
 // 3DGS 関連の拡張子定義
@@ -291,6 +296,7 @@ struct ContentView: View {
     @State fileprivate var isAdjustingRoll = false
     @State fileprivate var lastStereoMode: Int = 0
     @State fileprivate var isViewerControlsExpanded = true
+    @State fileprivate var isImageExportExpanded = true
     @State fileprivate var isKeyframeSettingsExpanded = true
     @State fileprivate var scrollTarget: String? = nil
     @State fileprivate var isVideoExportExpanded = true
@@ -452,7 +458,7 @@ struct ContentView: View {
                                     Text("キーフレームを準備中...")
                                 }
                             }
-                            .font(.caption.bold())
+                            .font(.body.bold()) /* サイズ拡大 */
                             .foregroundColor(.orange)
                             .padding(.vertical, 8)
                             .padding(.horizontal, 12)
@@ -463,7 +469,7 @@ struct ContentView: View {
                         }
                         // MARK: - Viewer Controls Section
                         SidebarZone(titleKey: "viewer_controls", icon: "slider.horizontal.3", tintColor: .darkBlue, isExpanded: $isViewerControlsExpanded) {
-                            VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 16) { /* 余白を増やして誤操作を防止 */
                                 if selectedBookmarkIds.count > 1 {
                                     HStack(spacing: 6) {
                                         Image(systemName: "lock.fill")
@@ -490,7 +496,7 @@ struct ContentView: View {
                                 // Stereo Settings
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("stereo_mode")
-                                        .font(.headline.bold())
+                                        .font(.title3.bold()) /* HeadlineからTitle3に拡大 */
                                         .foregroundColor(.white)
                                 Picker("stereo_mode", selection: Binding(
                                     get: { settings.stereoMode },
@@ -512,7 +518,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("viewer_focus")
-                                            .font(.headline.bold())
+                                            .font(.title3.bold())
                                             .foregroundColor(.white)
                                         Spacer()
                                         NumericInput(value: $settings.focus, range: -100...100, format: "%.0f") {
@@ -558,7 +564,7 @@ struct ContentView: View {
                                     let magnification = 50.0 / max(0.1, settings.fov)
                                     HStack {
                                         Text("viewer_zoom")
-                                            .font(.headline.bold())
+                                            .font(.title3.bold())
                                             .foregroundColor(.white)
                                         Spacer()
                                         NumericInput(value: Binding(
@@ -584,7 +590,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("camera_roll")
-                                            .font(.headline.bold())
+                                            .font(.title3.bold())
                                             .foregroundColor(.white)
                                         Spacer()
                                         NumericInput(value: $settings.roll, range: -90...90, format: "%.0f") {
@@ -765,40 +771,7 @@ struct ContentView: View {
                                     .buttonStyle(.bordered)
                                     .disabled(settings.stereoMode == 6)
                                 }
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("image_res")
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(.white)
-                                    Picker("image_res", selection: $imageExportResolution) {
-                                        Text("720p").tag("720p")
-                                        Text("1080p").tag("1080p")
-                                        Text("4K").tag("4K")
-                                    }
-                                    .pickerStyle(.menu)
-                                }
-                                .padding(.vertical, 4)
                                 
-                                Toggle(isOn: $exportSpatialPhoto) {
-                                    HStack {
-                                        Text("photo_spatial_toggle")
-                                            .font(.subheadline.bold())
-                                             .foregroundColor(.white)
-                                        Image(systemName: "visionpro")
-                                             .foregroundColor(.brightTeal)
-                                    }
-                                }
-                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                .padding(.vertical, 4)
-                                .disabled(settings.stereoMode == 6)
-                                .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
-                                
-                                Button(action: { saveImageSignal = true }) {
-                                    Label("save_image", systemImage: "camera")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.darkBlue)
-
                                 // 絶対座標表示
                                 Divider()
                                 VStack(alignment: .leading, spacing: 6) {
@@ -981,7 +954,7 @@ struct ContentView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("video_res")
                                             .font(.subheadline.bold())
-                                        Picker("video_res", selection: Binding(
+                                        Picker("", selection: Binding(
                                             get: { exportResolution },
                                             set: { updateWithUndo(\.exportResolution, to: $0) }
                                         )) {
@@ -990,6 +963,7 @@ struct ContentView: View {
                                             Text("4K").tag("4K")
                                         }
                                         .pickerStyle(.menu)
+                                        .labelsHidden()
                                     }
                                     
                                     VStack(alignment: .leading, spacing: 4) {
@@ -1023,47 +997,66 @@ struct ContentView: View {
                                 .opacity(isPreviewing ? 0.6 : 1.0)
                                 
                                 VStack(spacing: 8) {
-                                    // Row 1: Global Operations (Primary)
-                                    HStack(spacing: 8) {
-                                        Button(action: togglePreview) {
-                                            Label(isPreviewing && !isIndividualExportMode ? "video_preview_stop" : "video_preview_start", 
-                                                  systemImage: isPreviewing && !isIndividualExportMode ? "stop.fill" : "play.fill")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .tint(isPreviewing && !isIndividualExportMode ? .red : .brightTeal)
-                                        
-                                        Button(action: startVideoExport) {
-                                            Label("video_export_btn", systemImage: "video.fill")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.brightTeal)
-                                        .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                                    Button(action: startVideoExport) {
+                                        Label("video_export_btn", systemImage: "video.fill")
+                                            .frame(maxWidth: .infinity)
                                     }
-
-                                    // Row 2: Selection Operations (Secondary)
-                                    HStack(spacing: 8) {
-                                        Button(action: previewSelectedKeyframe) {
-                                            Label("選択プレビュー", systemImage: "play.circle")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .tint(.brightTeal)
-                                        .disabled(isPreviewing || bookmarks.isEmpty || selectedBookmarkId == nil)
-
-                                        Button(action: startSelectedVideoExport) {
-                                            Label("選択書き出し…", systemImage: "video.badge.plus")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .tint(.brightTeal)
-                                        .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.brightTeal)
+                                    .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                                    
+                                    Button(action: startSelectedVideoExport) {
+                                        Label("選択書き出し…", systemImage: "video.badge.plus")
+                                            .frame(maxWidth: .infinity)
                                     }
+                                    .buttonStyle(.bordered)
+                                    .tint(.brightTeal)
+                                    .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
                                 }
                             }
                         }
                         .disabled(settings.isModelLoading)
+                        
+                        // MARK: - Image Export Section
+                        SidebarZone(titleKey: "image_export_section", icon: "camera.fill", tintColor: .brightGold, isExpanded: $isImageExportExpanded) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("image_res")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(.white)
+                                    Picker("", selection: $imageExportResolution) {
+                                        Text("720p").tag("720p")
+                                        Text("1080p").tag("1080p")
+                                        Text("4K").tag("4K")
+                                    }
+                                    .pickerStyle(.menu)
+                                    .labelsHidden()
+                                }
+                                
+                                Toggle(isOn: $exportSpatialPhoto) {
+                                    HStack {
+                                        Text("photo_spatial_toggle")
+                                            .font(.subheadline.bold())
+                                             .foregroundColor(.white)
+                                        Image(systemName: "visionpro")
+                                             .foregroundColor(.brightGold)
+                                    }
+                                }
+                                .toggleStyle(SwitchToggleStyle(tint: .brightGold))
+                                .disabled(settings.stereoMode == 6)
+                                .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                                
+                                Button(action: { saveImageSignal = true }) {
+                                    Label("save_image", systemImage: "camera")
+
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.brightGold)
+                            }
+                        }
+                        .disabled(settings.isModelLoading)
+                        .id("image_export")
                     }
                     .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
                     .opacity((isShowingPLYPreview && !bookmarks.isEmpty && !settings.isModelFileMissing) ? 1.0 : 0.5)
@@ -1337,11 +1330,23 @@ struct ContentView: View {
                     
                     // Zone 3: Viewing Controls
                     ControlGroup {
-                        Button(action: togglePreview) {
-                            Label("toolbar_playback_short", systemImage: isPreviewing ? "stop.fill" : "play.fill")
+                        Button(action: previewSelectedKeyframe) {
+                            Label("toolbar_playback_selected_short", systemImage: "play.circle")
+                        }
+                        .customTooltip(String(localized: "menu_preview_selected") + " (⇧⌘P)")
+                        .disabled(!isShowingPLYPreview || bookmarks.isEmpty || selectedBookmarkId == nil || settings.isModelFileMissing)
+
+                        Button(action: { if !isPreviewing { togglePreview() } }) {
+                            Label("toolbar_playback_short", systemImage: "play.fill")
                         }
                         .customTooltip(String(localized: "toolbar_playback") + " (⌘P)")
-                        .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
+                        .disabled(isPreviewing || !isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
+
+                        Button(action: { stopPreview() }) {
+                            Label("menu_stop_preview", systemImage: "stop.fill")
+                        }
+                        .customTooltip(String(localized: "menu_stop_preview") + " (⌘.)")
+                        .disabled(!isPreviewing || !isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
                     } label: {
                         Text("toolbar_zone_view")
                     }
@@ -1367,15 +1372,21 @@ struct ContentView: View {
                         .customTooltip(String(localized: "keyframe_settings_section") + " (⌘2)")
 
                         Button(action: { navigateToSection("video_export") }) {
-                            Label("video_export_section", systemImage: "video.fill")
+                            Label("toolbar_video", systemImage: "video.fill")
                         }
                         .foregroundStyle(Color.brightTeal)
                         .customTooltip(String(localized: "video_export_section") + " (⌘3)")
 
+                        Button(action: { navigateToSection("image_export") }) {
+                            Label("toolbar_image", systemImage: "camera.fill")
+                        }
+                        .foregroundStyle(Color.brightGold)
+                        .customTooltip(String(localized: "image_export_section") + " (⌘4)")
+
                         Button(action: { expandAllSections() }) {
                             Label("toolbar_show_all", systemImage: "uiwindow.split.2x1")
                         }
-                        .customTooltip(String(localized: "toolbar_show_all"))
+                        .customTooltip(String(localized: "toolbar_show_all") + " (⌘0)")
                     } label: {
                         Text("toolbar_zone_navigator")
                     }
@@ -1903,6 +1914,7 @@ struct ContentView: View {
                 self.isViewerControlsExpanded = (id == "viewer_controls")
                 self.isKeyframeSettingsExpanded = (id == "keyframe_settings")
                 self.isVideoExportExpanded = (id == "video_export")
+                self.isImageExportExpanded = (id == "image_export")
             }
             
             // 4. Persistent Multi-pulse Scroll with forced onChange trigger
@@ -1933,12 +1945,22 @@ struct ContentView: View {
                 self.isViewerControlsExpanded = true
                 self.isKeyframeSettingsExpanded = true
                 self.isVideoExportExpanded = true
+                self.isImageExportExpanded = true
             }
             
             // On "Show All", jump to top
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 self.scrollTarget = "viewer_controls"
             }
+        }
+    }
+
+    fileprivate func collapseAllSections() {
+        withAnimation(.easeInOut(duration: 0.3)) {
+            self.isViewerControlsExpanded = false
+            self.isKeyframeSettingsExpanded = false
+            self.isVideoExportExpanded = false
+            self.isImageExportExpanded = false
         }
     }
     
@@ -3091,9 +3113,11 @@ extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerStopPreview"))) { _ in parent.stopPreview() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateAll"))) { _ in parent.expandAllSections() }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CollapseAll"))) { _ in parent.collapseAllSections() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToSection("viewer_controls") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToSection("keyframe_settings") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToSection("video_export") }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToSection("image_export") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AddKeyframe"))) { _ in
                 if parent.isShowingPLYPreview {
                     parent.exportPrepareSignal += 1

@@ -136,8 +136,9 @@
 "toolbar_open_short" = "読み込む";
 "toolbar_reset" = "表示設定をリセットする";
 "toolbar_sidebar" = "サイドバー";
-"toolbar_playback" = "プレビュー再生";
+"toolbar_playback" = "再生";
 "toolbar_playback_short" = "再生";
+"toolbar_playback_selected_short" = "選択再生";
 "toolbar_zone_open" = "読み込み";
 "toolbar_zone_generate" = "生成";
 "toolbar_zone_reset" = "表示設定をリセットする";
@@ -175,9 +176,9 @@
 "menu_reset_roll" = "ポーズリセット";
 "menu_zoom_in" = "ズームイン";
 "menu_zoom_out" = "ズームアウト";
-"menu_toggle_preview" = "プレビュー再生 / 停止";
-"menu_preview_selected" = "選択されたキーフレームをプレビュー再生";
-"menu_stop_preview" = "プレビュー再生を停止";
+"menu_toggle_preview" = "再生 / 停止";
+"menu_preview_selected" = "選択再生";
+"menu_stop_preview" = "停止";
 "menu_help" = "SplatStereo ヘルプ";
 "menu_online_manual" = "オンラインマニュアル...";
 "menu_playback" = "再生";
@@ -194,7 +195,10 @@
 
 
 /* Video Export */
-"video_export_section" = "動画";
+"video_export_section" = "動画書き出し";
+"image_export_section" = "画像書き出し";
+"toolbar_video" = "動画";
+"toolbar_image" = "画像";
 "video_preset" = "動画スタイル";
 "video_preset_spiral" = "スパイラル";
 "video_preset_dollyzoom" = "ドリーズーム";
@@ -216,9 +220,11 @@
 "video_direction_right" = "右回転";
 "video_direction_left" = "左回転";
 "menu_show_all" = "すべて表示";
+"menu_collapse_all" = "すべて閉じる";
 "menu_navigate_viewer" = "表示設定へ移動";
 "menu_navigate_keyframe" = "キーフレームへ移動";
-"menu_navigate_video" = "動画へ移動";
+"menu_navigate_video" = "動画書き出しへ移動";
+"menu_navigate_image" = "画像書き出しへ移動";
 "menu_toggle_fullscreen" = "フルスクリーンにする";
 "menu_sidebar" = "サイドバーを表示";
 "exit_full_screen" = "全画面表示を終了";
@@ -247,13 +253,13 @@
 "video_total_label %.1f" = "合計時間: %.1f 秒";
 "video_intensity" = "動きの大きさ";
 "video_intensity_label %.1f" = "強さ: %.1f倍";
-"video_res" = "解像度";
-"image_res" = "解像度";
+"video_res" = "書き出し解像度";
+"image_res" = "書き出し解像度";
 "video_fps" = "FPS";
 "video_spatial_toggle" = "空間ビデオ (MV-HEVC)";
 "photo_spatial_toggle" = "空間写真 (HEIC)";
-"video_preview_start" = "プレビュー再生";
-"video_preview_stop" = "再生を停止";
+"video_preview_start" = "再生";
+"video_preview_stop" = "停止";
 "video_export_btn" = "動画を書き出す";
 
 /* Toolbar */
@@ -337,4 +343,12 @@
 "tutorial_step4_title" = "ビデオレンダリング";
 "tutorial_step4_detail" = "設計したカメラアニメーションを、高解像度（最大4K）の高品質なビデオとして書き出すことができます。\n\n【特徴】\n・Apple Vision Proなどに対応した「空間ビデオ (MV-HEVC)」形式での書き出しをサポートしています。\n・タイムラインを作らなくても、1クリックで適用できる「スイング」や「円軌道」といった多彩なカメラスタイルプリセットも用意されています。";
 
-"show_fps_label" = "プレビューFPSを表示";\n"show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
+"show_fps_label" = "プレビューFPSを表示";
+"show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
+
+"preview_resolution_label" = "プレビュー解像度";
+"preview_resolution_description" = "プレビュー再生時のレンダリング解像度を調整します。低スペックのMacで動作が重い場合は、解像度を下げることで再生が滑らかになります。";
+"preview_res_high" = "高 (ネイティブ)";
+"preview_res_medium" = "中 (75%)";
+"preview_res_low" = "低 (50%)";
+"preview_res_vlow" = "最低 (25%)";
