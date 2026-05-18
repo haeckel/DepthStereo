@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>SplatStereo iOS 移植戦略 ＆ カメラ連動機能 調査報告書</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;700&display=swap');
+    
+    @page {
+      size: A4;
+      margin: 20mm;
+    }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans JP', 'Helvetica Neue', Arial, sans-serif;
+      color: #2D3748;
+      line-height: 1.8;
+      font-size: 14px;
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    /* カバーページ */
+    .cover {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 95vh;
+      text-align: center;
+      page-break-after: always;
+      box-sizing: border-box;
+      padding-top: 15vh;
+    }
+    
+    .logo-container {
+      margin-bottom: 40px;
+    }
+    
+    .logo {
+      width: 140px;
+      height: 140px;
+      border-radius: 32px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+    }
+    
+    .cover-title {
+      font-size: 42px;
+      font-weight: 800;
+      color: #1A365D;
+      margin: 10px 0;
+      letter-spacing: -1px;
+    }
+    
+    .cover-subtitle {
+      font-size: 20px;
+      color: #4A5568;
+      margin-top: 10px;
+      margin-bottom: 80px;
+      font-weight: 600;
+    }
+    
+    .cover-meta {
+      font-size: 14px;
+      color: #718096;
+      border-top: 2px solid #E2E8F0;
+      padding-top: 30px;
+      width: 60%;
+      line-height: 2;
+    }
+    
+    .cover-meta p {
+      margin: 5px 0;
+    }
+    
+    /* 本文レイアウト */
+    h1, h2, h3 {
+      color: #1A202C;
+      font-weight: 700;
+      page-break-after: avoid;
+    }
+    
+    h1 {
+      font-size: 28px;
+      border-bottom: 3px solid #E2E8F0;
+      padding-bottom: 10px;
+      margin-top: 50px;
+      margin-bottom: 25px;
+      color: #1A365D;
+    }
+    
+    h2 {
+      font-size: 20px;
+      margin-top: 35px;
+      margin-bottom: 15px;
+      color: #2C5282;
+      border-left: 5px solid #3182CE;
+      padding-left: 12px;
+    }
+    
+    h3 {
+      font-size: 16px;
+      margin-top: 25px;
+      margin-bottom: 10px;
+      color: #2D3748;
+    }
+    
+    p {
+      margin-top: 0;
+      margin-bottom: 20px;
+      text-align: justify;
+    }
+    
+    /* テーブルのスタイリング */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 30px 0;
+      font-size: 13px;
+      page-break-inside: avoid;
+    }
+    
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    
+    th {
+      background-color: #F7FAFC;
+      color: #2D3748;
+      font-weight: 700;
+      border-top: 2px solid #CBD5E0;
+    }
+    
+    tr:nth-child(even) {
+      background-color: #F8FAFC;
+    }
+    
+    /* 警告・Tips ボックス */
+    .alert-box {
+      background: #EBF8FF;
+      border-left: 4px solid #3182CE;
+      color: #2B6CB0;
+      padding: 15px 20px;
+      margin: 30px 0;
+      border-radius: 0 8px 8px 0;
+      page-break-inside: avoid;
+    }
+    
+    .alert-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    
+    /* リスト */
+    ul, ol {
+      margin-top: 0;
+      margin-bottom: 20px;
+      padding-left: 25px;
+    }
+    
+    li {
+      margin-bottom: 8px;
+    }
+    
+    /* 強調表示 */
+    strong {
+      color: #1A202C;
+    }
+    
+    .badge-blue {
+      background-color: #EBF8FF;
+      color: #2B6CB0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    
+    .badge-green {
+      background-color: #E6FFFA;
+      color: #319795;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    
+    .badge-orange {
+      background-color: #FEEBC8;
+      color: #DD6B20;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .divider {
+      height: 1px;
+      background-color: #E2E8F0;
+      margin: 40px 0;
+      page-break-after: avoid;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- 表紙 -->
+    <div class="cover">
+      <div class="logo-container">
+        <!-- フォールバック対応の画像表示 -->
+        <img class="logo" src="https://splatstereo.p-media.jp/img/icon.png" alt="SplatStereo Logo" onerror="this.src='https://raw.githubusercontent.com/pearsonkyle/Sharp-coreml/main/assets/icon.png'; this.onerror=null;">
+      </div>
+      <div class="cover-title">SplatStereo</div>
+      <div class="cover-subtitle">iOS 移植戦略 ＆ カメラ連動機能 調査報告書</div>
+      <div class="cover-meta">
+        <p><strong>作成日:</strong> 2026年5月17日</p>
+        <p><strong>対象システム:</strong> macOS 版 SplatStereo (SHARP)</p>
+        <p><strong>対応プラットフォーム:</strong> iOS 17+ (iPhone / iPad / visionOS)</p>
+        <p><strong>作成者:</strong> Antigravity AI Coding Assistant</p>
+      </div>
+    </div>
+    
+    <!-- 第一部 -->
+    <h1>第一部：iOS への移植戦略</h1>
+    
+    <p>本セクションでは、現在 macOS 向けに開発されている 3D Gaussian Splatting (3DGS) アプリケーション「SplatStereo (SHARP)」を iOS 環境へ安全かつ最適に移植するためのアーキテクチャ設計および技術選定について解説します。</p>
+    
+    <h2>1. 現状のアーキテクチャ概要と iOS 互換性</h2>
+    <p>現在の macOS アプリの主要技術スタックと、iOS 移植時の互換性評価および代替方針は以下の通りです。</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>コンポーネント</th>
+          <th>現在の技術スタック</th>
+          <th>iOS 互換性</th>
+          <th>代替・移植方針</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>UI フレームワーク</strong></td>
+          <td>SwiftUI</td>
+          <td><span class="badge-green">✅ 完全互換</span></td>
+          <td>そのまま使用可能。iPad/iPhoneの画面比率にレスポンシブ最適化。</td>
+        </tr>
+        <tr>
+          <td><strong>3D レンダリング</strong></td>
+          <td>WebGL 2.0 / Three.js</td>
+          <td><span class="badge-green">✅ 動作可能</span></td>
+          <td><code>WKWebView</code> 経由での描画性能は iOS でも極めて高く、そのまま移行。</td>
+        </tr>
+        <tr>
+          <td><strong>AI 推論エンジン</strong></td>
+          <td>CoreML (SHARP Model)</td>
+          <td><span class="badge-green">✅ 完全互換</span></td>
+          <td>Apple Silicon (Neural Engine) をフル活用し、デバイス上で完全に推論。</td>
+        </tr>
+        <tr>
+          <td><strong>動画エクスポート</strong></td>
+          <td>AVFoundation</td>
+          <td><span class="badge-blue">⚠️ 互換あり</span></td>
+          <td>AppKit の <code>NSImage</code> 依存コードを UIKit の <code>UIImage</code> に置換。</td>
+        </tr>
+        <tr>
+          <td><strong>立体視メディア書き出し</strong></td>
+          <td>ImageIO / VideoToolbox</td>
+          <td><span class="badge-green">✅ 完全互換</span></td>
+          <td>Apple Vision Pro 向けの MV-HEVC / HEIC 出力に標準対応可能（iOS 17+）。</td>
+        </tr>
+        <tr>
+          <td><strong>プラットフォーム UI</strong></td>
+          <td>AppKit (NSWindow, NSMenu)</td>
+          <td><span class="badge-orange">❌ 非互換</span></td>
+          <td>SwiftUIの <code>.sheet</code> や <code>.toolbar</code> に完全移行。メニューバーはツールバーへ集約。</td>
+        </tr>
+        <tr>
+          <td><strong>ファイル操作</strong></td>
+          <td>NSOpenPanel / NSSavePanel</td>
+          <td><span class="badge-orange">❌ 非互換</span></td>
+          <td>iOS 標準の <code>UIDocumentPickerViewController</code> に置換。</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h2>2. 最大の課題：AI モデル（CoreML）の取り扱い</h2>
+    <p>macOS 版では大容量の CoreML モデルを Hugging Face から動的にダウンロードして任意のパスに保存していますが、iOS の厳格なアプリサイズ制限とサンドボックス環境への対応が必要です。</p>
+    
+    <h3>推奨アプローチ：アプリ内バックグラウンドダウンロード</h3>
+    <ul>
+      <li><strong>設計方針:</strong> アプリ本体のサイズを最小限に抑えるため、初回起動時またはAI生成の初回実行時に、バックグラウンド通信でモデル（約数百MB〜数GB）をダウンロードし、アプリの <code>Application Support</code> ディレクトリに安全に格納します。</li>
+      <li><strong>メリット:</strong>
+        <ol>
+          <li>App Store のアプリサイズ初期ダウンロード制限（200MB）を回避し、ユーザーの導入心理的ハードルを下げます。</li>
+          <li>アプリ自体のバイナリをアップデートすることなく、モデルファイルのみをクラウド側で更新・最適化することが可能です。</li>
+          <li>既存の <code>ModelDownloader.swift</code> (URLSession ベース) をほぼ100%再利用できます。</li>
+        </ol>
+      </li>
+    </ul>
+    
+    <h2>3. 推奨される「機能別 3 アプリ分割」戦略</h2>
+    <p>全ての機能を1つの複雑なアプリに詰め込むのではなく、ユーザーの目的（ユースケース）とデバイス特性（iPhone vs iPad）に応じて、以下の3つの独立したアプリ（またはモジュール）として提供することを強く提案します。</p>
+    
+    <h3>🔵 アプリ 1：「SplatStereo Viewer」 <span class="badge-blue">難易度：低 (着手1番目)</span></h3>
+    <p><strong>コンセプト:</strong> 3DGSファイルを手軽にインポートし、各種ステレオ（立体視）モードで鑑賞するための超軽量ビューワー。</p>
+    <ul>
+      <li><strong>対象機能:</strong> <code>.ply</code> / <code>.splat</code> の読み込み、WebGL ビューワー（アナグリフ、SBS、インターレース表示）、スナップショット保存、空間写真（HEIC）エクスポート。</li>
+      <li><strong>価値:</strong> Apple Vision Pro (visionOS) との親和性が最も高く、最も早期に市場投入が可能です。</li>
+    </ul>
+    
+    <h3>🟢 アプリ 2：「SplatStereo Studio」 <span class="badge-green">難易度：中 (着手2番目)</span></h3>
+    <p><strong>コンセプト:</strong> iPad Pro などの大画面と高性能 GPU をフルに活かした、プロフェッショナル向けのアニメーション・動画制作ツール。</p>
+    <ul>
+      <li><strong>対象機能:</strong> Viewer の全機能 ＋ キーフレームエディタ（タイムライン）、プレビューアニメーション再生、空間ビデオ（MV-HEVC）および H.264 ビデオのエクスポート。</li>
+      <li><strong>価値:</strong> Apple Pencil やタッチに最適化された直感的なカメラパス編集と、モバイル動画制作環境の構築。</li>
+    </ul>
+    
+    <h3>🟠 アプリ 3：「SplatStereo AI」 <span class="badge-orange">難易度：高 (着手3番目)</span></h3>
+    <p><strong>コンセプト:</strong> 写真1枚から一瞬で高品質な 3D 空間を作り出す、モバイルキャプチャの極限体験。</p>
+    <ul>
+      <li><strong>対象機能:</strong> カメラ/ライブラリからの画像入力、CoreML による 3DGS 生成、複数写真のバッチ一括変換。</li>
+      <li><strong>価値:</strong> 最新の iPhone 15 Pro / 16 シリーズに搭載されている強力な Neural Engine 性能を100%引き出し、場所を選ばずにその場で空間をスキャン・3D化します。</li>
+    </ul>
+    
+    <div class="divider"></div>
+    
+    <!-- 第二部 -->
+    <h1>第二部：カメラ連動機能の調査</h1>
+    
+    <p>iOS デバイスへの移植において、内蔵カメラや先進的なセンサー群と密接に連動することは、デスクトップ（macOS）版にはなかった圧倒的な付加価値（キラーユースケース）を生み出します。本セクションでは、具体的なカメラ連動の方向性を解説します。</p>
+    
+    <h2>1. カメラ連動の 3 つのコア・アプローチ</h2>
+    
+    <h3>① カメラ撮影と即時3DGS生成（SplatStereo AI アプリ向け）</h3>
+    <p>ユーザーがデバイスの内蔵カメラで目の前の光景を撮影すると、その場ですぐに 3D 空間へ復元される体験です。</p>
+    <ul>
+      <li><strong>動作フロー:</strong> アプリ内の撮影画面からシャッターを切ると、キャプチャされた画像データを <code>SHARPModelRunner</code> の前処理パイプラインへメモリ上でダイレクトに引き渡します。画像の転送や選択の手間を一切挟まず、シームレスに 3D 空間が構築されます。</li>
+      <li><strong>UXの革新:</strong> 従来の「写真を選ぶ」体験から、「空間をスキャンして持ち帰る」体験へと昇華します。</li>
+    </ul>
+    
+    <h3>② 空間写真・空間ビデオ（MV-HEVC）との双方向連携</h3>
+    <p>iPhone 15 Pro / 16 および Apple Vision Pro でサポートされている「空間メディア」規格との密接な連携です。</p>
+    <ul>
+      <li><strong>インポート（立体視再生）:</strong> 標準カメラアプリで撮影された空間写真や空間ビデオをライブラリからインポートし、SplatStereo が持つ高度なカラー補正（Dubois アナグリフ等）や表示切り替え機能を用いて再生します。</li>
+      <li><strong>エクスポート（立体メディア出力）:</strong> アプリ内のキーフレームエディタで作成した流麗なカメラアニメーションを、標準の空間ビデオ形式（左右2レイヤーの MV-HEVC）でエクスポートし、Vision Pro の純正写真アプリでそのまま完璧な立体像として再生できるようにします。</li>
+    </ul>
+    
+    <h3>③ ARKit と LiDAR センサーの連動</h3>
+    <p>iPad Pro や iPhone Pro シリーズに搭載されている最高峰の空間センシングハードウェアをフル活用します。</p>
+    <ul>
+      <li><strong>AR 空間重畳ビューワー:</strong> 生成した 3DGS 空間を、カメラが捉える現実世界の映像の上に AR として正確に重畳配置します。ユーザーはデバイスを持ったまま自分の足で歩き回り、あらゆる角度から 3DGS 空間を立体的に覗き込むことができます。</li>
+      <li><strong>LiDAR 深度フュージョン（超高精度生成）:</strong> 写真の撮影と同時に、LiDAR センサーが物理的なレーザーで測定した正確な「深度マップ」を取得します。これを CoreML の推論プロセスに境界値（Prior）として結合することで、単一の画像から生成する 3DGS の幾何学的精度を飛躍的に向上させ、歪みのない完璧な立体空間を再構築します。</li>
+    </ul>
+    
+    <h2>2. 実装における技術的ハードルと対策</h2>
+    
+    <h3>A. メモリ逼迫（OOM クラッシュ）の防止</h3>
+    <p>iOS のバックグラウンドタスクやメモリ制限は非常に厳格です。高解像度のカメラ画像や CoreML の巨大な中間テンソルにより、簡単にアプリが強制終了するリスクがあります。</p>
+    <ul>
+      <li><strong>対策:</strong> カメラ撮影画像は速やかにメモリ効率の高い <code>CVPixelBuffer</code> へ変換し、不要なコピーを排除します。また、生成エンジン内部の処理ループでは明示的に <code>autoreleasepool</code> を噛ませ、不要なメモリを瞬時に OS へ返却する堅牢な実装を行います。</li>
+    </ul>
+    
+    <h3>B. サーマル管理（発熱とバッテリー対策）</h3>
+    <p>連続してカメラ撮影と 3D 推論を実行すると、デバイスが急速に発熱し、パフォーマンス低下やバッテリー劣化を引き起こします。</p>
+    <ul>
+      <li><strong>対策:</strong> 3DGS の生成処理を完全にバックグラウンドの低優先度スレッド（QoS: .utility または .background）で動作させ、デバイスの温度状況（<code>ProcessInfo.thermalState</code>）を監視しながら、推論のインターバルを動的に調整する「エコ・コンバージョンモード」を搭載します。</li>
+    </ul>
+    
+    <div class="divider"></div>
+    
+    <!-- 結論 -->
+    <h1>第三部：結論とロードマップの統合</h1>
+    <p>SplatStereo の iOS 移植は、すでに Swift および WebGL (Three.js) という互換性の極めて高い技術で基盤が作られているため、<strong>約 80%〜90% のコアロジックコードをそのまま再利用して移植することが可能</strong>です。</p>
+    
+    <div class="alert-box">
+      <div class="alert-title">💡 結論と次なるステップへの推奨</div>
+      <p>まずは最も開発難易度が低く、かつ Apple Vision Pro (visionOS) に即座に価値を提供できる<strong>「SplatStereo Viewer」から開発を開始する</strong>ことを強く推奨します。これにより、iOS 上での WebGL レンダラーのチューニングや、ファイル入出力の仕組みを確実に確立し、その後に Studio、AI (カメラ連動) へと順次スケーリングしていくのが最もローリスクかつ最大の開発効率を達成できます。</p>
+    </div>
+    
+  </div>
+
+</body>
+</html>

@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 class DroppableWebView: WKWebView {
     var onURLDropped: ((URL) -> Void)?
     var onInteractionChanged: ((Bool) -> Void)?
+    var onDragInteractionChanged: ((Bool, Bool) -> Void)?  // (isInteracting, isDragging)
     var isDropEnabled: Bool = true {
         didSet {
             if isDropEnabled {
@@ -65,34 +66,40 @@ class DroppableWebView: WKWebView {
 
     override func mouseDown(with event: NSEvent) {
         onInteractionChanged?(true)
+        onDragInteractionChanged?(true, false)  // 操作開始、まだ移動なし
         let pt = convert(event.locationInWindow, from: nil)
         evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 0) }")
     }
     
     override func mouseDragged(with event: NSEvent) {
         onInteractionChanged?(true)
+        onDragInteractionChanged?(true, true)  // 実際に移動あり
         let pt = convert(event.locationInWindow, from: nil)
         evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 1) }")
     }
     
     override func mouseUp(with event: NSEvent) {
         onInteractionChanged?(false)
+        onDragInteractionChanged?(false, false)  // 操作終了
     }
     
     override func rightMouseDown(with event: NSEvent) {
         onInteractionChanged?(true)
+        onDragInteractionChanged?(true, false)  // 操作開始、まだ移動なし
         let pt = convert(event.locationInWindow, from: nil)
         evaluateJavaScript("if (typeof Panmove2FromNative === 'function') { Panmove2FromNative(\(pt.x), \(pt.y), 0) }")
     }
     
     override func rightMouseDragged(with event: NSEvent) {
         onInteractionChanged?(true)
+        onDragInteractionChanged?(true, true)  // 実際に移動あり
         let pt = convert(event.locationInWindow, from: nil)
         evaluateJavaScript("if (typeof Panmove2FromNative === 'function') { Panmove2FromNative(\(pt.x), \(pt.y), 1) }")
     }
 
     override func rightMouseUp(with event: NSEvent) {
         onInteractionChanged?(false)
+        onDragInteractionChanged?(false, false)  // 操作終了
     }
     
     override func scrollWheel(with event: NSEvent) {
@@ -155,7 +162,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var isSwapped: Bool
     @Binding var reloadSignal: Bool
     @Binding var nstSignal: Bool
-    @Binding var saveImageSignal: Bool
+    @Binding var saveImageSignal: Int
     @Binding var exportSpatialPhoto: Bool
     @Binding var imageExportResolution: String
     let isSharpMode: Bool
@@ -177,6 +184,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var captureBookmarkSignal: Int
     @Binding var hasAutoCapturedInitial: Bool
     @Binding var isWaitingForInitialCapture: Bool
+    @Binding var autoSaveEnabled: Bool
     @Binding var bookmarks: [Bookmark]
     @Binding var selectedBookmarkId: UUID?
     @Binding var jumpToBookmark: Bookmark?
@@ -199,8 +207,9 @@ struct WebViewPreview: NSViewRepresentable {
     var onFrameCaptured: ((NSImage) -> Void)?
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+    var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Bool>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -229,6 +238,7 @@ struct WebViewPreview: NSViewRepresentable {
         self._captureBookmarkSignal = captureBookmarkSignal
         self._hasAutoCapturedInitial = hasAutoCapturedInitial
         self._isWaitingForInitialCapture = isWaitingForInitialCapture
+        self._autoSaveEnabled = autoSaveEnabled
         self._bookmarks = bookmarks
         self._selectedBookmarkId = selectedBookmarkId
         self._jumpToBookmark = jumpToBookmark
@@ -247,6 +257,7 @@ struct WebViewPreview: NSViewRepresentable {
         self.onFrameCaptured = onFrameCaptured
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
+        self.onAutoSaveTriggered = onAutoSaveTriggered
     }
 
 
@@ -313,9 +324,46 @@ struct WebViewPreview: NSViewRepresentable {
                 onURLDropped?(url)
             }
         }
-        webView.onInteractionChanged = { interacting in
+        webView.onInteractionChanged = { [weak coordinator = context.coordinator] interacting in
+            guard let coord = coordinator else { return }
             DispatchQueue.main.async {
-                isInteracting = interacting
+                coord.parent.isInteracting = interacting
+            }
+        }
+        webView.onDragInteractionChanged = { [weak coordinator = context.coordinator] (interacting: Bool, isDragging: Bool) in
+            guard let coord = coordinator else { return }
+            
+            // 最新の親の状態から各プロパティを参照する
+            let autoSave = coord.parent.autoSaveEnabled
+            let isPreview = coord.parent.isPreviewing
+            let isExporting = coord.parent.isExportingVideo
+            
+            // オートセーブのマスタースイッチがオフ、またはプレビュー中、ビデオ書き出し中なら無視
+            guard autoSave else { return }
+            guard !isPreview && !isExporting else { return }
+            
+            if interacting {
+                // mouseDown: 操作開始を記録
+                coord.isPhysicallyInteracting = true
+                if isDragging {
+                    // mouseDragged: 実際に動かした
+                    coord.hasActuallyDragged = true
+                }
+            } else {
+                // mouseUp: 実際にドラッグ（移動）があった場合のみオートセーブ
+                let didDrag = coord.hasActuallyDragged
+                coord.isPhysicallyInteracting = false
+                coord.hasActuallyDragged = false
+                
+                guard didDrag else {
+                    // クリックのみ（移動なし）は無視
+                    return
+                }
+                
+                DispatchQueue.main.async {
+                    print("[Swift] Genuine physical drag (with movement) ended. Triggering onAutoSaveTriggered callback.")
+                    coord.parent.onAutoSaveTriggered?()
+                }
             }
         }
 
@@ -327,10 +375,14 @@ struct WebViewPreview: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: DroppableWebView, context: Context) {
+        let coord = context.coordinator
+        if coord.isTerminating {
+            return
+        }
+        
         // プロジェクトファイルが開かれている場合、またはシート表示中はドラッグ＆ドロップを禁止
         nsView.isDropEnabled = self.isDropEnabled && AppSettings.shared.currentProjectPath == nil
         nsView.isHidden = !self.isDropEnabled
-        let coord = context.coordinator
         coord.parent = self
         
         // Keep the coordinator's local guard in sync with SwiftUI state
@@ -353,9 +405,7 @@ struct WebViewPreview: NSViewRepresentable {
             coord.lastPlaybackCommandTime = Date().timeIntervalSince1970
         }
         
-        if saveImageSignal && isActive {
-            DispatchQueue.main.async { saveImageSignal = false }
-            
+        if saveImageSignal > coord.lastProcessedSaveImageID && isActive {
             // 現在描画されているビューの実サイズを取得
             let currentWidth = nsView.frame.width
             let currentHeight = nsView.frame.height
@@ -403,15 +453,10 @@ struct WebViewPreview: NSViewRepresentable {
                 Coordinator.globalIsPromptingForSave = true
                 Coordinator.lastPromptTime = now
                 
-                // Binding フラグを強制的に false に戻して、再評価時に再度ここに入らないようにする
-                DispatchQueue.main.async {
-                    self.saveImageSignal = false
-                    coord.promptForImageSave(url: self.url, targetWidth: finalTargetWidth, targetHeight: finalTargetHeight, nsView: nsView)
-                }
-            } else {
-                // ロック中またはクールダウン中の場合はフラグだけ下ろして無視
-                DispatchQueue.main.async { self.saveImageSignal = false }
+                coord.promptForImageSave(url: self.url, targetWidth: finalTargetWidth, targetHeight: finalTargetHeight, nsView: nsView)
             }
+            
+            coord.lastProcessedSaveImageID = saveImageSignal
             return
         }
 
@@ -509,6 +554,8 @@ struct WebViewPreview: NSViewRepresentable {
                 // Cancel any pending auto-capture and hide waiting overlay immediately on new model load start
                 coord.autoCaptureWorkItem?.cancel()
                 coord.autoCaptureWorkItem = nil
+                coord.hasActuallyDragged = false
+                coord.isPhysicallyInteracting = false
                 DispatchQueue.main.async {
                     self.isWaitingForInitialCapture = false
                 }
@@ -519,6 +566,8 @@ struct WebViewPreview: NSViewRepresentable {
                 } else {
                     print("[Swift] Model changed, loading HTML page first...")
                     coord.hasAutoCapturedInitial = false
+                    coord.hasActuallyDragged = false
+                    coord.isPhysicallyInteracting = false
                     coord.loadHTML(into: nsView, parent: self)
                 }
                 return
@@ -537,6 +586,8 @@ struct WebViewPreview: NSViewRepresentable {
                 coord.lastInjectedPLYPath = nil
                 coord.pendingInjectionPath = nil
                 coord.hasAutoCapturedInitial = false
+                coord.hasActuallyDragged = false
+                coord.isPhysicallyInteracting = false
                 
                 // Immediately freeze and reset JS render stabilization variables on model unload
                 nsView.evaluateJavaScript("""
@@ -569,7 +620,14 @@ struct WebViewPreview: NSViewRepresentable {
         }
 
         if captureBookmarkSignal > coord.lastProcessedCaptureID && isActive {
-            nsView.evaluateJavaScript("if (typeof CaptureBookmark === 'function') { CaptureBookmark() }")
+            let now = Date()
+            if now >= coord.captureDebounceDeadline {
+                print("[Swift] Triggering CaptureBookmark JS call (signal: \(captureBookmarkSignal), last: \(coord.lastProcessedCaptureID))")
+                nsView.evaluateJavaScript("if (typeof CaptureBookmark === 'function') { CaptureBookmark() }")
+                coord.captureDebounceDeadline = now.addingTimeInterval(1.5)
+            } else {
+                print("[Swift] Skipping rapid-fire CaptureBookmark (signal: \(captureBookmarkSignal)) - debounce active")
+            }
             coord.lastProcessedCaptureID = captureBookmarkSignal
         }
 
@@ -709,8 +767,11 @@ struct WebViewPreview: NSViewRepresentable {
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: WebViewPreview
         var pendingFileURL: String? = nil
+        var isPhysicallyInteracting: Bool = false
+        var hasActuallyDragged: Bool = false  // mouseDragged が実際に呼ばれたかどうか（クリックのみでの誤発火防止）
         var initialFileHandled: Bool = false
         weak var currentWebView: WKWebView? = nil
+        var isTerminating: Bool = false
         
         var lastSyncedBookmarksCount: Int = -1
         var lastSyncedIsSmooth: Bool = false
@@ -738,6 +799,8 @@ struct WebViewPreview: NSViewRepresentable {
         var lastProcessedExportFrameID: Int = 0
         var lastProcessedPrepareID: Int = 0
         var lastProcessedCaptureID: Int = 0
+        var lastProcessedSaveImageID: Int = 0
+        var captureDebounceDeadline: Date = .distantPast  // Prevents rapid-fire cascades from slider re-renders
         var lastProcessedGPUReleaseID: Int = 0  // Tracks GPU flush signal
         var hasAutoCapturedInitial = false
         
@@ -856,6 +919,7 @@ struct WebViewPreview: NSViewRepresentable {
         }
 
         @objc func cleanup() {
+            isTerminating = true
             autoCaptureWorkItem?.cancel()
             autoCaptureWorkItem = nil
             
@@ -1011,9 +1075,10 @@ struct WebViewPreview: NSViewRepresentable {
             pendingInjectionPath = nil
             hasAutoCapturedInitial = false
             
-            lastProcessedCaptureID = parent.captureBookmarkSignal
-            lastProcessedPrepareID = parent.prepareSignal
-            lastProcessedExportFrameID = parent.exportFrameSignal
+            // NOTE: Do NOT reset lastProcessed signal IDs to parent bindings here.
+            // On crash-induced reload, parent bindings may temporarily return 0 due to SwiftUI state detachment,
+            // which would trigger accidental duplicate JS executions (like multiple CaptureBookmark calls) 
+            // once the page reloads. Keep the last processed IDs to maintain continuity.
             
             lastSyncedStereoMode = -1
             lastSyncedFocus = -1.0
@@ -1086,13 +1151,13 @@ struct WebViewPreview: NSViewRepresentable {
                 }
                 
                 DispatchQueue.main.async { [self] in
-                    if let f = toDouble(body["focus"]) { self.parent.focus = f }
-                    if let fov = toDouble(body["fov"]) { self.parent.fov = fov }
-                    if let d = toDouble(body["depth"]) { self.parent.depth = d }
-                    if let r = toDouble(body["roll"]) { self.parent.roll = r }
-                    if let cx = toDouble(body["cameraX"]) { self.parent.cameraX = cx }
-                    if let cy = toDouble(body["cameraY"]) { self.parent.cameraY = cy }
-                    if let cz = toDouble(body["cameraZ"]) { self.parent.cameraZ = cz }
+                    if let f = toDouble(body["focus"]), self.parent.focus != f { self.parent.focus = f }
+                    if let fov = toDouble(body["fov"]), self.parent.fov != fov { self.parent.fov = fov }
+                    if let d = toDouble(body["depth"]), self.parent.depth != d { self.parent.depth = d }
+                    if let r = toDouble(body["roll"]), self.parent.roll != r { self.parent.roll = r }
+                    if let cx = toDouble(body["cameraX"]), self.parent.cameraX != cx { self.parent.cameraX = cx }
+                    if let cy = toDouble(body["cameraY"]), self.parent.cameraY != cy { self.parent.cameraY = cy }
+                    if let cz = toDouble(body["cameraZ"]), self.parent.cameraZ != cz { self.parent.cameraZ = cz }
                 }
             }
 
@@ -1153,6 +1218,23 @@ struct WebViewPreview: NSViewRepresentable {
                             if self.parent.bookmarks.isEmpty && self.isPageLoaded {
                                 print("[Swift] Render stabilization delay passed. Capturing initial keyframe now.")
                                 self.parent.captureBookmarkSignal += 1
+                                
+                                // Delay auto-save activation by 2.0s after initial capture to dodge the post-capture SwiftUI binding/slider update storms
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+                                    guard let self = self else { return }
+                                    self.hasActuallyDragged = false
+                                    self.isPhysicallyInteracting = false
+                                    self.parent.autoSaveEnabled = true
+                                    print("[Swift] Auto-save feature enabled (initial capture stable).")
+                                }
+                            } else {
+                                // If manually added or not loaded, enable auto-save immediately
+                                DispatchQueue.main.async { [weak self] in
+                                    guard let self = self else { return }
+                                    self.hasActuallyDragged = false
+                                    self.isPhysicallyInteracting = false
+                                    self.parent.autoSaveEnabled = true
+                                }
                             }
                             self.autoCaptureWorkItem = nil
                             self.parent.isWaitingForInitialCapture = false
@@ -1165,6 +1247,13 @@ struct WebViewPreview: NSViewRepresentable {
                         self.parent.isWaitingForInitialCapture = true
                         
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: workItem)
+                    } else {
+                        // Already has bookmarks. Enable auto-save after a short delay (1.0s) for overall layout stabilization.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                            guard let self = self else { return }
+                            self.parent.autoSaveEnabled = true
+                            print("[Swift] Auto-save feature enabled (model already has bookmarks).")
+                        }
                     }
                 }
             }

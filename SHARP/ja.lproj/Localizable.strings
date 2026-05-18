@@ -359,3 +359,7 @@
 "update_btn_install" = "今すぐダウンロード";
 "update_btn_later" = "後で";
 "update_btn_skip" = "このバージョンを無視";
+
+/* About Window */
+"menu_about" = "SplatStereo について";
+

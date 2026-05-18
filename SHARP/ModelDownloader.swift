@@ -221,9 +221,9 @@ class UpdateManager: ObservableObject {
     
     private init() {}
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.0.8 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.1.5 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.8"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.5"
     }
     
     /// アップデート情報のチェック処理

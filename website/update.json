@@ -1,0 +1,10 @@
+{
+  "latest_version": "1.1.5",
+  "release_date": "2026/05/18",
+  "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
+  "changelog": {
+    "ja": "【SplatStereo 1.1.5 アップデート情報】\n・画像保存ダイアログが2枚目から表示されなくなる不具合を完全に解消しました。\n・起動時やモデル切り替え時にオートセーブが意図せず暴発する問題を修正しました。\n・不要なドラッグ検出を排除し、実際のマウス移動を伴うドラッグ操作のみをオートセーブのトリガーとするよう精度を向上しました。",
+    "en": "[SplatStereo 1.1.5 Update Details]\n- Completely resolved the issue where the image export dialog would fail to display starting from the second attempt.\n- Fixed an issue where the auto-save feature would trigger unintentionally during app launch or model switching.\n- Refined drag detection to eliminate unnecessary triggers, ensuring only physical mouse movement activates auto-save."
+  },
+  "minimum_supported_version": "1.0.0"
+}

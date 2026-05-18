@@ -48,7 +48,7 @@
             </a>
             <div class="hero-text-panel reveal">
                 <div class="hero-app-name"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
-                <div class="hero-version" data-i18n="hero-version">v1.0.8 (2026.05.17)</div>
+                <div class="hero-version" data-i18n="hero-version">v1.1.5 (2026.05.18)</div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">SplatStereo は、1枚の画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。</p>
@@ -144,7 +144,7 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v1.0.8 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v1.1.5 がリリースされました。</p>
             <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
 
@@ -157,6 +157,82 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v1.1.5 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.5</span>
+                    <span class="version-date">2026.05.18</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-115-1">画像保存（スナップショット書き出し）ダイアログが2枚目以降から表示されなくなっていた重大な不具合を完全に解消しました（カウンター同期シグナル制御に刷新し、描画競合を永久に防止）。</li>
+                    <li data-i18n="upd-115-2">アプリの初回起動時やモデル切り替え時に、オートセーブが意図せず不要に暴発・重複実行される問題を修正しました。</li>
+                    <li data-i18n="upd-115-3">ドラッグ操作の検出精度を向上させ、クリックのみの操作を排除し、実際のマウス移動を伴うドラッグのみをオートセーブのトリガーとするよう最適化しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.1.4 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.4</span>
+                    <span class="version-date">2026.05.18</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-114-1">ヘルプ画面へ開閉式のインタラクティブなQ&A（FAQ）セクションを追加しました（CoreMLモデルダウンロード手順、生成キャンセルの仕組み、FinderでのPLYプレビューの負荷対策などを集約）。</li>
+                    <li data-i18n="upd-114-2">ナビゲーションメニューの縦潰れ（1文字改行）を解消し、角丸をマイルド化した美しいプレミアムレスポンシブデザインに最適化しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.1.3 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.3</span>
+                    <span class="version-date">2026.05.17</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-113-1">ファイルメニューの再構成と操作性向上：ファイル操作関連メニューに「3DGS生成 (Cmd+G)」と「一括生成 (Cmd+B)」を統合・集約し、ワークフローを劇的に効率化しました。</li>
+                    <li data-i18n="upd-113-2">サイドバーロゴの最上部固定：SplatStereoロゴ表示部分をスクロール外に移動し、設定項目をスクロールした際にもブランドイメージを常に美しく維持できるようレイアウトを改善しました。</li>
+                    <li data-i18n="upd-113-3">ライトモード・ダークモード配色対応徹底：多くのUI要素や数値入力欄の配色設計を動的カラーに刷新し、システムの明るさに応じて究極の視認性と美しさを両立させました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.1.2 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.2</span>
+                    <span class="version-date">2026.05.17</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-112-1">単一キーフレーム再生時のフレーム間引き適用のバグ修正：キーフレームが1つしか登録されていない場合でも、キーフレーム個別に設定された「コマ落とし設定（FPS）」がプレビュー再生時に正確に適用されるようにバグを修正し、レンダリング負荷調整の安定性を向上させました。</li>
+                    <li data-i18n="upd-112-2">アバウト画面・アップデート通知シートのUIパディング調整：Aboutビューやアップデート通知ダイアログにおける全体の余白設計、ボタン・テキストサイズ比率を微調整し、さらに洗練されたプレミアムなデザインへと最適化しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.1.1 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.1</span>
+                    <span class="version-date">2026.05.17</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-111-1">プレミアムな「About SplatStereo」ウィンドウの追加：メニューからアクセス可能な、専用の美しい情報ウィンドウ（About画面）を新規追加しました。滑らかなアニメーション、立体的な3Dアイコン表現、パレスチナグリーンのアクセントカラーなどを持つモダンなデザインが特徴です。</li>
+                    <li data-i18n="upd-111-2">インスペクターヘッダー（ブランディング）のスクロール固定：インスペクタ最上部のプロジェクト名（ヘッダー）が、設定項目をスクロールした際にも一緒に流れず、常に最上部に固定表示されるようにレイアウトを改善しました。</li>
+                    <li data-i18n="upd-111-3">ライトモード・ダークモード（マルチテーマ）への完全適応：アプリ内の多くのラベルテキストや数値入力部の配色設計を動的な値に刷新し、macOSシステムのライトモード／ダークモードに完全に対応しました。</li>
+                </ul>
+            </div>
+
+            <!-- v1.1.0 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.1.0</span>
+                    <span class="version-date">2026.05.17</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-110-1">アプリ起動時のプレミアムなアップデート通知機能を追加：起動時に最新のアップデート情報を自動チェックし、洗練されたアニメーションを伴う専用の通知シートでお知らせする機能を追加しました。更新の保留や特定バージョンのスキップも直感的に設定可能です。</li>
+                    <li data-i18n="upd-110-2">アップデート管理機構の統合と安定性の向上：アップデートチェックと管理ロジックを既存ソースに最適に統合し、Xcodeのターゲットスコープ競合を解消して全体のビルド安定性を高めました。</li>
+                    <li data-i18n="upd-110-3">使用技術・ライブラリのクレジット追記：公式ウェブサイト（Credits）に、使用しているオープンソースソフトウェアおよびAI技術（SHARP, Three.js, OrbitControls, Spark）のクレジット表記を追加しました。</li>
+                </ul>
+            </div>
+
             <!-- v1.0.8 -->
             <div class="changelog-item">
                 <div class="version-header">

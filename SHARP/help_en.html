@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.0.0GM)</title>
+    <title>SplatStereo Help - Official Manual (v1.1.5)</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-primary: #fdfdff;
-            --bg-secondary: #ffffff;
-            --text-primary: #101828;
-            --text-secondary: #475467;
-            --accent-green: #007A3D; /* Palestine Green */
-            --accent-red: #CE1126; /* Palestine Red */
-            --accent-gradient: linear-gradient(135deg, #007A3D 0%, #149954 100%); /* Green gradient */
-            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --bg-primary: #0a0a0c;
+            --bg-secondary: #121216;
+            --text-primary: #f5f5f7;
+            --text-secondary: #9a9a9f;
+            --accent-green: #10b981; /* Dark theme green */
+            --accent-red: #f43f5e; /* Bright red */
+            --accent-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%); /* Green gradient */
+            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
             --border-radius: 20px;
         }
 
@@ -33,7 +33,7 @@
         header { text-align: center; margin-bottom: 60px; }
         .badge {
             display: inline-block; padding: 4px 14px;
-            background: rgba(0, 122, 61, 0.1); color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.15); color: var(--accent-green);
             border-radius: 100px; font-weight: 700; font-size: 0.75rem;
             margin-bottom: 20px; letter-spacing: 0.1em;
         }
@@ -46,25 +46,27 @@
         .subtitle { color: var(--text-secondary); font-size: 1.15rem; }
 
         nav {
-            background: rgba(255, 255, 255, 0.8);
+            background: rgba(18, 18, 22, 0.8);
             backdrop-filter: blur(10px);
-            padding: 16px; border-radius: 100px;
+            padding: 12px 24px; border-radius: 30px; /* 角丸を30pxにして、折り返し時にも美しく */
             position: sticky; top: 20px; z-index: 100;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 60px; display: flex; justify-content: center; gap: 20px;
-            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            margin-bottom: 60px; display: flex; justify-content: center; gap: 12px 20px;
+            flex-wrap: wrap; /* デフォルトで折り返しを有効に */
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
         nav a {
             text-decoration: none; color: var(--text-secondary);
-            font-size: 1.05rem; font-weight: 700; /* Bolder and larger */
+            font-size: 1.05rem; font-weight: 700;
             padding: 8px 20px; border-radius: 100px; transition: all 0.2s;
+            white-space: nowrap; /* テキストが縦に潰れるのを100%防止 */
         }
-        nav a:hover { color: var(--accent-green); background: rgba(0, 122, 61, 0.05); }
+        nav a:hover { color: var(--accent-green); background: rgba(16, 185, 129, 0.08); }
 
         section {
             margin-bottom: 32px; background: var(--bg-secondary);
             border-radius: var(--border-radius); padding: 40px;
-            box-shadow: var(--card-shadow); border: 1px solid rgba(0,0,0,0.04);
+            box-shadow: var(--card-shadow); border: 1px solid rgba(255, 255, 255, 0.06);
         }
         h2 {
             font-size: 1.6rem; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;
@@ -82,8 +84,8 @@
             gap: 20px; margin-top: 24px;
         }
         .feature-card {
-            background: #fcfdfe; padding: 24px; border-radius: 16px;
-            border: 1px solid #eaecf0;
+            background: #16161c; padding: 24px; border-radius: 16px;
+            border: 1px solid #2c2c35;
             transition: transform 0.2s;
         }
         .feature-card:hover { transform: translateY(-2px); }
@@ -95,33 +97,109 @@
             font-size: 0.95rem; border-radius: 12px; overflow: hidden;
         }
         .shortcut-table th {
-            background: #f9fafb; padding: 14px; text-align: left;
-            border-bottom: 2px solid #eaecf0; color: var(--text-primary);
+            background: #1a1a22; padding: 14px; text-align: left;
+            border-bottom: 2px solid #2c2c35; color: var(--text-primary);
         }
         .shortcut-table td {
-            padding: 14px; border-bottom: 1px solid #eaecf0; color: var(--text-secondary);
+            padding: 14px; border-bottom: 1px solid #2c2c35; color: var(--text-secondary);
         }
         kbd {
-            background: #ffffff; border: 1px solid #999; border-radius: 6px;
-            box-shadow: 0 3px 0 #999; display: inline-block;
+            background: #2c2c35; border: 1px solid #4e4e5a; border-radius: 6px;
+            box-shadow: 0 3px 0 #4e4e5a; display: inline-block;
             font-family: inherit; font-size: 1rem; font-weight: 800; /* Larger for better clarity */
-            padding: 4px 12px; color: #000; margin: 0 4px;
+            padding: 4px 12px; color: #fff; margin: 0 4px;
         }
 
         .highlight-box {
-            background: linear-gradient(135deg, rgba(0, 122, 61, 0.05) 0%, rgba(14, 165, 233, 0.05) 100%);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(14, 165, 233, 0.08) 100%);
             padding: 24px; border-radius: 16px; border-left: 4px solid var(--accent-green); margin: 20px 0;
         }
 
         .info-tag {
             display: inline-block; padding: 2px 10px; border-radius: 6px;
-            background: #eff8ff; color: #175cd3; font-size: 0.8rem; font-weight: 600;
+            background: #1e293b; color: #38bdf8; font-size: 0.8rem; font-weight: 600;
             margin-right: 8px; vertical-align: middle;
+        }
+
+        /* FAQ Styles */
+        .faq-container {
+            margin-top: 30px;
+        }
+        .faq-item {
+            background: #16161c;
+            border: 1px solid #2c2c35;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .faq-item[open] {
+            border-color: var(--accent-green);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+        }
+        .faq-item summary {
+            padding: 18px 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            list-style: none;
+            position: relative;
+            outline: none;
+            transition: color 0.2s;
+            user-select: none;
+        }
+        .faq-item summary::-webkit-details-marker {
+            display: none;
+        }
+        .faq-item summary:hover {
+            color: var(--accent-green);
+        }
+        .faq-item summary::after {
+            content: "＋";
+            position: absolute;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            transition: transform 0.3s ease, color 0.3s ease;
+        }
+        .faq-item[open] summary::after {
+            content: "－";
+            transform: translateY(-50%) rotate(180deg);
+            color: var(--accent-green);
+        }
+        .faq-answer {
+            padding: 0 24px 24px 24px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.8;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 16px;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive Navigation Media Query */
+        @media (max-width: 768px) {
+            nav {
+                border-radius: 20px !important;
+                padding: 10px !important;
+                gap: 8px 12px !important;
+            }
+            nav a {
+                padding: 6px 12px !important;
+                font-size: 0.95rem !important;
+            }
         }
 
         .footer {
             text-align: center; margin-top: 80px; padding-top: 40px;
-            border-top: 1px solid #eaecf0; color: var(--text-secondary); font-size: 0.9rem;
+            border-top: 1px solid #2c2c35; color: var(--text-secondary); font-size: 0.9rem;
         }
     </style>
 </head>
@@ -143,6 +221,7 @@
         <a href="#keys">Keys</a>
         <a href="#requirements">Requirements</a>
         <a href="#setup">Setup</a>
+        <a href="#faq">FAQ</a>
     </nav>
 
     <section id="setup">
@@ -312,18 +391,67 @@
                 <tr><td>Save / Open Project</td><td><kbd>⌘ S</kbd> / <kbd>⌘ O</kbd></td></tr>
                 <tr><td>Load / Generate 3DGS</td><td><kbd>⇧ ⌘ O</kbd> / <kbd>⌘ G</kbd></td></tr>
                 <tr><td>Export Settings / Batch</td><td><kbd>⌘ E</kbd> / <kbd>⌘ B</kbd></td></tr>
-                <tr style="background: rgba(0,0,0,0.02);"><td>Preview Play / Stop</td><td><kbd>⌘ P</kbd></td></tr>
+                <tr style="background: rgba(255, 255, 255, 0.02);"><td>Preview Play / Stop</td><td><kbd>⌘ P</kbd></td></tr>
                 <tr><td>Toggle Full Screen Preview</td><td><kbd>⌘ F</kbd></td></tr>
                 <tr><td>Add / Update Keyframe</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
                 <tr><td>Adjust Focus (Buttons)</td><td><kbd>⌘ [</kbd> / <kbd>⌘ ]</kbd></td></tr>
                 <tr><td>Adjust Depth (Buttons)</td><td><kbd>⌥ ⌘ [</kbd> / <kbd>⌥ ⌘ ]</kbd></td></tr>
-                <tr style="background: rgba(0,0,0,0.02);"><td>Zoom In / Zoom Out</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
+                <tr style="background: rgba(255, 255, 255, 0.02);"><td>Zoom In / Zoom Out</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
                 <tr><td>Reset Camera Roll</td><td><kbd>⌘ 0</kbd></td></tr>
                 <tr><td>Sidebar Navigation</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd></td></tr>
                 <tr><td>Full Layout / Reset View</td><td><kbd>⇧ ⌘ A</kbd> / <kbd>⌘ R</kbd></td></tr>
                 <tr><td>Swap L/R Stereo</td><td><kbd>X</kbd></td></tr>
             </tbody>
         </table>
+    </section>
+
+    <section id="faq">
+        <h2>Frequently Asked Questions (FAQ)</h2>
+        <p>Find answers to common questions and troubleshooting tips for SplatStereo.</p>
+        
+        <div class="faq-container">
+            <details class="faq-item">
+                <summary>Q1. What is required to use the 3DGS generation feature (AI Studio)?</summary>
+                <div class="faq-answer">
+                    <p>Generating 3DGS from images requires downloading the CoreML AI model (approx. 2.67GB). Please open the "AI Model" tab in the "Settings (⌘,)" window and click "Download AI Model" to install it.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q2. Can I cancel the 3DGS generation process while it is running?</summary>
+                <div class="faq-answer">
+                    <p>Yes. During the 3DGS generation process, a "Cancel" button is displayed directly below the progress bar. Clicking this button immediately aborts the background CoreML inference safely and releases all allocated memory.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q3. Why does the first 3D generation take longer than subsequent ones?</summary>
+                <div class="faq-answer">
+                    <p>On the very first run or after loading a new model, the macOS CoreML system compiles and optimizes the AI model for your Mac's GPU. This setup process takes about 10 to 15 seconds, but subsequent generations will start instantly as the compilation is skipped.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q4. Why does memory usage increase or Finder slow down while handling files?</summary>
+                <div class="faq-answer">
+                    <p>Generated `.ply` (point cloud) files contain dense 3D structures. When displaying thumbnails in Finder or using Quick Look (Space bar preview), the macOS system-level rendering framework (Hydra) may temporarily allocate several gigabytes of memory to render the 3D previews. To prevent this performance impact, we highly recommend changing your Finder view mode to "List" to disable automatic thumbnail rendering.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q5. How can I fix holes or missing geometry in the generated 3D models?</summary>
+                <div class="faq-answer">
+                    <p>If the source image contains pure black (RGB: 0,0,0) regions, the AI may fail to estimate depth correctly, creating "holes" in the 3D mesh (e.g., black clothes or deep shadows). To avoid this, set the "Black Point Restoration" slider to around `-0.01` in the generation options. This slightly offsets the black level, preserving fine detail in dark areas.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q6. Why are the display settings disabled when multiple keyframes are selected?</summary>
+                <div class="faq-answer">
+                    <p>When multiple keyframes are selected in the timeline, the "Display Settings" in the inspector are temporarily locked and greyed out to prevent accidental bulk modifications. Please select a single keyframe in the timeline if you need to edit its specific display parameters.</p>
+                </div>
+            </details>
+        </div>
     </section>
 
     <div class="footer">

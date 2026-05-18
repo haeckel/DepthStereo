@@ -282,7 +282,7 @@ struct ContentView: View {
     // Viewer States
     @State fileprivate var reloadSignal: Bool = false
     @State fileprivate var nstSignal: Bool = false
-    @State fileprivate var saveImageSignal: Bool = false
+    @State fileprivate var saveImageSignal: Int = 0
     @State fileprivate var isShowingPLYPreview = false
     @State fileprivate var gpuReleaseSignal: Int = 0  // Incremented to flush GPU memory before scene switch
     @State fileprivate var cameraX: Double = 0.0
@@ -303,6 +303,8 @@ struct ContentView: View {
     @State fileprivate var scrollTarget: String? = nil
     @State fileprivate var isVideoExportExpanded = true
     @State fileprivate var isInteractingWithPreview = false
+    @State fileprivate var wasActuallyInteracted = false // Tracks genuine physical user drag/scroll events
+    @State fileprivate var autoSaveEnabled = false // Master switch to temporarily suspend auto-saving during boot/loading stabilization
     @State fileprivate var isModelPositionExpanded = false
     
     // Video Export States
@@ -440,14 +442,19 @@ struct ContentView: View {
     @ViewBuilder
     private func sidebarView() -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Stylish App Header (Fixed at top)
+            sidebarBranding
+                .padding(.top, 8)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+            
+            Divider()
+                .opacity(0.15)
+            
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) { // Spacing reduced from 24 to 12
-                    // Stylish App Header
-                    sidebarBranding
-                        .padding(.top, 0) // Removed padding to move to absolute top
-                        .padding(.horizontal, 4)
-
+                    
                     VStack(alignment: .leading, spacing: 12) { // Settings sections
                         // Status Guidance for v1.0.0GM
                         if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) || (isShowingPLYPreview && bookmarks.isEmpty) {
@@ -499,7 +506,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("stereo_mode")
                                         .font(.title3.bold()) /* HeadlineからTitle3に拡大 */
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                 Picker("stereo_mode", selection: Binding(
                                     get: { settings.stereoMode },
                                     set: { updateSettingsWithUndo(\.stereoMode, to: $0) }
@@ -521,7 +528,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("viewer_focus")
                                             .font(.title3.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: $settings.focus, range: -100...100, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
@@ -541,7 +548,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("viewer_depth")
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: $settings.depth, range: 0...200, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
@@ -567,7 +574,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("viewer_zoom")
                                             .font(.title3.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: Binding(
                                             get: { magnification },
@@ -593,7 +600,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("camera_roll")
                                             .font(.title3.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: $settings.roll, range: -90...90, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
@@ -618,7 +625,7 @@ struct ContentView: View {
                                             HStack {
                                                 Text("model_offset")
                                                     .font(.headline.bold())
-                                                    .foregroundColor(.white)
+                                                    .foregroundColor(.primary)
                                                 Spacer()
                                                 NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
@@ -638,7 +645,7 @@ struct ContentView: View {
                                             HStack {
                                                 Text("model_offset_x")
                                                     .font(.headline.bold())
-                                                    .foregroundColor(.white)
+                                                    .foregroundColor(.primary)
                                                 Spacer()
                                                 NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
@@ -658,7 +665,7 @@ struct ContentView: View {
                                             HStack {
                                                 Text("model_offset_y")
                                                     .font(.headline.bold())
-                                                    .foregroundColor(.white)
+                                                    .foregroundColor(.primary)
                                                 Spacer()
                                                 NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
@@ -678,7 +685,7 @@ struct ContentView: View {
                                 } label: {
                                     Text("model_position_settings")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                 }
                             }
                                 
@@ -686,13 +693,13 @@ struct ContentView: View {
                                     VStack(alignment: .leading, spacing: 8) {
                                         Text("stereo_border_settings")
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("stereo_border_size")
                                                 .font(.headline.bold())
-                                                .foregroundColor(.white)
+                                                .foregroundColor(.primary)
                                             Spacer()
                                             NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
                                         }
@@ -724,7 +731,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("bg_section")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     
                                     Picker("bg_mode", selection: Binding(
                                         get: { settings.bgMode },
@@ -738,7 +745,7 @@ struct ContentView: View {
                                     HStack {
                                         Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         ColorPicker("", selection: Binding(
                                             get: { Color(hex: settings.backgroundColor) ?? .black },
@@ -751,7 +758,7 @@ struct ContentView: View {
                                         HStack {
                                             Text("bg_color_bottom")
                                                 .font(.headline.bold())
-                                                .foregroundColor(.white)
+                                                .foregroundColor(.primary)
                                             Spacer()
                                             ColorPicker("", selection: Binding(
                                                 get: { Color(hex: settings.backgroundColorBottom) ?? .black },
@@ -779,7 +786,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("coordinates_title")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                         .padding(.bottom, 2)
                                     
                                     HStack {
@@ -789,7 +796,7 @@ struct ContentView: View {
                                         Spacer()
                                         Text(String(format: "X: %.2f  Y: %.2f  R: %.1f°", cameraX, cameraY, settings.roll))
                                             .font(.system(.caption, design: .monospaced))
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                     }
                                     
                                     HStack {
@@ -799,7 +806,7 @@ struct ContentView: View {
                                         Spacer()
                                         Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
                                             .font(.system(.caption, design: .monospaced))
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                     }
                                 }
                                 .padding(.vertical, 4)
@@ -900,11 +907,11 @@ struct ContentView: View {
                                                 HStack {
                                                     Text("bookmark_frame_drop")
                                                         .font(.headline.bold())
-                                                        .foregroundColor(.white)
+                                                        .foregroundColor(.primary)
                                                     Spacer()
                                                     Text("\(exportFrameDrop) fps")
                                                         .font(.headline.monospacedDigit())
-                                                        .foregroundColor(.white)
+                                                        .foregroundColor(.primary)
                                                 }
                                                 
                                                 Slider(value: Binding(
@@ -928,7 +935,7 @@ struct ContentView: View {
                                         HStack {
                                             Text("video_repeats")
                                                 .font(.headline.bold())
-                                                .foregroundColor(.white)
+                                                .foregroundColor(.primary)
                                             Spacer()
                                             NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
                                         }
@@ -945,11 +952,11 @@ struct ContentView: View {
                                 HStack {
                                     Text("video_total_length")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Spacer()
                                     Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                 }
                                 
                                 HStack(spacing: 8) {
@@ -988,7 +995,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("video_spatial_toggle")
                                             .font(.subheadline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Image(systemName: "visionpro")
                                             .foregroundColor(.brightTeal)
                                     }
@@ -1025,7 +1032,7 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("image_res")
                                         .font(.subheadline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Picker("", selection: $imageExportResolution) {
                                         Text("720p").tag("720p")
                                         Text("1080p").tag("1080p")
@@ -1039,7 +1046,7 @@ struct ContentView: View {
                                     HStack {
                                         Text("photo_spatial_toggle")
                                             .font(.subheadline.bold())
-                                             .foregroundColor(.white)
+                                             .foregroundColor(.primary)
                                         Image(systemName: "visionpro")
                                              .foregroundColor(.brightGold)
                                     }
@@ -1048,7 +1055,7 @@ struct ContentView: View {
                                 .disabled(settings.stereoMode == 6)
                                 .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
                                 
-                                Button(action: { saveImageSignal = true }) {
+                                Button(action: { saveImageSignal += 1 }) {
                                     Label("save_image", systemImage: "camera")
 
                                         .frame(maxWidth: .infinity)
@@ -1294,6 +1301,23 @@ struct ContentView: View {
                         .fill(Color.white.opacity(0.4))
                         .frame(width: 1, height: 24)
                         
+                    // Zone 1: 2D Image to 3DGS Conversion
+                    ControlGroup {
+                        Button(action: { isShowingGenerationSheet = true }) {
+                            Label("toolbar_generate_short", systemImage: "sparkles.rectangle.stack")
+                        }
+                        .customTooltip(String(localized: "toolbar_generate") + " (⌘G)")
+                    } label: {
+                        Text("toolbar_zone_generate")
+                    }
+                    .controlGroupStyle(.automatic)
+                    .labelStyle(.titleAndIcon)
+                    .disabled(settings.isModelLoaded || isPreviewing)
+
+                    Rectangle()
+                        .fill(Color.white.opacity(0.4))
+                        .frame(width: 1, height: 24)
+                    
                     // Zone 2: Open 3DGS File
                     ControlGroup {
                         Button(action: {
@@ -1309,23 +1333,6 @@ struct ContentView: View {
                     .labelStyle(.titleAndIcon)
                     .disabled(settings.isModelLoaded || isPreviewing)
                     
-                    Rectangle()
-                        .fill(Color.white.opacity(0.4))
-                        .frame(width: 1, height: 24)
-                    
-                    // Zone 1: 2D Image to 3DGS Conversion
-                    ControlGroup {
-                        Button(action: { isShowingGenerationSheet = true }) {
-                            Label("toolbar_generate_short", systemImage: "sparkles.rectangle.stack")
-                        }
-                        .customTooltip(String(localized: "toolbar_generate") + " (⌘G)")
-                    } label: {
-                        Text("toolbar_zone_generate")
-                    }
-                    .controlGroupStyle(.automatic)
-                    .labelStyle(.titleAndIcon)
-                    .disabled(settings.isModelLoaded || isPreviewing)
-
                     Rectangle()
                         .fill(Color.white.opacity(0.4))
                         .frame(width: 1, height: 24)
@@ -1510,27 +1517,6 @@ struct ContentView: View {
                 
                 // Quick Start Guide - Black Recovery Card
                 HStack(alignment: .top, spacing: 0) {
-                    GuideItemButton(icon: "film.stack", 
-                                    title: "guide_step_1_title", 
-                                    desc: "guide_step_1_desc", 
-                                    color: .blue) {
-                        isShowingStep1Tutorial = true
-                    }
-                    .popover(isPresented: $isShowingStep1Tutorial, arrowEdge: .bottom) {
-                        tutorialPopoverContent(
-                            title: "tutorial_step1_title",
-                            detail: "tutorial_step1_detail",
-                            actionTitle: "tutorial_step1_action",
-                            icon: "film.stack",
-                            color: .blue
-                        ) {
-                            isShowingStep1Tutorial = false
-                            handleUnsavedChanges(before: .selectModel)
-                        }
-                    }
-                    
-                    chevronSpacer
-                    
                     GuideItemButton(icon: "sparkles.tv", 
                                     title: "guide_step_2_title", 
                                     desc: "guide_step_2_desc", 
@@ -1547,6 +1533,27 @@ struct ContentView: View {
                         ) {
                             isShowingStep2Tutorial = false
                             isShowingGenerationSheet = true
+                        }
+                    }
+                    
+                    chevronSpacer
+                    
+                    GuideItemButton(icon: "film.stack", 
+                                    title: "guide_step_1_title", 
+                                    desc: "guide_step_1_desc", 
+                                    color: .blue) {
+                        isShowingStep1Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep1Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step1_title",
+                            detail: "tutorial_step1_detail",
+                            actionTitle: "tutorial_step1_action",
+                            icon: "film.stack",
+                            color: .blue
+                        ) {
+                            isShowingStep1Tutorial = false
+                            handleUnsavedChanges(before: .selectModel)
                         }
                     }
                     
@@ -1652,7 +1659,7 @@ struct ContentView: View {
     private var chevronSpacer: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 12, weight: .black))
-            .foregroundColor(.white.opacity(0.15))
+            .foregroundColor(.secondary.opacity(0.3))
             .padding(.top, 22)
             .padding(.horizontal, 8)
     }
@@ -1763,12 +1770,12 @@ struct ContentView: View {
                 
                 Text(NSLocalizedString(title, comment: ""))
                     .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
             }
             
             Text(NSLocalizedString(detail, comment: ""))
                 .font(.system(size: 13, weight: .regular))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.secondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 280, alignment: .leading)
@@ -2339,6 +2346,7 @@ struct ContentView: View {
         
         hasAutoCapturedInitial = false
         isWaitingForInitialCapture = false
+        autoSaveEnabled = false
         
         if isPreviewing {
             previewTimer?.invalidate()
@@ -2511,6 +2519,7 @@ struct ContentView: View {
                 self.settings.isDirty = false
             }
             hasAutoCapturedInitial = false
+            autoSaveEnabled = false
         } catch {
             print("[Swift] ERROR: Failed to load project at \(url.path): \(error)")
             errorMessage = "Failed to load project: \(error.localizedDescription)"
@@ -2571,6 +2580,7 @@ struct ContentView: View {
                     
                     self.hasAutoCapturedInitial = false
                     self.isWaitingForInitialCapture = false
+                    self.autoSaveEnabled = false
                     
                     if self.isPreviewing {
                         self.previewTimer?.invalidate()
@@ -2925,8 +2935,19 @@ struct AIGenerationSheet: View {
     private func selectImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        if panel.runModal() == .OK {
-            inputImageURL = panel.url
+        
+        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
+        
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            if response == .OK {
+                self.inputImageURL = panel.url
+            }
+        }
+        
+        if let window = parentWindow {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
         }
     }
     
@@ -2936,11 +2957,19 @@ struct AIGenerationSheet: View {
         panel.canChooseFiles = true
         panel.allowedContentTypes = [UTType(filenameExtension: "mlpackage")!, UTType(filenameExtension: "mlmodelc")!, UTType(filenameExtension: "mlmodel")!]
         
-        if panel.runModal() == .OK {
-            if let url = panel.url {
-                settings.modelPath = url.path
-                loadModel()
+        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
+        
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            if response == .OK, let url = panel.url {
+                self.settings.modelPath = url.path
+                self.loadModel()
             }
+        }
+        
+        if let window = parentWindow {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
         }
     }
     
@@ -2967,22 +2996,25 @@ struct AIGenerationSheet: View {
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [UTType(filenameExtension: "ply")!]
         savePanel.nameFieldStringValue = imageURL.deletingPathExtension().lastPathComponent + ".ply"
-        if savePanel.runModal() == .OK {
-            guard let outputURL = savePanel.url else { return }
+        
+        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
+        
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let outputURL = savePanel.url else { return }
             
             // ① 保存決定直後にメインスレッドで瞬時にUIを「処理中」「準備実行中...」にする
-            runner.isProcessing = true
-            runner.progressMessage = String(localized: "msg_preparing_execution")
+            self.runner.isProcessing = true
+            self.runner.progressMessage = String(localized: "msg_preparing_execution")
             
             // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
-            inferenceTask = Task {
+            self.inferenceTask = Task {
                 do {
                     // (A) モデルのロード＆コンパイルは通常の非同期で実行（Neural Engine/GPUをフル稼働させて10秒で最速ロード）
-                    try await runner.loadModel(at: modelURL)
+                    try await self.runner.loadModel(at: modelURL)
                     
                     // (B) 同期推論とPLY保存を伴う「実際の重い変換処理」のみ、Task.detached で完全にメインスレッドから切り離して裏で実行（ハング防止）
-                    let blackPoint = settings.blackPoint
-                    let detachedTask = Task.detached(priority: .userInitiated) { [weak runner] in
+                    let blackPoint = self.settings.blackPoint
+                    let detachedTask = Task.detached(priority: .userInitiated) { [weak runner = self.runner] in
                         guard let runner = runner else { return }
                         try await runner.process(imageURL: imageURL, outputPath: outputURL, blackPoint: blackPoint)
                     }
@@ -2995,21 +3027,27 @@ struct AIGenerationSheet: View {
                     }
                     
                     await MainActor.run {
-                        onCompletion(outputURL)
-                        inferenceTask = nil
-                        dismiss()
+                        self.onCompletion(outputURL)
+                        self.inferenceTask = nil
+                        self.dismiss()
                     }
                 } catch {
                     await MainActor.run {
-                        runner.isProcessing = false
-                        inferenceTask = nil
+                        self.runner.isProcessing = false
+                        self.inferenceTask = nil
                         // ユーザーの意思によるキャンセル（CancellationError）の場合はエラー文を表示せず静かに終了する
                         if !(error is CancellationError) {
-                            errorMessage = error.localizedDescription
+                            self.errorMessage = error.localizedDescription
                         }
                     }
                 }
             }
+        }
+        
+        if let window = parentWindow {
+            savePanel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            savePanel.begin(completionHandler: completion)
         }
     }
     
@@ -3088,7 +3126,7 @@ extension View {
         self
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerGeneration"))) { _ in parent.isShowingGenerationSheet = true }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerBatch"))) { _ in parent.isShowingBatchSheet = true }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveImage"))) { _ in parent.saveImageSignal = true }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveImage"))) { _ in parent.saveImageSignal += 1 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExport"))) { _ in parent.startVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportSelected"))) { _ in parent.startSelectedVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
@@ -3882,7 +3920,7 @@ extension ContentView {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("video_move_axis")
                                     .font(.headline.bold())
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.primary)
                                 Picker("video_move_axis", selection: Binding(
                                     get: {
                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return "horizontal" }
@@ -3914,7 +3952,7 @@ extension ContentView {
                                     HStack {
                                         Text("固定位置")
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: Binding(
                                             get: {
@@ -3976,7 +4014,7 @@ extension ContentView {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("circular_swing_direction")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Picker("circular_swing_direction", selection: Binding(
                                         get: {
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1 }
@@ -4005,7 +4043,7 @@ extension ContentView {
                                     HStack {
                                         Text("固定位置")
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.primary)
                                         Spacer()
                                         NumericInput(value: Binding(
                                             get: {
@@ -4074,7 +4112,7 @@ extension ContentView {
                                 HStack {
                                     Text("video_orbit_angle")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Spacer()
                                     NumericInput(value: Binding(
                                         get: {
@@ -4123,7 +4161,7 @@ extension ContentView {
                                 HStack {
                                     Text("video_intensity")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Spacer()
                                      NumericInput(value: Binding(
                                          get: {
@@ -4194,7 +4232,7 @@ extension ContentView {
                                 HStack {
                                     Text("video_repeats")
                                         .font(.headline.bold())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.primary)
                                     Spacer()
                                     NumericInput(value: Binding(
                                         get: {
@@ -4940,11 +4978,11 @@ struct NumericInput: View {
         TextField("", text: $textValue)
             .textFieldStyle(.plain)
             .font(.headline.monospacedDigit())
-            .foregroundColor(.white)
+            .foregroundColor(.primary)
             .multilineTextAlignment(.trailing)
             .frame(width: 60)
             .padding(.horizontal, 4)
-            .background(Color.white.opacity(0.1))
+            .background(Color.primary.opacity(0.08))
             .cornerRadius(4)
             .focused($isFocused)
             .onSubmit {
@@ -5047,6 +5085,7 @@ extension ContentView {
             captureBookmarkSignal: $captureBookmarkSignal,
             hasAutoCapturedInitial: $hasAutoCapturedInitial,
             isWaitingForInitialCapture: $isWaitingForInitialCapture,
+            autoSaveEnabled: $autoSaveEnabled,
             bookmarks: $bookmarks,
             selectedBookmarkId: $selectedBookmarkId,
             jumpToBookmark: $jumpToBookmark,
@@ -5089,16 +5128,22 @@ extension ContentView {
             // 3DGSモデルが読み込まれている状態ではドロップを禁止
             guard !self.settings.isModelLoaded else { return }
             processDroppedURL(url, shouldReset: true)
+        } onAutoSaveTriggered: {
+            guard self.settings.isModelLoaded else { return }
+            guard !isPreviewing && !isExportingVideo else { return }
+            guard autoSaveEnabled else { return }
+            
+            if let id = selectedBookmarkId {
+                updatingBookmarkId = id
+                lastJumpedBookmarkId = id
+                captureBookmarkSignal += 1
+            }
         }
         .allowsHitTesting(!isAnySheetPresented)
         .onChange(of: isInteractingWithPreview) { (old: Bool, interacting: Bool) in
-            if !interacting {
-                if let id = selectedBookmarkId {
-                    updatingBookmarkId = id
-                    lastJumpedBookmarkId = id
-                    captureBookmarkSignal += 1
-                }
-            }
+            // SwiftUIの再描画無限ループによる暴発を防ぐため、
+            // 実際の物理的なオートセーブ発火処理はすべて WebViewPreview 内の Coordinator から
+            // コールバック経由で直接実行しています。
         }
     }
 }
@@ -5162,11 +5207,11 @@ struct GuideItemButton: View {
                 VStack(spacing: 6) {
                     Text(NSLocalizedString(title, comment: ""))
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                     
                     Text(NSLocalizedString(desc, comment: ""))
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(isHovered ? .white : .white.opacity(0.5))
+                        .foregroundColor(isHovered ? .primary : .secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 32)
@@ -5278,9 +5323,9 @@ struct UpdateNotificationSheet: View {
     @State private var isHoveringSkip = false
     
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 16) {
             // ヘッダー部：美麗なグラデーションとアイコン
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 ZStack {
                     Circle()
                         .fill(LinearGradient(
@@ -5288,23 +5333,23 @@ struct UpdateNotificationSheet: View {
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ))
-                        .frame(width: 80, height: 80)
+                        .frame(width: 72, height: 72)
                         .blur(radius: 6)
                         .opacity(0.8)
                     
                     Circle()
                         .fill(Color(red: 0.1, green: 0.1, blue: 0.12))
-                        .frame(width: 76, height: 76)
+                        .frame(width: 68, height: 68)
                     
                     Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 46))
+                        .font(.system(size: 40))
                         .foregroundStyle(LinearGradient(
                             colors: [.palestineGreen, Color(red: 0.9, green: 0.2, blue: 0.3)],
                             startPoint: .top,
                             endPoint: .bottom
                         ))
                 }
-                .padding(.top, 14)
+                .padding(.top, 8)
                 
                 Text(String(localized: "update_available_title"))
                     .font(.system(.title2, design: .rounded))
@@ -5323,7 +5368,7 @@ struct UpdateNotificationSheet: View {
                 .background(Color.white.opacity(0.12))
             
             // 更新内容（Changelog）スクロールエリア
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
                         .foregroundColor(.palestineGreen)
@@ -5333,19 +5378,19 @@ struct UpdateNotificationSheet: View {
                 }
                 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         let locale = Locale.current.language.languageCode?.identifier ?? "en"
                         let logText = manager.latestMetadata?.changelog[locale] ?? manager.latestMetadata?.changelog["en"] ?? ""
                         
                         Text(logText)
                             .font(.system(.body, design: .rounded))
                             .foregroundColor(.white.opacity(0.85))
-                            .lineSpacing(5)
+                            .lineSpacing(4)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(14)
+                    .padding(12)
                 }
-                .frame(height: 150)
+                .frame(height: 130)
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.04)))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
@@ -5356,7 +5401,7 @@ struct UpdateNotificationSheet: View {
             Spacer(minLength: 0)
             
             // アクションボタン（パレスチナ国旗カラー＆マイクロインタラクション）
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 // 今すぐダウンロード（パレスチナ・グリーン）
                 Button(action: {
                     if let urlStr = manager.latestMetadata?.downloadUrl, let url = URL(string: urlStr) {
@@ -5374,7 +5419,7 @@ struct UpdateNotificationSheet: View {
                         Spacer()
                     }
                     .foregroundColor(.white)
-                    .frame(height: 44)
+                    .frame(height: 40)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
                             .fill(isHoveringInstall ? Color.palestineGreen.opacity(0.85) : Color.palestineGreen)
@@ -5398,7 +5443,7 @@ struct UpdateNotificationSheet: View {
                             .fontWeight(.medium)
                             .foregroundColor(.white.opacity(0.8))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 38)
+                            .frame(height: 36)
                             .background(
                                 RoundedRectangle(cornerRadius: 10)
                                     .fill(isHoveringLater ? Color.white.opacity(0.1) : Color.white.opacity(0.06))
@@ -5421,7 +5466,7 @@ struct UpdateNotificationSheet: View {
                             .fontWeight(.medium)
                             .foregroundColor(.palestineRed.opacity(isHoveringSkip ? 1.0 : 0.8))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 38)
+                            .frame(height: 36)
                             .background(
                                 RoundedRectangle(cornerRadius: 10)
                                     .fill(isHoveringSkip ? Color.palestineRed.opacity(0.12) : Color.white.opacity(0.06))
@@ -5434,8 +5479,9 @@ struct UpdateNotificationSheet: View {
                 }
             }
         }
-        .padding(24)
-        .frame(width: 440, height: 490)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
+        .frame(width: 440, height: 500)
         .background(Color(red: 0.08, green: 0.08, blue: 0.10)) // プレミアムな超ディープダーク背景
     }
 }

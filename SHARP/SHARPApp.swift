@@ -6,6 +6,9 @@ import Combine
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Force Dark Mode appearance for the entire application (including dialogs and system views)
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        
         // Disable automatic window restoration
         NSApplication.shared.isAutomaticCustomizeTouchBarMenuItemEnabled = false
         UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
@@ -141,6 +144,7 @@ struct SplatStereoApp: App {
     var body: some Scene {
         Window("SplatStereo", id: "main") {
             ContentView()
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1024, height: 720)
@@ -149,16 +153,31 @@ struct SplatStereoApp: App {
             let locale = Locale.current
             let isJapanese = locale.language.languageCode?.identifier == "ja"
             HelpView(isJapanese: isJapanese)
+                .preferredColorScheme(.dark)
         }
         .defaultSize(width: 800, height: 600)
         .handlesExternalEvents(matching: [])
 
+        Window("About SplatStereo", id: "about") {
+            AboutView()
+                .preferredColorScheme(.dark)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 520, height: 380)
+
         Settings {
             AppSettingsView()
+                .preferredColorScheme(.dark)
         }
 
         .commands {
             Group {
+                CommandGroup(replacing: .appInfo) {
+                    Button("menu_about") {
+                        openWindow(id: "about")
+                    }
+                }
+                
                 CommandGroup(replacing: .undoRedo) {
                 Button("menu_undo") {
                     NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
@@ -219,11 +238,25 @@ struct SplatStereoApp: App {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
+                Divider()
+                
+                Button("menu_generate_3dgs") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerGeneration"), object: nil)
+                }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
                 Button("menu_open_3dgs") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerOpen"), object: nil)
                 }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                
+                Button("menu_batch_generate") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerBatch"), object: nil)
+                }
+                .keyboardShortcut("b", modifiers: .command)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
             
             CommandGroup(replacing: .saveItem) {
@@ -270,20 +303,6 @@ struct SplatStereoApp: App {
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option, .shift])
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
-                
-                Divider()
-                
-                Button("menu_generate_3dgs") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerGeneration"), object: nil)
-                }
-                .keyboardShortcut("g", modifiers: .command)
-                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
-                
-                Button("menu_batch_generate") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerBatch"), object: nil)
-                }
-                .keyboardShortcut("b", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
             
             }
@@ -726,3 +745,183 @@ struct AppSettingsView: View {
         }
     }
 }
+
+// MARK: - Premium About View
+struct AboutView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) var colorScheme
+    @State private var isHoveringClose = false
+    
+    var body: some View {
+        ZStack {
+            // Premium Gradient Background (Dynamic for Light/Dark Mode)
+            LinearGradient(
+                gradient: Gradient(colors: colorScheme == .dark ? [
+                    Color(red: 0.05, green: 0.05, blue: 0.07),
+                    Color(red: 0.08, green: 0.08, blue: 0.11)
+                ] : [
+                    Color(red: 0.94, green: 0.95, blue: 0.97),
+                    Color(red: 0.97, green: 0.98, blue: 0.99)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+            
+            // Outer Border Glow (Dynamic)
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(
+                    LinearGradient(
+                        colors: colorScheme == .dark ? [
+                            Color.palestineGreen.opacity(0.35),
+                            Color.palestineRed.opacity(0.15),
+                            Color.clear
+                        ] : [
+                            Color.palestineGreen.opacity(0.20),
+                            Color.palestineRed.opacity(0.10),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.5
+                )
+                .ignoresSafeArea()
+            
+            // Subtle Grid pattern or radial glow (Dynamic)
+            RadialGradient(
+                gradient: Gradient(colors: [
+                    Color.palestineGreen.opacity(colorScheme == .dark ? 0.08 : 0.05),
+                    Color.clear
+                ]),
+                center: .center,
+                startRadius: 0,
+                endRadius: 300
+            )
+            .ignoresSafeArea()
+            
+            VStack(spacing: 22) {
+                // Top Close button
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(isHoveringClose ? .palestineRed : .secondary.opacity(0.6))
+                            .scaleEffect(isHoveringClose ? 1.1 : 1.0)
+                            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringClose)
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHoveringClose = hovering
+                    }
+                }
+                .padding(.top, -10)
+                .padding(.trailing, -10)
+                
+                // Beautiful App Icon with shadow & border
+                ZStack {
+                    RoundedRectangle(cornerRadius: 28)
+                        .fill(Color.black.opacity(colorScheme == .dark ? 0.4 : 0.15))
+                        .frame(width: 120, height: 120)
+                        .blur(radius: 10)
+                        .offset(y: 6)
+                    
+                    if let image = NSImage(named: "NSApplicationIcon") {
+                        Image(nsImage: image)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 112, height: 112)
+                            .clipShape(RoundedRectangle(cornerRadius: 26))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 26)
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [.white.opacity(0.2), .clear],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ),
+                                        lineWidth: 1.5
+                                    )
+                            )
+                    } else {
+                        // High quality fallback
+                        RoundedRectangle(cornerRadius: 26)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.palestineGreen, Color(red: 0.0, green: 0.35, blue: 0.18)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 112, height: 112)
+                            .overlay(
+                                Text("S")
+                                    .font(.system(size: 64, weight: .black, design: .rounded))
+                                    .foregroundColor(.white)
+                            )
+                    }
+                }
+                
+                // App Title & Subtitle
+                VStack(spacing: 8) {
+                    HStack(spacing: 0) {
+                        Text("Splat")
+                            .font(.system(size: 34, weight: .black, design: .rounded))
+                            .foregroundColor(colorScheme == .dark ? .white : .black)
+                        Text("Stereo")
+                            .font(.system(size: 34, weight: .black, design: .rounded))
+                            .foregroundColor(.palestineGreen)
+                    }
+                    .shadow(color: Color.palestineGreen.opacity(colorScheme == .dark ? 0.4 : 0.25), radius: 12, x: 0, y: 0)
+                    
+                    Text("premium_subtitle")
+                        .font(.system(.subheadline, design: .rounded))
+                        .fontWeight(.semibold)
+                        .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                        .multilineTextAlignment(.center)
+                }
+                
+                // Version Block
+                VStack(spacing: 6) {
+                    Text("Version 1.1.5 (1.1.5)")
+                        .font(.system(.body, design: .monospaced))
+                        .fontWeight(.bold)
+                        .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
+                    
+                    Text("Apple Silicon Native | Powered by SHARP")
+                        .font(.system(.caption, design: .rounded))
+                        .fontWeight(.medium)
+                        .foregroundColor(.secondary)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .background(colorScheme == .dark ? Color.white.opacity(0.03) : Color.black.opacity(0.03))
+                .cornerRadius(14)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(
+                            LinearGradient(
+                                colors: colorScheme == .dark ? [.white.opacity(0.08), .clear] : [.black.opacity(0.08), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                
+                Spacer()
+                
+                // Copyright Notice
+                Text("© 2026 SplatStereo Project. All rights reserved.")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundColor(.secondary.opacity(0.6))
+            }
+            .padding(28)
+        }
+        .frame(width: 520, height: 380)
+    }
+}
+

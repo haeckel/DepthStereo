@@ -30,19 +30,37 @@ class SHARPModelRunner: ObservableObject {
                 modelURL = found
             }
         }
+        
         let compiledURL = try await compileModelIfNeeded(at: modelURL)
-        let loadedModel = try MLModel(contentsOf: compiledURL, configuration: config)
+        
+        let loadedModel: MLModel
+        do {
+            loadedModel = try MLModel(contentsOf: compiledURL, configuration: config)
+        } catch {
+            // キャッシュが破損していた場合、自動的にキャッシュを破棄して再コンパイルして復旧する自己修復（Self-Healing）
+            print("Corrupt cache detected during model loading: \(error). Deleting \(compiledURL.path) and performing forced re-compilation...")
+            if compiledURL.path.contains("SHARPModelCache") {
+                try? fm.removeItem(at: compiledURL)
+            }
+            
+            // 強制的に再コンパイルを実行
+            let reCompiledURL = try await compileModelIfNeeded(at: modelURL, force: true)
+            loadedModel = try MLModel(contentsOf: reCompiledURL, configuration: config)
+        }
+        
         await MainActor.run {
             self.model = loadedModel
         }
     }
 
-    private func compileModelIfNeeded(at path: URL) async throws -> URL {
+    private func compileModelIfNeeded(at path: URL, force: Bool = false) async throws -> URL {
         if path.pathExtension.lowercased() == "mlmodelc" { return path }
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("SHARPModelCache")
         try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         let compiled = temp.appendingPathComponent("\(path.deletingPathExtension().lastPathComponent).mlmodelc")
-        if FileManager.default.fileExists(atPath: compiled.path) { return compiled }
+        
+        if !force && FileManager.default.fileExists(atPath: compiled.path) { return compiled }
+        
         let tempURL = try await MLModel.compileModel(at: path)
         try? FileManager.default.removeItem(at: compiled)
         try FileManager.default.moveItem(at: tempURL, to: compiled)

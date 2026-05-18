@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>SplatStereo 今後のバージョンアップ・機能拡張ロードマップ調査報告書</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;700&display=swap');
+    
+    @page {
+      size: A4;
+      margin: 20mm;
+    }
+    
+    body {
+      font-family: 'Inter', 'Noto Sans JP', 'Helvetica Neue', Arial, sans-serif;
+      color: #2D3748;
+      line-height: 1.8;
+      font-size: 14px;
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    
+    /* カバーページ */
+    .cover {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 85vh;
+      text-align: center;
+      page-break-after: always;
+      box-sizing: border-box;
+      padding-top: 10vh;
+    }
+    
+    .logo-container {
+      margin-bottom: 40px;
+    }
+    
+    .logo {
+      width: 140px;
+      height: 140px;
+      border-radius: 32px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+    }
+    
+    .cover-title {
+      font-size: 38px;
+      font-weight: 800;
+      color: #1A365D;
+      margin: 10px 0;
+      letter-spacing: -1px;
+      line-height: 1.3;
+    }
+    
+    .cover-subtitle {
+      font-size: 18px;
+      color: #4A5568;
+      margin-top: 15px;
+      margin-bottom: 80px;
+      font-weight: 600;
+    }
+    
+    .cover-meta {
+      font-size: 14px;
+      color: #718096;
+      border-top: 2px solid #E2E8F0;
+      padding-top: 30px;
+      width: 60%;
+      line-height: 2;
+    }
+    
+    .cover-meta p {
+      margin: 5px 0;
+    }
+    
+    /* 本文レイアウト */
+    h1, h2, h3 {
+      color: #1A202C;
+      font-weight: 700;
+      page-break-after: avoid;
+    }
+    
+    h1 {
+      font-size: 26px;
+      border-bottom: 3px solid #E2E8F0;
+      padding-bottom: 10px;
+      margin-top: 50px;
+      margin-bottom: 25px;
+      color: #1A365D;
+    }
+    
+    h2 {
+      font-size: 18px;
+      margin-top: 35px;
+      margin-bottom: 15px;
+      color: #2C5282;
+      border-left: 5px solid #3182CE;
+      padding-left: 12px;
+    }
+    
+    h3 {
+      font-size: 15px;
+      margin-top: 25px;
+      margin-bottom: 10px;
+      color: #2D3748;
+    }
+    
+    p {
+      margin-top: 0;
+      margin-bottom: 20px;
+      text-align: justify;
+    }
+    
+    /* リスト */
+    ul, ol {
+      margin-top: 0;
+      margin-bottom: 20px;
+      padding-left: 25px;
+    }
+    
+    li {
+      margin-bottom: 10px;
+    }
+    
+    /* 強調・アラート */
+    .alert-box {
+      background: #F7FAFC;
+      border-left: 4px solid #4A5568;
+      color: #4A5568;
+      padding: 15px 20px;
+      margin: 30px 0;
+      border-radius: 0 8px 8px 0;
+      page-break-inside: avoid;
+    }
+    
+    .alert-box-blue {
+      background: #EBF8FF;
+      border-left: 4px solid #3182CE;
+      color: #2B6CB0;
+      padding: 15px 20px;
+      margin: 30px 0;
+      border-radius: 0 8px 8px 0;
+      page-break-inside: avoid;
+    }
+    
+    .alert-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #1A202C;
+    }
+    
+    .badge-blue {
+      background-color: #EBF8FF;
+      color: #2B6CB0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    
+    .badge-green {
+      background-color: #E6FFFA;
+      color: #319795;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    
+    .badge-orange {
+      background-color: #FEEBC8;
+      color: #DD6B20;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    
+    .divider {
+      height: 1px;
+      background-color: #E2E8F0;
+      margin: 40px 0;
+      page-break-after: avoid;
+    }
+    
+    /* テーブル */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 30px 0;
+      font-size: 13px;
+      page-break-inside: avoid;
+    }
+    
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    
+    th {
+      background-color: #F7FAFC;
+      color: #2D3748;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- 表紙 -->
+    <div class="cover">
+      <div class="logo-container">
+        <img class="logo" src="https://splatstereo.p-media.jp/img/icon.png" alt="SplatStereo Logo" onerror="this.src='https://raw.githubusercontent.com/pearsonkyle/Sharp-coreml/main/assets/icon.png'; this.onerror=null;">
+      </div>
+      <div class="cover-title">SplatStereo (SHARP)</div>
+      <div class="cover-subtitle">今後のバージョンアップ・機能拡張ロードマップ調査報告書</div>
+      <div class="cover-meta">
+        <p><strong>作成日:</strong> 2026年5月17日</p>
+        <p><strong>対象製品:</strong> 3DGS アニメーションエディタ SplatStereo</p>
+        <p><strong>プラットフォーム:</strong> macOS / iOS / visionOS</p>
+        <p><strong>作成者:</strong> Antigravity AI Coding Assistant</p>
+      </div>
+    </div>
+    
+    <!-- 概要 -->
+    <h1>はじめに</h1>
+    <p>SplatStereo (内部コード: SHARP) は、1枚の画像から 3D Gaussian Splatting (3DGS) モデルを高速に生成し、直感的なカメラアニメーションの構築と、各種ステレオ（立体視）方式へのリアルタイム出力を実現した極めて先進的なアプリケーションです。</p>
+    <p>本報告書では、急速に進化を遂げる 3DGS 技術トレンドと、Apple プラットフォームの進化（Mシリーズチップ、空間コンピューティング）を見据え、本アプリを世界基準のクリエイティブツールへと進化させるための具体的な拡張ロードマップについて調査・解説します。</p>
+    
+    <!-- コア領域 -->
+    <h1>1. 今後の機能拡張における 5 つのコア領域</h1>
+    
+    <h2>① レンダリング・パフォーマンスの極限化 (Metal への移行)</h2>
+    <p>現在の WebGL 2.0 (Three.js/WKWebView) から、Apple ネイティブのグラフィクスAPIである <strong>Swift/Metal レンダラー</strong> へ移行します。</p>
+    <ul>
+      <li><strong>期待される効果:</strong> メモリ使用量が激減し、iOS などのモバイルデバイスや Vision Pro におけるメモリ起因のクラッシュを根本から排除します。描画パフォーマンスが飛躍し、数千万点を超える超巨大な Gaussian シーンでも 120FPS 以上の滑らかな動作を実現します。</li>
+      <li><strong>視覚効果:</strong> M3/M4 以降に搭載された「ハードウェアアクセラレーテッド・レイトレーシング」をサポートすることで、高品質な影（Splat Shadowing）や物理反射をリアルタイム描画し、プレビュークオリティを劇的に高めます。</li>
+    </ul>
+    
+    <h2>② 空間表現・次元の拡張 (4DGS)</h2>
+    <p>静的な 3D 空間の枠を超え、時間とともに変化・運動する被写体を記録する <strong>4D Gaussian Splatting (4DGS)</strong> に対応します。</p>
+    <ul>
+      <li><strong>ダイナミック動画生成:</strong> ユーザーは動画素材から「動く 3D 空間」を生成し、空間ビデオ (MV-HEVC) への書き出し時に、アングルの変化と被写体の自発的な動きの双方を完全再現した究極の立体動画を作ることが可能になります。</li>
+      <li><strong>シーンエディタ:</strong> 同一プロジェクト内に複数の異なる 3DGS モデルを配置し、個別にサイズや位置を微調整する「シーンコンポジション」機能を搭載します。</li>
+    </ul>
+    
+    <h2>③ 外部3Dクリエイティブパイプラインとの連携</h2>
+    <p>生成した 3DGS 点群データを、一般的な 3D 制作ソフト（Blender, Maya）やゲームエンジン（Unity, Unreal Engine）に受け渡すための、<strong>高精度ポリゴンメッシュ（gLTF / USDZ）への変換エクスポート機能</strong>を統合します。</p>
+    <ul>
+      <li><strong>クリエイター層の獲得:</strong> Apple 標準の 3D 規格である <code>.usdz</code> に変換することで、Mac の Finder 上でそのまま立体オブジェクトを AR や Quick Look で回せるようになり、3D 空間素材作成ツールとしての実用性が極限に達します。</li>
+    </ul>
+    
+    <h2>④ コア AI 生成モデルの刷新</h2>
+    <p>画像から 3D 空間を復元する CoreML モデル（SHARP エンジン）を最新世代にアップデートし、生成ディテールと欠損補完を強化します。</p>
+    <ul>
+      <li><strong>空間インペインティング:</strong> 撮影角度の関係上、死角となってデータが抜け落ちてしまった「オブジェクトの裏側」や「隙間」を、ジェネレーティブAIが前後の文脈から自動的に推測・補完（インペイント）して完璧な 3DGS 空間に仕上げる技術を搭載します。</li>
+    </ul>
+    
+    <h2>⑤ 空間コンピューティング (visionOS) への展開</h2>
+    <p>SplatStereo の持つ「タイムラインに基づくカメラ制御」という独自の価値は、Apple Vision Pro 上で最大の真価を発揮します。</p>
+    <ul>
+      <li><strong>空間キーフレーム編集:</strong> 空間コンピューティングのイマーシブ環境下で、生成した 3DGS 空間を目の前に等身大で再現し、手で掴むように直接キーフレームやカメラを動かして動画を設計する、世界初の <strong>"Spatial Keyframe Editor"</strong> を実現します。</li>
+    </ul>
+    
+    <div class="divider"></div>
+    
+    <!-- ロードマップ -->
+    <h1>2. 現実的な開発フェーズ・ロードマップ</h1>
+    
+    <p>開発負荷とプラットフォーム展開の優先度を最大化するための、現実的な3段階のフェーズ提案です。</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>開発フェーズ</th>
+          <th>対象バージョン</th>
+          <th>主要な拡張テーマ</th>
+          <th>実装する主な機能</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>短期計画</strong></td>
+          <td><span class="badge-blue">v2.0 シリーズ</span></td>
+          <td>外部連携 ＆ シーン編集機能の追加</td>
+          <td>
+            <ul>
+              <li><code>.gltf</code> / <code>.usdz</code> メッシュ変換書き出し</li>
+              <li>複数モデルの同一空間読み込み・配置調整</li>
+              <li>ブラックポイント暗部復元AIモデルのブラッシュアップ</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>中期計画</strong></td>
+          <td><span class="badge-green">v3.0 シリーズ</span></td>
+          <td>レンダラーのネイティブ極限化 ＆ iOS 展開</td>
+          <td>
+            <ul>
+              <li><strong>Metal ネイティブレンダラー</strong> への移行</li>
+              <li>iOS/iPadOS 移植版「SplatStereo Viewer」のリリース</li>
+              <li>空間ビデオ (MV-HEVC) のモバイル内双方向連携</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>長期計画</strong></td>
+          <td><span class="badge-orange">v4.0 シリーズ</span></td>
+          <td>4DGS ＆ 空間コンピューティングへの飛躍</td>
+          <td>
+            <ul>
+              <li><strong>4DGS (動的空間) への全面対応</strong></li>
+              <li>visionOS ネイティブ版イマーシブエディタの発売</li>
+              <li>LiDAR 深度センサーと融合した超高精度 CoreML 推論</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <!-- 結論 -->
+    <div class="alert-box-blue">
+      <div class="alert-title">💡 クリエイティブツールとしての結論</div>
+      <p>SplatStereo が今後も競合アプリに対して圧倒的なアドバンテージを維持するための鍵は、<strong>「Appleプラットフォームの最新機能（Metal, Apple Silicon, Vision Pro）との絶対的な親和性」</strong>、および**「プロの3Dクリエイティブ現場にアセットを供給できるポリゴンメッシュ（USDZ）書き出し機能」**の融合にあります。</p>
+      <p>これらを踏まえた段階的なバージョンアップを重ねることで、ホビーユーザーからプロの 3D クリエイターまでを網羅する、空間メディアの世界的デファクトスタンダード・プラットフォームを確立することが可能です。</p>
+    </div>
+    
+  </div>
+
+</body>
+</html>

@@ -958,10 +958,24 @@
             const dir = new THREE.Vector3().subVectors(startPos, target).normalize();
             const spherical = new THREE.Spherical().setFromVector3(dir);
 
-            // Global Frame Dropping (Quantization)
-            if (this.globalFrameDrop < 60) {
-                const totalDur = this.globalDuration || 5.0;
-                const steps = totalDur * this.globalFrameDrop;
+            // Global Frame Dropping or Single Keyframe Local Frame Dropping
+            let appliedFrameDrop = 60;
+            let appliedDuration = this.globalDuration || 5.0;
+            
+            if (this.bookmarks && this.bookmarks.length === 1) {
+                const p1 = this.bookmarks[0];
+                if (p1.useFrameDrop && p1.fps > 0) {
+                    appliedFrameDrop = p1.fps;
+                    appliedDuration = this.globalDuration || (p1.duration + (p1.waitTime || 0)) || 5.0;
+                }
+            }
+            
+            if (appliedFrameDrop === 60 && this.globalFrameDrop < 60) {
+                appliedFrameDrop = this.globalFrameDrop;
+            }
+            
+            if (appliedFrameDrop < 60) {
+                const steps = appliedDuration * appliedFrameDrop;
                 if (!isNaN(steps) && steps > 0) {
                     t = Math.floor(t * steps) / steps;
                 }
@@ -1419,6 +1433,7 @@
     function CaptureBookmark() {
         if (_isCapturingBookmark) return;
         _isCapturingBookmark = true;
+        debugLog("CaptureBookmark started, activeSplatFileName: " + activeSplatFileName);
         
         try {
         // キャプチャ直前に一時的に描画ループを活性化させ、WebGLの状態とソートを最新化する

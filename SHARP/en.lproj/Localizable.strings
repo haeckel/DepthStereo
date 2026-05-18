@@ -358,3 +358,7 @@
 "update_btn_install" = "Download Now";
 "update_btn_later" = "Later";
 "update_btn_skip" = "Skip This Version";
+
+/* About Window */
+"menu_about" = "About SplatStereo";
+
