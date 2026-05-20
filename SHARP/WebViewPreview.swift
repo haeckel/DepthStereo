@@ -8,6 +8,7 @@ class DroppableWebView: WKWebView {
     var onURLDropped: ((URL) -> Void)?
     var onInteractionChanged: ((Bool) -> Void)?
     var onDragInteractionChanged: ((Bool, Bool) -> Void)?  // (isInteracting, isDragging)
+    var onZoomInteractionEnded: (() -> Void)?
     var isDropEnabled: Bool = true {
         didSet {
             if isDropEnabled {
@@ -60,6 +61,7 @@ class DroppableWebView: WKWebView {
         onInteractionChanged?(true)
         interactionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
             self?.onInteractionChanged?(false)
+            self?.onZoomInteractionEnded?()
             self?.interactionTimer = nil
         }
     }
@@ -68,19 +70,28 @@ class DroppableWebView: WKWebView {
         onInteractionChanged?(true)
         onDragInteractionChanged?(true, false)  // 操作開始、まだ移動なし
         let pt = convert(event.locationInWindow, from: nil)
-        evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 0) }")
+        if event.modifierFlags.contains(.shift) {
+            evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(\(pt.x), \(pt.y), 0) }")
+        } else {
+            evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 0) }")
+        }
     }
     
     override func mouseDragged(with event: NSEvent) {
         onInteractionChanged?(true)
         onDragInteractionChanged?(true, true)  // 実際に移動あり
         let pt = convert(event.locationInWindow, from: nil)
-        evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 1) }")
+        if event.modifierFlags.contains(.shift) {
+            evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(\(pt.x), \(pt.y), 1) }")
+        } else {
+            evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 1) }")
+        }
     }
     
     override func mouseUp(with event: NSEvent) {
         onInteractionChanged?(false)
         onDragInteractionChanged?(false, false)  // 操作終了
+        evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(0, 0, 2) }")
     }
     
     override func rightMouseDown(with event: NSEvent) {
@@ -110,6 +121,13 @@ class DroppableWebView: WKWebView {
     override func magnify(with event: NSEvent) {
         resetInteractionTimer()
         evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(event.magnification * 10), 0, 1) }")
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.contains(.command) {
+            return false
+        }
+        return super.performKeyEquivalent(with: event)
     }
 }
 
@@ -175,6 +193,12 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var modelOffsetY: Double
     @AppStorage("showFPS") var showFPS: Bool = false
     @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
+    @AppStorage("lightingEnabled") var lightingEnabled: Bool = true
+    @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
+    @AppStorage("lightElevation") var lightElevation: Double = 50.0
+    @AppStorage("lightIntensity") var lightIntensity: Double = 1.0
+    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.0
+    @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
@@ -366,6 +390,21 @@ struct WebViewPreview: NSViewRepresentable {
                 }
             }
         }
+        
+        webView.onZoomInteractionEnded = { [weak coordinator = context.coordinator] in
+            guard let coord = coordinator else { return }
+            let autoSave = coord.parent.autoSaveEnabled
+            let isPreview = coord.parent.isPreviewing
+            let isExporting = coord.parent.isExportingVideo
+            
+            guard autoSave else { return }
+            guard !isPreview && !isExporting else { return }
+            
+            DispatchQueue.main.async {
+                print("[Swift] Zoom interaction ended. Triggering onAutoSaveTriggered callback.")
+                coord.parent.onAutoSaveTriggered?()
+            }
+        }
 
         context.coordinator.lastLoadedURL = self.url
         context.coordinator.loadHTML(into: webView, parent: self)
@@ -527,6 +566,12 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedModelOffsetY != modelOffsetY || forceParamUpdate { changedParams["modelOffsetY"] = modelOffsetY; coord.lastSyncedModelOffsetY = modelOffsetY }
         if coord.lastSyncedShowFPS != showFPS || forceParamUpdate { changedParams["showFPS"] = showFPS; coord.lastSyncedShowFPS = showFPS }
         if coord.lastSyncedPreviewResolutionScale != previewResolutionScale || forceParamUpdate { changedParams["previewResolutionScale"] = previewResolutionScale; coord.lastSyncedPreviewResolutionScale = previewResolutionScale }
+        if coord.lastSyncedLightingEnabled != lightingEnabled || forceParamUpdate { changedParams["lightingEnabled"] = lightingEnabled; coord.lastSyncedLightingEnabled = lightingEnabled }
+        if coord.lastSyncedLightAzimuth != lightAzimuth || forceParamUpdate { changedParams["lightAzimuth"] = lightAzimuth; coord.lastSyncedLightAzimuth = lightAzimuth }
+        if coord.lastSyncedLightElevation != lightElevation || forceParamUpdate { changedParams["lightElevation"] = lightElevation; coord.lastSyncedLightElevation = lightElevation }
+        if coord.lastSyncedLightIntensity != lightIntensity || forceParamUpdate { changedParams["lightIntensity"] = lightIntensity; coord.lastSyncedLightIntensity = lightIntensity }
+        if coord.lastSyncedAmbientIntensity != ambientIntensity || forceParamUpdate { changedParams["ambientIntensity"] = ambientIntensity; coord.lastSyncedAmbientIntensity = ambientIntensity }
+        if coord.lastSyncedShadowContrast != shadowContrast || forceParamUpdate { changedParams["shadowContrast"] = shadowContrast; coord.lastSyncedShadowContrast = shadowContrast }
         
         let hasNonResoChanges = changedParams.keys.contains { $0 != "previewResolutionScale" }
         
@@ -853,6 +898,12 @@ struct WebViewPreview: NSViewRepresentable {
                 queryString += "&bcol=\(encodedBCol)"
             }
             queryString += "&preso=\(AppSettings.shared.previewResolutionScale)"
+            queryString += "&lighting=\(parent.lightingEnabled ? 1 : 0)"
+            queryString += "&laz=\(parent.lightAzimuth)"
+            queryString += "&lel=\(parent.lightElevation)"
+            queryString += "&li=\(parent.lightIntensity)"
+            queryString += "&ai=\(parent.ambientIntensity)"
+            queryString += "&sc=\(parent.shadowContrast)"
 
             if let plyURL = parent.url {
                 // Start security-scoped access so the app process can read this file after page load.
@@ -893,6 +944,12 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedStereoBorderSize: Double = -1.0
         var lastSyncedStereoBorderColor: String = ""
         var lastSyncedPreviewResolutionScale: Double = -1.0
+        var lastSyncedLightingEnabled: Bool = true
+        var lastSyncedLightAzimuth: Double = -999.0
+        var lastSyncedLightElevation: Double = -999.0
+        var lastSyncedLightIntensity: Double = -999.0
+        var lastSyncedAmbientIntensity: Double = -999.0
+        var lastSyncedShadowContrast: Double = -999.0
         
         var autoCaptureWorkItem: DispatchWorkItem?
         var lastProcessedReloadSignal = false
@@ -911,6 +968,8 @@ struct WebViewPreview: NSViewRepresentable {
             self.lastProcessedCaptureID = parent.captureBookmarkSignal
             self.lastProcessedExportFrameID = parent.config.exportFrameSignal
             self.lastProcessedPrepareID = parent.prepareSignal
+            self.lastProcessedSaveImageID = parent.saveImageSignal
+            self.lastProcessedGPUReleaseID = parent.gpuReleaseSignal
             
             super.init()
             
@@ -1118,7 +1177,13 @@ struct WebViewPreview: NSViewRepresentable {
                     "bgMode": parent.bgMode,
                     "stereoBorderSize": AppSettings.shared.stereoBorderSize,
                     "stereoBorderColor": AppSettings.shared.stereoBorderColor,
-                    "showFPS": parent.showFPS
+                    "showFPS": parent.showFPS,
+                    "lightingEnabled": parent.lightingEnabled,
+                    "lightAzimuth": parent.lightAzimuth,
+                    "lightElevation": parent.lightElevation,
+                    "lightIntensity": parent.lightIntensity,
+                    "ambientIntensity": parent.ambientIntensity,
+                    "shadowContrast": parent.shadowContrast
                 ]
                 
                 if let data = try? JSONSerialization.data(withJSONObject: params),
@@ -1138,6 +1203,12 @@ struct WebViewPreview: NSViewRepresentable {
                     self.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize
                     self.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor
                     self.lastSyncedShowFPS = parent.showFPS
+                    self.lastSyncedLightingEnabled = parent.lightingEnabled
+                    self.lastSyncedLightAzimuth = parent.lightAzimuth
+                    self.lastSyncedLightElevation = parent.lightElevation
+                    self.lastSyncedLightIntensity = parent.lightIntensity
+                    self.lastSyncedAmbientIntensity = parent.ambientIntensity
+                    self.lastSyncedShadowContrast = parent.shadowContrast
                 }
 
                 self.lastProcessedReloadSignal = false // Reset reload guard
@@ -1158,6 +1229,27 @@ struct WebViewPreview: NSViewRepresentable {
                     if let cx = toDouble(body["cameraX"]), self.parent.cameraX != cx { self.parent.cameraX = cx }
                     if let cy = toDouble(body["cameraY"]), self.parent.cameraY != cy { self.parent.cameraY = cy }
                     if let cz = toDouble(body["cameraZ"]), self.parent.cameraZ != cz { self.parent.cameraZ = cz }
+                    
+                    if let la = toDouble(body["lightAzimuth"]), self.parent.lightAzimuth != la {
+                        self.parent.lightAzimuth = la
+                        self.lastSyncedLightAzimuth = la
+                    }
+                    if let le = toDouble(body["lightElevation"]), self.parent.lightElevation != le {
+                        self.parent.lightElevation = le
+                        self.lastSyncedLightElevation = le
+                    }
+                    if let li = toDouble(body["lightIntensity"]), self.parent.lightIntensity != li {
+                        self.parent.lightIntensity = li
+                        self.lastSyncedLightIntensity = li
+                    }
+                    if let ai = toDouble(body["ambientIntensity"]), self.parent.ambientIntensity != ai {
+                        self.parent.ambientIntensity = ai
+                        self.lastSyncedAmbientIntensity = ai
+                    }
+                    if let sc = toDouble(body["shadowContrast"]), self.parent.shadowContrast != sc {
+                        self.parent.shadowContrast = sc
+                        self.lastSyncedShadowContrast = sc
+                    }
                 }
             }
 

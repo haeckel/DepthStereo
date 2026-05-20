@@ -56,6 +56,9 @@
                 <li><a href="#theme-ja">3.6 プレミアム機能・テーマ適応 (v1.1.1〜v1.1.3)</a></li>
                 <li><a href="#qa-ja">3.7 ヘルプ画面Q&A・レスポンシブ (v1.1.4)</a></li>
                 <li><a href="#save-ja">3.8 スナップショット安定化・オートセーブ (v1.1.5)</a></li>
+                <li><a href="#icon-ja">3.9 カスタムファイルアイコン・ズーム自動保存・ショートカット競合回避 (v1.2.0)</a></li>
+                <li><a href="#lighting-ja">3.10 3DGSカスタムライティング（光源制御）機能 (v1.2.0)</a></li>
+                <li><a href="#update-manager-ja">3.11 アプリアップデート機能の隔離・シート競合バグの解消 (v1.2.0)</a></li>
                 <li><a href="#view-ja">4. 表示設定 (Viewer)</a></li>
                 <li><a href="#anim-ja">5. キーフレーム</a></li>
                 <li><a href="#export-ja">6. 動画・画像書き出し</a></li>
@@ -66,7 +69,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.1.5)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.2.0)</div>
                 
                 <section id="intro-ja">
                     <h2>1. イントロダクション</h2>
@@ -116,9 +119,40 @@
                     <h2>3.8 スナップショット安定化とオートセーブ精度の向上 (v1.1.5)</h2>
                     <p>書き出し処理の安定性向上と、誤ったバックグラウンド保存を完全に排除するアップグレードを実施しました。</p>
                     <ul class="feature-list">
-                        <li><strong>画像保存ダイアログの連続動作保証:</strong> 従来の画像書き出し（スナップショット）トリガーを累積カウンター方式（Intシグナル）に刷新。レンダリングのスレッド競合による2回目以降の書き出し不具合を完全に根絶し、無限再描画バグを防止します。</li>
+                        <li><strong>画像保存ダイアログの連続動作保証:</strong> 従来の画像書き出し（スナップショット）トリガーを累積カウンター方式（Intシグナル）に刷新。レンダリングのスレッド競合による2回目以降の書き出し不具合を完全に根絶し、無限レイアウト再描画バグを防止します。</li>
                         <li><strong>不要なオートセーブの抑止:</strong> アプリ起動時や3DGSモデル切り替え時に、1回目に発生していた意図しない不要なオートセーブ処理の暴発を完璧にシャットアウトしました。</li>
                         <li><strong>ドラッグ判定の厳密化:</strong> マウスの単なるクリック操作をオートセーブ対象から除外し、物理的にカーソルが移動した「本物のドラッグ」だけをオートセーブの引き金にする高精度判定エンジンを搭載しました。</li>
+                    </ul>
+                </section>
+
+                <section id="icon-ja">
+                    <h2>3.9 カスタムファイルアイコンとズーム自動保存の統合、ショートカット競合回避 (v1.2.0)</h2>
+                    <p>保存時の Finder 上での視認性向上と、操作のシームレス化・ショートカットの動作確実性を高めるアップデートを実施しました。</p>
+                    <ul class="feature-list">
+                        <li><strong>サムネイル付きカスタムファイルアイコンとQuick Look対応:</strong> プロジェクト保存時、最初のキーフレームのサムネイルをファイルアイコンとして自動的に設定する機能を追加。Finder上でプロジェクトファイル（.ssplat等）の内容が視覚的にひと目で分かるよう、右下に「SS」の赤丸バッジが付いたサムネイルがファイルアイコンとして埋め込まれます。また、新規の App Extension 「SplatStereoThumbnail」を統合し、プロジェクトファイルの Quick Look や Finder サムネイル表示を拡張しました。</li>
+                        <li><strong>視野角(FOV)変更の検知とズーム操作後のオートセーブ連携:</strong> 視野角（FOV）の変更時にもプロジェクトの編集状態（isDirty）が正しく <code>true</code> になるように修正。さらに、トラックパッドのピンチ操作やマウスホイールによるズーム操作（Pinch / Zoom）が完了したタイミングで <code>onZoomInteractionEnded</code> を検知し、オートセーブが有効な場合に自動でプロジェクトファイルに保存されるよう、変更漏れと自動保存の不具合を完全に解消しました。</li>
+                        <li><strong>Commandキー修飾入力時のグローバルショートカット競合回避:</strong> WebView内でCommandキー（⌘）を含んだキー入力が行われた際、WebViewでのイベント処理をバイパス（<code>performKeyEquivalent</code>をオーバーライド）してアプリ側にフォールバックさせることで、グローバルなキーボードショートカット（保存や元に戻すなど）との不要な競合を回避し、操作の快適性を向上させました。</li>
+                    </ul>
+                </section>
+
+                <section id="lighting-ja">
+                    <h2>3.10 3DGSカスタムライティング（光源制御）機能 (v1.2.0)</h2>
+                    <p>SplatStereo v1.1.8 では、3DGSモデルに対して動的かつリアルな陰影効果を適用する<strong>「3DGSカスタムライティング（光源制御）機能」</strong>を搭載しました。</p>
+                    <ul class="feature-list">
+                        <li><strong>ハーフランバート陰影モデル:</strong> Splatの最小スケール軸を法線と見なし、リアルな光と影（ハーフランバート陰影）を適用するThree.jsのカスタムシェーダーマテリアルを実装。</li>
+                        <li><strong>直感的なマウスドラッグ操作:</strong> プレビュー画面上で <kbd>Shift</kbd> キーを押しながら左クリックでドラッグすることで、光源の向き（方位角・高度）を直感的にインタラクティブ変更できます。</li>
+                        <li><strong>インスペクターとシームレスな同期:</strong> SwiftUI側の設定項目（<code>lightingEnabled</code>, <code>lightAzimuth</code>, <code>lightElevation</code>, <code>lightIntensity</code>, <code>ambientIntensity</code>, <code>shadowContrast</code>）と、WebView側の描画エンジン（Three.js）間での双方向リアルタイム同期が完璧に行われます。</li>
+                        <li><strong>キーフレームとプロジェクトの永続化:</strong> ライティング設定はキーフレーム個別、およびプロジェクトファイル（<code>.ssplat</code>）に保存され、再生時のスムーズな同期・補間にも完全に対応しています。</li>
+                    </ul>
+                </section>
+
+                <section id="update-manager-ja">
+                    <h2>3.11 アプリアップデート機能の隔離・シート競合バグの解消 (v1.2.0)</h2>
+                    <p>アプリアップデート検知管理（UpdateManager）の完全分離および、SwiftUIの複数シートアタッチ制限による表示競合不具合の解決を行いました。</p>
+                    <ul class="feature-list">
+                        <li><strong>アップデート管理機能のカプセル化・隔離:</strong> アップデートの確認ロジックと通知用UI（シート）のコードを完全に隔離し、独立した <code>UpdateManager.swift</code> に集約。他のUIや機能改修によるサイドエフェクト（予期せぬ不具合影響）を一切受けない堅牢なコード設計へとリファクタリングしました。</li>
+                        <li><strong>SwiftUI 複数シート競合バグの解消:</strong> 従来のメインビューで複数シート（一括変換、動画エクスポート、アップデート通知）を並列アタッチしていたため、特定の条件下でアップデート通知シートがOSによりブロックされ、表示されなくなる不具合を解消しました。</li>
+                        <li><strong>EmptyView().background() による安全なアタッチ構造:</strong> 空のビューの背景にシートをアタッチすることで、複数のシート表示がOSのウィンドウ・シート管理機能と衝突しない新設計を導入。起動時のアップデート通知シートを確実に安定して表示できるようになりました。</li>
                     </ul>
                 </section>
 
@@ -217,6 +251,7 @@
                         <tr><td>モデル位置 前/後ろへ</td><td><kbd>⌃ ⌘ ]</kbd> / <kbd>⌃ ⌘ [</kbd></td></tr>
                         <tr><td>セクションすべて表示</td><td><kbd>⌘ 0</kbd></td></tr>
                         <tr><td>左右スワップ</td><td><kbd>X</kbd></td></tr>
+                        <tr><td>光源（ライト）の方向調整</td><td><kbd>Shift</kbd> + 左ドラッグ</td></tr>
                         
                         <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">アニメーション・再生</th></tr>
                         <tr><td>再生 / 停止</td><td><kbd>⌘ P</kbd> / <kbd>⌘ .</kbd></td></tr>
@@ -240,6 +275,14 @@
     <footer>
         <div class="footer-content">
             <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
+            <div class="footer-sns">
+                <a href="https://www.instagram.com/splatstereo/" target="_blank" rel="noopener noreferrer" class="sns-link instagram" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051C.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/>
+                    </svg>
+                    <span>Instagram</span>
+                </a>
+            </div>
             <div class="footer-links">
                 <a href="docs.html">オンラインマニュアル</a>
                 <a href="privacy.html">プライバシーポリシー</a>

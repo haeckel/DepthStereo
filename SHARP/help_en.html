@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.1.5)</title>
+    <title>SplatStereo Help - Official Manual (v1.1.8)</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -221,6 +221,7 @@
         <a href="#keys">Keys</a>
         <a href="#requirements">Requirements</a>
         <a href="#setup">Setup</a>
+        <a href="#license-terms">License Terms</a>
         <a href="#faq">FAQ</a>
     </nav>
 
@@ -265,6 +266,7 @@
             <li>Left Click + Drag: <strong>Orbit / Rotate</strong></li>
             <li>Right Click + Drag: <strong>Pan / Translate</strong></li>
             <li>Scroll / Two-finger Swipe: <strong>Zoom</strong></li>
+            <li>Shift + Left Click + Drag: <strong>Adjust Light Direction (v1.1.8+)</strong></li>
         </ul>
 
         <div class="feature-grid">
@@ -282,8 +284,8 @@
             </div>
         </div>
 
-        <h3>🎨 Visual Effect Sync</h3>
-        <p>The <strong>Focus</strong> and <strong>Depth</strong> sliders allow you to tune the "atmosphere" in 3D space. These are captured individually per keyframe and smoothly interpolated during playback.</p>
+        <h3>🎨 Visual Effect & Custom Lighting Sync</h3>
+        <p>The <strong>Focus</strong> and <strong>Depth</strong> sliders allow you to tune the "atmosphere" in 3D space. Additionally, from v1.1.8, the new **"3DGS Custom Lighting (Light Source Control)"** features are supported. You can fine-tune parameters like light azimuth, elevation, intensity, ambient light intensity, and shadow contrast. These are captured individually per keyframe and smoothly synchronized during playback.</p>
     </section>
 
     <section id="anim">
@@ -405,6 +407,23 @@
         </table>
     </section>
 
+    <section id="license-terms">
+        <h2>⚖️ AI Model License & Usage Guidelines</h2>
+        <p>The 3DGS generation feature (AI Studio) in SplatStereo uses CoreML models based on the "ML-SHARP" technology proposed by Apple ML Research. This feature operates on a <strong>"Bring Your Own Model (BYOM)"</strong> model where users load and execute the model themselves.</p>
+        
+        <div class="highlight-box" style="border-left-color: var(--accent-red); background: rgba(244, 63, 94, 0.05);">
+            <p><strong>⚠️ Critical Commercial Use Restriction</strong></p>
+            <p>The downloaded AI model is authorized for <strong>"research and non-commercial purposes only"</strong>. Consequently, the generated 3D points (.ply files) and rendered stereoscopic videos must be utilized in accordance with the following criteria:</p>
+            <ul style="margin-left: 20px; color: var(--text-secondary); margin-top: 10px;">
+                <li><strong>Allowed Use:</strong> Personal hobby, academic research, technical experimentation, non-profit educational presentations.</li>
+                <li><strong>Prohibited Use:</strong> Commercial advertising, sales of assets, commercial monetization on video platforms, inclusion in paid client work.</li>
+            </ul>
+        </div>
+        
+        <h3>💡 Division of Liability between Developer and User</h3>
+        <p>SplatStereo does not bundle or redistribute Apple's copyrighted model data or weights. Agreement on the download and use of the model data exists strictly between the "end-user" and "Apple". The developer shall assume no responsibility for any licensing disputes arising from commercial use or other unauthorized activities.</p>
+    </section>
+
     <section id="faq">
         <h2>Frequently Asked Questions (FAQ)</h2>
         <p>Find answers to common questions and troubleshooting tips for SplatStereo.</p>
@@ -449,6 +468,27 @@
                 <summary>Q6. Why are the display settings disabled when multiple keyframes are selected?</summary>
                 <div class="faq-answer">
                     <p>When multiple keyframes are selected in the timeline, the "Display Settings" in the inspector are temporarily locked and greyed out to prevent accidental bulk modifications. Please select a single keyframe in the timeline if you need to edit its specific display parameters.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q7. Will I see the project file's content in Finder? (Custom File Icon)</summary>
+                <div class="faq-answer">
+                    <p>Yes. Starting with v1.1.7, when you save a project, the thumbnail of the first keyframe is automatically set as the custom file icon. It displays in Finder with a red "SS" badge at the bottom right, allowing you to visually identify the project before opening it. Quick Look preview capabilities are also enhanced (if there are no keyframes, it resets to the default icon).</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q8. Are trackpad and mouse zoom gestures (pinch-to-zoom) auto-saved?</summary>
+                <div class="faq-answer">
+                    <p>Yes. In v1.1.7, Field of View (FOV) change detection has been fully integrated with auto-save for pinch and scroll zoom actions. Once you finish a zoom interaction, the changes are automatically and safely saved to the project file if auto-save is enabled.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q9. Can I apply shadows to 3DGS models or adjust the direction of the light? (Custom Lighting)</summary>
+                <div class="faq-answer">
+                    <p>Yes. SplatStereo v1.1.8 introduces the "3DGS Custom Lighting" feature. Using Three.js custom shaders, realistic Half-Lambert shading is applied to the 3DGS, allowing you to fine-tune light direction, direct/ambient light intensities, and shadow contrast. You can also adjust the light direction interactively by <strong>holding the Shift key and dragging your mouse left</strong> on the preview screen. These parameters are saved within the `.ssplat` project file and are synchronized dynamically per keyframe.</p>
                 </div>
             </details>
         </div>

@@ -344,6 +344,13 @@
 
 "show_fps_label" = "Show Preview FPS";
 "show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
+"lighting_enabled_label" = "Enable Real-time Shading (Lighting)";
+"lighting_enabled_description" = "Dynamically computes pseudo-normals from the 3D splats' shape to apply realistic lighting. Disable to return to the original emission color.";
+"light_azimuth_label" = "Light Horizontal Angle (Azimuth)";
+"light_elevation_label" = "Light Vertical Angle (Elevation)";
+"light_intensity_label" = "Light Intensity";
+"ambient_intensity_label" = "Ambient Light Intensity";
+"shadow_contrast_label" = "Shadow Contrast";
 
 "preview_resolution_label" = "Preview Resolution";
 "preview_resolution_description" = "Adjusts the rendering resolution during preview. If playback is laggy on lower-spec Macs, lowering this will improve smoothness.";
@@ -361,4 +368,10 @@
 
 /* About Window */
 "menu_about" = "About SplatStereo";
+
+/* License & Disclaimer */
+"settings_license_title" = "[Important] AI Model License Agreement";
+"settings_license_description" = "The AI model (ML-SHARP) used in this feature is a CoreML port of the research model released by Apple ML Research. Using this model requires agreement and compliance with the 'Apple ML Research License'. The generated 3D points (.ply) and stereoscopic video content are strictly restricted to research, experimental, and educational non-commercial purposes. Commercial use or monetization of the output is prohibited. Downloading and using this model is at your own responsibility (BYOM).";
+"settings_license_agree_toggle" = "I agree to the license terms and will use it only for non-commercial purposes";
+
 

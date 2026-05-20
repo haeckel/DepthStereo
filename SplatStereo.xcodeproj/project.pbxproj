@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1E0C943F2F8780F700980760 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1E0C943C2F8780F700980760 /* Localizable.strings */; };
 		1E0C94412F8786F400980760 /* ModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94402F8786F400980760 /* ModelDownloader.swift */; };
+		1E0C94412F8786F40098076A /* UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94402F8786F40098076A /* UpdateManager.swift */; };
 		1E0C94432F8786F400980761 /* SpatialPhotoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */; };
 		1E66986C2F87B1BC005944B1 /* BatchConversionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */; };
 		1E66986D2F87B1BC005944B1 /* BatchProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */; };
@@ -28,12 +29,29 @@
 		B20000042A00000100000001 /* OrbitControls3d.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000042A00000100000001 /* OrbitControls3d.js */; };
 		B20000052A00000100000001 /* help_en.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000052A00000100000001 /* help_en.html */; };
 		B20000062A00000100000001 /* help_ja.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000062A00000100000001 /* help_ja.html */; };
+		1E99F0042F88E10100980760 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E99F0012F88E10100980760 /* ThumbnailProvider.swift */; };
+		1E99F0052F88E10100980760 /* SplatStereoThumbnail.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1E99F00C2F88E10100980760 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13; // PlugIns
+			files = (
+				1E99F0052F88E10100980760 /* SplatStereoThumbnail.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		1E0C943D2F8780F700980760 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1E0C943E2F8780F700980760 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1E0C94402F8786F400980760 /* ModelDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloader.swift; sourceTree = "<group>"; };
+		1E0C94402F8786F40098076A /* UpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
 		1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialPhotoExporter.swift; sourceTree = "<group>"; };
 		1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchConversionSheet.swift; sourceTree = "<group>"; };
 		1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchProcessor.swift; sourceTree = "<group>"; };
@@ -55,6 +73,9 @@
 		F20000042A00000100000001 /* OrbitControls3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = OrbitControls3d.js; sourceTree = "<group>"; };
 		F20000052A00000100000001 /* help_en.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = help_en.html; sourceTree = "<group>"; };
 		F20000062A00000100000001 /* help_ja.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = help_ja.html; sourceTree = "<group>"; };
+		1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SplatStereoThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E99F0012F88E10100980760 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
+		1E99F0022F88E10100980760 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -62,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000012A00000100000001 /* SplatStereo.app */,
+				1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +92,7 @@
 			isa = PBXGroup;
 			children = (
 				G10000022A00000100000001 /* SHARP */,
+				1E99F0062F88E10100980760 /* SplatStereoThumbnail */,
 				F10000062A00000100000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -81,6 +104,7 @@
 				1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */,
 				1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */,
 				1E0C94402F8786F400980760 /* ModelDownloader.swift */,
+				1E0C94402F8786F40098076A /* UpdateManager.swift */,
 				1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */,
 				1E0C943C2F8780F700980760 /* Localizable.strings */,
 				1EFF204F2F84DCFA00AFD812 /* three.core.js */,
@@ -103,6 +127,15 @@
 			path = SHARP;
 			sourceTree = "<group>";
 		};
+		1E99F0062F88E10100980760 /* SplatStereoThumbnail */ = {
+			isa = PBXGroup;
+			children = (
+				1E99F0012F88E10100980760 /* ThumbnailProvider.swift */,
+				1E99F0022F88E10100980760 /* Info.plist */,
+			);
+			path = SplatStereoThumbnail;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -112,6 +145,7 @@
 			buildPhases = (
 				S10000012A00000100000001 /* Sources */,
 				R10000012A00000100000001 /* Resources */,
+				1E99F00C2F88E10100980760 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
@@ -121,6 +155,21 @@
 			productName = SHARP;
 			productReference = A10000012A00000100000001 /* SplatStereo.app */;
 			productType = "com.apple.product-type.application";
+		};
+		1E99F0072F88E10100980760 /* SplatStereoThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "SplatStereoThumbnail" */;
+			buildPhases = (
+				1E99F00B2F88E10100980760 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SplatStereoThumbnail;
+			productName = SplatStereoThumbnail;
+			productReference = 1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -153,6 +202,7 @@
 			projectRoot = "";
 			targets = (
 				T10000012A00000100000001 /* SplatStereo */,
+				1E99F0072F88E10100980760 /* SplatStereoThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -185,6 +235,7 @@
 				1E6698722F87D000005944B1 /* HelpView.swift in Sources */,
 				B10000022A00000100000001 /* ContentView.swift in Sources */,
 				1E0C94412F8786F400980760 /* ModelDownloader.swift in Sources */,
+				1E0C94412F8786F40098076A /* UpdateManager.swift in Sources */,
 				1E0C94432F8786F400980761 /* SpatialPhotoExporter.swift in Sources */,
 				1E66986C2F87B1BC005944B1 /* BatchConversionSheet.swift in Sources */,
 				1E66986D2F87B1BC005944B1 /* BatchProcessor.swift in Sources */,
@@ -193,6 +244,14 @@
 				B10000052A00000100000001 /* WebViewPreview.swift in Sources */,
 				B10000062A00000100000001 /* VideoExporter.swift in Sources */,
 				B10000072A00000100000001 /* VideoExportSheet.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1E99F00B2F88E10100980760 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1E99F0042F88E10100980760 /* ThumbnailProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -334,7 +393,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.1.5;
+				CURRENT_PROJECT_VERSION = 1.2.0;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -344,7 +403,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -360,7 +419,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.1.5;
+				CURRENT_PROJECT_VERSION = 1.2.0;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -370,10 +429,54 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1E99F0092F88E10100980760 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.2.0;
+				DEVELOPMENT_TEAM = 83V7E97Y25;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		1E99F00A2F88E10100980760 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.2.0;
+				DEVELOPMENT_TEAM = 83V7E97Y25;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -395,6 +498,15 @@
 			buildConfigurations = (
 				BC0000032A00000100000001 /* Debug */,
 				BC0000042A00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "SplatStereoThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E99F0092F88E10100980760 /* Debug */,
+				1E99F00A2F88E10100980760 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

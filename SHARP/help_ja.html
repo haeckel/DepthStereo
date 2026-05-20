@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo ヘルプ - 公式マニュアル (v1.1.5)</title>
+    <title>SplatStereo ヘルプ - 公式マニュアル (v1.1.8)</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -221,6 +221,7 @@
         <a href="#keys">キーボード</a>
         <a href="#requirements">動作環境</a>
         <a href="#setup">セットアップ</a>
+        <a href="#license-terms">利用基準・ライセンス</a>
         <a href="#faq">Q&A</a>
     </nav>
 
@@ -269,6 +270,7 @@
             <li>左ドラッグ：<strong>周囲を回転 (Rotate)</strong></li>
             <li>右ドラッグ：<strong>平行移動 (Pan)</strong></li>
             <li>ホイール / 2本指スワイプ：<strong>ズーム (Zoom)</strong></li>
+            <li>Shift + 左ドラッグ：<strong>光源（ライト）の方向を変更 (v1.1.8〜)</strong></li>
         </ul>
 
         <div class="feature-grid">
@@ -286,8 +288,8 @@
             </div>
         </div>
 
-        <h3>🎨 視覚効果の同期</h3>
-        <p><strong>フォーカス (Focus)</strong> と <strong>奥行き (Depth)</strong> スライダーにより、3D空間における「空気感」を調整できます。これらはキーフレームごとに個別に記録・反映されます。</p>
+        <h3>🎨 視覚効果とカスタムライティングの同期</h3>
+        <p><strong>フォーカス (Focus)</strong> と <strong>奥行き (Depth)</strong> スライダーにより、3D空間における「空気感」を調整できます。さらに、v1.1.8より**「3DGSカスタムライティング（光源制御）」**に対応し、光源方位角、光源高度、平行光強度、環境光強度、影のコントラストを細かく調整可能。これらはキーフレームごとに個別に記録・反映されます。</p>
     </section>
 
     <section id="anim">
@@ -409,6 +411,23 @@
         </table>
     </section>
 
+    <section id="license-terms">
+        <h2>⚖️ AIモデルのライセンスと生成コンテンツの利用基準</h2>
+        <p>SplatStereoの3DGS生成機能（AI Studio）は、Apple ML Researchが提唱する「ML-SHARP」技術をベースとしたCoreMLモデルを使用しています。本機能はユーザー自身がモデルをロードして実行する<strong>「Bring Your Own Model (BYOM)」</strong>方式を採用しています。</p>
+        
+        <div class="highlight-box" style="border-left-color: var(--accent-red); background: rgba(244, 63, 94, 0.05);">
+            <p><strong>⚠️ 商用利用に関する重要な制限</strong></p>
+            <p>ダウンロードされるAIモデルは<strong>「研究・非商用目的」</strong>でのみ利用が許可されています。そのため、本機能を用いて生成された3D点群（.ply形式）およびそれらをレンダリングした立体映像等のコンテンツは、以下の基準に従ってご利用ください。</p>
+            <ul style="margin-left: 20px; color: var(--text-secondary); margin-top: 10px;">
+                <li><strong>許可される利用：</strong> 個人の趣味、学術研究、技術的な実験、非営利の教育目的での公開。</li>
+                <li><strong>禁止される利用：</strong> 商業広告への利用、有償アセットとしての販売、収益化された動画配信プラットフォームでの商用利用、有償クライアントワークへの組み込み。</li>
+            </ul>
+        </div>
+        
+        <h3>💡 開発者とユーザーの責任分解について</h3>
+        <p>SplatStereoアプリ内には、Appleの著作物であるモデルデータや重み（Weights）は同梱されておらず、再配布は一切行っていません。モデルデータのダウンロードおよび利用に関する同意当事者は「エンドユーザー様自身」と「Apple」になります。商用利用等によって発生したライセンス上の紛争について、アプリ開発者は一切の責任を負いかねますのでご了承ください。</p>
+    </section>
+
     <section id="faq">
         <h2>よくあるご質問 (Q&A)</h2>
         <p>SplatStereoをご利用の際によくある疑問やトラブルシューティングをまとめています。</p>
@@ -453,6 +472,27 @@
                 <summary>Q6. 複数選択時にキーフレームの表示設定が変更できないのはなぜですか？</summary>
                 <div class="faq-answer">
                     <p>タイムライン上でキーフレームを複数選択している場合、意図しない一括変更（誤操作）を防ぐために「表示設定」の操作は一時的にロック（半透明にグレーアウト）されます。個々のキーフレームを編集する際は、タイムラインで対象のキーフレームを1つだけ選択してください。</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q7. プロジェクト保存時にFinder上でファイルの中身がわかるようになりますか？（カスタムファイルアイコン）</summary>
+                <div class="faq-answer">
+                    <p>はい。v1.1.7より、プロジェクトを保存すると最初のキーフレームのサムネイルが自動的にファイルアイコンとして設定されるようになりました。Finderのアイコン右下に「SS」の赤丸バッジ付きで表示されるため、ファイルを開く前に中身を直感的に判別できます。また、Quick Look表示も拡張されています（キーフレームが無い場合はデフォルトのアイコンに戻ります）。</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q8. トラックパッドやマウスでのズーム操作（ピンチ）は自動保存されますか？</summary>
+                <div class="faq-answer">
+                    <p>はい。v1.1.7では、視野角（FOV）の変更検知とトラックパッドのピンチズーム・ホイールズーム操作終了時の自動保存（オートセーブ）連携が完全に統合されました。ピンチ操作を終えた時点で自動的にプロジェクトファイルへ安全に保存されます。</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Q9. 3DGSモデルに影をつけたり、光の当たる向きを変えたりすることはできますか？（カスタムライティング）</summary>
+                <div class="faq-answer">
+                    <p>はい。v1.1.8より「3DGSカスタムライティング」に対応しました。Three.jsカスタムシェーダーにより写実的なハーフランバート陰影が適用され、光源の方向、平行光・環境光の強さ、影の濃さを自由に微調整できます。また、プレビュー画面上で <strong>Shiftキーを押しながら左ドラッグ</strong> することで、直感的に光源の向きを変更することも可能です。これらの設定はプロジェクトファイル（.ssplat）に保存され、キーフレームごとにも同期されます。</p>
                 </div>
             </details>
         </div>

@@ -345,6 +345,13 @@
 
 "show_fps_label" = "プレビューFPSを表示";
 "show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
+"lighting_enabled_label" = "リアルタイム陰影（ライティング）を有効化";
+"lighting_enabled_description" = "3Dスプラット形状から疑似法線を動的に算出し、平行光源による立体的な陰影を付与します。オフにするとオリジナルの発光色に戻ります。";
+"light_azimuth_label" = "光源水平角 (Azimuth)";
+"light_elevation_label" = "光源仰角 (Elevation)";
+"light_intensity_label" = "光源光量 (Light Intensity)";
+"ambient_intensity_label" = "環境光量 (Ambient Intensity)";
+"shadow_contrast_label" = "彫りの深さ (Shadow Contrast)";
 
 "preview_resolution_label" = "プレビュー解像度";
 "preview_resolution_description" = "プレビュー再生時のレンダリング解像度を調整します。低スペックのMacで動作が重い場合は、解像度を下げることで再生が滑らかになります。";
@@ -362,4 +369,9 @@
 
 /* About Window */
 "menu_about" = "SplatStereo について";
+
+/* License & Disclaimer */
+"settings_license_title" = "【重要】AIモデルの利用規約について";
+"settings_license_description" = "本機能で利用するAIモデル（ML-SHARP）は、Apple ML Researchが公開している研究用モデルのCoreML移植版です。利用には「Apple ML Research License」への同意と準拠が必要です。生成された3D点群（.ply）および立体映像コンテンツは、研究・実験・教育などの非商用目的に限定され、商業利用や収益化目的での利用は禁止されています。本モデルのダウンロード・利用はお客様の自己責任（BYOM）となります。";
+"settings_license_agree_toggle" = "ライセンス条項に同意し、非商用目的でのみ使用します";
 

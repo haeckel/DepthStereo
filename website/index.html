@@ -48,7 +48,7 @@
             </a>
             <div class="hero-text-panel reveal">
                 <div class="hero-app-name"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
-                <div class="hero-version" data-i18n="hero-version">v1.1.5 (2026.05.18)</div>
+                <div class="hero-version" data-i18n="hero-version">v1.2.0 (2026.05.19)</div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">SplatStereo は、1枚の画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。</p>
@@ -64,6 +64,27 @@
             <p data-i18n="about-desc">
                 <!-- Content will be injected by script.js -->
             </p>
+        </div>
+    </section>
+
+    <section class="dev-story" id="story">
+        <div class="container reveal">
+            <div class="story-card">
+                <div class="story-badge" data-i18n="story-badge">Development Story</div>
+                <div class="story-image-container">
+                    <img src="assets/story_thumb.jpg" alt="Development Story Illustration" class="story-image">
+                </div>
+                <h2 class="story-title" data-i18n="story-title">AIと二人三脚で挑んだ、<br>奇妙で愛おしい開発の裏側。</h2>
+                <p class="story-description" data-i18n="story-description">
+                    人生初のMacアプリ「SplatStereo」をAI任せの「バイブコーディング」で開発した結果、作者の身に何が起きたのか？ ドタバタな更新履歴の裏に隠された、AIとの対話と情熱が織りなす開発エピソードをお届けします。
+                </p>
+                <a href="https://note.com/haeckel/n/na40e7c213262?sub_rt=share_sb" target="_blank" rel="noopener noreferrer" class="btn-story">
+                    <span data-i18n="story-btn-text">開発ストーリーを読む (note)</span>
+                    <svg viewBox="0 0 24 24" width="20" height="20" class="btn-story-icon">
+                        <path fill="currentColor" d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.14 12l-8.29-8.29-1.42 1.42 5.43 5.43H5v2z"/>
+                    </svg>
+                </a>
+            </div>
         </div>
     </section>
 
@@ -144,7 +165,7 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v1.1.5 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v1.2.0 がリリースされました。</p>
             <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
 
@@ -157,6 +178,25 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v1.2.0 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v1.2.0</span>
+                    <span class="version-date">2026.05.19</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-118-1"></li>
+                    <li data-i18n="upd-118-2"></li>
+                    <li data-i18n="upd-118-3"></li>
+                    <li data-i18n="upd-117-1"></li>
+                    <li data-i18n="upd-117-2"></li>
+                    <li data-i18n="upd-117-3"></li>
+                    <li data-i18n="upd-119-1"></li>
+                    <li data-i18n="upd-119-2"></li>
+                    <li data-i18n="upd-119-3"></li>
+                </ul>
+            </div>
+
             <!-- v1.1.5 -->
             <div class="changelog-item">
                 <div class="version-header">
@@ -685,9 +725,25 @@
         </div>
     </section>
 
+    <!-- Disclaimer / Licensing Note Section -->
+    <section class="disclaimer" id="disclaimer" style="padding: 60px 20px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--border-glass); text-align: center;">
+        <div class="container reveal" style="max-width: 800px; margin: 0 auto;">
+            <h3 data-i18n="disclaimer-title" style="font-size: 1.4rem; margin-bottom: 20px; color: var(--text-primary); font-weight: 600;">免責事項 / ライセンスに関するご注意</h3>
+            <p data-i18n="disclaimer-content" style="font-size: 0.95rem; line-height: 1.8; color: var(--text-secondary); text-align: left; max-width: 700px; margin: 0 auto; opacity: 0.85;"></p>
+        </div>
+    </section>
+
     <footer>
         <div class="footer-content">
             <div class="logo"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
+            <div class="footer-sns">
+                <a href="https://www.instagram.com/splatstereo/" target="_blank" rel="noopener noreferrer" class="sns-link instagram" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051C.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/>
+                    </svg>
+                    <span data-i18n="foot-instagram">Instagram</span>
+                </a>
+            </div>
             <div class="footer-links">
                 <a href="privacy.html" data-i18n="foot-privacy">プライバシーポリシー</a>
                 <a href="credits.html" data-i18n="foot-credits">謝辞</a>

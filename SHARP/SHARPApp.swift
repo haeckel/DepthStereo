@@ -521,6 +521,7 @@ struct SplatStereoApp: App {
 struct AppSettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var downloader = ModelDownloader()
+    @State private var isLicenseAgreed: Bool = false
     
     var body: some View {
         TabView {
@@ -546,6 +547,17 @@ struct AppSettingsView: View {
                             .tint(.palestineGreen)
                             
                         Text("show_fps_description")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
+                            
+                        Divider()
+                            .padding(.vertical, 4)
+
+                        Toggle(String(localized: "lighting_enabled_label"), isOn: $settings.lightingEnabled)
+                            .font(.system(.headline, design: .rounded))
+                            .tint(.palestineGreen)
+                            
+                        Text("lighting_enabled_description")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
                             
@@ -677,6 +689,29 @@ struct AppSettingsView: View {
                                     .tint(.palestineGreen)
                             }
                         } else {
+                            // License & Disclaimer Notice Block
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("settings_license_title")
+                                    .font(.system(.subheadline, design: .rounded).bold())
+                                    .foregroundColor(.palestineRed)
+                                
+                                Text("settings_license_description")
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                
+                                Toggle(isOn: $isLicenseAgreed) {
+                                    Text("settings_license_agree_toggle")
+                                        .font(.system(.subheadline, design: .rounded).bold())
+                                }
+                                .toggleStyle(.checkbox)
+                                .tint(.palestineGreen)
+                            }
+                            .padding(10)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.palestineRed.opacity(0.05)))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.palestineRed.opacity(0.15), lineWidth: 1))
+                            .padding(.bottom, 4)
+
                             if modelExists {
                                 Button(action: {
                                     downloader.downloadModel { path in
@@ -690,7 +725,7 @@ struct AppSettingsView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .tint(.secondary)
-                                .disabled(downloader.isDownloading)
+                                .disabled(downloader.isDownloading || !isLicenseAgreed)
                             } else {
                                 Button(action: {
                                     downloader.downloadModel { path in
@@ -704,7 +739,7 @@ struct AppSettingsView: View {
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.palestineGreen)
-                                .disabled(downloader.isDownloading)
+                                .disabled(downloader.isDownloading || !isLicenseAgreed)
                             }
                         }
                         
@@ -725,7 +760,7 @@ struct AppSettingsView: View {
             }
             .padding(24)
         }
-        .frame(width: 500, height: 420) // Increased height to accommodate path selection
+        .frame(width: 500, height: 540) // Increased height to accommodate license agreement notice
     }
     
     private func selectModel() {
@@ -886,7 +921,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.1.5 (1.1.5)")
+                    Text("Version 1.2.0 (1.2.0)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

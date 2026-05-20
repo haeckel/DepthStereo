@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.1.5",
-  "release_date": "2026/05/18",
+  "latest_version": "1.2.0",
+  "release_date": "2026/05/19",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.1.5 アップデート情報】\n・画像保存ダイアログが2枚目から表示されなくなる不具合を完全に解消しました。\n・起動時やモデル切り替え時にオートセーブが意図せず暴発する問題を修正しました。\n・不要なドラッグ検出を排除し、実際のマウス移動を伴うドラッグ操作のみをオートセーブのトリガーとするよう精度を向上しました。",
-    "en": "[SplatStereo 1.1.5 Update Details]\n- Completely resolved the issue where the image export dialog would fail to display starting from the second attempt.\n- Fixed an issue where the auto-save feature would trigger unintentionally during app launch or model switching.\n- Refined drag detection to eliminate unnecessary triggers, ensuring only physical mouse movement activates auto-save."
+    "ja": "【SplatStereo 1.2.0 メジャーアップデート】\n・3DGSカスタムライティング（光源制御）機能の搭載：3DGS空間に対してリアルタイムで陰影を適用するカスタムシェーダー（ハーフランバートモデル）を導入。Shift+左ドラッグによる直感的な光源の向き調整や、環境光・強度の微調整・プロジェクト自動保存に対応しました。\n・カスタムファイルアイコンとQuick Look対応の統合：プロジェクト保存時に最初のキーフレームのサムネイルをファイルアイコンとして自動的に設定。新規の App Extension「SplatStereoThumbnail」を統合し、Finder 上での Quick Look やサムネイル表示に対応しました。\n・視野角（FOV）変更検知とズーム操作後のオートセーブ連携：FOV変更を検知して Dirty 状態を設定し、ピンチ/ホイールでのズーム操作完了時にオートセーブが走るよう改善しました。\n・アプリアップデート機能の隔離・カプセル化とSwiftUIシート競合の根本解消：アプリアップデート検知ロジック（UpdateManager）と通知UIを `UpdateManager.swift` に完全隔離し、複数シートがアタッチされた際の表示競合バグを安全な分離配置設計により解消しました。\n・Commandキー修飾入力時のグローバルショートカット競合回避：WebView内でのCommandキー入力時のイベント処理をバイパスし、グローバルショートカット（保存等）との不要な競合を回避しました。",
+    "en": "[SplatStereo 1.2.0 Major Update]\n- 3DGS Custom Lighting Feature: Introduced custom shaders (Half-Lambert) to apply real-time shading to 3DGS models. Supports Shift+left drag for intuitive light angle adjustment, ambient/intensity tuning, and automatic project persistence.\n- Custom File Icons & Quick Look Integration: Automatically generates file icons from the first keyframe thumbnail. Integrated a new \"SplatStereoThumbnail\" App Extension for Finder Quick Look and rich previews.\n- FOV Detection & Zoom Autosave: Improved change-tracking (isDirty) for field-of-view adjustments, and seamlessly triggers autosave upon finishing pinch/wheel zoom interactions.\n- Isolated Update Manager & Resolved Sheet Collisions: Fully encapsulated the update checker inside a standalone UpdateManager.swift, and fixed SwiftUI multiple-sheet presentation conflicts using a safer background-detached architecture.\n- Bypassed WebCommand Conflicts: Allowed Command key event fallback in WKWebView to prevent unwanted collisions with global app shortcuts (Save, Undo, etc.)."
   },
   "minimum_supported_version": "1.0.0"
 }

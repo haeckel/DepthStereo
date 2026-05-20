@@ -725,6 +725,93 @@ struct ContentView: View {
                                     .transition(.opacity)
                                 }
                                 
+                                // Lighting Section
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Divider()
+                                        .padding(.vertical, 4)
+                                    
+                                    Toggle(String(localized: "lighting_enabled_label"), isOn: $settings.lightingEnabled)
+                                        .font(.headline.bold())
+                                        .tint(.palestineGreen)
+
+                                    if settings.lightingEnabled {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("light_azimuth_label")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: $settings.lightAzimuth, range: 0...360, format: "%.0f")
+                                            }
+                                            Slider(value: $settings.lightAzimuth, in: 0...360, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "lightAzimuth", value: settings.lightAzimuth) }
+                                                else { endSliderUndo(for: "lightAzimuth", property: \.lightAzimuth) }
+                                            })
+                                            .tint(.palestineGreen)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("light_elevation_label")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: $settings.lightElevation, range: 0...90, format: "%.0f")
+                                            }
+                                            Slider(value: $settings.lightElevation, in: 0...90, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "lightElevation", value: settings.lightElevation) }
+                                                else { endSliderUndo(for: "lightElevation", property: \.lightElevation) }
+                                            })
+                                            .tint(.palestineGreen)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("light_intensity_label")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: $settings.lightIntensity, range: 0...2, format: "%.2f")
+                                            }
+                                            Slider(value: $settings.lightIntensity, in: 0...2, step: 0.05, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "lightIntensity", value: settings.lightIntensity) }
+                                                else { endSliderUndo(for: "lightIntensity", property: \.lightIntensity) }
+                                            })
+                                            .tint(.palestineGreen)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("ambient_intensity_label")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: $settings.ambientIntensity, range: 0...2, format: "%.2f")
+                                            }
+                                            Slider(value: $settings.ambientIntensity, in: 0...2, step: 0.05, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "ambientIntensity", value: settings.ambientIntensity) }
+                                                else { endSliderUndo(for: "ambientIntensity", property: \.ambientIntensity) }
+                                            })
+                                            .tint(.palestineGreen)
+                                        }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("shadow_contrast_label")
+                                                    .font(.subheadline.bold())
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: $settings.shadowContrast, range: 1...4, format: "%.2f")
+                                            }
+                                            Slider(value: $settings.shadowContrast, in: 1...4, step: 0.05, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "shadowContrast", value: settings.shadowContrast) }
+                                                else { endSliderUndo(for: "shadowContrast", property: \.shadowContrast) }
+                                            })
+                                            .tint(.palestineGreen)
+                                        }
+                                    }
+                                }
+                                
                                 Divider()
                                 
                                 // Background Section
@@ -2634,6 +2721,8 @@ struct AIGenerationSheet: View {
                 VStack(spacing: 32) {
                     descriptionSection
                     
+                    modelWarningSection
+                    
                     imageSelectionSection
                     
                     modelSettingsSection
@@ -2788,10 +2877,37 @@ struct AIGenerationSheet: View {
         }
     }
     
+    private var modelWarningSection: some View {
+        Group {
+            if !settings.isAIModelInstalled {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                        Text("model_not_installed")
+                            .font(.system(.subheadline, design: .rounded).bold())
+                            .foregroundColor(.primary)
+                    }
+                    
+                    Text("model_description")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+                    
+                    Label("model_install_instruction", systemImage: "info.circle")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .padding(.top, 4)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.2), lineWidth: 1))
+            }
+        }
+    }
+    
     private var modelSettingsSection: some View {
         VStack(alignment: .leading, spacing: 18) {
-            let modelExists = settings.isAIModelInstalled
-            
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label("high_precision_mode", systemImage: "sparkles")
@@ -2816,34 +2932,6 @@ struct AIGenerationSheet: View {
                     .foregroundColor(.secondary)
             }
             .padding(.vertical, 4)
-
-            Group {
-                if !modelExists {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundColor(.orange)
-                            Text("model_not_installed")
-                                .font(.system(.subheadline, design: .rounded).bold())
-                                .foregroundColor(.primary)
-                        }
-                        
-                        Text("model_description")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                        
-                        Label("model_install_instruction", systemImage: "info.circle")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .padding(.top, 4)
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.1)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.2), lineWidth: 1))
-                    .padding(.top, 8)
-                }
-            }
         }
     }
     
@@ -3108,17 +3196,23 @@ extension View {
             .sheet(isPresented: parent.$isShowingBatchSheet) {
                 BatchConversionSheet(runner: parent.runner)
             }
-            .sheet(isPresented: parent.$isShowingVideoExportSheet) {
-                VideoExportSheet(
-                    exporter: parent.videoExporter,
-                    exportFrameSignal: parent.$exportFrameSignal,
-                    exportProgress: parent.$exportProgress,
-                    exportPreset: parent.$exportPreset
-                )
-            }
-            .sheet(isPresented: parent.$isShowingUpdateSheet) {
-                UpdateNotificationSheet()
-            }
+            .background(
+                EmptyView()
+                    .sheet(isPresented: parent.$isShowingVideoExportSheet) {
+                        VideoExportSheet(
+                            exporter: parent.videoExporter,
+                            exportFrameSignal: parent.$exportFrameSignal,
+                            exportProgress: parent.$exportProgress,
+                            exportPreset: parent.$exportPreset
+                        )
+                    }
+            )
+            .background(
+                EmptyView()
+                    .sheet(isPresented: parent.$isShowingUpdateSheet) {
+                        UpdateNotificationSheet()
+                    }
+            )
     }
     
     @ViewBuilder
@@ -5314,174 +5408,4 @@ extension View {
     }
 }
 
-/// アップデート情報がある場合に起動時に表示されるプレミアムな UI シート
-struct UpdateNotificationSheet: View {
-    @ObservedObject var manager = UpdateManager.shared
-    @Environment(\.dismiss) var dismiss
-    @State private var isHoveringInstall = false
-    @State private var isHoveringLater = false
-    @State private var isHoveringSkip = false
-    
-    var body: some View {
-        VStack(spacing: 16) {
-            // ヘッダー部：美麗なグラデーションとアイコン
-            VStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(LinearGradient(
-                            colors: [.palestineGreen, .palestineRed],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                        .frame(width: 72, height: 72)
-                        .blur(radius: 6)
-                        .opacity(0.8)
-                    
-                    Circle()
-                        .fill(Color(red: 0.1, green: 0.1, blue: 0.12))
-                        .frame(width: 68, height: 68)
-                    
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 40))
-                        .foregroundStyle(LinearGradient(
-                            colors: [.palestineGreen, Color(red: 0.9, green: 0.2, blue: 0.3)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ))
-                }
-                .padding(.top, 8)
-                
-                Text(String(localized: "update_available_title"))
-                    .font(.system(.title2, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-                
-                if let meta = manager.latestMetadata {
-                    Text("Version \(meta.latestVersion) (\(meta.releaseDate))")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .fontWeight(.medium)
-                }
-            }
-            
-            Divider()
-                .background(Color.white.opacity(0.12))
-            
-            // 更新内容（Changelog）スクロールエリア
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .foregroundColor(.palestineGreen)
-                    Text(String(localized: "update_changelog_header"))
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundColor(.palestineGreen)
-                }
-                
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        let locale = Locale.current.language.languageCode?.identifier ?? "en"
-                        let logText = manager.latestMetadata?.changelog[locale] ?? manager.latestMetadata?.changelog["en"] ?? ""
-                        
-                        Text(logText)
-                            .font(.system(.body, design: .rounded))
-                            .foregroundColor(.white.opacity(0.85))
-                            .lineSpacing(4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(12)
-                }
-                .frame(height: 130)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.04)))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                )
-            }
-            
-            Spacer(minLength: 0)
-            
-            // アクションボタン（パレスチナ国旗カラー＆マイクロインタラクション）
-            VStack(spacing: 10) {
-                // 今すぐダウンロード（パレスチナ・グリーン）
-                Button(action: {
-                    if let urlStr = manager.latestMetadata?.downloadUrl, let url = URL(string: urlStr) {
-                        NSWorkspace.shared.open(url)
-                    }
-                    dismiss()
-                }) {
-                    HStack {
-                        Spacer()
-                        Image(systemName: "arrow.down.to.line.circle.fill")
-                            .font(.headline)
-                        Text(String(localized: "update_btn_install"))
-                            .font(.system(.headline, design: .rounded))
-                            .fontWeight(.bold)
-                        Spacer()
-                    }
-                    .foregroundColor(.white)
-                    .frame(height: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(isHoveringInstall ? Color.palestineGreen.opacity(0.85) : Color.palestineGreen)
-                            .shadow(color: Color.palestineGreen.opacity(0.3), radius: isHoveringInstall ? 8 : 4, x: 0, y: 2)
-                    )
-                    .scaleEffect(isHoveringInstall ? 1.01 : 1.0)
-                    .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringInstall)
-                }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    isHoveringInstall = hovering
-                }
-                
-                HStack(spacing: 12) {
-                    // 後で（セカンダリ・ダークグレー）
-                    Button(action: {
-                        dismiss()
-                    }) {
-                        Text(String(localized: "update_btn_later"))
-                            .font(.system(.subheadline, design: .rounded))
-                            .fontWeight(.medium)
-                            .foregroundColor(.white.opacity(0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(isHoveringLater ? Color.white.opacity(0.1) : Color.white.opacity(0.06))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        isHoveringLater = hovering
-                    }
-                    
-                    // 今回は無視（警告・パレスチナレッド）
-                    Button(action: {
-                        if let meta = manager.latestMetadata {
-                            manager.skipVersion(meta.latestVersion)
-                        }
-                        dismiss()
-                    }) {
-                        Text(String(localized: "update_btn_skip"))
-                            .font(.system(.subheadline, design: .rounded))
-                            .fontWeight(.medium)
-                            .foregroundColor(.palestineRed.opacity(isHoveringSkip ? 1.0 : 0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(isHoveringSkip ? Color.palestineRed.opacity(0.12) : Color.white.opacity(0.06))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        isHoveringSkip = hovering
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 20)
-        .frame(width: 440, height: 500)
-        .background(Color(red: 0.08, green: 0.08, blue: 0.10)) // プレミアムな超ディープダーク背景
-    }
-}
+

@@ -34,6 +34,12 @@ class AppSettings: ObservableObject {
     @AppStorage("blackPoint") var blackPoint: Double = 0.0
     @AppStorage("showFPS") var showFPS: Bool = false
     @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
+    @AppStorage("lightingEnabled") var lightingEnabled: Bool = true
+    @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
+    @AppStorage("lightElevation") var lightElevation: Double = 50.0
+    @AppStorage("lightIntensity") var lightIntensity: Double = 1.0
+    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.0
+    @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"

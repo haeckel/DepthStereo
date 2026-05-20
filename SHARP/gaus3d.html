@@ -323,7 +323,34 @@
           swap = (urlParams.get('swap') === '1');
       }
       
+      window.isLightingEnabled = true;
+      if (urlParams.has('lighting')) {
+          window.isLightingEnabled = (urlParams.get('lighting') === '1');
+      }
+      
+      window.lightAzimuth = 45.0;
+      if (urlParams.has('laz')) {
+          window.lightAzimuth = parseFloat(urlParams.get('laz')) || 45.0;
+      }
+      window.lightElevation = 50.0;
+      if (urlParams.has('lel')) {
+          window.lightElevation = parseFloat(urlParams.get('lel')) || 50.0;
+      }
+      window.lightIntensity = 1.0;
+      if (urlParams.has('li')) {
+          window.lightIntensity = parseFloat(urlParams.get('li')) || 1.0;
+      }
+      window.ambientIntensity = 1.0;
+      if (urlParams.has('ai')) {
+          window.ambientIntensity = parseFloat(urlParams.get('ai')) || 1.0;
+      }
+      window.shadowContrast = 2.0;
+      if (urlParams.has('sc')) {
+          window.shadowContrast = parseFloat(urlParams.get('sc')) || 2.0;
+      }
+
       var renderer;
+      var isLightingApplied = false;
       if (urlParams.has('nreso')) {
           const nreso = urlParams.get('nreso');
           if(nreso === '1') { highreso = true;}
@@ -530,6 +557,54 @@
     window.PanmoveFromNative = PanmoveFromNative;
     export {PanmoveFromNative};
     
+    let isLightDragging = false;
+    let startLightX = 0;
+    let startLightY = 0;
+    let startLightAzimuth = 0;
+    let startLightElevation = 0;
+
+    function LightDragFromNative(mx, my, ns) {
+        if (!window.isLightingEnabled) return;
+        
+        if (ns === 0) {
+            isLightDragging = true;
+            startLightX = mx;
+            startLightY = my;
+            startLightAzimuth = window.lightAzimuth;
+            startLightElevation = window.lightElevation;
+        } else if (ns === 1) {
+            if (!isLightDragging) return;
+            const deltaX = mx - startLightX;
+            const deltaY = my - startLightY;
+
+            window.lightAzimuth = (startLightAzimuth - deltaX * 0.5) % 360;
+            if (window.lightAzimuth < 0) window.lightAzimuth += 360;
+
+            window.lightElevation = Math.max(0, Math.min(90, startLightElevation + deltaY * 0.5));
+
+            const dir = computeLightDirection(window.lightAzimuth, window.lightElevation);
+            threeScene.traverse(function(child) {
+                if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uLightDirection) {
+                    child.material.uniforms.uLightDirection.value.copy(dir);
+                    child.material.needsUpdate = true;
+                }
+            });
+            
+            stopTimer = 10;
+            requestUpdate();
+
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
+                window.webkit.messageHandlers.paramUpdate.postMessage({
+                    lightAzimuth: window.lightAzimuth,
+                    lightElevation: window.lightElevation
+                });
+            }
+        } else if (ns === 2) {
+            isLightDragging = false;
+        }
+    }
+    window.LightDragFromNative = LightDragFromNative;
+    export {LightDragFromNative};
     function Panmove2FromNative(mx,my,ns) {
         if(ns==0){controls.handleMouseDownPanset(mx,my);}
         else {controls.handleMouseMovePanset(mx,my);}
@@ -701,6 +776,64 @@
                 needsUpdate = true;
             }
             
+            if (params.lightingEnabled !== undefined) {
+                window.isLightingEnabled = params.lightingEnabled;
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uLightingEnabled) {
+                        child.material.uniforms.uLightingEnabled.value = window.isLightingEnabled;
+                        child.material.needsUpdate = true;
+                    }
+                });
+                needsUpdate = true;
+            }
+
+            if (params.lightAzimuth !== undefined || params.lightElevation !== undefined) {
+                if (params.lightAzimuth !== undefined) window.lightAzimuth = params.lightAzimuth;
+                if (params.lightElevation !== undefined) window.lightElevation = params.lightElevation;
+                
+                const dir = computeLightDirection(window.lightAzimuth, window.lightElevation);
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uLightDirection) {
+                        child.material.uniforms.uLightDirection.value.copy(dir);
+                        child.material.needsUpdate = true;
+                    }
+                });
+                needsUpdate = true;
+            }
+
+            if (params.lightIntensity !== undefined) {
+                window.lightIntensity = params.lightIntensity;
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uLightIntensity) {
+                        child.material.uniforms.uLightIntensity.value = window.lightIntensity;
+                        child.material.needsUpdate = true;
+                    }
+                });
+                needsUpdate = true;
+            }
+
+            if (params.ambientIntensity !== undefined) {
+                window.ambientIntensity = params.ambientIntensity;
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uAmbientIntensity) {
+                        child.material.uniforms.uAmbientIntensity.value = window.ambientIntensity;
+                        child.material.needsUpdate = true;
+                    }
+                });
+                needsUpdate = true;
+            }
+
+            if (params.shadowContrast !== undefined) {
+                window.shadowContrast = params.shadowContrast;
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uShadowContrast) {
+                        child.material.uniforms.uShadowContrast.value = window.shadowContrast;
+                        child.material.needsUpdate = true;
+                    }
+                });
+                needsUpdate = true;
+            }
+
             if (params.bgMode !== undefined || params.backgroundColor !== undefined || params.backgroundColorBottom !== undefined) {
                 const mode = params.bgMode !== undefined ? params.bgMode : 0;
                 const hex1 = params.backgroundColor || "#000000FF";
@@ -1784,6 +1917,70 @@
       });
       return controls;
     }
+
+    function setupLightMouseInteractions(renderer, controls) {
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let startAzimuth = 0;
+        let startElevation = 0;
+
+        renderer.domElement.addEventListener('mousedown', function(e) {
+            if (e.shiftKey && window.isLightingEnabled) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startAzimuth = window.lightAzimuth;
+                startElevation = window.lightElevation;
+                
+                controls.enabled = false;
+                
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+
+        window.addEventListener('mousemove', function(e) {
+            if (isDragging) {
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+
+                window.lightAzimuth = (startAzimuth - deltaX * 0.5) % 360;
+                if (window.lightAzimuth < 0) window.lightAzimuth += 360;
+
+                window.lightElevation = Math.max(0, Math.min(90, startElevation + deltaY * 0.5));
+
+                const dir = computeLightDirection(window.lightAzimuth, window.lightElevation);
+                threeScene.traverse(function(child) {
+                    if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats && child.material.uniforms.uLightDirection) {
+                        child.material.uniforms.uLightDirection.value.copy(dir);
+                        child.material.needsUpdate = true;
+                    }
+                });
+                
+                stopTimer = 10;
+                requestUpdate();
+
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
+                    window.webkit.messageHandlers.paramUpdate.postMessage({
+                        lightAzimuth: window.lightAzimuth,
+                        lightElevation: window.lightElevation
+                    });
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+
+        window.addEventListener('mouseup', function(e) {
+            if (isDragging) {
+                isDragging = false;
+                controls.enabled = true;
+            }
+        }, true);
+    }
+
     const rendererData = setupRenderer();
     const renderWidth = rendererData.renderWidth;
     const renderHeight = rendererData.renderHeight;
@@ -1791,6 +1988,7 @@
     var threeScene = new THREE.Scene();
     var spmesh = new SplatMesh();
     const controls = setupControls(camera, renderer);
+    setupLightMouseInteractions(renderer, controls);
     setupAutoSave();
     if(filepath){
         if(nstt==1) {
@@ -2011,6 +2209,7 @@
               loadCompleteTime = Date.now();
               splatReadySent = false;
               activeSplatFileName = fileName;
+              isLightingApplied = false;
               
               if(start == 1){setstereomode();}
            //   console.log(renderer.info.memory);
@@ -2032,6 +2231,115 @@
         xhr.send();
 	}
       
+    function computeLightDirection(azimuth, elevation) {
+        const phi = (90 - elevation) * Math.PI / 180;
+        const theta = azimuth * Math.PI / 180;
+        const x = Math.sin(phi) * Math.sin(theta);
+        const y = Math.cos(phi);
+        const z = Math.sin(phi) * Math.cos(theta);
+        return new THREE.Vector3(x, y, z).normalize();
+    }
+
+    function applySplatLighting() {
+        let found = false;
+        threeScene.traverse(function(child) {
+            if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats) {
+                const mat = child.material;
+                
+                // Uniforms defined for lighting
+                mat.uniforms.uLightDirection = { value: computeLightDirection(window.lightAzimuth, window.lightElevation) };
+                mat.uniforms.uLightColor = { value: new THREE.Color(0.8, 0.8, 0.8) };
+                mat.uniforms.uAmbientColor = { value: new THREE.Color(0.4, 0.4, 0.4) };
+                mat.uniforms.uLightIntensity = { value: (window.lightIntensity !== undefined) ? window.lightIntensity : 1.0 };
+                mat.uniforms.uAmbientIntensity = { value: (window.ambientIntensity !== undefined) ? window.ambientIntensity : 1.0 };
+                mat.uniforms.uShadowContrast = { value: (window.shadowContrast !== undefined) ? window.shadowContrast : 2.0 };
+                const initialLightingState = (window.isLightingEnabled !== undefined) ? window.isLightingEnabled : true;
+                mat.uniforms.uLightingEnabled = { value: initialLightingState };
+
+                mat.onBeforeCompile = function(shader) {
+                    shader.uniforms.uLightDirection = mat.uniforms.uLightDirection;
+                    shader.uniforms.uLightColor = mat.uniforms.uLightColor;
+                    shader.uniforms.uAmbientColor = mat.uniforms.uAmbientColor;
+                    shader.uniforms.uLightIntensity = mat.uniforms.uLightIntensity;
+                    shader.uniforms.uAmbientIntensity = mat.uniforms.uAmbientIntensity;
+                    shader.uniforms.uShadowContrast = mat.uniforms.uShadowContrast;
+                    shader.uniforms.uLightingEnabled = mat.uniforms.uLightingEnabled;
+
+                    // --- Vertex Shader Modification ---
+                    if (!shader.vertexShader.includes("out vec3 vNormal;")) {
+                        shader.vertexShader = shader.vertexShader.replace(
+                            "out vec4 vRgba;",
+                            "out vec4 vRgba;\nout vec3 vNormal;\nout vec3 vLightDir;\nuniform vec3 uLightDirection;"
+                        );
+                    }
+
+                    const vertexCalculations = `
+    // Compute Splat Normal (using the minimum scale direction)
+    float minScale = min(scales.x, min(scales.y, scales.z));
+    vec3 localNormal;
+    if (scales.z == minScale) {
+        localNormal = vec3(0.0, 0.0, 1.0);
+    } else if (scales.y == minScale) {
+        localNormal = vec3(0.0, 1.0, 0.0);
+    } else {
+        localNormal = vec3(1.0, 0.0, 0.0);
+    }
+    // Rotate localNormal using viewQuaternion
+    vNormal = quatVec(viewQuaternion, localNormal);
+    
+    // Transform light direction to camera (view) space in vertex shader safely
+    vLightDir = normalize((viewMatrix * vec4(uLightDirection, 0.0)).xyz);
+
+    vRgba = rgba;`;
+
+                    shader.vertexShader = shader.vertexShader.replace(
+                        /vRgba = rgba;/g,
+                        vertexCalculations
+                    );
+
+                    // --- Fragment Shader Modification ---
+                    if (!shader.fragmentShader.includes("in vec3 vNormal;")) {
+                        shader.fragmentShader = shader.fragmentShader.replace(
+                            "in vec4 vRgba;",
+                            "in vec4 vRgba;\nin vec3 vNormal;\nin vec3 vLightDir;\nuniform vec3 uLightColor;\nuniform vec3 uAmbientColor;\nuniform float uLightIntensity;\nuniform float uAmbientIntensity;\nuniform float uShadowContrast;\nuniform bool uLightingEnabled;"
+                        );
+                    }
+
+                    const fragmentCalculations = `
+    vec4 rgba = vRgba;
+    if (uLightingEnabled) {
+        vec3 normal = normalize(vNormal);
+        // Double-sided rendering: orient normal towards view
+        if (normal.z < 0.0) {
+            normal = -normal;
+        }
+        // Normalize interpolated light direction passed from vertex shader
+        vec3 viewLightDir = normalize(vLightDir);
+        
+        // Half-Lambert model for smooth shading wrap
+        float halfLambert = dot(normal, viewLightDir) * 0.5 + 0.5;
+        
+        // Power-based contrast boost safely clamped using max() to prevent NaN or GL errors
+        float lightFactor = pow(max(halfLambert, 0.0), uShadowContrast);
+        
+        vec3 lightEffect = (uAmbientColor * uAmbientIntensity) + (uLightColor * uLightIntensity * lightFactor);
+        rgba.rgb *= lightEffect;
+    }`;
+
+                    shader.fragmentShader = shader.fragmentShader.replace(
+                        /vec4 rgba = vRgba;/g,
+                        fragmentCalculations
+                    );
+                };
+                mat.needsUpdate = true;
+                found = true;
+                console.log("SplatMesh custom shader lighting applied successfully via traverse!");
+            }
+        });
+        if (found) {
+            isLightingApplied = true;
+        }
+    }
 	
     function requestUpdate() {
           stopTimer = Math.max(stopTimer, 100); // 延長：GPUへの転送時間を考慮
@@ -2106,6 +2414,9 @@
               }
               
               if (spmesh) {
+                   if (!isLightingApplied) {
+                       applySplatLighting();
+                   }
                    if (window.isRenderingInProgress) return;
                    window.isRenderingInProgress = true;
                    try {
