@@ -850,7 +850,89 @@
                 }
                 needsUpdate = true;
             }
-            
+
+            // 水平スイング / 垂直スイング / 固定位置 のスライダー処理
+            if (params.cameraTheta !== undefined || params.cameraPhi !== undefined || params.swingPivot !== undefined) {
+                if (controls && camera && window.trueModelTarget) {
+                    // 最新値を保存
+                    if (params.swingPivot !== undefined) window.currentSwingPivot = parseFloat(params.swingPivot);
+
+                    // ベース状態が揃っている場合のみカメラを再配置
+                    if (window.baseTheta !== undefined && window.basePhi !== undefined && window.baseDistance !== undefined) {
+                        const newTheta = params.cameraTheta !== undefined ? (parseFloat(params.cameraTheta) * Math.PI / 180) : window.baseTheta;
+                        const newPhi   = params.cameraPhi   !== undefined ? (parseFloat(params.cameraPhi) * Math.PI / 180)   : window.basePhi;
+                        const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+
+                        // ベース状態と実質的に同じ値が来た場合はスキップ（forceParamUpdate 等による誤トリガー防止）
+                        const thetaDiff = Math.abs(newTheta - window.baseTheta);
+                        const phiDiff   = Math.abs(newPhi   - window.basePhi);
+                        const sPrev     = window._lastSyncedSwingPivot !== undefined ? window._lastSyncedSwingPivot : 0.0;
+                        const pivotDiff = Math.abs(s - sPrev);
+                        const hasActualChange = thetaDiff > 0.001 || phiDiff > 0.001 || pivotDiff > 0.001;
+                        
+                        if (hasActualChange) {
+                            window._lastSyncedSwingPivot = s;
+
+                            // swingPivot による距離補正（AnimationManager と同一ロジック）
+                            let baseR = window.baseDistance;
+                            let pivotDist;
+                            if (s >= 0.0) {
+                                pivotDist = Math.pow(s, 1.5) * baseR * 20.0;
+                            } else {
+                                const clampedS = Math.max(-0.98, s);
+                                pivotDist = clampedS * baseR;
+                            }
+                            const R = baseR + pivotDist; // カメラ〜pivot 間の距離
+
+                            // ベース look 方向（target → camera）: baseTheta/basePhi から計算（不変）
+                            const baseSinPhi = Math.sin(window.basePhi);
+                            const baseLookDir = new THREE.Vector3(
+                                baseSinPhi * Math.sin(window.baseTheta),
+                                Math.cos(window.basePhi),
+                                baseSinPhi * Math.cos(window.baseTheta)
+                            ); // target から camera へ向かう単位ベクトル（正規化済）
+                            
+                            // 標準空間からワールド空間への座標変換（Y軸反転やロール回転の適用）
+                            if (window.baseQuatInverse) {
+                                baseLookDir.applyQuaternion(window.baseQuatInverse);
+                            }
+
+                            // pivot 座標 = trueModelTarget の手前 pivotDist（look 方向逆向き）
+                            // trueModelTarget は変更しない（ドラッグ操作の基準として固定）
+                            const pivotPos = window.trueModelTarget.clone().addScaledVector(baseLookDir, -pivotDist);
+
+                            // 新しい theta/phi から pivot 周りのカメラ位置を計算
+                            const sinPhi = Math.sin(newPhi);
+                            const newCamOffset = new THREE.Vector3(
+                                sinPhi * Math.sin(newTheta),
+                                Math.cos(newPhi),
+                                sinPhi * Math.cos(newTheta)
+                            ).multiplyScalar(R);
+
+                            // 標準空間からワールド空間への座標変換
+                            if (window.baseQuatInverse) {
+                                newCamOffset.applyQuaternion(window.baseQuatInverse);
+                            }
+
+                            const newCamPos = pivotPos.clone().add(newCamOffset);
+
+                            // 新しい look 先 = pivot の反対側（pivot を通り抜けて R 先）
+                            const newLookDir = new THREE.Vector3().subVectors(pivotPos, newCamPos).normalize();
+                            const newTarget = newCamPos.clone().addScaledVector(newLookDir, R);
+
+                            // カメラとターゲットを更新（trueModelTarget は変更しない）
+                            camera.position.copy(newCamPos);
+                            controls.target.copy(newTarget);
+                            if (controls._lastPosition) controls._lastPosition.copy(newCamPos);
+                            camera.lookAt(newTarget);
+
+                            window.isSliderAdjusting = true;
+                            needsUpdate = true;
+                        }
+                    }
+                }
+            }
+
             if (needsUpdate) {
                 stopTimer = 10;
                 requestUpdate();
@@ -979,8 +1061,120 @@
         }
     }
     window.GetSpatialImageDataURLs = GetSpatialImageDataURLs;
+
+    function GetPortraitImageDataURLs(tw, th) {
+        try {
+            if (!tw || !th) return null;
+            
+            // 1. 現在のレンダラー状態の保存
+            const oldW = window.innerWidth || 800;
+            const oldH = window.innerHeight || 600;
+            const oldPR = renderer.getPixelRatio();
+            
+            // ビューポートとシザー状態の保存（立体視モードでの分割を一時解除するため）
+            const oldViewport = new THREE.Vector4();
+            renderer.getViewport(oldViewport);
+            const oldScissor = new THREE.Vector4();
+            renderer.getScissor(oldScissor);
+            const oldScissorTest = renderer.getScissorTest();
+            
+            // 解像度の高解像度セットアップ（ピクセル比1.0固定）
+            renderer.setPixelRatio(1);
+            renderer.setSize(tw, th);
+            
+            // 一時的にステレオ分割を解除し、フル解像度ビューポートに設定
+            renderer.setViewport(0, 0, tw, th);
+            renderer.setScissor(0, 0, tw, th);
+            renderer.setScissorTest(false);
+            
+            // 2D表示（通常表示）の時に実際に使われているカメラ（StereoCamera2の左カメラL）を生成して使用
+            const tempStereo = new StereoCamera2();
+            tempStereo.update(camera, 1);
+            const activeCamera = tempStereo.cameraL;
+            
+            activeCamera.aspect = tw / th;
+            activeCamera.updateProjectionMatrix();
+            
+            // カメラとモデルターゲットの距離から、適切な深度マップの範囲を動的に計算して設定
+            const dist = activeCamera.position.distanceTo(controls.target);
+            const depthRange = Math.max(1.0, dist * 0.8);
+            const depthNear = Math.max(0.1, dist - depthRange);
+            const depthFar = dist + depthRange;
+            
+            // --- 1. カラー画像の描画と取得 ---
+            // デプスモードを OFF にする
+            threeScene.traverse(child => {
+                if (child.material && child.material.isShaderMaterial && child.material.uniforms.uDepthMode) {
+                    child.material.uniforms.uDepthMode.value = false;
+                }
+            });
+            
+            // 2D表示で使用されるカメラ（左カメラ）でカラー画像を描画
+            renderer.render(threeScene, activeCamera);
+            const colorData = renderer.domElement.toDataURL("image/png");
+            
+            // --- 2. デプス（深度）画像の描画と取得 ---
+            // デプスモードを ON にし、Near/Farを設定する
+            threeScene.traverse(child => {
+                if (child.material && child.material.isShaderMaterial) {
+                    if (child.material.uniforms.uDepthMode) {
+                        child.material.uniforms.uDepthMode.value = true;
+                    }
+                    if (child.material.uniforms.uDepthNear) {
+                        child.material.uniforms.uDepthNear.value = depthNear;
+                    }
+                    if (child.material.uniforms.uDepthFar) {
+                        child.material.uniforms.uDepthFar.value = depthFar;
+                    }
+                }
+            });
+            
+            // 最も正確なデプスマップ取得のため、一時的に背景クリアカラーを黒に設定
+            const oldClearColor = new THREE.Color();
+            renderer.getClearColor(oldClearColor);
+            const oldClearAlpha = renderer.getClearAlpha();
+            renderer.setClearColor(0x000000, 1.0);
+            
+            // 2D表示で使用されるカメラ（左カメラ）で深度を描画
+            renderer.render(threeScene, activeCamera);
+            const depthData = renderer.domElement.toDataURL("image/png");
+            
+            // --- 3. 状態の復元 ---
+            // デプスモードを OFF に戻す
+            threeScene.traverse(child => {
+                if (child.material && child.material.isShaderMaterial && child.material.uniforms.uDepthMode) {
+                    child.material.uniforms.uDepthMode.value = false;
+                }
+            });
+            renderer.setClearColor(oldClearColor, oldClearAlpha);
+            
+            renderer.setPixelRatio(oldPR);
+            renderer.setSize(oldW, oldH);
+            
+            // ビューポートとシザー状態の復元
+            renderer.setViewport(oldViewport);
+            renderer.setScissor(oldScissor);
+            renderer.setScissorTest(oldScissorTest);
+            
+            if (effect && typeof effect.setSize === 'function') {
+                effect.setSize(oldW, oldH);
+            }
+            camera.aspect = oldW / oldH;
+            camera.updateProjectionMatrix();
+            requestUpdate();
+            
+            return JSON.stringify({
+                color: colorData,
+                depth: depthData
+            });
+        } catch (e) {
+            console.error("Portrait Snapshot failed", e);
+            return null;
+        }
+    }
+    window.GetPortraitImageDataURLs = GetPortraitImageDataURLs;
     
-    export {GetImageDataURL, GetSpatialImageDataURLs};
+    export {GetImageDataURL, GetSpatialImageDataURLs, GetPortraitImageDataURLs};
 
     // --- Animation Manager for Video Export ---
     class AnimationManager {
@@ -1660,13 +1854,18 @@
         }
     }
     window.CaptureBookmark = CaptureBookmark;
-
     function JumpToBookmark(b) {
         try {
             if (!b) return;
-            // Map parameters
+            // ジャンプ時は平行移動復元をスキップするためフラグを事前にクリア
+            window.isSliderAdjusting = false;
+            
             if (b.position) camera.position.fromArray(b.position);
-            if (b.target) controls.target.fromArray(b.target);
+            if (b.target) {
+                controls.target.fromArray(b.target);
+                if (!window.trueModelTarget) window.trueModelTarget = new THREE.Vector3();
+                window.trueModelTarget.fromArray(b.target);
+            }
             if (b.fov) {
                 camera.fov = b.fov;
                 camera.updateProjectionMatrix();
@@ -1717,6 +1916,19 @@
             // Sync control internal state
             if (controls && typeof controls.update === 'function') {
                 controls.update();
+            }
+            
+            // ジャンプ後のベース状態を確定（次のスライダー操作の基準として）
+            if (controls._spherical) {
+                window.baseTheta = controls._spherical.theta;
+                window.basePhi   = controls._spherical.phi;
+            }
+            const jumpDist = camera.position.distanceTo(controls.target);
+            window.baseDistance = Math.max(0.1, jumpDist);
+            window.currentSwingPivot = 0.0;
+            window._lastSyncedSwingPivot = 0.0;
+            if (window.trueModelTarget) {
+                window.trueModelTarget.copy(controls.target);
             }
             
             // Apply focus/depth to renderer
@@ -1902,6 +2114,40 @@
       camera.up = new THREE.Vector3().fromArray([0, -1, 0]).normalize();
       return camera;
     }
+    let isUserInteracting = false;
+    let lastUserInteractionTime = 0;
+    
+    // 本質的ターゲット座標の保持用変数
+    window.trueModelTarget = null;
+
+    // 手動操作開始時に、スライダー操作後の状態をベースとして確定させる関数
+    function RestoreTrueTarget() {
+        if (typeof controls !== 'undefined' && controls && camera) {
+            // ドラッグ開始時点のカメラ状態を新しいベース状態として記録
+            if (!window.trueModelTarget) window.trueModelTarget = new THREE.Vector3();
+            window.trueModelTarget.copy(controls.target);
+
+            // 現在の spherical 状態をベースとして更新
+            if (controls._spherical) {
+                window.baseTheta = controls._spherical.theta;
+                window.basePhi   = controls._spherical.phi;
+            }
+            const dist = camera.position.distanceTo(controls.target);
+            const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+            if (s >= 0.0) {
+                window.baseDistance = Math.max(0.1, dist / (1.0 + Math.pow(s, 1.5) * 20.0));
+            } else {
+                window.baseDistance = Math.max(0.1, dist / (1.0 + Math.max(-0.98, s)));
+            }
+        }
+        window.isSliderAdjusting = false;
+    }
+    window.RestoreTrueTarget = RestoreTrueTarget;
+
+    function recordUserInteraction() {
+        isUserInteracting = true;
+        lastUserInteractionTime = Date.now();
+    }
 
     function setupControls(camera, renderer) {
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -1911,6 +2157,26 @@
       controls.usefov = true; // 全モードで FOV ズームを有効化
       controls.fovZoomSpeed = 4.0; // ズームスピードを向上（2.0 -> 4.0）
       controls.enableDamping = false; // 慣性を無効化
+      
+      controls.addEventListener('start', () => {
+          RestoreTrueTarget();
+          recordUserInteraction();
+      });
+      
+      // DOMイベントによる手動操作の検知補強
+      renderer.domElement.addEventListener('mousedown', () => { RestoreTrueTarget(); recordUserInteraction(); }, { passive: true });
+      renderer.domElement.addEventListener('touchstart', () => { RestoreTrueTarget(); recordUserInteraction(); }, { passive: true });
+      renderer.domElement.addEventListener('wheel', () => { RestoreTrueTarget(); recordUserInteraction(); }, { passive: true });
+
+      window.addEventListener('mouseup', () => { 
+          isUserInteracting = false; 
+          lastUserInteractionTime = Date.now(); 
+      }, { passive: true });
+      window.addEventListener('touchend', () => { 
+          isUserInteracting = false; 
+          lastUserInteractionTime = Date.now(); 
+      }, { passive: true });
+
   controls.addEventListener('change', () => {
       if (isUpdating) return;
           requestUpdate();
@@ -2255,6 +2521,9 @@
                 mat.uniforms.uShadowContrast = { value: (window.shadowContrast !== undefined) ? window.shadowContrast : 2.0 };
                 const initialLightingState = (window.isLightingEnabled !== undefined) ? window.isLightingEnabled : true;
                 mat.uniforms.uLightingEnabled = { value: initialLightingState };
+                mat.uniforms.uDepthMode = { value: false };
+                mat.uniforms.uDepthNear = { value: 0.1 };
+                mat.uniforms.uDepthFar = { value: 10.0 };
 
                 mat.onBeforeCompile = function(shader) {
                     shader.uniforms.uLightDirection = mat.uniforms.uLightDirection;
@@ -2264,12 +2533,15 @@
                     shader.uniforms.uAmbientIntensity = mat.uniforms.uAmbientIntensity;
                     shader.uniforms.uShadowContrast = mat.uniforms.uShadowContrast;
                     shader.uniforms.uLightingEnabled = mat.uniforms.uLightingEnabled;
+                    shader.uniforms.uDepthMode = mat.uniforms.uDepthMode;
+                    shader.uniforms.uDepthNear = mat.uniforms.uDepthNear;
+                    shader.uniforms.uDepthFar = mat.uniforms.uDepthFar;
 
                     // --- Vertex Shader Modification ---
                     if (!shader.vertexShader.includes("out vec3 vNormal;")) {
                         shader.vertexShader = shader.vertexShader.replace(
                             "out vec4 vRgba;",
-                            "out vec4 vRgba;\nout vec3 vNormal;\nout vec3 vLightDir;\nuniform vec3 uLightDirection;"
+                            "out vec4 vRgba;\nout vec3 vNormal;\nout vec3 vLightDir;\nout float vViewZ;\nuniform vec3 uLightDirection;"
                         );
                     }
 
@@ -2289,6 +2561,9 @@
     
     // Transform light direction to camera (view) space in vertex shader safely
     vLightDir = normalize((viewMatrix * vec4(uLightDirection, 0.0)).xyz);
+    
+    // カメラ空間でのZ（深度値）を取得。viewCenter.z は負の値なのでマイナスを掛けます。
+    vViewZ = -viewCenter.z;
 
     vRgba = rgba;`;
 
@@ -2301,13 +2576,18 @@
                     if (!shader.fragmentShader.includes("in vec3 vNormal;")) {
                         shader.fragmentShader = shader.fragmentShader.replace(
                             "in vec4 vRgba;",
-                            "in vec4 vRgba;\nin vec3 vNormal;\nin vec3 vLightDir;\nuniform vec3 uLightColor;\nuniform vec3 uAmbientColor;\nuniform float uLightIntensity;\nuniform float uAmbientIntensity;\nuniform float uShadowContrast;\nuniform bool uLightingEnabled;"
+                            "in vec4 vRgba;\nin vec3 vNormal;\nin vec3 vLightDir;\nin float vViewZ;\nuniform vec3 uLightColor;\nuniform vec3 uAmbientColor;\nuniform float uLightIntensity;\nuniform float uAmbientIntensity;\nuniform float uShadowContrast;\nuniform bool uLightingEnabled;\nuniform bool uDepthMode;\nuniform float uDepthNear;\nuniform float uDepthFar;"
                         );
                     }
 
                     const fragmentCalculations = `
     vec4 rgba = vRgba;
-    if (uLightingEnabled) {
+    if (uDepthMode) {
+        // [uDepthNear, uDepthFar] を [1.0, 0.0] に線形マップ（近い所が白、遠い所が黒）
+        float d = (vViewZ - uDepthNear) / (uDepthFar - uDepthNear);
+        d = clamp(1.0 - d, 0.0, 1.0);
+        rgba = vec4(vec3(d), rgba.a);
+    } else if (uLightingEnabled) {
         vec3 normal = normalize(vNormal);
         // Double-sided rendering: orient normal towards view
         if (normal.z < 0.0) {
@@ -2394,6 +2674,30 @@
               if (!isPlaybackActive) {
                   needsMoreFrame = controls.update();
                   
+                  // スライダー操作中でない場合、現在の正確な状態を基準（ベース）として保存
+                  if (!window.isSliderAdjusting) {
+                      if (!window.trueModelTarget) {
+                          window.trueModelTarget = new THREE.Vector3();
+                      }
+                      window.trueModelTarget.copy(controls.target);
+
+                      window.baseTheta = controls._spherical.theta;
+                      window.basePhi = controls._spherical.phi;
+                      window.baseTarget = controls.target.clone();
+                      window.baseQuatInverse = controls._quatInverse.clone();
+                      
+                      const R = camera.position.distanceTo(controls.target);
+                      const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+                      let distance;
+                      if (s >= 0.0) {
+                          distance = R / (1.0 + Math.pow(s, 1.5) * 20.0);
+                      } else {
+                          let clampedS = Math.max(-0.98, s);
+                          distance = R / (1.0 + clampedS);
+                      }
+                      window.baseDistance = Math.max(0.1, distance);
+                  }
+                  
                   // Sync params back to Swift UI when controls move
                   if (needsMoreFrame || stopTimer > 0) {
                       if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
@@ -2405,6 +2709,8 @@
                               cameraX: camera.position.x,
                               cameraY: camera.position.y,
                               cameraZ: camera.position.z,
+                              cameraTheta: (controls._spherical && !window.isSliderAdjusting) ? (controls._spherical.theta * 180 / Math.PI) : undefined,
+                              cameraPhi:   (controls._spherical && !window.isSliderAdjusting) ? (controls._spherical.phi * 180 / Math.PI)   : undefined,
                               modelX: modelOffsetX,
                               modelY: modelOffsetY,
                               modelZ: modelOffset
@@ -2554,7 +2860,9 @@
               renderer.setSize(width, height);
           };
           this.render = function (scene, camera) {
-              renderer.render(scene, camera);
+              var _stereo = new StereoCamera2();
+              _stereo.update(camera, 1);
+              renderer.render(scene, _stereo.cameraL);
           };
           this.setOptions = function() {};
           this.end = function () {};
@@ -2661,7 +2969,7 @@
                    if (hex.length === 9) {
                        alpha = parseInt(hex.substring(7, 9), 16) / 255;
                    }
-                   _material.uniforms.uBorderColor.value.set(color.r, color.g, color.b, alpha);
+                   _material.uniforms.uBorderColor.value = new THREE.Vector4(color.r, color.g, color.b, alpha);
               }
           };
 

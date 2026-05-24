@@ -29,7 +29,8 @@ DerivedData
 *.txt
 build_log.txt
 scratch/
-build_derived_data/
+build_derived/
+*.log
 *.dmg
 .vscode/
 *.AI

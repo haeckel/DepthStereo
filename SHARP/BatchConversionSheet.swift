@@ -18,10 +18,10 @@ struct BatchConversionSheet: View {
                 HStack(spacing: 12) {
                     Image(systemName: "square.stack.3d.up.fill")
                         .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.4, green: 0.8, blue: 1.0)], startPoint: .top, endPoint: .bottom))
-                        .font(.title2)
+                        .appSemanticFont(.title2)
                     
                     Text("batch_conversion_title")
-                        .font(.system(.headline, design: .rounded))
+                        .appSemanticFont(.headline, weight: .bold)
                 }
                 
                 Spacer()
@@ -29,7 +29,7 @@ struct BatchConversionSheet: View {
                 if batchProcessor.state != .processing {
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
+                            .appSystemFont(size: 14, weight: .bold)
                             .foregroundColor(.secondary)
                             .padding(8)
                             .background(Circle().fill(Color.secondary.opacity(0.15)))
@@ -81,10 +81,10 @@ struct BatchConversionSheet: View {
             HStack(spacing: 16) {
                 Image(systemName: "info.circle.fill")
                     .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
-                    .font(.title3)
+                    .appSemanticFont(.title3)
                 
                 Text("batch_description")
-                    .font(.system(size: 15, design: .rounded))
+                    .appSystemFont(size: 15)
                     .foregroundColor(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +101,7 @@ struct BatchConversionSheet: View {
                 // Input Section
                 VStack(alignment: .leading, spacing: 10) {
                     Label("input_files_label", systemImage: "folder.badge.plus")
-                        .font(.system(.subheadline, design: .rounded).bold())
+                        .appSemanticFont(.subheadline, weight: .bold)
                         .foregroundColor(.primary)
                     
                     HStack(spacing: 12) {
@@ -123,7 +123,7 @@ struct BatchConversionSheet: View {
                         
                         Button(action: { selectInputs() }) {
                             Text("select_inputs_btn")
-                                .font(.system(.body, design: .rounded).bold())
+                                .appSemanticFont(.body, weight: .bold)
                                 .padding(.horizontal, 16)
                                 .frame(height: 40)
                         }
@@ -134,7 +134,7 @@ struct BatchConversionSheet: View {
                 // Output Section
                 VStack(alignment: .leading, spacing: 10) {
                     Label("output_folder_label", systemImage: "folder.fill.badge.plus")
-                        .font(.system(.subheadline, design: .rounded).bold())
+                        .appSemanticFont(.subheadline, weight: .bold)
                         .foregroundColor(.primary)
                     
                     HStack(spacing: 12) {
@@ -158,7 +158,7 @@ struct BatchConversionSheet: View {
                         
                         Button(action: { selectOutput() }) {
                             Text("select_output_btn")
-                                .font(.system(.body, design: .rounded).bold())
+                                .appSemanticFont(.body, weight: .bold)
                                 .padding(.horizontal, 16)
                                 .frame(height: 40)
                         }
@@ -170,13 +170,13 @@ struct BatchConversionSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label("high_precision_mode", systemImage: "sparkles")
-                        .font(.system(.subheadline, design: .rounded).bold())
+                        .appSemanticFont(.subheadline, weight: .bold)
                         .foregroundColor(.primary)
                     
                     Spacer()
                     
                     Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
-                        .font(.system(.subheadline, design: .monospaced).bold())
+                        .appSystemFont(size: 11, weight: .bold, design: .monospaced)
                         .foregroundColor(.blue)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
@@ -187,7 +187,7 @@ struct BatchConversionSheet: View {
                     .tint(.blue)
                 
                 Text("high_precision_desc")
-                    .font(.system(size: 14, design: .rounded))
+                    .appSystemFont(size: 14)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -222,7 +222,7 @@ struct BatchConversionSheet: View {
                         }
                         
                         Text("batch_start_btn")
-                            .font(.system(.headline, design: .rounded).bold())
+                            .appSemanticFont(.headline, weight: .bold)
                             .foregroundColor(
                                 (batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil) 
                                 ? .secondary 
@@ -267,14 +267,14 @@ struct BatchConversionSheet: View {
             
             VStack(spacing: 12) {
                 Text(batchProcessor.statusMessage)
-                    .font(.headline)
+                    .appSemanticFont(.headline)
                 
                 ProgressView(value: batchProcessor.progress)
                     .progressViewStyle(.linear)
                     .frame(width: 300)
                 
                 Text(String(format: "%.1f%%", batchProcessor.progress * 100))
-                    .font(.caption)
+                    .appSemanticFont(.caption)
                     .foregroundColor(.secondary)
             }
             

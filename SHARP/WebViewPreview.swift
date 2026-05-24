@@ -182,6 +182,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var nstSignal: Bool
     @Binding var saveImageSignal: Int
     @Binding var exportSpatialPhoto: Bool
+    @Binding var exportPortraitPhoto: Bool
     @Binding var imageExportResolution: String
     let isSharpMode: Bool
     @Binding var roll: Double
@@ -193,11 +194,11 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var modelOffsetY: Double
     @AppStorage("showFPS") var showFPS: Bool = false
     @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
-    @AppStorage("lightingEnabled") var lightingEnabled: Bool = true
+    @AppStorage("lightingEnabled") var lightingEnabled: Bool = false
     @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
     @AppStorage("lightElevation") var lightElevation: Double = 50.0
     @AppStorage("lightIntensity") var lightIntensity: Double = 1.0
-    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.0
+    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.2
     @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
 
     @Binding var backgroundColorBottom: String
@@ -221,6 +222,8 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var cameraX: Double
     @Binding var cameraY: Double
     @Binding var cameraZ: Double
+    @Binding var cameraTheta: Double
+    @Binding var cameraPhi: Double
 
     var config: WebViewPreviewConfig
     
@@ -233,7 +236,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -244,6 +247,7 @@ struct WebViewPreview: NSViewRepresentable {
         self._nstSignal = nstSignal
         self._saveImageSignal = saveImageSignal
         self._exportSpatialPhoto = exportSpatialPhoto
+        self._exportPortraitPhoto = exportPortraitPhoto
         self._imageExportResolution = imageExportResolution
         self.isSharpMode = isSharpMode
         self._roll = roll
@@ -272,6 +276,8 @@ struct WebViewPreview: NSViewRepresentable {
         self._cameraX = cameraX
         self._cameraY = cameraY
         self._cameraZ = cameraZ
+        self._cameraTheta = cameraTheta
+        self._cameraPhi = cameraPhi
         self.config = config
         self.isActive = isActive
         self.gpuReleaseSignal = gpuReleaseSignal
@@ -555,6 +561,11 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedDepth != depth || forceParamUpdate { changedParams["depth"] = depth; coord.lastSyncedDepth = depth }
         if coord.lastSyncedIsSwapped != isSwapped || forceParamUpdate { changedParams["isSwapped"] = isSwapped; coord.lastSyncedIsSwapped = isSwapped }
         if coord.lastSyncedRoll != roll || forceParamUpdate { changedParams["roll"] = roll; coord.lastSyncedRoll = roll }
+        if coord.hasReceivedInitialCameraParams {
+            if coord.lastSyncedCameraTheta != cameraTheta || forceParamUpdate { changedParams["cameraTheta"] = cameraTheta; coord.lastSyncedCameraTheta = cameraTheta }
+            if coord.lastSyncedCameraPhi != cameraPhi || forceParamUpdate { changedParams["cameraPhi"] = cameraPhi; coord.lastSyncedCameraPhi = cameraPhi }
+            if coord.lastSyncedSwingPivot != config.swingPivot || forceParamUpdate { changedParams["swingPivot"] = config.swingPivot; coord.lastSyncedSwingPivot = config.swingPivot }
+        }
         if coord.lastSyncedZoomSensitivity != zoomSensitivity || forceParamUpdate { changedParams["zoomSensitivity"] = zoomSensitivity; coord.lastSyncedZoomSensitivity = zoomSensitivity }
         if coord.lastSyncedBackgroundColor != backgroundColor || forceParamUpdate { changedParams["backgroundColor"] = backgroundColor; coord.lastSyncedBackgroundColor = backgroundColor }
         if coord.lastSyncedBackgroundColorBottom != backgroundColorBottom || forceParamUpdate { changedParams["backgroundColorBottom"] = backgroundColorBottom; coord.lastSyncedBackgroundColorBottom = backgroundColorBottom }
@@ -686,7 +697,7 @@ struct WebViewPreview: NSViewRepresentable {
             
             let selectedIdsKey = selectedBookmarkIds.map { $0.uuidString }.sorted().joined(separator: ",")
             let bookmarksContentKey = bookmarksToSync.map { 
-                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))" 
+                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))_\($0.lightingEnabled ?? false)_\(String(format: "%.2f", $0.lightAzimuth ?? 0.0))_\(String(format: "%.2f", $0.lightElevation ?? 0.0))_\(String(format: "%.2f", $0.lightIntensity ?? 1.0))" 
             }.joined(separator: "|")
             let bookmarkStateKey = "\(bookmarksToSync.count)_\(bookmarksContentKey)_\(config.isSmoothTransition)_\(config.isPlayContinuously)_\(config.isLoopSequence)_\(String(format: "%.2f", config.playbackSpeed))_\(config.exportPreset)_\(config.exportFrameDrop)_\(config.useFrameDrop)_\(isIndividualExportMode)_\(selectedIdsKey)"
             
@@ -807,6 +818,12 @@ struct WebViewPreview: NSViewRepresentable {
         let modelOffset: Double
         let modelOffsetX: Double
         let modelOffsetY: Double
+        
+        // リアルタイム陰影（ライティング）設定
+        let lightingEnabled: Bool?
+        let lightAzimuth: Double?
+        let lightElevation: Double?
+        let lightIntensity: Double?
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -905,6 +922,8 @@ struct WebViewPreview: NSViewRepresentable {
             queryString += "&ai=\(parent.ambientIntensity)"
             queryString += "&sc=\(parent.shadowContrast)"
 
+            self.hasReceivedInitialCameraParams = false
+
             if let plyURL = parent.url {
                 // Start security-scoped access so the app process can read this file after page load.
                 _ = plyURL.startAccessingSecurityScopedResource()
@@ -944,12 +963,16 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedStereoBorderSize: Double = -1.0
         var lastSyncedStereoBorderColor: String = ""
         var lastSyncedPreviewResolutionScale: Double = -1.0
-        var lastSyncedLightingEnabled: Bool = true
+        var lastSyncedLightingEnabled: Bool = false
         var lastSyncedLightAzimuth: Double = -999.0
         var lastSyncedLightElevation: Double = -999.0
         var lastSyncedLightIntensity: Double = -999.0
         var lastSyncedAmbientIntensity: Double = -999.0
         var lastSyncedShadowContrast: Double = -999.0
+        var lastSyncedCameraTheta: Double = -999.0
+        var lastSyncedCameraPhi: Double = -999.0
+        var hasReceivedInitialCameraParams: Bool = false
+        var lastSyncedSwingPivot: Double = -999.0
         
         var autoCaptureWorkItem: DispatchWorkItem?
         var lastProcessedReloadSignal = false
@@ -1079,7 +1102,11 @@ struct WebViewPreview: NSViewRepresentable {
                         shakeAmount: b.shakeAmount,
                         modelOffset: b.modelOffset,
                         modelOffsetX: b.modelOffsetX,
-                        modelOffsetY: b.modelOffsetY
+                        modelOffsetY: b.modelOffsetY,
+                        lightingEnabled: b.lightingEnabled,
+                        lightAzimuth: b.lightAzimuth,
+                        lightElevation: b.lightElevation,
+                        lightIntensity: b.lightIntensity
                     )
                 }
                 
@@ -1150,6 +1177,8 @@ struct WebViewPreview: NSViewRepresentable {
             lastSyncedBackgroundColorBottom = ""
             lastSyncedStereoBorderSize = -1.0
             lastSyncedStereoBorderColor = ""
+            lastSyncedCameraTheta = -999.0
+            lastSyncedCameraPhi = -999.0
         }
         private func toDouble(_ value: Any?) -> Double? {
             if let d = value as? Double { return d }
@@ -1229,6 +1258,17 @@ struct WebViewPreview: NSViewRepresentable {
                     if let cx = toDouble(body["cameraX"]), self.parent.cameraX != cx { self.parent.cameraX = cx }
                     if let cy = toDouble(body["cameraY"]), self.parent.cameraY != cy { self.parent.cameraY = cy }
                     if let cz = toDouble(body["cameraZ"]), self.parent.cameraZ != cz { self.parent.cameraZ = cz }
+                    // JS からの角度フィードバック：cameraTheta/cameraPhi を更新し、
+                    // lastSynced も同時に更新することで Swift→JS への再送信（ループ）を防ぐ
+                    if let ct = toDouble(body["cameraTheta"]), self.parent.cameraTheta != ct {
+                        self.parent.cameraTheta = ct
+                        self.lastSyncedCameraTheta = ct
+                    }
+                    if let cp = toDouble(body["cameraPhi"]), self.parent.cameraPhi != cp {
+                        self.parent.cameraPhi = cp
+                        self.lastSyncedCameraPhi = cp
+                    }
+                    self.hasReceivedInitialCameraParams = true
                     
                     if let la = toDouble(body["lightAzimuth"]), self.parent.lightAzimuth != la {
                         self.parent.lightAzimuth = la
@@ -1359,8 +1399,20 @@ struct WebViewPreview: NSViewRepresentable {
             }
 
             if message.name == "jsLog" {
-                // Forward JS console.log to Xcode debugger output
-                print("[JS] \(message.body)")
+                let logMsg = "[JS] \(message.body)"
+                print(logMsg)
+                
+                let logPath = "/Users/okano/Desktop/DEV/SplatStereo/app_run.log"
+                let logLine = "\(logMsg)\n"
+                if let fileHandle = FileHandle(forWritingAtPath: logPath) {
+                    fileHandle.seekToEndOfFile()
+                    if let data = logLine.data(using: .utf8) {
+                        fileHandle.write(data)
+                    }
+                    fileHandle.closeFile()
+                } else {
+                    try? logLine.write(toFile: logPath, atomically: true, encoding: .utf8)
+                }
             }
 
             if message.name == "playbackFinished" {
@@ -1468,6 +1520,14 @@ struct WebViewPreview: NSViewRepresentable {
                 let modelOffsetX = toDouble(body["modelOffsetX"]) ?? 0.0
                 let modelOffsetY = toDouble(body["modelOffsetY"]) ?? 0.0
                 
+                // リアルタイム陰影（ライティング）設定
+                let lightingEnabled = body["lightingEnabled"] as? Bool
+                let lightAzimuth = toDouble(body["lightAzimuth"])
+                let lightElevation = toDouble(body["lightElevation"])
+                let lightIntensity = toDouble(body["lightIntensity"])
+                let ambientIntensity = toDouble(body["ambientIntensity"])
+                let shadowContrast = toDouble(body["shadowContrast"])
+                
                 let bookmark = Bookmark(
                     id: id,
                     thumbnail: thumbnailData,
@@ -1481,7 +1541,13 @@ struct WebViewPreview: NSViewRepresentable {
                     fps: 60,
                     modelOffset: modelOffset,
                     modelOffsetX: modelOffsetX,
-                    modelOffsetY: modelOffsetY
+                    modelOffsetY: modelOffsetY,
+                    lightingEnabled: lightingEnabled,
+                    lightAzimuth: lightAzimuth,
+                    lightElevation: lightElevation,
+                    lightIntensity: lightIntensity,
+                    ambientIntensity: ambientIntensity,
+                    shadowContrast: shadowContrast
                 )
                 parent.onBookmarkCaptured?(bookmark)
             }
@@ -1637,10 +1703,11 @@ struct WebViewPreview: NSViewRepresentable {
         func promptForImageSave(url: URL?, targetWidth: Int, targetHeight: Int, nsView: WKWebView) {
             let savePanel = NSSavePanel()
             let isSpatialPhotoActive = self.parent.exportSpatialPhoto
+            let isPortraitPhotoActive = self.parent.exportPortraitPhoto
             
             let baseName = AppSettings.shared.currentProjectURL?.deletingPathExtension().lastPathComponent ?? url?.deletingPathExtension().lastPathComponent ?? "capture"
             
-            if isSpatialPhotoActive {
+            if isSpatialPhotoActive || isPortraitPhotoActive {
                 if #available(macOS 11.0, *) {
                     savePanel.allowedContentTypes = [.heic]
                 } else {
@@ -1675,6 +1742,8 @@ struct WebViewPreview: NSViewRepresentable {
                 let formatIndex: Int
                 if isSpatialPhotoActive {
                     formatIndex = 4 // 空間写真 HEIC 固定
+                } else if isPortraitPhotoActive {
+                    formatIndex = 5 // ポートレート写真 HEIC 固定
                 } else {
                     formatIndex = self.saveAccessoryController?.selectedIndex ?? 0
                 }
@@ -1687,7 +1756,7 @@ struct WebViewPreview: NSViewRepresentable {
                         var finalH = targetHeight
                         
                         // 空間写真が選択された時は、立体表示方式（Side-by-Side == 0）の影響を完全にキャンセルし、
-                        // すべての表示方式において全く同一の1眼分のアスペクト比（4K解像度：3840x2160等）に統一する
+                        // すべての表示方式において全く同一 of 1眼分のアスペクト比（4K解像度：3840x2160等）に統一する
                         if self.parent.stereoMode == 0 {
                             let sbsAspect = CGFloat(targetWidth) / CGFloat(targetHeight)
                             let singleAspect = sbsAspect / 2.0 // 片目あたりの正規アスペクト比
@@ -1739,6 +1808,60 @@ struct WebViewPreview: NSViewRepresentable {
                                 }
                             } else {
                                 print("[Swift] Failed to get spatial image data")
+                            }
+                        }
+                    } else if formatIndex == 5 {
+                        var finalW = targetWidth
+                        var finalH = targetHeight
+                        
+                        // ポートレート写真が選択された時も、立体表示方式（Side-by-Side == 0）の影響を完全にキャンセルし、
+                        // すべての表示方式において全く同一の1眼分のアスペクト比に統一する
+                        if self.parent.stereoMode == 0 {
+                            let sbsAspect = CGFloat(targetWidth) / CGFloat(targetHeight)
+                            let singleAspect = sbsAspect / 2.0
+                            
+                            let selectedRes = self.parent.imageExportResolution
+                            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
+                            let tw: Int
+                            let th: Int
+                            if singleAspect >= 1.0 {
+                                tw = Int(maxDimension)
+                                th = Int(round(maxDimension / singleAspect))
+                            } else {
+                                tw = Int(round(maxDimension * singleAspect))
+                                th = Int(maxDimension)
+                            }
+                            finalW = tw - (tw % 2)
+                            finalH = th - (th % 2)
+                            print("[Swift] Side-by-Side 立体表示をキャンセルし、ポートレート写真用にアスペクト比を1眼分（\(finalW)x\(finalH)）に統一しました")
+                        }
+                        
+                        let jsCommand = "if (typeof GetPortraitImageDataURLs === 'function') { GetPortraitImageDataURLs(\(finalW), \(finalH)) } else { null }"
+                        nsView.evaluateJavaScript(jsCommand) { result, error in
+                            if let jsonString = result as? String,
+                               let jsonData = jsonString.data(using: .utf8),
+                               let dict = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+                               let colorBase64 = dict["color"] as? String,
+                               let depthBase64 = dict["depth"] as? String,
+                               let colorData = URL(string: colorBase64).flatMap({ try? Data(contentsOf: $0) }),
+                               let depthData = URL(string: depthBase64).flatMap({ try? Data(contentsOf: $0) }),
+                               let colorImage = NSImage(data: colorData)?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                               let depthImage = NSImage(data: depthData)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                                
+                                DispatchQueue.global(qos: .userInitiated).async {
+                                    let success = PortraitPhotoExporter.export(
+                                        colorImage: colorImage,
+                                        depthImage: depthImage,
+                                        to: fileUrl
+                                    )
+                                    if !success {
+                                        print("[Swift] Portrait Photo Export Failed")
+                                    } else {
+                                        print("[Swift-Save] ✅ ポートレート写真保存成功: \(fileUrl.path)")
+                                    }
+                                }
+                            } else {
+                                print("[Swift] Failed to get portrait image data")
                             }
                         }
                     } else {

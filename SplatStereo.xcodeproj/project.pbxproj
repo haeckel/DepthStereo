@@ -11,6 +11,7 @@
 		1E0C94412F8786F400980760 /* ModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94402F8786F400980760 /* ModelDownloader.swift */; };
 		1E0C94412F8786F40098076A /* UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94402F8786F40098076A /* UpdateManager.swift */; };
 		1E0C94432F8786F400980761 /* SpatialPhotoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */; };
+		1E0C94A12F8786F400980761 /* PortraitPhotoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0C94A02F8786F400980761 /* PortraitPhotoExporter.swift */; };
 		1E66986C2F87B1BC005944B1 /* BatchConversionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */; };
 		1E66986D2F87B1BC005944B1 /* BatchProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */; };
 		1E66986F2F87C13A005944B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1E66986E2F87C13A005944B1 /* Assets.xcassets */; };
@@ -24,6 +25,7 @@
 		B10000062A00000100000001 /* VideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000082A00000100000001 /* VideoExporter.swift */; };
 		B10000072A00000100000001 /* VideoExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000092A00000100000001 /* VideoExportSheet.swift */; };
 		B20000012A00000100000001 /* gaus3d.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000012A00000100000001 /* gaus3d.html */; };
+		B20000072A00000100000001 /* portrait_template.heic in Resources */ = {isa = PBXBuildFile; fileRef = F20000072A00000100000001 /* portrait_template.heic */; };
 		B20000022A00000100000001 /* three.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000022A00000100000001 /* three.module.js */; };
 		B20000032A00000100000001 /* spark.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000032A00000100000001 /* spark.module.js */; };
 		B20000042A00000100000001 /* OrbitControls3d.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000042A00000100000001 /* OrbitControls3d.js */; };
@@ -53,6 +55,7 @@
 		1E0C94402F8786F400980760 /* ModelDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloader.swift; sourceTree = "<group>"; };
 		1E0C94402F8786F40098076A /* UpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
 		1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialPhotoExporter.swift; sourceTree = "<group>"; };
+		1E0C94A02F8786F400980761 /* PortraitPhotoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortraitPhotoExporter.swift; sourceTree = "<group>"; };
 		1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchConversionSheet.swift; sourceTree = "<group>"; };
 		1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchProcessor.swift; sourceTree = "<group>"; };
 		1E66986E2F87C13A005944B1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -68,6 +71,7 @@
 		F10000082A00000100000001 /* VideoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExporter.swift; sourceTree = "<group>"; };
 		F10000092A00000100000001 /* VideoExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExportSheet.swift; sourceTree = "<group>"; };
 		F20000012A00000100000001 /* gaus3d.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = gaus3d.html; sourceTree = "<group>"; };
+		F20000072A00000100000001 /* portrait_template.heic */ = {isa = PBXFileReference; lastKnownFileType = image.heic; name = portrait_template.heic; path = portrait_template.heic; sourceTree = "<group>"; };
 		F20000022A00000100000001 /* three.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.module.js; sourceTree = "<group>"; };
 		F20000032A00000100000001 /* spark.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = spark.module.js; sourceTree = "<group>"; };
 		F20000042A00000100000001 /* OrbitControls3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = OrbitControls3d.js; sourceTree = "<group>"; };
@@ -106,6 +110,7 @@
 				1E0C94402F8786F400980760 /* ModelDownloader.swift */,
 				1E0C94402F8786F40098076A /* UpdateManager.swift */,
 				1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */,
+				1E0C94A02F8786F400980761 /* PortraitPhotoExporter.swift */,
 				1E0C943C2F8780F700980760 /* Localizable.strings */,
 				1EFF204F2F84DCFA00AFD812 /* three.core.js */,
 				F10000032A00000100000001 /* SHARPApp.swift */,
@@ -118,6 +123,7 @@
 				F10000092A00000100000001 /* VideoExportSheet.swift */,
 				F10000072A00000100000001 /* Info.plist */,
 				F20000012A00000100000001 /* gaus3d.html */,
+				F20000072A00000100000001 /* portrait_template.heic */,
 				F20000052A00000100000001 /* help_en.html */,
 				F20000062A00000100000001 /* help_ja.html */,
 				F20000022A00000100000001 /* three.module.js */,
@@ -213,6 +219,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B20000012A00000100000001 /* gaus3d.html in Resources */,
+				B20000072A00000100000001 /* portrait_template.heic in Resources */,
 				B20000052A00000100000001 /* help_en.html in Resources */,
 				B20000062A00000100000001 /* help_ja.html in Resources */,
 				1E0C943F2F8780F700980760 /* Localizable.strings in Resources */,
@@ -237,6 +244,7 @@
 				1E0C94412F8786F400980760 /* ModelDownloader.swift in Sources */,
 				1E0C94412F8786F40098076A /* UpdateManager.swift in Sources */,
 				1E0C94432F8786F400980761 /* SpatialPhotoExporter.swift in Sources */,
+				1E0C94A12F8786F400980761 /* PortraitPhotoExporter.swift in Sources */,
 				1E66986C2F87B1BC005944B1 /* BatchConversionSheet.swift in Sources */,
 				1E66986D2F87B1BC005944B1 /* BatchProcessor.swift in Sources */,
 				B10000012A00000100000001 /* AppSettings.swift in Sources */,
@@ -393,7 +401,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.2.0;
+				CURRENT_PROJECT_VERSION = 1.3.1;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -403,7 +411,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -419,7 +427,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.2.0;
+				CURRENT_PROJECT_VERSION = 1.3.1;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -429,7 +437,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -440,9 +448,10 @@
 		1E99F0092F88E10100980760 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.2.0;
+				CURRENT_PROJECT_VERSION = 1.3.1;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -452,7 +461,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -462,9 +471,10 @@
 		1E99F00A2F88E10100980760 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.2.0;
+				CURRENT_PROJECT_VERSION = 1.3.1;
 				DEVELOPMENT_TEAM = 83V7E97Y25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -474,7 +484,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

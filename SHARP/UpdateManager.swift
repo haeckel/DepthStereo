@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import os
 
 /// アプリケーションのアップデートチェックと情報管理を行うシングルトンクラス
 class UpdateManager: ObservableObject {
@@ -11,6 +12,7 @@ class UpdateManager: ObservableObject {
     @Published var errorMessage: String?
     
     private var cancellables = Set<AnyCancellable>()
+    private let logger = Logger(subsystem: "jp.p-media.SplatStereo", category: "UpdateManager")
     
     // バージョン更新メタデータを配置するサーバーのURL
     private let updateUrl = "https://splatstereo.p-media.jp/update.json"
@@ -33,34 +35,48 @@ class UpdateManager: ObservableObject {
     
     private init() {}
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.2.0 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.0.0 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
     
     /// アップデート情報のチェック処理
     func checkForUpdates() {
-        guard !isChecking else { return }
+        guard !isChecking else { 
+            logger.info("checkForUpdates: Already checking.")
+            return 
+        }
         
         isChecking = true
         errorMessage = nil
         
         guard let url = URL(string: updateUrl) else {
+            logger.error("checkForUpdates: Invalid URL: \(self.updateUrl)")
             isChecking = false
             return
         }
         
-        URLSession.shared.dataTaskPublisher(for: url)
+        logger.info("checkForUpdates: Fetching from \(self.updateUrl) ...")
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.timeoutInterval = 15.0
+        
+        URLSession.shared.dataTaskPublisher(for: request)
             .map { $0.data }
             .decode(type: UpdateMetadata.self, decoder: JSONDecoder())
             .receive(on: DispatchQueue.main)
             .sink(receiveCompletion: { completionStatus in
                 self.isChecking = false
-                if case .failure(let error) = completionStatus {
-                    self.errorMessage = error.localizedDescription
-                    print("[UpdateManager] Error checking updates: \(error.localizedDescription)")
+                switch completionStatus {
+                case .finished:
+                    self.logger.info("checkForUpdates: Successfully finished fetching.")
+                case .failure(let error):
+                    let errorDesc = error.localizedDescription
+                    self.errorMessage = errorDesc
+                    self.logger.error("Error checking updates: \(errorDesc)")
                 }
             }, receiveValue: { metadata in
+                self.logger.info("checkForUpdates: Received metadata. latestVersion=\(metadata.latestVersion)")
                 self.latestMetadata = metadata
                 self.validateVersion(metadata: metadata)
             })
@@ -75,15 +91,24 @@ class UpdateManager: ObservableObject {
         // ユーザーが以前に「このバージョンを無視する」と選択したバージョン
         let skippedVersion = UserDefaults.standard.string(forKey: "SplatStereo_SkippedVersion") ?? ""
         
+        logger.info("validateVersion:")
+        logger.info("  - currentVersion (Bundle.main): \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "nil")")
+        logger.info("  - currentVersion (Fallback used): \(current)")
+        logger.info("  - latestVersion (Server): \(latest)")
+        logger.info("  - skippedVersion (UserDefaults): \(skippedVersion)")
+        
         if latest == skippedVersion {
+            logger.info("validateVersion: Ignored because version is skipped.")
             self.updateAvailable = false
             return
         }
         
         // バージョン比較 (最新バージョンが現在より新しいか)
         if compareVersion(current: current, latest: latest) {
+            logger.info("validateVersion: Update is available!")
             self.updateAvailable = true
         } else {
+            logger.info("validateVersion: No update needed (current >= latest).")
             self.updateAvailable = false
         }
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+
 extension Color {
     static let palestineGreen = Color(red: 0.0, green: 0.48, blue: 0.24) // #007A3D
     static let palestineRed = Color(red: 0.81, green: 0.07, blue: 0.15) // #CE1126
@@ -54,7 +55,15 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false) {
+    // リアルタイム陰影（ライティング）設定
+    var lightingEnabled: Bool?
+    var lightAzimuth: Double?
+    var lightElevation: Double?
+    var lightIntensity: Double?
+    var ambientIntensity: Double?
+    var shadowContrast: Double?
+    
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "default", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -83,10 +92,18 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.shakeAmount = shakeAmount
         self.swingPivot = swingPivot
         self.isLocked = isLocked
+        
+        self.lightingEnabled = lightingEnabled
+        self.lightAzimuth = lightAzimuth
+        self.lightElevation = lightElevation
+        self.lightIntensity = lightIntensity
+        self.ambientIntensity = ambientIntensity
+        self.shadowContrast = shadowContrast
     }
 
     enum CodingKeys: String, CodingKey {
         case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, swingPivot, shakeAmount, isLocked
+        case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
     }
 
     init(from decoder: Decoder) throws {
@@ -119,6 +136,13 @@ struct Bookmark: Identifiable, Codable, Equatable {
         swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
         shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.5
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        
+        lightingEnabled = try container.decodeIfPresent(Bool.self, forKey: .lightingEnabled)
+        lightAzimuth = try container.decodeIfPresent(Double.self, forKey: .lightAzimuth)
+        lightElevation = try container.decodeIfPresent(Double.self, forKey: .lightElevation)
+        lightIntensity = try container.decodeIfPresent(Double.self, forKey: .lightIntensity)
+        ambientIntensity = try container.decodeIfPresent(Double.self, forKey: .ambientIntensity)
+        shadowContrast = try container.decodeIfPresent(Double.self, forKey: .shadowContrast)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -151,6 +175,13 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(swingPivot, forKey: .swingPivot)
         try container.encode(shakeAmount, forKey: .shakeAmount)
         try container.encode(isLocked, forKey: .isLocked)
+        
+        try container.encodeIfPresent(lightingEnabled, forKey: .lightingEnabled)
+        try container.encodeIfPresent(lightAzimuth, forKey: .lightAzimuth)
+        try container.encodeIfPresent(lightElevation, forKey: .lightElevation)
+        try container.encodeIfPresent(lightIntensity, forKey: .lightIntensity)
+        try container.encodeIfPresent(ambientIntensity, forKey: .ambientIntensity)
+        try container.encodeIfPresent(shadowContrast, forKey: .shadowContrast)
     }
 }
 
@@ -170,12 +201,19 @@ struct ProjectSettings: Codable {
     let modelOffset: Double
     let modelOffsetX: Double
     let modelOffsetY: Double
+    
+    // プロジェクト全体のライティング設定
+    let lightingEnabled: Bool
+    let lightAzimuth: Double
+    let lightElevation: Double
+    let lightIntensity: Double
 
     enum CodingKeys: String, CodingKey {
         case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY
+        case lightingEnabled, lightAzimuth, lightElevation, lightIntensity
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -191,6 +229,11 @@ struct ProjectSettings: Codable {
         self.modelOffset = modelOffset
         self.modelOffsetX = modelOffsetX
         self.modelOffsetY = modelOffsetY
+        
+        self.lightingEnabled = lightingEnabled
+        self.lightAzimuth = lightAzimuth
+        self.lightElevation = lightElevation
+        self.lightIntensity = lightIntensity
     }
 
     init(from decoder: Decoder) throws {
@@ -210,6 +253,11 @@ struct ProjectSettings: Codable {
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
         modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
+        
+        lightingEnabled = try container.decodeIfPresent(Bool.self, forKey: .lightingEnabled) ?? false
+        lightAzimuth = try container.decodeIfPresent(Double.self, forKey: .lightAzimuth) ?? 45.0
+        lightElevation = try container.decodeIfPresent(Double.self, forKey: .lightElevation) ?? 50.0
+        lightIntensity = try container.decodeIfPresent(Double.self, forKey: .lightIntensity) ?? 1.0
     }
 }
 
@@ -288,6 +336,8 @@ struct ContentView: View {
     @State fileprivate var cameraX: Double = 0.0
     @State fileprivate var cameraY: Double = 0.0
     @State fileprivate var cameraZ: Double = 0.0
+    @State fileprivate var cameraTheta: Double = 0.0
+    @State fileprivate var cameraPhi: Double = 0.0
     
     // Sheet States
     @State fileprivate var isShowingGenerationSheet = false
@@ -349,6 +399,7 @@ struct ContentView: View {
     @State fileprivate var exportResolution = "720p"
     @State fileprivate var exportSpatialVideo = false
     @State fileprivate var exportSpatialPhoto = false
+    @State fileprivate var exportPortraitPhoto = false
     @State fileprivate var imageExportResolution = "4K"
     @State fileprivate var isPreviewing = false
     @State fileprivate var isIndividualExportMode = false
@@ -402,7 +453,12 @@ struct ContentView: View {
                 set: { settings.isShowingInspector = $0 }
             )) {
                 sidebarView()
-                    .inspectorColumnWidth(min: 280, ideal: 300, max: 400)
+                    .environment(\.dynamicTypeSize, settings.useLargeTextMode ? .accessibility3 : .medium)
+                    .inspectorColumnWidth(
+                        min: settings.useLargeTextMode ? 320 : 280,
+                        ideal: settings.useLargeTextMode ? 340 : 300,
+                        max: settings.useLargeTextMode ? 450 : 400
+                    )
             }
             .toolbar(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
             .toolbarBackground(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
@@ -467,7 +523,7 @@ struct ContentView: View {
                                     Text("キーフレームを準備中...")
                                 }
                             }
-                            .font(.body.bold()) /* サイズ拡大 */
+                            .appSemanticFont(.body, weight: .bold) /* サイズ拡大 */
                             .foregroundColor(.orange)
                             .padding(.vertical, 8)
                             .padding(.horizontal, 12)
@@ -483,53 +539,80 @@ struct ContentView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: "lock.fill")
                                         Text("複数選択中は個別に編集できません")
-                                            .font(.caption.bold())
+                                            .appSemanticFont(.caption, weight: .bold)
                                     }
                                     .foregroundColor(.orange)
                                     .padding(.bottom, 4)
                                 }
                                 
                                 Group {
-                                    Picker("aspect_ratio", selection: Binding(
-                                        get: { settings.displayMode },
-                                        set: { updateSettingsWithUndo(\.displayMode, to: $0) }
-                                    )) {
-                                        Text("aspect_native").tag(0)
-                                        Text("aspect_16_9").tag(1)
-                                        Text("aspect_4_3").tag(2)
-                                        Text("aspect_1_1").tag(3)
-                                        Text("aspect_5_6").tag(4)
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("aspect_ratio")
+                                            .appSemanticFont(.body, weight: .bold)
+                                            .foregroundColor(.primary)
+                                        
+                                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                                            AspectRatioTileButton(titleKey: "aspect_native", ratio: 0, isSelected: settings.displayMode == 0) {
+                                                updateSettingsWithUndo(\.displayMode, to: 0)
+                                            }
+                                            AspectRatioTileButton(titleKey: "aspect_16_9", ratio: 16.0/9.0, isSelected: settings.displayMode == 1) {
+                                                updateSettingsWithUndo(\.displayMode, to: 1)
+                                            }
+                                            AspectRatioTileButton(titleKey: "aspect_4_3", ratio: 4.0/3.0, isSelected: settings.displayMode == 2) {
+                                                updateSettingsWithUndo(\.displayMode, to: 2)
+                                            }
+                                            AspectRatioTileButton(titleKey: "aspect_1_1", ratio: 1.0, isSelected: settings.displayMode == 3) {
+                                                updateSettingsWithUndo(\.displayMode, to: 3)
+                                            }
+                                            AspectRatioTileButton(titleKey: "aspect_5_6", ratio: 5.0/6.0, isSelected: settings.displayMode == 4) {
+                                                updateSettingsWithUndo(\.displayMode, to: 4)
+                                            }
+                                        }
                                     }
-                                    .pickerStyle(.menu)
                                 
-                                // Stereo Settings
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("stereo_mode")
-                                        .font(.title3.bold()) /* HeadlineからTitle3に拡大 */
-                                        .foregroundColor(.primary)
-                                Picker("stereo_mode", selection: Binding(
-                                    get: { settings.stereoMode },
-                                    set: { updateSettingsWithUndo(\.stereoMode, to: $0) }
-                                )) {
-                                    Text("stereo_sbs").tag(0)
-                                    Text("stereo_lrrl").tag(1)
-                                    Text("stereo_dubois").tag(2)
-                                    Text("stereo_color_anaglyph").tag(3)
-                                    Text("stereo_gray_anaglyph").tag(4)
-                                    Text("stereo_interlaced").tag(5)
-                                    Text("stereo_2d").tag(6)
-                                }
-                                .pickerStyle(.menu)
-                            }
+                                    // Stereo Settings
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("stereo_mode")
+                                            .appSemanticFont(.body, weight: .bold)
+                                            .foregroundColor(.primary)
+                                        
+                                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                                            HoverGridButton(titleKey: "stereo_2d", iconName: "square", isSelected: settings.stereoMode == 6) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 6)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_sbs", iconName: "rectangle.split.2x1", isSelected: settings.stereoMode == 0) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 0)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_lrrl", iconName: "square.grid.2x2", isSelected: settings.stereoMode == 1) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 1)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_dubois", iconName: "eyeglasses", isSelected: settings.stereoMode == 2) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 2)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_color_anaglyph", iconName: "eyeglasses", isSelected: settings.stereoMode == 3) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 3)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_gray_anaglyph", iconName: "eyeglasses", isSelected: settings.stereoMode == 4) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 4)
+                                            }
+                                            HoverGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", isSelected: settings.stereoMode == 5) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 5)
+                                            }
+                                        }
+                                    }
                             
                             // Stereo specific controls (Focus & Depth) are disabled in 2D mode
                             Group {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("viewer_focus")
-                                            .font(.title3.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Spacer()
+                                        ResetButton(isModified: settings.focus != 0.0) {
+                                            settings.focus = 0.0
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
                                         NumericInput(value: $settings.focus, range: -100...100, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
                                         }
@@ -547,9 +630,13 @@ struct ContentView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("viewer_depth")
-                                            .font(.headline.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Spacer()
+                                        ResetButton(isModified: settings.depth != 30.0) {
+                                            settings.depth = 30.0
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
                                         NumericInput(value: $settings.depth, range: 0...200, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
                                         }
@@ -573,9 +660,13 @@ struct ContentView: View {
                                     let magnification = 50.0 / max(0.1, settings.fov)
                                     HStack {
                                         Text("viewer_zoom")
-                                            .font(.title3.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Spacer()
+                                        ResetButton(isModified: settings.fov != 45.0) {
+                                            settings.fov = 45.0
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
                                         NumericInput(value: Binding(
                                             get: { magnification },
                                             set: { settings.fov = 50.0 / max(0.1, $0) }
@@ -597,11 +688,83 @@ struct ContentView: View {
                                 }
                                 
                                 VStack(alignment: .leading, spacing: 4) {
+                                    let cameraThetaBinding = Binding<Double>(
+                                        get: {
+                                            var h = cameraTheta - 180.0
+                                            while h > 180.0 { h -= 360.0 }
+                                            while h < -180.0 { h += 360.0 }
+                                            return h
+                                        },
+                                        set: { newValue in
+                                            var t = newValue + 180.0
+                                            while t > 360.0 { t -= 360.0 }
+                                            while t < 0.0 { t += 360.0 }
+                                            cameraTheta = t
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    )
+                                    
                                     HStack {
-                                        Text("camera_roll")
-                                            .font(.title3.bold())
+                                        Text("camera_swing_h")
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Spacer()
+                                        ResetButton(isModified: cameraThetaBinding.wrappedValue != 0.0) {
+                                            cameraThetaBinding.wrappedValue = 0.0
+                                        }
+                                        NumericInput(value: cameraThetaBinding, range: -180...180, format: "%.0f") {
+                                            
+                                        }
+                                    }
+                                    Slider(value: cameraThetaBinding, in: -180...180, step: 1, onEditingChanged: { editing in
+                                        if !editing {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                    .tint(.brightBlue)
+                                }
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                                    let cameraPhiBinding = Binding<Double>(
+                                        get: { cameraPhi - initialPhi },
+                                        set: { newValue in
+                                            let p = newValue + initialPhi
+                                            cameraPhi = max(0.1, min(179.9, p))
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    )
+                                    
+                                    HStack {
+                                        Text("camera_swing_v")
+                                            .appSemanticFont(.headline, weight: .bold)
+                                            .foregroundColor(.primary)
+                                        Spacer()
+                                        ResetButton(isModified: cameraPhiBinding.wrappedValue != 0.0) {
+                                            cameraPhiBinding.wrappedValue = 0.0
+                                        }
+                                        NumericInput(value: cameraPhiBinding, range: -85...85, format: "%.0f") {
+                                            
+                                        }
+                                    }
+                                    Slider(value: cameraPhiBinding, in: -85...85, step: 1, onEditingChanged: { editing in
+                                        if !editing {
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    })
+                                    .tint(.brightBlue)
+                                }
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("camera_roll")
+                                            .appSemanticFont(.headline, weight: .bold)
+                                            .foregroundColor(.primary)
+                                        Spacer()
+                                        ResetButton(isModified: settings.roll != 0.0) {
+                                            settings.roll = 0.0
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
                                         NumericInput(value: $settings.roll, range: -90...90, format: "%.0f") {
                                             syncSelectedKeyframeFromGlobalSettings()
                                         }
@@ -624,9 +787,13 @@ struct ContentView: View {
                                         VStack(alignment: .leading, spacing: 4) {
                                             HStack {
                                                 Text("model_offset")
-                                                    .font(.headline.bold())
+                                                    .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
+                                                ResetButton(isModified: settings.modelOffset != 0.0) {
+                                                    settings.modelOffset = 0.0
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
                                                 NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
                                                 }
@@ -644,9 +811,13 @@ struct ContentView: View {
                                         VStack(alignment: .leading, spacing: 4) {
                                             HStack {
                                                 Text("model_offset_x")
-                                                    .font(.headline.bold())
+                                                    .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
+                                                ResetButton(isModified: settings.modelOffsetX != 0.0) {
+                                                    settings.modelOffsetX = 0.0
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
                                                 NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
                                                 }
@@ -664,9 +835,13 @@ struct ContentView: View {
                                         VStack(alignment: .leading, spacing: 4) {
                                             HStack {
                                                 Text("model_offset_y")
-                                                    .font(.headline.bold())
+                                                    .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
+                                                ResetButton(isModified: settings.modelOffsetY != 0.0) {
+                                                    settings.modelOffsetY = 0.0
+                                                    syncSelectedKeyframeFromGlobalSettings()
+                                                }
                                                 NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.0f") {
                                                     syncSelectedKeyframeFromGlobalSettings()
                                                 }
@@ -684,7 +859,7 @@ struct ContentView: View {
                                     .padding(.top, 8)
                                 } label: {
                                     Text("model_position_settings")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                 }
                             }
@@ -692,15 +867,18 @@ struct ContentView: View {
                                 if settings.stereoMode == 1 {
                                     VStack(alignment: .leading, spacing: 8) {
                                         Text("stereo_border_settings")
-                                            .font(.headline.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("stereo_border_size")
-                                                .font(.headline.bold())
+                                                .appSemanticFont(.headline, weight: .bold)
                                                 .foregroundColor(.primary)
                                             Spacer()
+                                            ResetButton(isModified: settings.stereoBorderSize != 2.0) {
+                                                settings.stereoBorderSize = 2.0
+                                            }
                                             NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
                                         }
                                         Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
@@ -712,7 +890,7 @@ struct ContentView: View {
                                         
                                         HStack {
                                             Text("stereo_border_color")
-                                                .font(.callout)
+                                                .appSemanticFont(.callout)
                                             Spacer()
                                             ColorPicker("", selection: Binding(
                                                 get: { Color(hex: settings.stereoBorderColor) ?? .black },
@@ -725,99 +903,12 @@ struct ContentView: View {
                                     .transition(.opacity)
                                 }
                                 
-                                // Lighting Section
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Divider()
-                                        .padding(.vertical, 4)
-                                    
-                                    Toggle(String(localized: "lighting_enabled_label"), isOn: $settings.lightingEnabled)
-                                        .font(.headline.bold())
-                                        .tint(.palestineGreen)
-
-                                    if settings.lightingEnabled {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("light_azimuth_label")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                NumericInput(value: $settings.lightAzimuth, range: 0...360, format: "%.0f")
-                                            }
-                                            Slider(value: $settings.lightAzimuth, in: 0...360, step: 1, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "lightAzimuth", value: settings.lightAzimuth) }
-                                                else { endSliderUndo(for: "lightAzimuth", property: \.lightAzimuth) }
-                                            })
-                                            .tint(.palestineGreen)
-                                        }
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("light_elevation_label")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                NumericInput(value: $settings.lightElevation, range: 0...90, format: "%.0f")
-                                            }
-                                            Slider(value: $settings.lightElevation, in: 0...90, step: 1, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "lightElevation", value: settings.lightElevation) }
-                                                else { endSliderUndo(for: "lightElevation", property: \.lightElevation) }
-                                            })
-                                            .tint(.palestineGreen)
-                                        }
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("light_intensity_label")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                NumericInput(value: $settings.lightIntensity, range: 0...2, format: "%.2f")
-                                            }
-                                            Slider(value: $settings.lightIntensity, in: 0...2, step: 0.05, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "lightIntensity", value: settings.lightIntensity) }
-                                                else { endSliderUndo(for: "lightIntensity", property: \.lightIntensity) }
-                                            })
-                                            .tint(.palestineGreen)
-                                        }
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("ambient_intensity_label")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                NumericInput(value: $settings.ambientIntensity, range: 0...2, format: "%.2f")
-                                            }
-                                            Slider(value: $settings.ambientIntensity, in: 0...2, step: 0.05, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "ambientIntensity", value: settings.ambientIntensity) }
-                                                else { endSliderUndo(for: "ambientIntensity", property: \.ambientIntensity) }
-                                            })
-                                            .tint(.palestineGreen)
-                                        }
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("shadow_contrast_label")
-                                                    .font(.subheadline.bold())
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                NumericInput(value: $settings.shadowContrast, range: 1...4, format: "%.2f")
-                                            }
-                                            Slider(value: $settings.shadowContrast, in: 1...4, step: 0.05, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "shadowContrast", value: settings.shadowContrast) }
-                                                else { endSliderUndo(for: "shadowContrast", property: \.shadowContrast) }
-                                            })
-                                            .tint(.palestineGreen)
-                                        }
-                                    }
-                                }
-                                
                                 Divider()
                                 
                                 // Background Section
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("bg_section")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     
                                     Picker("bg_mode", selection: Binding(
@@ -831,7 +922,7 @@ struct ContentView: View {
                                     
                                     HStack {
                                         Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
-                                            .font(.headline.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Spacer()
                                         ColorPicker("", selection: Binding(
@@ -844,7 +935,7 @@ struct ContentView: View {
                                     if settings.bgMode == 1 {
                                         HStack {
                                             Text("bg_color_bottom")
-                                                .font(.headline.bold())
+                                                .appSemanticFont(.headline, weight: .bold)
                                                 .foregroundColor(.primary)
                                             Spacer()
                                             ColorPicker("", selection: Binding(
@@ -872,27 +963,53 @@ struct ContentView: View {
                                 Divider()
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("coordinates_title")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                         .padding(.bottom, 2)
                                     
+                                    let displayX = cameraX
+                                    let displayY = cameraY - 0.10
+                                    let displayZ = cameraZ + 3.00
+                                    
+                                    let displayH: Double = {
+                                        var h = cameraTheta - 180.0
+                                        while h > 180.0 { h -= 360.0 }
+                                        while h < -180.0 { h += 360.0 }
+                                        return h
+                                    }()
+                                    
+                                    let displayV: Double = {
+                                        let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                                        return cameraPhi - initialPhi
+                                    }()
+                                    
                                     HStack {
                                         Text("coordinates_camera")
-                                            .font(.caption.bold())
+                                            .appSemanticFont(.footnote, weight: .bold)
                                             .foregroundColor(.secondary)
                                         Spacer()
-                                        Text(String(format: "X: %.2f  Y: %.2f  R: %.1f°", cameraX, cameraY, settings.roll))
-                                            .font(.system(.caption, design: .monospaced))
+                                        Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", displayX, displayY, displayZ))
+                                            .appSystemFont(size: 10, design: .monospaced)
+                                            .foregroundColor(.primary)
+                                    }
+                                    
+                                    HStack {
+                                        Text("coordinates_swing")
+                                            .appSemanticFont(.footnote, weight: .bold)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text(String(format: "H: %.1f°  V: %.1f°  R: %.1f°", displayH, displayV, settings.roll))
+                                            .appSystemFont(size: 10, design: .monospaced)
                                             .foregroundColor(.primary)
                                     }
                                     
                                     HStack {
                                         Text("coordinates_model")
-                                            .font(.caption.bold())
+                                            .appSemanticFont(.footnote, weight: .bold)
                                             .foregroundColor(.secondary)
                                         Spacer()
                                         Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
-                                            .font(.system(.caption, design: .monospaced))
+                                            .appSystemFont(size: 10, design: .monospaced)
                                             .foregroundColor(.primary)
                                     }
                                 }
@@ -912,7 +1029,7 @@ struct ContentView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: "lock.fill")
                                         Text("複数選択中は個別に編集できません")
-                                            .font(.caption.bold())
+                                            .appSemanticFont(.caption, weight: .bold)
                                     }
                                     .foregroundColor(.orange)
                                     .padding(.bottom, 4)
@@ -932,7 +1049,7 @@ struct ContentView: View {
                                 .opacity(isPreviewing ? 0.6 : 1.0)
                                 
                                 Toggle("show_timeline", isOn: $settings.isShowingTimeline)
-                                    .font(.subheadline)
+                                    .appSemanticFont(.subheadline)
                                     .padding(.top, 4)
                                     .tint(.brightPurple)
                                     .disabled(isPreviewing)
@@ -958,21 +1075,21 @@ struct ContentView: View {
                                             get: { isSmoothTransition },
                                             set: { updateWithUndo(\.isSmoothTransition, to: $0) }
                                         ))
-                                        .font(.subheadline)
+                                        .appSemanticFont(.subheadline)
                                         .tint(.brightTeal)
                                         
                                         Toggle("video_play_continuously", isOn: Binding(
                                             get: { isPlayContinuously },
                                             set: { updateWithUndo(\.isPlayContinuously, to: $0) }
                                         ))
-                                        .font(.subheadline)
+                                        .appSemanticFont(.subheadline)
                                         .tint(.brightTeal)
                                         
                                         Toggle("video_loop_sequence", isOn: Binding(
                                             get: { isLoopSequence },
                                             set: { updateWithUndo(\.isLoopSequence, to: $0) }
                                         ))
-                                        .font(.subheadline)
+                                        .appSemanticFont(.subheadline)
                                         .tint(.brightTeal)
                                     }
                                     
@@ -985,7 +1102,7 @@ struct ContentView: View {
                                             set: { updateWithUndo(\.useFrameDrop, to: $0) }
                                         ))
                                         .toggleStyle(.switch)
-                                        .font(.subheadline)
+                                        .appSemanticFont(.subheadline)
                                         .tint(.brightTeal)
                                         .onChange(of: useFrameDrop) { settings.isDirty = true }
                                         
@@ -993,11 +1110,14 @@ struct ContentView: View {
                                             VStack(alignment: .leading, spacing: 4) {
                                                 HStack {
                                                     Text("bookmark_frame_drop")
-                                                        .font(.headline.bold())
+                                                        .appSemanticFont(.headline, weight: .bold)
                                                         .foregroundColor(.primary)
                                                     Spacer()
+                                                    ResetButton(isModified: exportFrameDrop != 6) {
+                                                        exportFrameDrop = 6
+                                                    }
                                                     Text("\(exportFrameDrop) fps")
-                                                        .font(.headline.monospacedDigit())
+                                                        .appSemanticFont(.headline, weight: .bold)
                                                         .foregroundColor(.primary)
                                                 }
                                                 
@@ -1021,7 +1141,7 @@ struct ContentView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("video_repeats")
-                                                .font(.headline.bold())
+                                                .appSemanticFont(.headline, weight: .bold)
                                                 .foregroundColor(.primary)
                                             Spacer()
                                             NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
@@ -1036,20 +1156,15 @@ struct ContentView: View {
                                 .disabled(isPreviewing)
                                 .opacity(isPreviewing ? 0.6 : 1.0)
 
-                                HStack {
-                                    Text("video_total_length")
-                                        .font(.headline.bold())
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
-                                        .font(.headline.bold())
-                                        .foregroundColor(.primary)
-                                }
+                                Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
+                                    .appSemanticFont(.headline, weight: .bold)
+                                    .foregroundColor(.primary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 
                                 HStack(spacing: 8) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("video_res")
-                                            .font(.subheadline.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                         Picker("", selection: Binding(
                                             get: { exportResolution },
                                             set: { updateWithUndo(\.exportResolution, to: $0) }
@@ -1064,7 +1179,7 @@ struct ContentView: View {
                                     
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("video_fps")
-                                            .font(.subheadline.bold())
+                                            .appSemanticFont(.headline, weight: .bold)
                                         Picker("video_fps", selection: Binding(
                                             get: { exportFPS },
                                             set: { updateWithUndo(\.exportFPS, to: $0) }
@@ -1081,7 +1196,7 @@ struct ContentView: View {
                                 Toggle(isOn: $exportSpatialVideo) {
                                     HStack {
                                         Text("video_spatial_toggle")
-                                            .font(.subheadline.bold())
+                                            .appSemanticFont(.subheadline, weight: .bold)
                                             .foregroundColor(.primary)
                                         Image(systemName: "visionpro")
                                             .foregroundColor(.brightTeal)
@@ -1118,7 +1233,7 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("image_res")
-                                        .font(.subheadline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Picker("", selection: $imageExportResolution) {
                                         Text("720p").tag("720p")
@@ -1132,7 +1247,7 @@ struct ContentView: View {
                                 Toggle(isOn: $exportSpatialPhoto) {
                                     HStack {
                                         Text("photo_spatial_toggle")
-                                            .font(.subheadline.bold())
+                                            .appSemanticFont(.subheadline, weight: .bold)
                                              .foregroundColor(.primary)
                                         Image(systemName: "visionpro")
                                              .foregroundColor(.brightGold)
@@ -1141,6 +1256,27 @@ struct ContentView: View {
                                 .toggleStyle(SwitchToggleStyle(tint: .brightGold))
                                 .disabled(settings.stereoMode == 6)
                                 .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                                .onChange(of: exportSpatialPhoto) { _, newValue in
+                                    if newValue {
+                                        exportPortraitPhoto = false
+                                    }
+                                }
+                                
+                                Toggle(isOn: $exportPortraitPhoto) {
+                                    HStack {
+                                        Text("photo_portrait_toggle")
+                                            .appSemanticFont(.subheadline, weight: .bold)
+                                             .foregroundColor(.primary)
+                                        Image(systemName: "camera.aperture")
+                                             .foregroundColor(.brightGold)
+                                    }
+                                }
+                                .toggleStyle(SwitchToggleStyle(tint: .brightGold))
+                                .onChange(of: exportPortraitPhoto) { _, newValue in
+                                    if newValue {
+                                        exportSpatialPhoto = false
+                                    }
+                                }
                                 
                                 Button(action: { saveImageSignal += 1 }) {
                                     Label("save_image", systemImage: "camera")
@@ -2406,6 +2542,12 @@ struct ContentView: View {
         settings.modelOffsetY = 0.0
         settings.backgroundColor = "#000000FF"
         settings.backgroundColorBottom = "#333333FF"
+        settings.lightingEnabled = false
+        settings.lightAzimuth = 45.0
+        settings.lightElevation = 50.0
+        settings.lightIntensity = 1.0
+        settings.ambientIntensity = 1.2
+        settings.shadowContrast = 2.0
         resetViewer()
         settings.currentProjectPath = nil
         DispatchQueue.main.async {
@@ -2500,7 +2642,11 @@ struct ContentView: View {
             isSwapped: settings.isSwapped,
             modelOffset: settings.modelOffset,
             modelOffsetX: settings.modelOffsetX,
-            modelOffsetY: settings.modelOffsetY
+            modelOffsetY: settings.modelOffsetY,
+            lightingEnabled: settings.lightingEnabled,
+            lightAzimuth: settings.lightAzimuth,
+            lightElevation: settings.lightElevation,
+            lightIntensity: settings.lightIntensity
         )
         
         let data = ProjectData(
@@ -2560,6 +2706,11 @@ struct ContentView: View {
             settings.fov = project.settings.fov
             settings.isSwapped = project.settings.isSwapped
             
+            settings.lightingEnabled = project.settings.lightingEnabled
+            settings.lightAzimuth = project.settings.lightAzimuth
+            settings.lightElevation = project.settings.lightElevation
+            settings.lightIntensity = project.settings.lightIntensity
+            
             exportPreset = project.exportPreset
             exportDuration = project.exportDuration
             exportRepeats = project.exportRepeats
@@ -2576,9 +2727,11 @@ struct ContentView: View {
                 selectedBookmarkIds = [first.id]
                 jumpToBookmark = first
                 lastJumpedBookmarkId = first.id
+                exportSwingPivot = first.swingPivot
             } else {
                 selectedBookmarkId = nil
                 selectedBookmarkIds = []
+                exportSwingPivot = 0.0
             }
             
             // Restore PLY if path is valid
@@ -2645,6 +2798,12 @@ struct ContentView: View {
                     self.settings.modelOffsetY = 0.0
                     self.settings.backgroundColor = "#000000FF"
                     self.settings.backgroundColorBottom = "#333333FF"
+                    self.settings.lightingEnabled = false
+                    self.settings.lightAzimuth = 45.0
+                    self.settings.lightElevation = 50.0
+                    self.settings.lightIntensity = 1.0
+                    self.settings.ambientIntensity = 1.2
+                    self.settings.shadowContrast = 2.0
                     
                     self.bookmarks = []
                     self.selectedBookmarkId = nil
@@ -3197,7 +3356,8 @@ extension View {
                 BatchConversionSheet(runner: parent.runner)
             }
             .background(
-                EmptyView()
+                Color.clear
+                    .frame(width: 0, height: 0)
                     .sheet(isPresented: parent.$isShowingVideoExportSheet) {
                         VideoExportSheet(
                             exporter: parent.videoExporter,
@@ -3208,7 +3368,8 @@ extension View {
                     }
             )
             .background(
-                EmptyView()
+                Color.clear
+                    .frame(width: 0, height: 0)
                     .sheet(isPresented: parent.$isShowingUpdateSheet) {
                         UpdateNotificationSheet()
                     }
@@ -3283,11 +3444,24 @@ extension View {
                 parent.handleUnsavedChanges(before: .quit)
             }
             .onAppear {
+                if parent.updateManager.updateAvailable {
+                    parent.isShowingUpdateSheet = true
+                }
                 parent.updateManager.checkForUpdates()
             }
             .onChange(of: parent.updateManager.updateAvailable) { _, newValue in
                 if newValue {
                     parent.isShowingUpdateSheet = true
+                }
+            }
+            .alert("アップデート確認エラー", isPresented: Binding(
+                get: { parent.updateManager.errorMessage != nil },
+                set: { if !$0 { parent.updateManager.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                if let error = parent.updateManager.errorMessage {
+                    Text(error)
                 }
             }
     }
@@ -3408,6 +3582,25 @@ extension ContentView {
                 self.settings.modelOffsetX = bookmark.modelOffsetX
                 self.settings.modelOffsetY = bookmark.modelOffsetY
                 
+                if let lightingEnabled = bookmark.lightingEnabled {
+                    self.settings.lightingEnabled = lightingEnabled
+                }
+                if let lightAzimuth = bookmark.lightAzimuth {
+                    self.settings.lightAzimuth = lightAzimuth
+                }
+                if let lightElevation = bookmark.lightElevation {
+                    self.settings.lightElevation = lightElevation
+                }
+                if let lightIntensity = bookmark.lightIntensity {
+                    self.settings.lightIntensity = lightIntensity
+                }
+                if let ambientIntensity = bookmark.ambientIntensity {
+                    self.settings.ambientIntensity = ambientIntensity
+                }
+                if let shadowContrast = bookmark.shadowContrast {
+                    self.settings.shadowContrast = shadowContrast
+                }
+                
                 self.exportPreset = bookmark.videoPreset
                 self.exportOrbitAngle = bookmark.orbitAngle
                 self.exportOrbitDirection = Double(bookmark.orbitDirection)
@@ -3462,7 +3655,13 @@ extension ContentView {
                 modelOffset: newBookmark.modelOffset,
                 modelOffsetX: newBookmark.modelOffsetX,
                 modelOffsetY: newBookmark.modelOffsetY,
-                swingPivot: newBookmark.swingPivot
+                swingPivot: newBookmark.swingPivot,
+                lightingEnabled: newBookmark.lightingEnabled,
+                lightAzimuth: newBookmark.lightAzimuth,
+                lightElevation: newBookmark.lightElevation,
+                lightIntensity: newBookmark.lightIntensity,
+                ambientIntensity: newBookmark.ambientIntensity,
+                shadowContrast: newBookmark.shadowContrast
             )
             addBookmark(newBookmark, after: idx)
             
@@ -3547,6 +3746,25 @@ extension ContentView {
             self.settings.modelOffsetX = primary.modelOffsetX
             self.settings.modelOffsetY = primary.modelOffsetY
             
+            if let lightingEnabled = primary.lightingEnabled {
+                self.settings.lightingEnabled = lightingEnabled
+            }
+            if let lightAzimuth = primary.lightAzimuth {
+                self.settings.lightAzimuth = lightAzimuth
+            }
+            if let lightElevation = primary.lightElevation {
+                self.settings.lightElevation = lightElevation
+            }
+            if let lightIntensity = primary.lightIntensity {
+                self.settings.lightIntensity = lightIntensity
+            }
+            if let ambientIntensity = primary.ambientIntensity {
+                self.settings.ambientIntensity = ambientIntensity
+            }
+            if let shadowContrast = primary.shadowContrast {
+                self.settings.shadowContrast = shadowContrast
+            }
+            
             if !self.isPreviewing && !self.isExportingVideo {
                 self.exportPreset = primary.videoPreset
             }
@@ -3596,7 +3814,13 @@ extension ContentView {
                 modelOffset: content.modelOffset,
                 modelOffsetX: content.modelOffsetX,
                 modelOffsetY: content.modelOffsetY,
-                swingPivot: old.swingPivot
+                swingPivot: old.swingPivot,
+                lightingEnabled: content.lightingEnabled,
+                lightAzimuth: content.lightAzimuth,
+                lightElevation: content.lightElevation,
+                lightIntensity: content.lightIntensity,
+                ambientIntensity: content.ambientIntensity,
+                shadowContrast: content.shadowContrast
             )
             
             var newBookmarks = bookmarks
@@ -3627,6 +3851,16 @@ extension ContentView {
         bookmarks[idx].modelOffset = settings.modelOffset
         bookmarks[idx].modelOffsetX = settings.modelOffsetX
         bookmarks[idx].modelOffsetY = settings.modelOffsetY
+        bookmarks[idx].swingPivot = exportSwingPivot
+        
+        // リアルタイム陰影設定の同期
+        bookmarks[idx].lightingEnabled = settings.lightingEnabled
+        bookmarks[idx].lightAzimuth = settings.lightAzimuth
+        bookmarks[idx].lightElevation = settings.lightElevation
+        bookmarks[idx].lightIntensity = settings.lightIntensity
+        bookmarks[idx].ambientIntensity = settings.ambientIntensity
+        bookmarks[idx].shadowContrast = settings.shadowContrast
+        
         triggerKeyframeFlash(id: id)
         settings.isDirty = true
     }
@@ -3841,7 +4075,7 @@ extension ContentView {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? (outputPLYURL != nil ? String(localized: "untitled_project") : String(localized: "toolbar_new_project")))
-                        .font(.system(size: outputPLYURL == nil ? 24 : 18, weight: .black, design: .rounded))
+                        .appSystemFont(size: outputPLYURL == nil ? 24 : 18, weight: .black, design: .rounded)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     
@@ -3863,7 +4097,7 @@ extension ContentView {
                 
                 if let plyURL = outputPLYURL {
                     Text(plyURL.lastPathComponent)
-                        .font(.system(size: 13, design: .monospaced))
+                        .appSystemFont(size: 13, design: .monospaced)
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -3872,16 +4106,16 @@ extension ContentView {
                         HStack(spacing: 4) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundColor(.orange)
-                                .font(.system(size: 12))
+                                .appSystemFont(size: 12)
                             
                             Text(URL(fileURLWithPath: missingPath).lastPathComponent)
-                                .font(.system(size: 13, design: .monospaced))
+                                .appSystemFont(size: 13, design: .monospaced)
                                 .foregroundColor(.orange)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             
                             Text("relink_button")
-                                .font(.system(size: 12, weight: .bold))
+                                .appSystemFont(size: 12, weight: .bold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Color.orange.opacity(0.2))
@@ -3962,6 +4196,28 @@ extension ContentView {
         return offset
     }
 
+    private func updateVideoPreset(to newValue: String, for selectedId: UUID) {
+        guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+        var newBookmarks = bookmarks
+        newBookmarks[currentIdx].videoPreset = newValue
+        self.exportPreset = newValue
+        
+        // Initialize default values only when manually selecting from menu
+        if newValue == "swing" || newValue == "pan" {
+            newBookmarks[currentIdx].moveAmount = 1.5
+            self.exportMoveAmount = 1.5
+        } else if newValue == "circular_swing" {
+            newBookmarks[currentIdx].moveAmount = 0.253
+            self.exportMoveAmount = 0.253
+        } else if newValue == "orbit" {
+            newBookmarks[currentIdx].orbitAngle = 20.0
+            self.exportOrbitAngle = 20.0
+        }
+        
+        applyBookmarkChange(newBookmarks)
+        triggerKeyframeFlash(id: selectedId)
+    }
+
     private var bookmarkInspectorView: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let selectedId = selectedBookmarkId, 
@@ -3969,51 +4225,37 @@ extension ContentView {
                 let isLocked = bookmarks[idx].isLocked
                 
                 VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text("video_preset")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Picker("video_preset", selection: Binding(
-                            get: {
-                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return "bookmark" }
-                                return bookmarks[currentIdx].videoPreset
-                            },
-                            set: { newValue in
-                                guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                var newBookmarks = bookmarks
-                                newBookmarks[currentIdx].videoPreset = newValue
-                                self.exportPreset = newValue
-                                
-                                // Initialize default values only when manually selecting from menu
-                                if newValue == "swing" || newValue == "pan" {
-                                    newBookmarks[currentIdx].moveAmount = 1.5
-                                    self.exportMoveAmount = 1.5
-                                } else if newValue == "circular_swing" {
-                                    newBookmarks[currentIdx].moveAmount = 0.253
-                                    self.exportMoveAmount = 0.253
-                                } else if newValue == "orbit" {
-                                    newBookmarks[currentIdx].orbitAngle = 20.0
-                                    self.exportOrbitAngle = 20.0
-                                }
-                                
-                                applyBookmarkChange(newBookmarks)
-                                triggerKeyframeFlash(id: selectedId)
+                            .appSemanticFont(.body, weight: .bold)
+                            .foregroundColor(.primary)
+                        
+                        let currentPreset = bookmarks[idx].videoPreset
+                        
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                            VideoStyleGridButton(titleKey: "video_preset_bookmark", iconName: "video.fill", isSelected: currentPreset == "bookmark") {
+                                updateVideoPreset(to: "bookmark", for: selectedId)
                             }
-                        )) {
-                            Text("video_preset_bookmark").tag("bookmark")
-                            Text("video_preset_swing").tag("swing")
-                            Text("video_preset_circular_swing").tag("circular_swing")
-                            Text("video_preset_pan").tag("pan")
-                            Text("video_preset_pulse").tag("pulse")
+                            VideoStyleGridButton(titleKey: "video_preset_swing", iconName: "arrow.left.and.right", isSelected: currentPreset == "swing") {
+                                updateVideoPreset(to: "swing", for: selectedId)
+                            }
+                            VideoStyleGridButton(titleKey: "video_preset_circular_swing", iconName: "arrow.triangle.2.circlepath", isSelected: currentPreset == "circular_swing") {
+                                updateVideoPreset(to: "circular_swing", for: selectedId)
+                            }
+                            VideoStyleGridButton(titleKey: "video_preset_pan", iconName: "arrow.left.arrow.right", isSelected: currentPreset == "pan") {
+                                updateVideoPreset(to: "pan", for: selectedId)
+                            }
+                            VideoStyleGridButton(titleKey: "video_preset_pulse", iconName: "waveform.path.ecg", isSelected: currentPreset == "pulse") {
+                                updateVideoPreset(to: "pulse", for: selectedId)
+                            }
                         }
-                        .pickerStyle(.menu)
                     }
                     
                     if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
                        (bookmarks[currentIdx].videoPreset == "swing" || bookmarks[currentIdx].videoPreset == "pan") {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("video_move_axis")
-                                    .font(.headline.bold())
+                                    .appSemanticFont(.headline, weight: .bold)
                                     .foregroundColor(.primary)
                                 Picker("video_move_axis", selection: Binding(
                                     get: {
@@ -4041,73 +4283,10 @@ extension ContentView {
                         if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
                            bookmarks[currentIdx].videoPreset == "circular_swing" {
                             VStack(alignment: .leading, spacing: 8) {
-                                // 固定位置 (swingPivot 流用)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("固定位置")
-                                            .font(.headline.bold())
-                                            .foregroundColor(.primary)
-                                        Spacer()
-                                        NumericInput(value: Binding(
-                                            get: {
-                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
-                                                return bookmarks[cIdx].swingPivot
-                                            },
-                                            set: { newValue in
-                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                                var nb = bookmarks
-                                                nb[cIdx].swingPivot = newValue
-                                                self.exportSwingPivot = newValue
-                                                applyBookmarkChange(nb)
-                                            }
-                                        ), range: -1.0...1.0, format: "%.2f") {
-                                            triggerKeyframeFlash(id: selectedId)
-                                        }
-                                    }
-                                    Slider(value: Binding(
-                                        get: {
-                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
-                                            return bookmarks[cIdx].swingPivot
-                                        },
-                                        set: { newValue in
-                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                            var nb = bookmarks
-                                            nb[cIdx].swingPivot = newValue
-                                            self.exportSwingPivot = newValue
-                                            applyBookmarkChange(nb)
-                                        }
-                                    ), in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
-                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                        if editing { startSliderUndo(for: "swingPivot_cs", value: bookmarks[cIdx].swingPivot) }
-                                        else {
-                                            if let old = initialSliderValues["swingPivot_cs"], old != bookmarks[cIdx].swingPivot {
-                                                triggerKeyframeFlash(id: selectedId)
-                                            }
-                                            initialSliderValues.removeValue(forKey: "swingPivot_cs")
-                                        }
-                                    })
-                                    .tint(.brightPurple)
-                                    .frame(minHeight: 24)
-                                    .scaleEffect(0.9)
-                                    HStack {
-                                        Text("カメラ寄り")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                        Text("ターゲット (中心)")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                        Text("背景寄り")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    .padding(.horizontal, 4)
-                                }
                                 // 回転方向 (orbitDirection 流用)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("circular_swing_direction")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Picker("circular_swing_direction", selection: Binding(
                                         get: {
@@ -4130,84 +4309,26 @@ extension ContentView {
                             }
                         }
 
-                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
-                           (bookmarks[currentIdx].videoPreset == "swing" || bookmarks[currentIdx].videoPreset == "infinity") {
-                            VStack(alignment: .leading, spacing: 8) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("固定位置")
-                                            .font(.headline.bold())
-                                            .foregroundColor(.primary)
-                                        Spacer()
-                                        NumericInput(value: Binding(
-                                            get: {
-                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
-                                                return bookmarks[cIdx].swingPivot
-                                            },
-                                            set: { newValue in
-                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                                var nb = bookmarks
-                                                nb[cIdx].swingPivot = newValue
-                                                self.exportSwingPivot = newValue
-                                                applyBookmarkChange(nb)
-                                            }
-                                        ), range: -1.0...1.0, format: "%.2f") {
-                                            triggerKeyframeFlash(id: selectedId)
-                                        }
-                                    }
-                                    
-                                    Slider(value: Binding(
-                                        get: {
-                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.0 }
-                                            return bookmarks[cIdx].swingPivot
-                                        },
-                                        set: { newValue in
-                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                            var nb = bookmarks
-                                            nb[cIdx].swingPivot = newValue
-                                            self.exportSwingPivot = newValue
-                                            applyBookmarkChange(nb)
-                                        }
-                                    ), in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
-                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                        if editing { startSliderUndo(for: "swingPivot", value: bookmarks[cIdx].swingPivot) }
-                                        else {
-                                            if let old = initialSliderValues["swingPivot"], old != bookmarks[cIdx].swingPivot {
-                                                triggerKeyframeFlash(id: selectedId)
-                                            }
-                                            initialSliderValues.removeValue(forKey: "swingPivot")
-                                        }
-                                    })
-                                    .tint(.brightPurple)
-                                    .frame(minHeight: 24)
-                                    .scaleEffect(0.9)
-                                    
-                                    HStack {
-                                        Text("カメラ寄り")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                        Text("ターゲット (中心)")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                        Text("背景寄り")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    .padding(.horizontal, 4)
-                                }
-                            }
-                        }
+
                         
                         if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
                            bookmarks[currentIdx].videoPreset == "orbit" {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text("video_orbit_angle")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
+                                    ResetButton(isModified: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                        return bookmarks[cIdx].orbitAngle != 20.0
+                                    }()) {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].orbitAngle = 20.0
+                                        applyBookmarkChange(nb)
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
                                     NumericInput(value: Binding(
                                         get: {
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 20.0 }
@@ -4254,9 +4375,24 @@ extension ContentView {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text("video_intensity")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
+                                     ResetButton(isModified: {
+                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                         let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                         let defAmt = isCircular ? 0.253 : 1.5
+                                         return abs(bookmarks[cIdx].moveAmount - defAmt) > 0.0001
+                                     }()) {
+                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                         let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
+                                         let defAmt = isCircular ? 0.253 : 1.5
+                                         var nb = bookmarks
+                                         nb[cIdx].moveAmount = defAmt
+                                         self.exportMoveAmount = defAmt
+                                         applyBookmarkChange(nb)
+                                         triggerKeyframeFlash(id: selectedId)
+                                     }
                                      NumericInput(value: Binding(
                                          get: {
                                              guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
@@ -4325,9 +4461,19 @@ extension ContentView {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text("video_repeats")
-                                        .font(.headline.bold())
+                                        .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
+                                    ResetButton(isModified: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                        return bookmarks[cIdx].repeats != 1.0
+                                    }()) {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].repeats = 1.0
+                                        applyBookmarkChange(nb)
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
                                     NumericInput(value: Binding(
                                         get: {
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
@@ -4373,9 +4519,45 @@ extension ContentView {
                     
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("bookmark_duration")
-                                .font(.subheadline)
+                            Text("video_swing_pivot")
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
                             Spacer()
+                            ResetButton(isModified: exportSwingPivot != 0.0) {
+                                exportSwingPivot = 0.0
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                            NumericInput(value: $exportSwingPivot, range: -1.0...1.0, format: "%.2f") {
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        }
+                        Slider(value: $exportSwingPivot, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                            if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
+                            else {
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        })
+                        .tint(.brightPurple)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("bookmark_duration")
+                                .appSemanticFont(.headline, weight: .bold)
+                            Spacer()
+                            ResetButton(isModified: {
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    return bookmarks[idx].duration != 5.0
+                                }
+                                return false
+                            }()) {
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    var nb = bookmarks
+                                    nb[idx].duration = 5.0
+                                    applyBookmarkChange(nb)
+                                    triggerKeyframeFlash(id: selectedId)
+                                }
+                            }
                             NumericInput(value: Binding(
                                 get: { 
                                     if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
@@ -4394,7 +4576,7 @@ extension ContentView {
                                 triggerKeyframeFlash(id: selectedId)
                             }
                             Text("s")
-                                .font(.subheadline)
+                                .appSemanticFont(.headline, weight: .bold)
                                 .foregroundColor(.brightPurple)
                         }
                     
@@ -4431,8 +4613,21 @@ extension ContentView {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text("bookmark_wait_time")
-                                .font(.subheadline)
+                                .appSemanticFont(.headline, weight: .bold)
                             Spacer()
+                            ResetButton(isModified: {
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    return bookmarks[idx].waitTime != 0.0
+                                }
+                                return false
+                            }()) {
+                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                    var nb = bookmarks
+                                    nb[idx].waitTime = 0.0
+                                    applyBookmarkChange(nb)
+                                    triggerKeyframeFlash(id: selectedId)
+                                }
+                            }
                             NumericInput(value: Binding(
                                 get: { 
                                     if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
@@ -4451,7 +4646,7 @@ extension ContentView {
                                 triggerKeyframeFlash(id: selectedId)
                             }
                             Text("s")
-                                .font(.subheadline)
+                                .appSemanticFont(.headline, weight: .bold)
                                 .foregroundColor(.brightPurple)
                         }
                         
@@ -4502,16 +4697,26 @@ extension ContentView {
                                 }
                             ))
                             .toggleStyle(.switch)
-                            .font(.caption)
+                            .appSemanticFont(.subheadline)
                             .tint(.brightPurple)
                             
                             if bookmarks[idx].useFrameDrop {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("bookmark_frame_drop")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
+                                            .appSemanticFont(.headline, weight: .bold)
+                                            .foregroundColor(.primary)
                                         Spacer()
+                                        ResetButton(isModified: {
+                                            guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                            return bookmarks[currentIdx].fps != 10
+                                        }()) {
+                                            guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[currentIdx].fps = 10
+                                            applyBookmarkChange(nb)
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
                                         NumericInput(value: Binding(
                                             get: {
                                                 guard let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 10.0 }
@@ -4527,7 +4732,7 @@ extension ContentView {
                                             triggerKeyframeFlash(id: selectedId)
                                         }
                                         Text("fps")
-                                            .font(.subheadline)
+                                            .appSemanticFont(.headline, weight: .bold)
                                             .foregroundColor(.brightPurple)
                                     }
                                     
@@ -4583,7 +4788,7 @@ extension ContentView {
                                 }
                             ))
                             .toggleStyle(.switch)
-                            .font(.caption)
+                            .appSemanticFont(.subheadline)
                             .tint(.brightPurple)
                             
                             if bookmarks[idx].useCameraShake {
@@ -4592,9 +4797,19 @@ extension ContentView {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("hand_shake_speed")
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
+                                                .appSemanticFont(.headline, weight: .bold)
+                                                .foregroundColor(.primary)
                                             Spacer()
+                                            ResetButton(isModified: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                                return bookmarks[cIdx].shakeSpeed != 5
+                                            }()) {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].shakeSpeed = 5
+                                                applyBookmarkChange(nb)
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
                                             NumericInput(value: Binding(
                                                 get: {
                                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 5.0 }
@@ -4645,9 +4860,19 @@ extension ContentView {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
                                             Text("hand_shake_amount")
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
+                                                .appSemanticFont(.headline, weight: .bold)
+                                                .foregroundColor(.primary)
                                             Spacer()
+                                            ResetButton(isModified: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
+                                                return bookmarks[cIdx].shakeAmount != 0.5
+                                            }()) {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].shakeAmount = 0.5
+                                                applyBookmarkChange(nb)
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
                                             NumericInput(value: Binding(
                                                 get: {
                                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.5 }
@@ -4703,8 +4928,8 @@ extension ContentView {
                     
                     VStack(alignment: .leading, spacing: 4) {
                         Text("interpolation_title")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
                         Picker("", selection: Binding(
                             get: { 
                                 if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
@@ -4730,13 +4955,108 @@ extension ContentView {
                     }
                     .padding(.vertical, 4)
 
+                    Toggle(String(localized: "lighting_enabled_label"), isOn: Binding(
+                        get: { settings.lightingEnabled },
+                        set: { newValue in
+                            settings.lightingEnabled = newValue
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .appSemanticFont(.headline, weight: .bold)
+                    .tint(.brightPurple)
+                    .padding(.vertical, 4)
+
+                    if settings.lightingEnabled {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("ライティング設定")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("light_azimuth_label")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: settings.lightAzimuth != 45.0) {
+                                        settings.lightAzimuth = 45.0
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                    NumericInput(value: $settings.lightAzimuth, range: 0...360, format: "%.0f") {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                }
+                                Slider(value: $settings.lightAzimuth, in: 0...360, step: 1, onEditingChanged: { editing in
+                                    if editing { startSliderUndo(for: "lightAzimuth", value: settings.lightAzimuth) }
+                                    else {
+                                        endSliderUndo(for: "lightAzimuth", property: \.lightAzimuth)
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                })
+                                .tint(.brightPurple)
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("light_elevation_label")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: settings.lightElevation != 50.0) {
+                                        settings.lightElevation = 50.0
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                    NumericInput(value: $settings.lightElevation, range: 0...90, format: "%.0f") {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                }
+                                Slider(value: $settings.lightElevation, in: 0...90, step: 1, onEditingChanged: { editing in
+                                    if editing { startSliderUndo(for: "lightElevation", value: settings.lightElevation) }
+                                    else {
+                                        endSliderUndo(for: "lightElevation", property: \.lightElevation)
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                })
+                                .tint(.brightPurple)
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("light_intensity_label")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: settings.lightIntensity != 1.0) {
+                                        settings.lightIntensity = 1.0
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                    NumericInput(value: $settings.lightIntensity, range: 0...2, format: "%.2f") {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                }
+                                Slider(value: $settings.lightIntensity, in: 0...2, step: 0.05, onEditingChanged: { editing in
+                                    if editing { startSliderUndo(for: "lightIntensity", value: settings.lightIntensity) }
+                                    else {
+                                        endSliderUndo(for: "lightIntensity", property: \.lightIntensity)
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                })
+                                .tint(.brightPurple)
+                            }
+                            
+                            Divider()
+                                .padding(.vertical, 4)
+                        }
+                    }
+
                     HStack {
                         Spacer()
                         Button(action: {
                             duplicateBookmark(id: selectedId)
                         }) {
                             Label("bookmark_duplicate_btn", systemImage: "plus.square.on.square")
-                                .font(.subheadline)
+                                .appSemanticFont(.subheadline)
                                 .fontWeight(.medium)
                         }
                         .buttonStyle(.bordered)
@@ -4765,7 +5085,7 @@ extension ContentView {
                             }
                         }) {
                             Label("bookmark_delete_btn", systemImage: "trash")
-                                .font(.subheadline)
+                                .appSemanticFont(.subheadline)
                                 .fontWeight(.medium)
                         }
                         .buttonStyle(.bordered)
@@ -4778,7 +5098,7 @@ extension ContentView {
                 .transition(.opacity)
             } else {
                 Text("bookmark_not_selected")
-                    .font(.caption)
+                    .appSemanticFont(.caption)
                     .foregroundColor(.secondary)
                     .italic()
             }
@@ -5071,7 +5391,7 @@ struct NumericInput: View {
     var body: some View {
         TextField("", text: $textValue)
             .textFieldStyle(.plain)
-            .font(.headline.monospacedDigit())
+            .font(Font.appSemantic(.headline).monospacedDigit())
             .foregroundColor(.primary)
             .multilineTextAlignment(.trailing)
             .frame(width: 60)
@@ -5161,6 +5481,7 @@ extension ContentView {
             nstSignal: $nstSignal,
             saveImageSignal: $saveImageSignal,
             exportSpatialPhoto: $exportSpatialPhoto,
+            exportPortraitPhoto: $exportPortraitPhoto,
             imageExportResolution: $imageExportResolution,
             isSharpMode: settings.isSharpMode,
             roll: $settings.roll,
@@ -5191,6 +5512,8 @@ extension ContentView {
             cameraX: $cameraX,
             cameraY: $cameraY,
             cameraZ: $cameraZ,
+            cameraTheta: $cameraTheta,
+            cameraPhi: $cameraPhi,
             config: config,
             isActive: true,
             gpuReleaseSignal: gpuReleaseSignal,
@@ -5407,5 +5730,330 @@ extension View {
         self.modifier(CustomTooltipModifier(text: text, delay: delay))
     }
 }
+
+struct ResetButton: View {
+    let isModified: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.counterclockwise")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(isModified ? .blue : .secondary.opacity(0.3))
+                .padding(4)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(isModified ? Color.blue.opacity(0.1) : Color.clear)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isModified)
+        .help("デフォルト値にリセット")
+    }
+}
+
+
+// MARK: - Premium UI Custom Selectors
+
+struct AnaglyphGlassesView: View {
+    let isSelected: Bool
+    
+    var body: some View {
+        HStack(spacing: 0) {
+            // 左ヒンジ
+            RoundedRectangle(cornerRadius: 1)
+                .fill(isSelected ? Color.white : Color.primary)
+                .frame(width: 2, height: 6)
+            
+            Spacer().frame(width: 1)
+            
+            // 左レンズ (シアン/青)
+            ZStack {
+                Circle()
+                    .fill(Color(red: 0.0, green: 0.7, blue: 0.95).opacity(0.85))
+                    .frame(width: 11, height: 11)
+                Circle()
+                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+                    .frame(width: 14, height: 14)
+            }
+            
+            // ブリッジ (鼻あて)
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 3))
+                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
+            }
+            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+            .frame(width: 4, height: 4)
+            
+            // 右レンズ (赤)
+            ZStack {
+                Circle()
+                    .fill(Color(red: 0.9, green: 0.1, blue: 0.15).opacity(0.85))
+                    .frame(width: 11, height: 11)
+                Circle()
+                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+                    .frame(width: 14, height: 14)
+            }
+            
+            Spacer().frame(width: 1)
+            
+            // 右ヒンジ
+            RoundedRectangle(cornerRadius: 1)
+                .fill(isSelected ? Color.white : Color.primary)
+                .frame(width: 2, height: 6)
+        }
+        .frame(width: 38, height: 18)
+    }
+}
+
+struct PolarizedGlassesView: View {
+    let isSelected: Bool
+    
+    var body: some View {
+        HStack(spacing: 0) {
+            // 左ヒンジ
+            RoundedRectangle(cornerRadius: 1)
+                .fill(isSelected ? Color.white : Color.primary)
+                .frame(width: 2, height: 6)
+            
+            Spacer().frame(width: 1)
+            
+            // 左レンズ (偏光: 斜め45度スリット「／」)
+            ZStack {
+                // レンズベース (偏光フィルターのダークグレー半透明)
+                Circle()
+                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
+                    .frame(width: 11, height: 11)
+                
+                // 偏光スリット線「／」
+                GeometryReader { geo in
+                    Path { path in
+                        for i in stride(from: -5, through: 15, by: 3) {
+                            path.move(to: CGPoint(x: CGFloat(i), y: geo.size.height))
+                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: 0))
+                        }
+                    }
+                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
+                }
+                .frame(width: 11, height: 11)
+                .clipShape(Circle())
+                
+                // フレーム枠
+                Circle()
+                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+                    .frame(width: 14, height: 14)
+            }
+            
+            // ブリッジ (鼻あて)
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 3))
+                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
+            }
+            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+            .frame(width: 4, height: 4)
+            
+            // 右レンズ (偏光: 斜め-45度スリット「＼」)
+            ZStack {
+                // レンズベース (偏光フィルターのダークグレー半透明)
+                Circle()
+                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
+                    .frame(width: 11, height: 11)
+                
+                // 偏光スリット線「＼」
+                GeometryReader { geo in
+                    Path { path in
+                        for i in stride(from: -5, through: 15, by: 3) {
+                            path.move(to: CGPoint(x: CGFloat(i), y: 0))
+                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: geo.size.height))
+                        }
+                    }
+                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
+                }
+                .frame(width: 11, height: 11)
+                .clipShape(Circle())
+                
+                // フレーム枠
+                Circle()
+                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
+                    .frame(width: 14, height: 14)
+            }
+            
+            Spacer().frame(width: 1)
+            
+            // 右ヒンジ
+            RoundedRectangle(cornerRadius: 1)
+                .fill(isSelected ? Color.white : Color.primary)
+                .frame(width: 2, height: 6)
+        }
+        .frame(width: 38, height: 18)
+    }
+}
+
+struct HoverGridButton: View {
+    let titleKey: String
+    let iconName: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                if iconName == "eyeglasses" {
+                    AnaglyphGlassesView(isSelected: isSelected)
+                        .frame(height: 18)
+                } else if iconName == "polarized.glasses" {
+                    PolarizedGlassesView(isSelected: isSelected)
+                        .frame(height: 18)
+                } else {
+                    Image(systemName: iconName)
+                        .font(.system(size: 18, weight: .bold))
+                }
+                Text(LocalizedStringKey(titleKey))
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundColor(isSelected ? .white : .primary)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: Color.brightBlue.opacity(0.35), radius: 4, x: 0, y: 2)
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isSelected ? Color.brightBlue : Color.clear, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(isHovered ? 1.03 : 1.0)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isHovered)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isSelected)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+struct AspectRatioTileButton: View {
+    let titleKey: String
+    let ratio: CGFloat
+    let isSelected: Bool
+    let action: () -> Void
+    
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack {
+                    if ratio == 0 {
+                        Image(systemName: "macbook.and.ipad")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(isSelected ? .white : .secondary)
+                    } else {
+                        RoundedRectangle(cornerRadius: 2)
+                            .stroke(isSelected ? Color.white : Color.primary.opacity(0.6), lineWidth: 1.5)
+                            .background(RoundedRectangle(cornerRadius: 2).fill(isSelected ? Color.white.opacity(0.2) : Color.clear))
+                            .frame(width: ratio >= 1.0 ? 20 : 20 * ratio, height: ratio >= 1.0 ? 20 / ratio : 20)
+                    }
+                }
+                .frame(width: 24, height: 22)
+                
+                Text(LocalizedStringKey(titleKey))
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundColor(isSelected ? .white : .primary)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: Color.brightBlue.opacity(0.35), radius: 4, x: 0, y: 2)
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isSelected ? Color.brightBlue : Color.clear, lineWidth: 1.2)
+            }
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(isHovered ? 1.03 : 1.0)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isHovered)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isSelected)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+struct VideoStyleGridButton: View {
+    let titleKey: String
+    let iconName: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: iconName)
+                    .font(.system(size: 18, weight: .bold))
+                Text(LocalizedStringKey(titleKey))
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundColor(isSelected ? .white : .primary)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: Color.brightPurple.opacity(0.35), radius: 4, x: 0, y: 2)
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isSelected ? Color.brightPurple : Color.clear, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(isHovered ? 1.03 : 1.0)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isHovered)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isSelected)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+
+
 
 

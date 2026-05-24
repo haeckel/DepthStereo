@@ -12,6 +12,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Disable automatic window restoration
         NSApplication.shared.isAutomaticCustomizeTouchBarMenuItemEnabled = false
         UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
+        
+        // Reset lightingEnabled to false once for migration to the new default
+        if !UserDefaults.standard.bool(forKey: "didMigrateLightingDefaultFalse_v3") {
+            UserDefaults.standard.set(false, forKey: "lightingEnabled")
+            UserDefaults.standard.set(true, forKey: "didMigrateLightingDefaultFalse_v3")
+        }
     }
     
     func applicationWillFinishLaunching(_ notification: Notification) {}
@@ -529,6 +535,17 @@ struct AppSettingsView: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
+                        Toggle("表示文字サイズを拡大", isOn: $settings.useLargeTextMode)
+                            .font(.system(.headline, design: .rounded))
+                            .tint(.palestineGreen)
+                        
+                        Text("老眼や視覚サポートが必要な方向けに、インスペクターを含むUI全体の文字サイズを拡大します。")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
+                            
+                        Divider()
+                            .padding(.vertical, 4)
+
                         Text("zoom_sensitivity_label \(settings.zoomSensitivity, specifier: "%.1f")")
                             .font(.system(.headline, design: .rounded))
                         
@@ -547,17 +564,6 @@ struct AppSettingsView: View {
                             .tint(.palestineGreen)
                             
                         Text("show_fps_description")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            
-                        Divider()
-                            .padding(.vertical, 4)
-
-                        Toggle(String(localized: "lighting_enabled_label"), isOn: $settings.lightingEnabled)
-                            .font(.system(.headline, design: .rounded))
-                            .tint(.palestineGreen)
-                            
-                        Text("lighting_enabled_description")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
                             
@@ -921,7 +927,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.2.0 (1.2.0)")
+                    Text("Version 1.3.1 (1.3.1)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

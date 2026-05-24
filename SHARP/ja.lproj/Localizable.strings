@@ -28,14 +28,17 @@
 "stereo_2d" = "2D";
 "stereo_sbs" = "Side-by-Side";
 "stereo_lrrl" = "LR/RL";
-"stereo_dubois" = "Duboisアナグリフ";
-"stereo_color_anaglyph" = "カラーアナグリフ";
-"stereo_gray_anaglyph" = "グレイアナグリフ";
+"stereo_dubois" = "Dubois";
+"stereo_color_anaglyph" = "カラー";
+"stereo_gray_anaglyph" = "グレイ";
 "stereo_interlaced" = "インターレース";
 "viewer_focus" = "ステレオウインドウ";
 "viewer_depth" = "ステレオベース";
-"viewer_zoom" = "ズーム (倍率)";
-"camera_roll" = "カメラロール (傾き)";
+"viewer_zoom" = "ズーム";
+"camera_roll" = "カメラロール";
+"camera_swing_h" = "水平スイング";
+"camera_swing_v" = "垂直スイング";
+"swing_pivot" = "スイング支点";
 "model_offset" = "モデル位置 (前後)";
 "model_offset_x" = "モデル位置 (左右)";
 "model_offset_y" = "モデル位置 (上下)";
@@ -44,10 +47,10 @@
 "stereo_border_settings" = "境界線の設定";
 "stereo_border_size" = "線の太さ";
 "stereo_border_color" = "線の色";
-"viewer_zoom_label %.1f" = "ズーム (倍率): (%.1f)";
+"viewer_zoom_label %.1f" = "ズーム: (%.1f)";
 "zoom_sensitivity_label %.1f" = "ズーム感度 (操作速度): (%.1f)";
-"camera_roll_label" = "カメラロール (傾き): ";
-"camera_roll_label %lld" = "カメラロール (傾き): (%lld)";
+"camera_roll_label" = "カメラロール: ";
+"camera_roll_label %lld" = "カメラロール: (%lld)";
 "model_offset_label %lld" = "モデル位置 (前後): (%lld)";
 "swap_lr" = "左右スワップ";
 "reset_button" = "表示設定をリセットする";
@@ -64,6 +67,7 @@
 "coordinates_title" = "絶対座標";
 "coordinates_camera" = "カメラ:";
 "coordinates_model" = "モデル:";
+"coordinates_swing" = "スイング:";
 
 "model_position_settings" = "モデルの位置";
 
@@ -258,6 +262,7 @@
 "video_fps" = "FPS";
 "video_spatial_toggle" = "空間ビデオ (MV-HEVC)";
 "photo_spatial_toggle" = "空間写真 (HEIC)";
+"photo_portrait_toggle" = "ポートレート写真 (HEIC)";
 "video_preview_start" = "再生";
 "video_preview_stop" = "停止";
 "video_export_btn" = "動画を書き出す";
@@ -345,13 +350,13 @@
 
 "show_fps_label" = "プレビューFPSを表示";
 "show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
-"lighting_enabled_label" = "リアルタイム陰影（ライティング）を有効化";
+"lighting_enabled_label" = "ライティングを有効化";
 "lighting_enabled_description" = "3Dスプラット形状から疑似法線を動的に算出し、平行光源による立体的な陰影を付与します。オフにするとオリジナルの発光色に戻ります。";
-"light_azimuth_label" = "光源水平角 (Azimuth)";
-"light_elevation_label" = "光源仰角 (Elevation)";
-"light_intensity_label" = "光源光量 (Light Intensity)";
-"ambient_intensity_label" = "環境光量 (Ambient Intensity)";
-"shadow_contrast_label" = "彫りの深さ (Shadow Contrast)";
+"light_azimuth_label" = "光源水平角";
+"light_elevation_label" = "光源仰角";
+"light_intensity_label" = "光源光量";
+"ambient_intensity_label" = "環境光量";
+"shadow_contrast_label" = "彫りの深さ";
 
 "preview_resolution_label" = "プレビュー解像度";
 "preview_resolution_description" = "プレビュー再生時のレンダリング解像度を調整します。低スペックのMacで動作が重い場合は、解像度を下げることで再生が滑らかになります。";

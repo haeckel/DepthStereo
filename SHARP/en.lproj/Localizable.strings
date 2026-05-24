@@ -27,14 +27,17 @@
 "stereo_2d" = "2D";
 "stereo_sbs" = "Side-by-Side";
 "stereo_lrrl" = "LR/RL";
-"stereo_dubois" = "Dubois Anaglyph";
-"stereo_color_anaglyph" = "Color Anaglyph";
-"stereo_gray_anaglyph" = "Gray Anaglyph";
+"stereo_dubois" = "Dubois";
+"stereo_color_anaglyph" = "Color";
+"stereo_gray_anaglyph" = "Gray";
 "stereo_interlaced" = "Interlaced";
 "viewer_focus" = "Focus";
 "viewer_depth" = "Stereo Base";
-"viewer_zoom" = "Zoom (Magnification)";
-"camera_roll" = "Camera Roll (Tilt)";
+"viewer_zoom" = "Zoom";
+"camera_roll" = "Camera Roll";
+"camera_swing_h" = "Horizontal Swing";
+"camera_swing_v" = "Vertical Swing";
+"swing_pivot" = "Swing Pivot";
 "model_offset" = "Model Offset (Z)";
 "model_offset_x" = "Model Offset (Left/Right)";
 "model_offset_y" = "Model Offset (Up/Down)";
@@ -43,10 +46,10 @@
 "stereo_border_settings" = "Border Settings";
 "stereo_border_size" = "Border Size";
 "stereo_border_color" = "Border Color";
-"viewer_zoom_label %.1f" = "Zoom (Magnification): (%.1f)";
+"viewer_zoom_label %.1f" = "Zoom: (%.1f)";
 "zoom_sensitivity_label %.1f" = "Zoom Sensitivity (Mouse): (%.1f)";
-"camera_roll_label" = "Camera Roll (Tilt): ";
-"camera_roll_label %lld" = "Camera Roll (Tilt): (%lld)";
+"camera_roll_label" = "Camera Roll: ";
+"camera_roll_label %lld" = "Camera Roll: (%lld)";
 "model_offset_label %lld" = "Model Offset (Z): (%lld)";
 "swap_lr" = "Swap L/R";
 "reset_button" = "Reset";
@@ -63,6 +66,7 @@
 "coordinates_title" = "Absolute Coordinates";
 "coordinates_camera" = "Camera:";
 "coordinates_model" = "Model:";
+"coordinates_swing" = "Swing:";
 
 "model_position_settings" = "Model Position";
 
@@ -257,6 +261,7 @@
 "video_fps" = "FPS";
 "video_spatial_toggle" = "Spatial Video (MV-HEVC)";
 "photo_spatial_toggle" = "Spatial Photo (HEIC)";
+"photo_portrait_toggle" = "Portrait Photo (HEIC)";
 "video_preview_start" = "Play";
 "video_preview_stop" = "Stop";
 "video_export_btn" = "Export Video";
@@ -344,7 +349,7 @@
 
 "show_fps_label" = "Show Preview FPS";
 "show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
-"lighting_enabled_label" = "Enable Real-time Shading (Lighting)";
+"lighting_enabled_label" = "Enable Lighting";
 "lighting_enabled_description" = "Dynamically computes pseudo-normals from the 3D splats' shape to apply realistic lighting. Disable to return to the original emission color.";
 "light_azimuth_label" = "Light Horizontal Angle (Azimuth)";
 "light_elevation_label" = "Light Vertical Angle (Elevation)";

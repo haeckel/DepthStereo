@@ -59,6 +59,11 @@
                 <li><a href="#icon-en">3.9 Custom File Icon, Zoom Auto-save & Keyboard Bypass (v1.2.0)</a></li>
                 <li><a href="#lighting-en">3.10 3DGS Custom Lighting Controls (v1.2.0)</a></li>
                 <li><a href="#update-manager-en">3.11 Update Manager Isolation & SwiftUI Sheet Fix (v1.2.0)</a></li>
+                <li><a href="#lighting-fix-en">3.12 Custom Lighting Parameters Save & Restore Fix (v1.3.0)</a></li>
+                <li><a href="#font-size-en">3.13 UI Text Size Expansion (Large Text Mode) (v1.3.0)</a></li>
+                <li><a href="#reset-btn-en">3.14 Individual Parameter Reset Buttons (v1.3.0)</a></li>
+                <li><a href="#lighting-default-en">3.15 Default Lighting Settings Optimization & Migration (v1.3.0)</a></li>
+                <li><a href="#v131-updates-en">3.16 Camera Swing Angle Display, Portrait HEIC Export, 2D Alignment Fix & UI Optimization (v1.3.1)</a></li>
                 <li><a href="#view-en">4. Display Settings</a></li>
                 <li><a href="#anim-en">5. Keyframes</a></li>
                 <li><a href="#export-en">6. Export Settings</a></li>
@@ -69,7 +74,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.2.0)</div>
+                <div class="lang-switch-info">English Manual (v1.3.1)</div>
                 
                 <section id="intro-en">
                     <h2>1. Introduction</h2>
@@ -153,6 +158,56 @@
                         <li><strong>Encapsulated Update Manager:</strong> Isolated the update check algorithms and notification UI sheet into a standalone Swift module (<code>UpdateManager.swift</code>). This protects the update workflow from any unintended regressions during future development.</li>
                         <li><strong>SwiftUI Multi-Sheet Collision Fix:</strong> Resolved SwiftUI sheet presentation clashes where having multiple sheets (batch converter, video exporter, update dialog) bound to a single container would block the presentation of the update notification dialog on app startup.</li>
                         <li><strong>Safe Attachment Architecture via EmptyView:</strong> Deployed a secure sheet distribution design utilizing <code>EmptyView().background()</code>, allowing the launch update notification to present with ultimate reliability and zero UI conflicts.</li>
+                    </ul>
+                </section>
+ 
+                <section id="lighting-fix-en">
+                    <h2>3.12 Keyframe Custom Lighting Parameters Save & Restore Fix (v1.3.0)</h2>
+                    <p>SplatStereo v1.3.0 addresses and resolves a critical issue within the custom shading and lighting controls, guaranteeing that individual keyframe lighting adjustments are strictly persistent and restored.</p>
+                    <ul class="feature-list">
+                        <li><strong>Strict Data Persistence on Timeline Operations:</strong> When adding, updating (overwriting), or duplicating keyframes (bookmarks) on the timeline, the active custom lighting values (light azimuth, elevation, intensity, ambient intensity, and shadow contrast) are securely saved and bundled into the keyframe data, avoiding sync gaps or default reset bugs.</li>
+                        <li><strong>Seamless Keyframe Transitions & Playback Restoration:</strong> Selecting a keyframe on the timeline, or playing back an animation path, correctly synchronizes shader uniforms in Three.js and Swift UI Inspector sliders without any delay. This establishes a fully consistent data architecture that lets you compose stunning 3D animations with dynamically animated lighting.</li>
+                    </ul>
+                </section>
+
+                <section id="font-size-en">
+                    <h2>3.13 UI Text Size Expansion (Large Text Mode) (v1.3.0)</h2>
+                    <p>SplatStereo v1.3.0 introduces "Large Text Mode" to dynamically scale overall UI typography, providing accessibility support and enhanced readability for high-resolution displays.</p>
+                    <ul class="feature-list">
+                        <li><strong>~1.2x Text Size Scaling:</strong> By toggling the newly added "Large Text Mode (Scale UI Text)" option in AppSettings, all user interface elements—including the detailed inspector panels—are seamlessly enlarged by approximately 1.2x.</li>
+                        <li><strong>Semantic Typography Integration:</strong> Standardized and unified the application-wide font declarations under semantic hooks (such as <code>appSemanticFont</code> and <code>appSystemFont</code>). This guarantees that toggling Large Text Mode scales all labels, inputs, and descriptions in a beautifully balanced, consistent layout, significantly boosting accessibility.</li>
+                    </ul>
+                </section>
+
+                <section id="reset-btn-en">
+                    <h2>3.14 Individual Parameter Reset Buttons (v1.3.0)</h2>
+                    <p>To improve convenience during inspector fine-tuning, we have added individual reset buttons next to various sliders and text fields, allowing quick restoration to standard default values.</p>
+                    <ul class="feature-list">
+                        <li><strong>Dedicated Parameter Restores:</strong> A "counter-clockwise arrow" icon is now positioned directly adjacent to sliders and input boxes (including focus, stereo base, zoom, camera roll, model offset, and custom lighting parameters).</li>
+                        <li><strong>Intuitive and Safe Adjustments:</strong> Rather than resetting the entire project or section, you can target and restore single parameters independently. This simplifies visual experimentation and offers a highly responsive, comfortable creative workflow.</li>
+                    </ul>
+                </section>
+
+                <section id="lighting-default-en">
+                    <h2>3.15 Default Lighting Settings Optimization & Migration (v1.3.0)</h2>
+                    <p>Optimized the default configuration of the real-time lighting system to guarantee excellent visual consistency and rendering stability upon initial 3D model loads.</p>
+                    <ul class="feature-list">
+                        <li><strong>Optimized Preset Defaults:</strong> The default state of custom lighting for new projects or fresh model loads is now set to <code>false</code> (OFF), displaying the model's native captured colors immediately. Additionally, the default ambient intensity is adjusted to <code>1.2</code>, preventing severe darkening and delivering natural contrast once custom lighting is enabled.</li>
+                        <li><strong>Automatic Version Migration:</strong> Seamlessly load existing project files created in version v1.2.1 or lower. Integrated the <code>didMigrateLightingDefaultFalse_v3</code> logic in the app launch pipeline to safely migrate previous settings without data loss or visual regressions.</li>
+                    </ul>
+                </section>
+
+                <section id="v131-updates-en">
+                    <h2>3.16 Camera Swing Angle Display, Portrait HEIC Export, 2D Alignment Fix & UI Optimization (v1.3.1)</h2>
+                    <p>SplatStereo v1.3.1 introduces real-time camera swing angle indicators in the absolute coordinates panel, portrait-oriented HEIC photo exports with depth maps, a critical rendering fix for the 2D stereoscopic mode, and a complete replacement of the fixed-position option with a new versatile swing pivot setting.</p>
+                    <ul class="feature-list">
+                        <li><strong>Real-time Camera Swing Indicators (Absolute Coordinates):</strong> Added horizontal (H) and vertical (V) swing angle readouts to the coordinates section, enabling highly accurate camera control.</li>
+                        <li><strong>Portrait-Oriented HEIC Photo Export:</strong> Added a portrait HEIC export option with integrated depth maps. This allows Apple devices to apply dynamic depth-of-field and focus effects natively in the Photos app.</li>
+                        <li><strong>2D Stereoscopic Mode Alignment Fix:</strong> Resolved an issue where selecting the 2D stereo mode caused a subtle horizontal offset mismatch between the left and right render outputs.</li>
+                        <li><strong>"Swing Pivot" System Upgrade:</strong> Retired the old "Fixed Position" setting and replaced it with a versatile "Swing Pivot" parameter. Includes fine-tuning sliders and individual reset buttons for enhanced usability.</li>
+                        <li><strong>Lighting Toggle Repositioning:</strong> Moved the "Enable Lighting" switch to a position immediately above the "Keyframe Shading Settings" block, smoothing the creative workflow.</li>
+                        <li><strong>Stereo Border Color Settings Fix:</strong> Corrected a bug where colors chosen in the border color picker were not correctly synchronized or output in snapshots.</li>
+                        <li><strong>UI Text & Translation Polish:</strong> Refined Japanese and English UI labels for stereo modes, zoom sensitivity, and lighting parameters, presenting a cleaner look.</li>
                     </ul>
                 </section>
  
