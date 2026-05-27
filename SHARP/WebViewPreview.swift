@@ -154,7 +154,7 @@ struct WebViewPreviewConfig {
     var moveAxis: String
     var swingPivot: Double
     var isSmoothTransition: Bool = true
-    var isPlayContinuously: Bool = false
+    var isPlayContinuously: Bool = true
     var isLoopSequence: Bool = true
     var exportFrameDrop: Int = 60
     var useFrameDrop: Bool = false
@@ -197,8 +197,8 @@ struct WebViewPreview: NSViewRepresentable {
     @AppStorage("lightingEnabled") var lightingEnabled: Bool = false
     @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
     @AppStorage("lightElevation") var lightElevation: Double = 50.0
-    @AppStorage("lightIntensity") var lightIntensity: Double = 1.0
-    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.2
+    @AppStorage("lightIntensity") var lightIntensity: Double = 2.10
+    @AppStorage("ambientIntensity") var ambientIntensity: Double = 2.20
     @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
 
     @Binding var backgroundColorBottom: String
@@ -697,7 +697,7 @@ struct WebViewPreview: NSViewRepresentable {
             
             let selectedIdsKey = selectedBookmarkIds.map { $0.uuidString }.sorted().joined(separator: ",")
             let bookmarksContentKey = bookmarksToSync.map { 
-                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))_\($0.lightingEnabled ?? false)_\(String(format: "%.2f", $0.lightAzimuth ?? 0.0))_\(String(format: "%.2f", $0.lightElevation ?? 0.0))_\(String(format: "%.2f", $0.lightIntensity ?? 1.0))" 
+                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))_\($0.lightingEnabled ?? false)_\(String(format: "%.2f", $0.lightAzimuth ?? 0.0))_\(String(format: "%.2f", $0.lightElevation ?? 0.0))_\(String(format: "%.2f", $0.lightIntensity ?? 2.10))" 
             }.joined(separator: "|")
             let bookmarkStateKey = "\(bookmarksToSync.count)_\(bookmarksContentKey)_\(config.isSmoothTransition)_\(config.isPlayContinuously)_\(config.isLoopSequence)_\(String(format: "%.2f", config.playbackSpeed))_\(config.exportPreset)_\(config.exportFrameDrop)_\(config.useFrameDrop)_\(isIndividualExportMode)_\(selectedIdsKey)"
             
@@ -824,6 +824,8 @@ struct WebViewPreview: NSViewRepresentable {
         let lightAzimuth: Double?
         let lightElevation: Double?
         let lightIntensity: Double?
+        let ambientIntensity: Double?
+        let shadowContrast: Double?
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -1106,7 +1108,9 @@ struct WebViewPreview: NSViewRepresentable {
                         lightingEnabled: b.lightingEnabled,
                         lightAzimuth: b.lightAzimuth,
                         lightElevation: b.lightElevation,
-                        lightIntensity: b.lightIntensity
+                        lightIntensity: b.lightIntensity,
+                        ambientIntensity: b.ambientIntensity,
+                        shadowContrast: b.shadowContrast
                     )
                 }
                 

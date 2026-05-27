@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-1.3.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-1.4.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -24,6 +24,8 @@ By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to r
 
 ### 🎬 Cinematic Animation & Export
 - **Keyframe Editor**: Precision control over camera coordinates, rotation, zoom, and stereo settings.
+- **Dynamic Shading & Lighting**: Custom lighting parameters (intensity, direction, ambient) can be saved per keyframe and interpolated smoothly during playback.
+- **Advanced Easing**: Smooth camera path control with Ease In/Out, Elastic, Bounce, Step, and Bullet Time options.
 - **Animation Presets**: Built-in styles like *Circular Swing*, *Handheld* (natural shake), and *Orbit*.
 - **Professional Export**: High-resolution video output (up to 4K/60fps) via AVFoundation.
 

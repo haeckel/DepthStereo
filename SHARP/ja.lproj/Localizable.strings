@@ -13,25 +13,25 @@
 "reinstall_model_btn" = "AIモデルを再ダウンロード";
 
 /* Viewer Controls */
-"viewer_controls" = "表示";
+"viewer_controls" = "グローバル表示設定";
 "viewer_type" = "表示レイアウト";
 "viewer_sharp" = "SplatStereo";
 "aspect_ratio" = "アスペクト比";
 "viewer_general" = "一般";
 "stereo_mode" = "立体視方式";
-"aspect_ratio" = "アスペクト比";
-"aspect_native" = "画面サイズ (SplatStereo)";
-"aspect_16_9" = "ワイド (16:9)";
-"aspect_4_3" = "標準 (4:3)";
-"aspect_1_1" = "正方形 (1:1)";
-"aspect_5_6" = "Instagram (5:6)";
+"aspect_native" = "画面サイズ";
+"aspect_16_9" = "16:9";
+"aspect_4_3" = "4:3";
+"aspect_1_1" = "1:1";
+"aspect_5_6" = "5:6";
+"aspect_custom" = "数値入力";
 "stereo_2d" = "2D";
-"stereo_sbs" = "Side-by-Side";
+"stereo_sbs" = "SBS";
 "stereo_lrrl" = "LR/RL";
 "stereo_dubois" = "Dubois";
 "stereo_color_anaglyph" = "カラー";
 "stereo_gray_anaglyph" = "グレイ";
-"stereo_interlaced" = "インターレース";
+"stereo_interlaced" = "偏光";
 "viewer_focus" = "ステレオウインドウ";
 "viewer_depth" = "ステレオベース";
 "viewer_zoom" = "ズーム";
@@ -242,6 +242,12 @@
 "interpolation_default" = "デフォルト";
 "interpolation_smooth" = "スムーズ";
 "interpolation_linear" = "直線";
+"interpolation_ease_in" = "イーズイン";
+"interpolation_ease_out" = "イーズアウト";
+"interpolation_elastic" = "エラスティック";
+"interpolation_bounce" = "バウンス";
+"interpolation_step" = "ステップ";
+"interpolation_bullet_time" = "バレットタイム";
 "bookmark_wait_time" = "静止時間";
 "video_duration_cycle" = "再生時間（合計）";
 "video_duration_label %lld" = "%lld秒";
@@ -285,7 +291,7 @@
 "video_speed" = "速度";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "キーフレーム";
+"keyframe_settings_section" = "キーフレーム設定";
 "show_timeline" = "タイムラインを表示";
 "bookmark_settings_title" = "選択中のキーフレーム";
 "bookmark_duration" = "継続時間";

@@ -169,7 +169,7 @@ struct ProjectData: Codable {
             exportRepeats = try container.decodeIfPresent(Int.self, forKey: .exportRepeats) ?? 1
         }
         isSmoothTransition = try container.decodeIfPresent(Bool.self, forKey: .isSmoothTransition) ?? true
-        isPlayContinuously = try container.decodeIfPresent(Bool.self, forKey: .isPlayContinuously) ?? false
+        isPlayContinuously = try container.decodeIfPresent(Bool.self, forKey: .isPlayContinuously) ?? true
         isLoopSequence = try container.decodeIfPresent(Bool.self, forKey: .isLoopSequence) ?? true
         exportFrameDrop = try container.decodeIfPresent(Int.self, forKey: .exportFrameDrop) ?? 6
         useFrameDrop = try container.decodeIfPresent(Bool.self, forKey: .useFrameDrop) ?? false

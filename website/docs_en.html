@@ -51,244 +51,220 @@
             <h3>Contents</h3>
             <ul>
                 <li><a href="#intro-en">1. Introduction</a></li>
-                <li><a href="#setup-en">2. Setup</a></li>
-                <li><a href="#gen-en">3. 3D Generation</a></li>
-                <li><a href="#theme-en">3.6 Premium Features & Themes</a></li>
-                <li><a href="#qa-en">3.7 Help FAQ & Premium Responsive</a></li>
-                <li><a href="#save-en">3.8 Snapshot & Auto-save (v1.1.5)</a></li>
-                <li><a href="#icon-en">3.9 Custom File Icon, Zoom Auto-save & Keyboard Bypass (v1.2.0)</a></li>
-                <li><a href="#lighting-en">3.10 3DGS Custom Lighting Controls (v1.2.0)</a></li>
-                <li><a href="#update-manager-en">3.11 Update Manager Isolation & SwiftUI Sheet Fix (v1.2.0)</a></li>
-                <li><a href="#lighting-fix-en">3.12 Custom Lighting Parameters Save & Restore Fix (v1.3.0)</a></li>
-                <li><a href="#font-size-en">3.13 UI Text Size Expansion (Large Text Mode) (v1.3.0)</a></li>
-                <li><a href="#reset-btn-en">3.14 Individual Parameter Reset Buttons (v1.3.0)</a></li>
-                <li><a href="#lighting-default-en">3.15 Default Lighting Settings Optimization & Migration (v1.3.0)</a></li>
-                <li><a href="#v131-updates-en">3.16 Camera Swing Angle Display, Portrait HEIC Export, 2D Alignment Fix & UI Optimization (v1.3.1)</a></li>
-                <li><a href="#view-en">4. Display Settings</a></li>
-                <li><a href="#anim-en">5. Keyframes</a></li>
-                <li><a href="#export-en">6. Export Settings</a></li>
-                <li><a href="#manage-en">7. Project Management</a></li>
-                <li><a href="#keys-en">8. Shortcuts</a></li>
+                <li><a href="#setup-en">2. Setup & Installation</a></li>
+                <li><a href="#gen-en">3. 3DGS Generation (AI Studio)</a></li>
+                <li><a href="#view-en">4. Display Settings (Viewer)</a></li>
+                <li><a href="#anim-en">5. Animations & Keyframes</a></li>
+                <li><a href="#export-en">6. Video & Image Export</a></li>
+                <li><a href="#manage-en">7. Project & App Settings</a></li>
+                <li><a href="#keys-en">8. Keyboard Shortcuts</a></li>
             </ul>
         </aside>
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.3.1)</div>
+                <div class="lang-switch-info">English Manual (v1.4.1)</div>
                 
+                <!-- 1. Introduction -->
                 <section id="intro-en">
                     <h2>1. Introduction</h2>
-                    <p>SplatStereo is a professional tool for generating, editing, and exporting high-definition 3D Gaussian Splatting (3DGS) scenes from a single image.</p>
+                    <p>Welcome to SplatStereo. This application leverages Apple's latest AI technology, "SHARP," to let you generate, edit, and export high-definition 3D Gaussian Splatting (3DGS) scenes from a single static image.</p>
+                    <div class="highlight-box">
+                        <strong>■ SHARP Technology</strong>
+                        <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs, rendering in real-time at over 100 FPS.</p>
+                    </div>
                 </section>
 
+                <!-- 2. Setup & Installation -->
                 <section id="setup-en">
                     <h2>2. Setup & Installation</h2>
-                    <p>Open the downloaded <code>SplatStereo.dmg</code> and drag <code>SplatStereo.app</code> into your Applications folder.</p>
+                    <p>Open the downloaded <code>SplatStereo.dmg</code> and drag <code>SplatStereo.app</code> into your Applications folder. With official Apple Notarization, you can double-click to launch it safely right away.</p>
+                    
                     <div class="highlight-box">
                         <strong>■ AI Model Preparation</strong>
-                        <p>Approximately 2.67GB of AI model data is required. Download it via <code>Settings (⌘,) > AI Model</code>.</p>
+                        <p>Reconstruction features require approximately 2.67GB of AI model data.</p>
+                        <p><strong>Procedure</strong>: Navigate to <code>Settings (⌘,) > AI Model</code> and click "Download AI Model." Once installed, the 3D generation features will be enabled automatically.</p>
                     </div>
+
+                    <h4>Initial Setup & Compilation Notification</h4>
+                    <p>On your very first generation or model load, a notice reading "※ During the initial launch, the AI model setup (loading/compiling) may take 10 to 15 seconds." will automatically fade in under the progress bar. Once this compiler setup finishes, this note will not appear during subsequent generations.</p>
+
+                    <h4>Interactive Startup Tutorial</h4>
+                    <p>Clicking any of the 4 step icons on the Premium Landing View displayed upon launch brings up a beautifully styled frosted-glass (Material) popover explaining the workflow. Step 1 (Load Asset) and Step 2 (AI Generation) contain clickable buttons (e.g. "Open 3DGS File...") to trigger operations directly from the tutorial tips. Hovering over these step icons triggers a premium, smooth scaling effect accompanied by a vibrant glow.</p>
                 </section>
 
+                <!-- 3. 3DGS Generation -->
                 <section id="gen-en">
-                    <h2>3. 3D Generation (AI Studio)</h2>
-                    <p>Drag an image into the main window and click <strong>"Generate 3DGS"</strong> on the toolbar.</p>
+                    <h2>3. 3DGS Generation (AI Studio)</h2>
+                    <p>Simply drag and drop an image into the main window and click <strong>"Generate 3DGS"</strong> on the toolbar. A dense 3D space will appear in seconds.</p>
+                    
                     <ul class="feature-list">
-                        <li><strong>Black Recovery Mode:</strong> Lower the value to around <code>-0.01</code> to prevent model gaps caused by pure black pixels.</li>
-                        <li><strong>Batch Generation:</strong> Automatically convert entire folders of images.</li>
-                        <li><strong>Cancel Generation:</strong> Safely halt inference anytime using the red button.</li>
+                        <li><strong>Black Recovery Mode (Black Point Adjustment):</strong> If the source image contains pure black pixels (RGB: 0,0,0), the AI might fail to recognize the shape, causing "holes" or gaps in the reconstructed model (e.g. in black clothes or shadows). Adjusting the "Black Point" setting to around <code>-0.01</code> shifts these pixels to avoid gaps, preserving fine details.</li>
+                        <li><strong>Batch Generation (Batch Conversion):</strong> Triggered via the toolbar icon or the menu <code>File > Batch Generate (Cmd+B)</code>, this feature allows you to process entire folders. It recursively scans subfolders and provides options to "Overwrite" or "Skip" existing files.</li>
+                        <li><strong>Cancel Generation:</strong> If you need to stop a generation process mid-way, you can click the red "Cancel" button directly below the progress bar to instantly halt CoreML inference and clean up memory safely.</li>
+                        <li><strong>Robust Drag & Drop (Sonoma IPC Fix):</strong> Outfitted with an advanced transfer system utilizing the <code>Transferable</code> protocol to eliminate Sonoma sandbox drag crashes. When modal sheets like the AI Studio are active, the preview canvas is physically detached to permanently avoid system IPC conflicts.</li>
                     </ul>
                 </section>
 
-                <section id="theme-en">
-                    <h2>3.6 Premium About Window, Multi-theme, Fixed Header & File Menu Reorganization (v1.1.1〜v1.1.3)</h2>
-                    <ul class="feature-list">
-                        <li><strong>About SplatStereo Window:</strong> A beautifully designed premium information panel accessible via the menu. It features dark gradients, glowing borders, a Palestine Green accent, and a detailed 3D shadow app icon.</li>
-                        <li><strong>Fixed Inspector Header:</strong> The inspector branding header is now permanently docked at the top while scrolling, ensuring the app brand remains beautifully visible at all times.</li>
-                        <li><strong>Multi-theme Adaptability:</strong> Most text foreground elements and numeric input fields have been updated to support dynamic colors, completely adapting to the macOS Light / Dark themes for optimal contrast.</li>
-                        <li><strong>Reorganized File Menu:</strong> Reorganized and consolidated file operations like "Generate 3DGS (Cmd+G)" and "Batch Generation (Cmd+B)" under the File menu to dramatically streamline workflows.</li>
-                        <li><strong>Docked Sidebar Logo:</strong> Moved the SplatStereo branding logo out of the scrollable container, maintaining a clean and beautiful visual brand identity even when scrolling through settings.</li>
-                    </ul>
-                </section>
-
-                <section id="qa-en">
-                    <h2>3.7 Help FAQ & Premium Responsive Layout (v1.1.4)</h2>
-                    <p>Enhanced help utility and established a robust, beautiful responsive menu adaptation for all window dimensions.</p>
-                    <ul class="feature-list">
-                        <li><strong>Interactive Expandable FAQ:</strong> Added a detailed Q&A accordion to the Help screens (help_ja.html / help_en.html) resolving common queries such as CoreML model installation steps, cancellation actions, Finder PLY preview load mitigation (list view recommended), and dark recovery tuning.</li>
-                        <li><strong>Vertical Text Wrapping Fix:</strong> Permanently solved the text collapsing issue inside narrow window states (e.g. 600px minimum width) using <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>. Also refined the border-radius from 100px to a mild <code>30px</code> to maintain premium card harmony on multiple lines.</li>
-                    </ul>
-                </section>
-
-                <section id="save-en">
-                    <h2>3.8 Snapshot Stability & Precision Auto-save (v1.1.5)</h2>
-                    <p>Upgraded the application with absolute snapshot export stability and high-precision event filters to entirely prevent redundant auto-saves.</p>
-                    <ul class="feature-list">
-                        <li><strong>Guaranteed Continuous Snapshot Exports:</strong> Refactored the snapshot (image save) trigger system into a monotonic, state-protected integer signal. This completely resolves the asynchronous rendering race condition where the save dialog would fail to present on the second and subsequent attempts.</li>
-                        <li><strong>Suppressed Redundant Auto-saves:</strong> Eliminated the initial, redundant auto-save triggers during application launch or when switching active 3DGS models.</li>
-                        <li><strong>Physical Drag Verification:</strong> Optimized the drag detection engine to filter out static mouse clicks, ensuring only physical cursor movements trigger the auto-save pipeline.</li>
-                    </ul>
-                </section>
-
-                <section id="icon-en">
-                    <h2>3.9 Custom File Icon, Zoom Auto-save Integration & Command Shortcut Bypassing (v1.2.0)</h2>
-                    <p>Upgraded Finder integration for project files, unified interactive zoom actions with the auto-save pipeline, and resolved global key combination conflicts.</p>
-                    <ul class="feature-list">
-                        <li><strong>Custom Project Icon with First Keyframe Thumbnail & Quick Look:</strong> Upon saving a project, the thumbnail of the first keyframe is automatically embedded as the Finder file icon, decorated with an "SS" red emblem on the bottom right. Also integrated the new App Extension "SplatStereoThumbnail" to provide system-wide Quick Look previews and Finder thumbnails for <code>.ssplat</code> project files.</li>
-                        <li><strong>Field of View (FOV) Monitoring & Zoom Interaction Auto-save:</strong> Added observation support for FOV changes to properly mark the project as edited (isDirty). Furthermore, trackpad pinch or mouse wheel zoom gestures trigger the <code>onZoomInteractionEnded</code> callback upon completion, seamlessly committing auto-saves if enabled to prevent unsaved zoom settings.</li>
-                        <li><strong>WKWebView Command (⌘) Key Combination Bypassing:</strong> Addressed a key capture issue in the 3DGS preview WKWebView. Bypassed default key equivalent processing inside the WebView for Command-modified inputs, forwarding them back to the macOS Application level to ensure global shortcuts (such as Save ⌘S or Undo ⌘Z) execute reliably.</li>
-                    </ul>
-                </section>
-
-                <section id="lighting-en">
-                    <h2>3.10 3DGS Custom Lighting Controls (v1.2.0)</h2>
-                    <p>SplatStereo v1.1.8 introduces the <strong>"3DGS Custom Lighting Controls"</strong> feature, applying dynamic, realistic highlights and shadows directly to the 3DGS models.</p>
-                    <ul class="feature-list">
-                        <li><strong>Half-Lambert Shader Model:</strong> Integrates a custom Three.js shader material that interprets the splat's minimum scale axis as a normal vector, delivering beautifully calculated light and shading.</li>
-                        <li><strong>Intuitive Mouse Controls:</strong> Users can dynamically adjust the light direction (Azimuth and Elevation) on the preview canvas by <strong>holding the Shift key and left-dragging the mouse</strong>.</li>
-                        <li><strong>Seamless Inspector Sync:</strong> Full, bidirectional real-time synchronization between the SwiftUI Inspector controls (<code>lightingEnabled</code>, <code>lightAzimuth</code>, <code>lightElevation</code>, <code>lightIntensity</code>, <code>ambientIntensity</code>, <code>shadowContrast</code>) and the WebGL-rendering canvas.</li>
-                        <li><strong>Keyframe & Project Persistence:</strong> Lighting parameters are saved individually per keyframe and fully written into the <code>.ssplat</code> project files, allowing smooth animation interpolations during video playbacks.</li>
-                    </ul>
-                </section>
-
-                <section id="update-manager-en">
-                    <h2>3.11 Update Manager Isolation & SwiftUI Sheet Fix (v1.2.0)</h2>
-                    <p>Completely isolated the update check and UI logics to prevent side effects and resolved sheet collisions inside SwiftUI hierarchy.</p>
-                    <ul class="feature-list">
-                        <li><strong>Encapsulated Update Manager:</strong> Isolated the update check algorithms and notification UI sheet into a standalone Swift module (<code>UpdateManager.swift</code>). This protects the update workflow from any unintended regressions during future development.</li>
-                        <li><strong>SwiftUI Multi-Sheet Collision Fix:</strong> Resolved SwiftUI sheet presentation clashes where having multiple sheets (batch converter, video exporter, update dialog) bound to a single container would block the presentation of the update notification dialog on app startup.</li>
-                        <li><strong>Safe Attachment Architecture via EmptyView:</strong> Deployed a secure sheet distribution design utilizing <code>EmptyView().background()</code>, allowing the launch update notification to present with ultimate reliability and zero UI conflicts.</li>
-                    </ul>
-                </section>
- 
-                <section id="lighting-fix-en">
-                    <h2>3.12 Keyframe Custom Lighting Parameters Save & Restore Fix (v1.3.0)</h2>
-                    <p>SplatStereo v1.3.0 addresses and resolves a critical issue within the custom shading and lighting controls, guaranteeing that individual keyframe lighting adjustments are strictly persistent and restored.</p>
-                    <ul class="feature-list">
-                        <li><strong>Strict Data Persistence on Timeline Operations:</strong> When adding, updating (overwriting), or duplicating keyframes (bookmarks) on the timeline, the active custom lighting values (light azimuth, elevation, intensity, ambient intensity, and shadow contrast) are securely saved and bundled into the keyframe data, avoiding sync gaps or default reset bugs.</li>
-                        <li><strong>Seamless Keyframe Transitions & Playback Restoration:</strong> Selecting a keyframe on the timeline, or playing back an animation path, correctly synchronizes shader uniforms in Three.js and Swift UI Inspector sliders without any delay. This establishes a fully consistent data architecture that lets you compose stunning 3D animations with dynamically animated lighting.</li>
-                    </ul>
-                </section>
-
-                <section id="font-size-en">
-                    <h2>3.13 UI Text Size Expansion (Large Text Mode) (v1.3.0)</h2>
-                    <p>SplatStereo v1.3.0 introduces "Large Text Mode" to dynamically scale overall UI typography, providing accessibility support and enhanced readability for high-resolution displays.</p>
-                    <ul class="feature-list">
-                        <li><strong>~1.2x Text Size Scaling:</strong> By toggling the newly added "Large Text Mode (Scale UI Text)" option in AppSettings, all user interface elements—including the detailed inspector panels—are seamlessly enlarged by approximately 1.2x.</li>
-                        <li><strong>Semantic Typography Integration:</strong> Standardized and unified the application-wide font declarations under semantic hooks (such as <code>appSemanticFont</code> and <code>appSystemFont</code>). This guarantees that toggling Large Text Mode scales all labels, inputs, and descriptions in a beautifully balanced, consistent layout, significantly boosting accessibility.</li>
-                    </ul>
-                </section>
-
-                <section id="reset-btn-en">
-                    <h2>3.14 Individual Parameter Reset Buttons (v1.3.0)</h2>
-                    <p>To improve convenience during inspector fine-tuning, we have added individual reset buttons next to various sliders and text fields, allowing quick restoration to standard default values.</p>
-                    <ul class="feature-list">
-                        <li><strong>Dedicated Parameter Restores:</strong> A "counter-clockwise arrow" icon is now positioned directly adjacent to sliders and input boxes (including focus, stereo base, zoom, camera roll, model offset, and custom lighting parameters).</li>
-                        <li><strong>Intuitive and Safe Adjustments:</strong> Rather than resetting the entire project or section, you can target and restore single parameters independently. This simplifies visual experimentation and offers a highly responsive, comfortable creative workflow.</li>
-                    </ul>
-                </section>
-
-                <section id="lighting-default-en">
-                    <h2>3.15 Default Lighting Settings Optimization & Migration (v1.3.0)</h2>
-                    <p>Optimized the default configuration of the real-time lighting system to guarantee excellent visual consistency and rendering stability upon initial 3D model loads.</p>
-                    <ul class="feature-list">
-                        <li><strong>Optimized Preset Defaults:</strong> The default state of custom lighting for new projects or fresh model loads is now set to <code>false</code> (OFF), displaying the model's native captured colors immediately. Additionally, the default ambient intensity is adjusted to <code>1.2</code>, preventing severe darkening and delivering natural contrast once custom lighting is enabled.</li>
-                        <li><strong>Automatic Version Migration:</strong> Seamlessly load existing project files created in version v1.2.1 or lower. Integrated the <code>didMigrateLightingDefaultFalse_v3</code> logic in the app launch pipeline to safely migrate previous settings without data loss or visual regressions.</li>
-                    </ul>
-                </section>
-
-                <section id="v131-updates-en">
-                    <h2>3.16 Camera Swing Angle Display, Portrait HEIC Export, 2D Alignment Fix & UI Optimization (v1.3.1)</h2>
-                    <p>SplatStereo v1.3.1 introduces real-time camera swing angle indicators in the absolute coordinates panel, portrait-oriented HEIC photo exports with depth maps, a critical rendering fix for the 2D stereoscopic mode, and a complete replacement of the fixed-position option with a new versatile swing pivot setting.</p>
-                    <ul class="feature-list">
-                        <li><strong>Real-time Camera Swing Indicators (Absolute Coordinates):</strong> Added horizontal (H) and vertical (V) swing angle readouts to the coordinates section, enabling highly accurate camera control.</li>
-                        <li><strong>Portrait-Oriented HEIC Photo Export:</strong> Added a portrait HEIC export option with integrated depth maps. This allows Apple devices to apply dynamic depth-of-field and focus effects natively in the Photos app.</li>
-                        <li><strong>2D Stereoscopic Mode Alignment Fix:</strong> Resolved an issue where selecting the 2D stereo mode caused a subtle horizontal offset mismatch between the left and right render outputs.</li>
-                        <li><strong>"Swing Pivot" System Upgrade:</strong> Retired the old "Fixed Position" setting and replaced it with a versatile "Swing Pivot" parameter. Includes fine-tuning sliders and individual reset buttons for enhanced usability.</li>
-                        <li><strong>Lighting Toggle Repositioning:</strong> Moved the "Enable Lighting" switch to a position immediately above the "Keyframe Shading Settings" block, smoothing the creative workflow.</li>
-                        <li><strong>Stereo Border Color Settings Fix:</strong> Corrected a bug where colors chosen in the border color picker were not correctly synchronized or output in snapshots.</li>
-                        <li><strong>UI Text & Translation Polish:</strong> Refined Japanese and English UI labels for stereo modes, zoom sensitivity, and lighting parameters, presenting a cleaner look.</li>
-                    </ul>
-                </section>
- 
+                <!-- 4. Display Settings -->
                 <section id="view-en">
                     <h2>4. Display Settings (Viewer)</h2>
-                    <p>The "View" section in the sidebar allows deep control over stereoscopic properties and spatial positioning.</p>
+                    <p>Adjust the camera visually on the canvas or fine-tune aspect ratios and stereo modes inside the "Global Display" section in the sidebar.</p>
                     
-                    <h4>Basic Settings</h4>
+                    <h4>4.1 Navigation & Controls</h4>
                     <ul class="feature-list">
-                        <li><strong>Aspect Ratio:</strong> Native, Wide (16:9), Standard (4:3), Square (1:1), Instagram (5:6).</li>
-                        <li><strong>Display Mode:</strong> 2D, Side-by-Side, LR/RL, Dubois / Color / Gray Anaglyph, Interlaced.</li>
-                        <li><strong>Preview Resolution:</strong> Adjust rendering quality during preview to improve performance.</li>
+                        <li><strong>Rotate:</strong> Left-click + drag</li>
+                        <li><strong>Pan:</strong> Right-click + drag</li>
+                        <li><strong>Zoom:</strong> Scroll wheel or trackpad pinch gestures</li>
+                        <li><strong>Swap L/R:</strong> Instantly swap left/right eye parallax (<kbd>X</kbd> key or the "Swap L/R" toggle switch in the inspector). In this version, global display configurations have been upgraded to intuitive toggle switches for enhanced usability and clear visual feedback of the active states.</li>
                     </ul>
 
-                    <h4>Spatial Parameters</h4>
+                    <h4>4.2 Display & Stereo Modes</h4>
                     <ul class="feature-list">
-                        <li><strong>Stereo Window:</strong> Adjusts the focal convergence point.</li>
-                        <li><strong>Stereo Base:</strong> Adjusts the intensity of the depth/parallax.</li>
-                        <li><strong>Zoom (Magnification):</strong> Camera field of view.</li>
-                        <li><strong>Camera Roll (Tilt):</strong> Adjust horizontal leveling.</li>
-                        <li><strong>Model Offset:</strong> Move the entire 3D model along X, Y, and Z axes.</li>
+                        <li><strong>2D:</strong> Standard flat rendering. The horizontal alignment offset bug in 2D mode has been completely resolved.</li>
+                        <li><strong>Side-by-Side (SBS) / LR-RL:</strong> Side-by-side or horizontally inverted stereoscopic views for VR headsets or naked-eye 3D viewing.</li>
+                        <li><strong>Anaglyph (Dubois / Color / Gray):</strong> Designed for red-cyan 3D glasses.</li>
+                        <li><strong>Interlaced:</strong> For interlaced 3D monitors.</li>
                     </ul>
 
-                    <h4>Styling & Coordinates</h4>
+                    <h4>4.3 Aspect Ratio & Custom Dimensions</h4>
+                    <p>Adjust the display proportions of your preview canvas and exports. Standard options include "Native", "16:9", "4:3", "1:1", and "5:6", alongside a new "Custom" option.</p>
                     <ul class="feature-list">
-                        <li><strong>Border Settings:</strong> Thickness and color of the frame border.</li>
-                        <li><strong>Background:</strong> Single Color or Gradient fill.</li>
-                        <li><strong>Swap L/R:</strong> Instantly invert left and right eye views.</li>
-                        <li><strong>Absolute Coordinates:</strong> View exact XYZ coordinates for camera and model.</li>
+                        <li><strong>Custom Aspect Ratio:</strong> Selecting "Custom" allows you to directly enter custom width and height dimensions to crop, preview, and export your 3DGS space in any arbitrary layout proportion.</li>
+                    </ul>
+
+                    <h4>4.4 Spatial Parameters</h4>
+                    <p>Adjust spatial coordinates and viewing geometries inside the "Keyframe Settings" section in the inspector (when a keyframe is selected). Each slider and text input is equipped with a <strong>Parameter Reset Button</strong> (counter-clockwise arrow icon) to instantly restore that single parameter to its default value.</p>
+                    <ul class="feature-list">
+                        <li><strong>Stereo Window (Focus):</strong> Shifts the focal convergence point where left and right eye lines intersect. The preview rendering now synchronizes seamlessly and immediately when Undo operations are performed on camera swing slider adjustments.</li>
+                        <li><strong>Stereo Base:</strong> Controls the spacing between cameras to intensify or soften the depth effect.</li>
+                        <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>).</li>
+                        <li><strong>Camera Roll:</strong> Horizontally levels or tilts the active camera.</li>
+                        <li><strong>Model Offset:</strong> Offsets the XYZ coordinates of the 3D model itself to realign it within the space.</li>
+                        <li><strong>Swing Pivot:</strong> Replaces the old fixed position system. Allows you to finely position the physical pivot point about which the camera swings.</li>
+                    </ul>
+
+                    <h4>4.5 3DGS Custom Lighting (Shader Shading)</h4>
+                    <p>An advanced Three.js WebGL shader extension that applies dynamic, realistic lighting and shadows directly to 3D Gaussian Splatting spaces.</p>
+                    <ul class="feature-list">
+                        <li><strong>Half-Lambert Shader Model:</strong> Interprets the splat's narrowest scale dimension as a normal vector, utilizing a Half-Lambert equation to yield smooth, highly photorealistic diffuse shading without harsh shadows.</li>
+                        <li><strong>Interactive Light Dragging:</strong> Adjust light direction on the fly by <strong>holding the <kbd>Shift</kbd> key and left-dragging the mouse</strong> over the viewport to set the light's Azimuth and Elevation.</li>
+                        <li><strong>Detailed Uniform Controls:</strong> Toggle "Enable Lighting" (positioned inside the "Keyframe Settings" section, directly above the keyframe shading block) to fine-tune Light Azimuth (0° to 360°), Elevation (-90° to 90°), Light Intensity, Ambient Light, and Shadow Contrast.</li>
+                        <li><strong>Optimized Defaults & Version Migration:</strong> Standard default light intensity has been optimized and balanced to "2.10" (slider range expanded up to 4.0) and ambient default intensity to "2.20" to prevent 3DGS models from appearing dark. Older project files automatically migrate to these balanced defaults during launch (<code>didMigrateLightingBalancedDefaults_v8</code>).</li>
+                    </ul>
+
+                    <h4>4.6 Borders, Backgrounds & Indicators</h4>
+                    <ul class="feature-list">
+                        <li><strong>Borders:</strong> Customize frame border thickness and color. Colors chosen via the picker sync accurately to exports and views.</li>
+                        <li><strong>Backgrounds:</strong> Fill the workspace background with a solid color or a premium two-tone gradient. In this version, an issue where background colors and solid/gradient modes were not correctly updated in the preview canvas has been fully resolved.</li>
+                        <li><strong>Absolute Coordinates & Swing Angles:</strong> View active XYZ coordinates. The "Swing" indicators display exact horizontal (H) and vertical (V) swing angles in real-time.</li>
+                        <li><strong>Preview Resolution:</strong> Scale preview quality (50% to 100%). Lowering resolution maintains high frame rates on weaker GPUs.</li>
                     </ul>
                 </section>
 
+                <!-- 5. Animations & Keyframes -->
                 <section id="anim-en">
-                    <h2>5. Keyframes</h2>
-                    <p>Design smooth camera paths by saving camera states to the timeline. Edit the selected keyframe in the sidebar.</p>
+                    <h2>5. Animations & Keyframes</h2>
+                    <p>Interpolate camera paths and visual styles smoothly by logging coordinates onto the timeline.</p>
                     
-                    <h4>Animations & Presets</h4>
+                    <h4>5.1 Keyframe Workflow</h4>
+                    <p>Set up your camera, colors, and lighting, and click to save them onto the timeline. Playback commands are consolidated on the toolbar and menu bar.</p>
                     <ul class="feature-list">
-                        <li><strong>Video Style:</strong> Apply dynamic presets like Swing, Orbit, Pan, Pulse, Spiral, Dolly Zoom, and Handheld with one click.</li>
-                        <li><strong>Axis & Pivot:</strong> For swings, specify Horizontal/Vertical axes and Pivot points (Front/Center/Back).</li>
-                        <li><strong>Movement Intensity / Repeats:</strong> Control the amplitude and loops of the animation.</li>
+                        <li><strong>Play / Stop (⌘P):</strong> Smoothly loops and previews the entire timeline path.</li>
+                        <li><strong>Play Selected (⇧⌘P):</strong> Loops the preset motion (e.g. Swing) for the active keyframe only.</li>
+                        <li><strong>Add (⌘K) / Update (⇧⌘K):</strong> Commit current coordinates as a new keyframe or overwrite the selected keyframe.</li>
+                        <li><strong>Duplicate (⌘D) / Delete:</strong> Duplicate or remove the selected keyframe.</li>
+                        <li><strong>Keyframe Lock 🔒:</strong> Click the padlock icon on a thumbnail to protect its values from accidental edits in the inspector.</li>
                     </ul>
 
-                    <h4>Timing & Effects</h4>
+                    <h4>5.2 Interpolation, Timings & Stop-Motion</h4>
                     <ul class="feature-list">
-                        <li><strong>Transition / Wait Time:</strong> Duration to travel to the next keyframe and pause time.</li>
-                        <li><strong>Frame Dropping:</strong> Lower the frame rate for a stop-motion aesthetic.</li>
-                        <li><strong>Handheld Camera Mode:</strong> Add realistic shake by adjusting Shake Amount and Speed.</li>
-                        <li><strong>Interpolation:</strong> Default, Smooth (Spline), or Linear.</li>
-                        <li><strong>Actions:</strong> Use Duplicate, Update, and Delete buttons to build your timeline quickly.</li>
+                        <li><strong>Interpolation Mode (Easing):</strong> Choose from a variety of transition easing equations to control camera paths:
+                            <ul>
+                                <li><strong>Default / Smooth:</strong> Spline-based paths for elegant, fluid swoops.</li>
+                                <li><strong>Linear:</strong> Direct linear transitions representing constant speed.</li>
+                                <li><strong>Ease In:</strong> Accelerates gradually for a smoother beginning.</li>
+                                <li><strong>Ease Out:</strong> Decelerates gradually for a smoother ending.</li>
+                                <li><strong>Elastic:</strong> Creates a bouncy, spring-like elastic effect at the destination.</li>
+                                <li><strong>Bounce:</strong> Ball-bounce recoil effect upon reaching the end point.</li>
+                                <li><strong>Step:</strong> Instantaneous jump to the next frame at the midpoint.</li>
+                                <li><strong>Bullet Time:</strong> Decelerates dramatically in the middle, replicating cinematic bullet-time speed ramps.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Transition / Wait Time:</strong> Adjust travel time (seconds) to the next keyframe and pause duration (seconds) at the current node.</li>
+                        <li><strong>Frame Dropping (FPS):</strong> Simulates lower frame rates (e.g. 12fps) for stop-motion aesthetics. Frame rates apply correctly even during single-keyframe playbacks.</li>
                     </ul>
+
+                    <h4>5.3 Presets & Shake FX</h4>
+                    <ul class="feature-list">
+                        <li><strong>Presets:</strong> Apply dynamic presets like Circular Swing, Orbit, Pan, Pulse, Spiral, Dolly Zoom, and Handheld with a single click.</li>
+                        <li><strong>Axes & Swings:</strong> Fine-tune motion paths along horizontal or vertical axes, anchoring them to the Swing Pivot.</li>
+                        <li><strong>Handheld Camera (Shake):</strong> Adds organic procedural camera shake by adjusting Shake Amount and Speed.</li>
+                    </ul>
+
+                    <h4>5.4 Multi-Selection Protection & Lavender Glow</h4>
+                    <p>When selecting multiple keyframes, the "Keyframe Settings" section in the inspector automatically locks (greys out with a clear warning) to prevent bulk parameter overrides. Selected keyframes feature an ultra-bright neon Lavender (bright purple) border (3.5 thickness) surrounded by a 10px radial glow, making selection clear against dark themes.</p>
+
+                    <h4>5.5 Shader Uniform & Keyframe Lighting Sync with Dynamic Interpolation</h4>
+                    <p>Adding, updating, or duplicating keyframes successfully packages all custom shader parameters (Azimuth, Elevation, Light/Ambient Intensity, Shadow Contrast). In addition to UI state restoration, <strong>custom lighting parameters (light direction, intensity, and ambient brightness) smoothly interpolate over time during animation playback</strong>, enabling highly dynamic shadows and cinematic shading transitions.</p>
+
+                    <h4>5.6 Clickable Accordion Headers</h4>
+                    <p>Sidebar headers ("Global Display", "Keyframe", "Video Export", "Image Export") can be collapsed or expanded by clicking the arrow (<code>&gt;</code>) or the colored title label container itself, making tab navigation fluid.</p>
                 </section>
 
+                <!-- 6. Video & Image Export -->
                 <section id="export-en">
                     <h2>6. Video & Image Export</h2>
-                    <p>Export your animations or snapshots from the bottom of the sidebar.</p>
+                    <p>Commit your animations to disk or export high-res stills via the sidebar panels or menu triggers.</p>
 
-                    <h4>Video Export</h4>
+                    <h4>6.1 Professional Video Exports</h4>
                     <ul class="feature-list">
-                        <li><strong>Playback Flow:</strong> Smooth Transition, Continuous Playback, and Loop Sequence options.</li>
-                        <li><strong>Resolution & FPS:</strong> Up to 4K resolution at 60fps.</li>
-                        <li><strong>Spatial Video (MV-HEVC):</strong> Export stereoscopic videos viewable on Apple Vision Pro.</li>
+                        <li><strong>Quality & Frame Rates:</strong> Export up to <strong>4K (2160p)</strong> resolution at <strong>60fps</strong> for pristine, studio-grade footage.</li>
+                        <li><strong>Styling & Timings:</strong> Commit stop-motion FPS modifications and timing loops directly to AVFoundation renders.</li>
+                        <li><strong>Spatial Video (MV-HEVC):</strong> Encode dual-channel stereoscopic videos natively viewable on Apple Vision Pro.</li>
                     </ul>
 
-                    <h4>Image Export</h4>
+                    <h4>6.2 High-Fidelity Image Exports</h4>
                     <ul class="feature-list">
-                        <li><strong>Export Resolution:</strong> High-res snapshots (e.g., 4K).</li>
-                        <li><strong>Spatial Photo (HEIC):</strong> Export stereoscopic photos with a single click.</li>
+                        <li><strong>Stable Snapshots:</strong> High-precision monotonic integer signaling resolves WebGL render thread collisions, allowing infinite sequential image saves without redrawing errors.</li>
+                        <li><strong>Spatial Photo (HEIC):</strong> Save 3D depth-encoded stereoscopic stills compatible with Apple's ecosystem.</li>
+                        <li><strong>Portrait Photos (HEIC + Depth Maps):</strong> Exports stereoscopic images with embedded high-resolution depth maps. Apple's Photos app can apply native portrait-mode bokeh effects and depth adjustments post-export.</li>
                     </ul>
                 </section>
 
+                <!-- 7. Project & App Settings -->
                 <section id="manage-en">
-                    <h2>7. Project Management</h2>
-                    <p>All settings are saved as an <code>.ssplat</code> JSON file. If the original <code>.ply</code> asset is moved, you can restore it using the Relink feature.</p>
+                    <h2>7. Project & App Settings</h2>
+                    <p>Coordinate workspace saving, accessibility typography scaling, and structural system configurations.</p>
+
+                    <h4>7.1 Project Files (.ssplat) & Quick Look</h4>
+                    <p>All camera nodes, paths, and view configurations save to a clean <code>.ssplat</code> JSON file.</p>
+                    <ul class="feature-list">
+                        <li><strong>Custom Thumbnails & Badge:</strong> Saves embed the first keyframe's preview as the Finder file icon, stamped with a red "SS" badge.</li>
+                        <li><strong>Quick Look Plugin:</strong> Integrates the "SplatStereoThumbnail" extension for Finder-wide preview capabilities.</li>
+                        <li><strong>Asset Relinking:</strong> Automatically scans and prompts to re-establish paths if the source <code>.ply</code> model is relocated.</li>
+                    </ul>
+
+                    <h4>7.2 Environmental Adaptability</h4>
+                    <ul class="feature-list">
+                        <li><strong>Large Text Mode (Accessibility):</strong> Enlarge the entire UI layout—including sidebar sliders—by ~1.2x. Deploys unified semantic typography (<code>appSemanticFont</code>) to guarantee zero layout overlapping.</li>
+                        <li><strong>Multi-Theme Support:</strong> Input fields and labels dynamically shift contrast palettes to blend with macOS Light or Dark systems.</li>
+                        <li><strong>Premium About Panel:</strong> A beautiful dedicated window accessible via the app menu, designed with rich dark gradients, glowing outlines, and 3D shadows.</li>
+                        <li><strong>Isolated Update Manager:</strong> Check logic (<code>UpdateManager</code>) and UI sheets (<code>UpdateNotificationSheet</code>) are fully encapsulated in a separate Swift module. Sheet presentation conflicts are resolved using an <code>EmptyView().background()</code> hook.</li>
+                        <li><strong>Responsive Menu Wrapping:</strong> Resolves narrow window (600px) menu wrapping by utilizing <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>, rounding the container to <code>30px</code> to maintain high card aesthetics.</li>
+                    </ul>
+
                     <div class="highlight-box">
-                        <strong>⚠️ Performance Tip:</strong> Browsing <code>.ply</code> files with thumbnails in Finder consumes massive memory. "List View" is highly recommended.
+                        <strong>⚠️ GPU & Finder Optimization Warnings:</strong>
+                        <p>During active states, HydraRenderingService maps several gigabytes of VRAM which is freed upon exit. Additionally, rendering 3D PLY thumbnails in Finder can saturate macOS system memory. Keeping Finder folders set to <strong>"List View"</strong> is strongly recommended.</p>
                     </div>
                 </section>
 
+                <!-- 8. Keyboard Shortcuts -->
                 <section id="keys-en">
                     <h2>8. Keyboard Shortcuts</h2>
+                    <p>To avoid shortcuts capturing within WKWebView previews, SplatStereo overrides <code>performKeyEquivalent</code>, bypassing default WKWebView captures and forwarding key combinations back to macOS to guarantee responsive shortcut operation.</p>
+                    
                     <table class="shortcut-table">
                         <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">File & Project</th></tr>
                         <tr><td>New Project</td><td><kbd>⌘ N</kbd></td></tr>
@@ -296,31 +272,32 @@
                         <tr><td>Save / Save As</td><td><kbd>⌘ S</kbd> / <kbd>⇧ ⌘ S</kbd></td></tr>
                         <tr><td>Save a Copy</td><td><kbd>⌥ ⌘ S</kbd></td></tr>
                         <tr><td>Load 3DGS File</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
-                        <tr><td>Generate 3DGS</td><td><kbd>⌘ G</kbd></td></tr>
+                        <tr><td>Generate 3DGS (AI Studio)</td><td><kbd>⌘ G</kbd></td></tr>
                         <tr><td>Batch Generate</td><td><kbd>⌘ B</kbd></td></tr>
                         
-                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Viewer Controls</th></tr>
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Viewer & Spatial Controls</th></tr>
                         <tr><td>Zoom In / Out</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
                         <tr><td>Stereo Window Forward/Back</td><td><kbd>⌘ ]</kbd> / <kbd>⌘ [</kbd></td></tr>
                         <tr><td>Stereo Base Increase/Decrease</td><td><kbd>⌥ ⌘ ]</kbd> / <kbd>⌥ ⌘ [</kbd></td></tr>
                         <tr><td>Model Offset Forward/Back</td><td><kbd>⌃ ⌘ ]</kbd> / <kbd>⌃ ⌘ [</kbd></td></tr>
-                        <tr><td>Show All Sections</td><td><kbd>⌘ 0</kbd></td></tr>
-                        <tr><td>Swap L/R</td><td><kbd>X</kbd></td></tr>
-                        <tr><td>Adjust Light Direction</td><td><kbd>Shift</kbd> + Left Drag</td></tr>
+                        <tr><td>Reset Pose / Expand All</td><td><kbd>⌘ 0</kbd></td></tr>
+                        <tr><td>Swap L/R Parallax</td><td><kbd>X</kbd></td></tr>
+                        <tr><td>Adjust Light Direction</td><td><kbd>Shift</kbd> + Left-Drag</td></tr>
                         
-                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Animation & Playback</th></tr>
-                        <tr><td>Play / Stop</td><td><kbd>⌘ P</kbd> / <kbd>⌘ .</kbd></td></tr>
-                        <tr><td>Play Selected</td><td><kbd>⇧ ⌘ P</kbd></td></tr>
+                        <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Animation & Timeline</th></tr>
+                        <tr><td>Play / Stop Path</td><td><kbd>⌘ P</kbd> / <kbd>⌘ .</kbd></td></tr>
+                        <tr><td>Play Selected Keyframe</td><td><kbd>⇧ ⌘ P</kbd></td></tr>
                         <tr><td>Add / Update Keyframe</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
                         <tr><td>Duplicate Keyframe</td><td><kbd>⌘ D</kbd></td></tr>
                         <tr><td>Prev/Next Keyframe</td><td><kbd>⌥ ←</kbd> / <kbd>⌥ →</kbd></td></tr>
                         
                         <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Export & Navigation</th></tr>
-                        <tr><td>Export Video / Selected Video</td><td><kbd>⌘ E</kbd> / <kbd>⇧ ⌘ E</kbd></td></tr>
-                        <tr><td>Export Image</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
-                        <tr><td>Navigate Sections (1-4)</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd> / <kbd>⌘ 4</kbd></td></tr>
+                        <tr><td>Export Video / Selected Only</td><td><kbd>⌘ E</kbd> / <kbd>⇧ ⌘ E</kbd></td></tr>
+                        <tr><td>Export Image (Snapshot)</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
+                        <tr><td>Jump Sections (View/Key/Video/Img)</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd> / <kbd>⌘ 4</kbd></td></tr>
                         <tr><td>Collapse All Sections</td><td><kbd>⌥ ⌘ 0</kbd></td></tr>
                         <tr><td>Toggle Full Screen</td><td><kbd>⌃ ⌘ F</kbd></td></tr>
+                        <tr><td>Preferences (Settings)</td><td><kbd>⌘ ,</kbd></td></tr>
                     </table>
                 </section>
             </div>

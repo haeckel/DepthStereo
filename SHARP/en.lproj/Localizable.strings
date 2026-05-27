@@ -13,24 +13,25 @@
 "reinstall_model_btn" = "Reinstall AI Model";
 
 /* Viewer Controls */
-"viewer_controls" = "View";
+"viewer_controls" = "Global Display Settings";
 "viewer_type" = "Viewer type";
 "viewer_sharp" = "SplatStereo";
 "aspect_ratio" = "Aspect Ratio";
 "viewer_general" = "General";
 "stereo_mode" = "Display Mode";
-"aspect_native" = "Native (SplatStereo)";
-"aspect_16_9" = "Wide (16:9)";
-"aspect_4_3" = "Standard (4:3)";
-"aspect_1_1" = "Square (1:1)";
-"aspect_5_6" = "Instagram (5:6)";
+"aspect_native" = "Native";
+"aspect_16_9" = "16:9";
+"aspect_4_3" = "4:3";
+"aspect_1_1" = "1:1";
+"aspect_5_6" = "5:6";
+"aspect_custom" = "Custom";
 "stereo_2d" = "2D";
-"stereo_sbs" = "Side-by-Side";
+"stereo_sbs" = "SBS";
 "stereo_lrrl" = "LR/RL";
 "stereo_dubois" = "Dubois";
 "stereo_color_anaglyph" = "Color";
 "stereo_gray_anaglyph" = "Gray";
-"stereo_interlaced" = "Interlaced";
+"stereo_interlaced" = "Polarized";
 "viewer_focus" = "Focus";
 "viewer_depth" = "Stereo Base";
 "viewer_zoom" = "Zoom";
@@ -241,6 +242,12 @@
 "interpolation_default" = "Default";
 "interpolation_smooth" = "Smooth";
 "interpolation_linear" = "Linear";
+"interpolation_ease_in" = "Ease In";
+"interpolation_ease_out" = "Ease Out";
+"interpolation_elastic" = "Elastic";
+"interpolation_bounce" = "Bounce";
+"interpolation_step" = "Step";
+"interpolation_bullet_time" = "Bullet Time";
 "bookmark_wait_time" = "Wait Time";
 "video_duration_cycle" = "Total Duration";
 "video_duration_label %lld" = "%llds";
@@ -284,7 +291,7 @@
 "video_speed" = "Speed";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "Keyframe";
+"keyframe_settings_section" = "Keyframe Settings";
 "show_timeline" = "Show Timeline";
 "bookmark_settings_title" = "Selected Keyframe";
 "bookmark_duration" = "Transition Time";

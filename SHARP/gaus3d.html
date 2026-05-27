@@ -336,13 +336,13 @@
       if (urlParams.has('lel')) {
           window.lightElevation = parseFloat(urlParams.get('lel')) || 50.0;
       }
-      window.lightIntensity = 1.0;
+      window.lightIntensity = 2.10;
       if (urlParams.has('li')) {
-          window.lightIntensity = parseFloat(urlParams.get('li')) || 1.0;
+          window.lightIntensity = parseFloat(urlParams.get('li')) || 2.10;
       }
-      window.ambientIntensity = 1.0;
+      window.ambientIntensity = 2.20;
       if (urlParams.has('ai')) {
-          window.ambientIntensity = parseFloat(urlParams.get('ai')) || 1.0;
+          window.ambientIntensity = parseFloat(urlParams.get('ai')) || 2.20;
       }
       window.shadowContrast = 2.0;
       if (urlParams.has('sc')) {
@@ -649,7 +649,14 @@
     }
     window.SetBGColorFromNative = SetBGColorFromNative;
 
+    let currentBgMode = 0;
+    let currentBackgroundColor = "#000000FF";
+    let currentBackgroundColorBottom = "#333333FF";
+
     function SetBackgroundModeFromNative(mode, hex1, hex2) {
+        currentBgMode = mode;
+        currentBackgroundColor = hex1;
+        currentBackgroundColorBottom = hex2;
         if (threeScene) {
             if (mode === 0) {
                 // Solid Mode
@@ -835,9 +842,9 @@
             }
 
             if (params.bgMode !== undefined || params.backgroundColor !== undefined || params.backgroundColorBottom !== undefined) {
-                const mode = params.bgMode !== undefined ? params.bgMode : 0;
-                const hex1 = params.backgroundColor || "#000000FF";
-                const hex2 = params.backgroundColorBottom || "#000000FF";
+                const mode = params.bgMode !== undefined ? params.bgMode : currentBgMode;
+                const hex1 = params.backgroundColor || currentBackgroundColor;
+                const hex2 = params.backgroundColorBottom || currentBackgroundColorBottom;
                 SetBackgroundModeFromNative(mode, hex1, hex2);
                 needsUpdate = true;
             }
@@ -863,14 +870,23 @@
                         const newPhi   = params.cameraPhi   !== undefined ? (parseFloat(params.cameraPhi) * Math.PI / 180)   : window.basePhi;
                         const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
 
-                        // ベース状態と実質的に同じ値が来た場合はスキップ（forceParamUpdate 等による誤トリガー防止）
-                        const thetaDiff = Math.abs(newTheta - window.baseTheta);
-                        const phiDiff   = Math.abs(newPhi   - window.basePhi);
-                        const sPrev     = window._lastSyncedSwingPivot !== undefined ? window._lastSyncedSwingPivot : 0.0;
-                        const pivotDiff = Math.abs(s - sPrev);
+                        // スライダー操作が開始された直後、または適用値が未定義の場合は、ベース状態で初期化
+                        if (!window.isSliderAdjusting || window._lastAppliedTheta === undefined) {
+                            window._lastAppliedTheta = window.baseTheta;
+                            window._lastAppliedPhi = window.basePhi;
+                            window._lastAppliedSwingPivot = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+                        }
+
+                        // 前回適用した値との差分をチェック
+                        const thetaDiff = Math.abs(newTheta - window._lastAppliedTheta);
+                        const phiDiff   = Math.abs(newPhi   - window._lastAppliedPhi);
+                        const pivotDiff = Math.abs(s - window._lastAppliedSwingPivot);
                         const hasActualChange = thetaDiff > 0.001 || phiDiff > 0.001 || pivotDiff > 0.001;
                         
                         if (hasActualChange) {
+                            window._lastAppliedTheta = newTheta;
+                            window._lastAppliedPhi = newPhi;
+                            window._lastAppliedSwingPivot = s;
                             window._lastSyncedSwingPivot = s;
 
                             // swingPivot による距離補正（AnimationManager と同一ロジック）
@@ -1529,8 +1545,45 @@
                             localT_move = (localT - waitRatio) / (1.0 - waitRatio);
                             // Only apply cubic easing if there are multiple keyframes or explicitly requested.
                             // For a single keyframe loop, we want linear motion to match Individual preview.
-                            if (this.isSmooth && this.cachedCount > 1) {
-                                localT_move = localT_move * localT_move * (3 - 2 * localT_move);
+                            const interp = p1.interpolation || "default";
+                            if (interp === "linear") {
+                                // Linear (No easing)
+                            } else if (interp === "easeIn" || interp === "ease_in") {
+                                // Ease In (Cubic)
+                                localT_move = Math.pow(localT_move, 3);
+                            } else if (interp === "easeOut" || interp === "ease_out") {
+                                // Ease Out (Cubic)
+                                localT_move = 1 - Math.pow(1 - localT_move, 3);
+                            } else if (interp === "elastic") {
+                                // Elastic Out
+                                const c4 = (2 * Math.PI) / 3;
+                                localT_move = localT_move === 0 ? 0 
+                                            : localT_move === 1 ? 1 
+                                            : Math.pow(2, -10 * localT_move) * Math.sin((localT_move * 10 - 0.75) * c4) + 1;
+                            } else if (interp === "bounce") {
+                                // Bounce Out
+                                const n1 = 7.5625;
+                                const d1 = 2.75;
+                                if (localT_move < 1 / d1) {
+                                    localT_move = n1 * localT_move * localT_move;
+                                } else if (localT_move < 2 / d1) {
+                                    localT_move = n1 * (localT_move -= 1.5 / d1) * localT_move + 0.75;
+                                } else if (localT_move < 2.5 / d1) {
+                                    localT_move = n1 * (localT_move -= 2.25 / d1) * localT_move + 0.9375;
+                                } else {
+                                    localT_move = n1 * (localT_move -= 2.625 / d1) * localT_move + 0.984375;
+                                }
+                            } else if (interp === "step" || interp === "constant" || interp === "hold") {
+                                // Step / Constant (中間点で瞬間切り替え)
+                                localT_move = localT_move >= 0.5 ? 1.0 : 0.0;
+                            } else if (interp === "bulletTime" || interp === "bullet_time") {
+                                // Bullet Time (中央付近で極端にスローになる時間変調)
+                                localT_move = Math.sin((localT_move - 0.5) * Math.PI) * 0.5 + 0.5;
+                            } else {
+                                // Default / Smooth: Apply classic cubic smoothstep easing
+                                if (this.isSmooth && this.cachedCount > 1) {
+                                    localT_move = localT_move * localT_move * (3 - 2 * localT_move);
+                                }
                             }
                         }
                     } else {
@@ -1704,6 +1757,65 @@
                         this.camera.position.x += sX; this.camera.position.y += sY; this.camera.position.z += sZ;
                         this.controls.target.x += sX * 0.4; this.controls.target.y += sY * 0.4; this.controls.target.z += sZ * 0.4;
                     }
+                    
+                    // Interpolate and apply lighting parameters per keyframe
+                    const lEnabled1 = p1.lightingEnabled !== undefined && p1.lightingEnabled !== null ? p1.lightingEnabled : window.isLightingEnabled;
+                    const lEnabled2 = p2.lightingEnabled !== undefined && p2.lightingEnabled !== null ? p2.lightingEnabled : lEnabled1;
+                    const finalLightingEnabled = localT_move < 0.5 ? lEnabled1 : lEnabled2;
+                    
+                    const az1 = p1.lightAzimuth !== undefined && p1.lightAzimuth !== null ? p1.lightAzimuth : window.lightAzimuth;
+                    const az2 = p2.lightAzimuth !== undefined && p2.lightAzimuth !== null ? p2.lightAzimuth : az1;
+                    let azDiff = (az2 - az1) % 360;
+                    if (azDiff > 180) azDiff -= 360;
+                    if (azDiff < -180) azDiff += 360;
+                    const finalAzimuth = (az1 + azDiff * localT_move + 360) % 360;
+                    
+                    const el1 = p1.lightElevation !== undefined && p1.lightElevation !== null ? p1.lightElevation : window.lightElevation;
+                    const el2 = p2.lightElevation !== undefined && p2.lightElevation !== null ? p2.lightElevation : el1;
+                    const finalElevation = el1 + (el2 - el1) * localT_move;
+                    
+                    const li1 = p1.lightIntensity !== undefined && p1.lightIntensity !== null ? p1.lightIntensity : window.lightIntensity;
+                    const li2 = p2.lightIntensity !== undefined && p2.lightIntensity !== null ? p2.lightIntensity : li1;
+                    const finalLightIntensity = li1 + (li2 - li1) * localT_move;
+                    
+                    const ai1 = p1.ambientIntensity !== undefined && p1.ambientIntensity !== null ? p1.ambientIntensity : window.ambientIntensity;
+                    const ai2 = p2.ambientIntensity !== undefined && p2.ambientIntensity !== null ? p2.ambientIntensity : ai1;
+                    const finalAmbientIntensity = ai1 + (ai2 - ai1) * localT_move;
+                    
+                    const sc1 = p1.shadowContrast !== undefined && p1.shadowContrast !== null ? p1.shadowContrast : window.shadowContrast;
+                    const sc2 = p2.shadowContrast !== undefined && p2.shadowContrast !== null ? p2.shadowContrast : sc1;
+                    const finalShadowContrast = sc1 + (sc2 - sc1) * localT_move;
+                    
+                    // Sync to window globals
+                    window.isLightingEnabled = finalLightingEnabled;
+                    window.lightAzimuth = finalAzimuth;
+                    window.lightElevation = finalElevation;
+                    window.lightIntensity = finalLightIntensity;
+                    window.ambientIntensity = finalAmbientIntensity;
+                    window.shadowContrast = finalShadowContrast;
+                    
+                    const lightDir = computeLightDirection(finalAzimuth, finalElevation);
+                    
+                    threeScene.traverse(function(child) {
+                        if (child.material && child.material.isShaderMaterial && child.material.uniforms.packedSplats) {
+                            if (child.material.uniforms.uLightingEnabled) {
+                                child.material.uniforms.uLightingEnabled.value = finalLightingEnabled;
+                            }
+                            if (child.material.uniforms.uLightDirection) {
+                                child.material.uniforms.uLightDirection.value.copy(lightDir);
+                            }
+                            if (child.material.uniforms.uLightIntensity) {
+                                child.material.uniforms.uLightIntensity.value = finalLightIntensity;
+                            }
+                            if (child.material.uniforms.uAmbientIntensity) {
+                                child.material.uniforms.uAmbientIntensity.value = finalAmbientIntensity;
+                            }
+                            if (child.material.uniforms.uShadowContrast) {
+                                child.material.uniforms.uShadowContrast.value = finalShadowContrast;
+                            }
+                            child.material.needsUpdate = true;
+                        }
+                    });
                     break;
                 }
                 default:
@@ -1780,7 +1892,13 @@
             depth: currentDepth,
             modelOffset: modelOffset,
             modelOffsetX: modelOffsetX,
-            modelOffsetY: modelOffsetY
+            modelOffsetY: modelOffsetY,
+            lightingEnabled: window.isLightingEnabled,
+            lightAzimuth: window.lightAzimuth,
+            lightElevation: window.lightElevation,
+            lightIntensity: window.lightIntensity,
+            ambientIntensity: window.ambientIntensity,
+            shadowContrast: window.shadowContrast
         };
         
         let thumbnail = null;
@@ -2516,8 +2634,8 @@
                 mat.uniforms.uLightDirection = { value: computeLightDirection(window.lightAzimuth, window.lightElevation) };
                 mat.uniforms.uLightColor = { value: new THREE.Color(0.8, 0.8, 0.8) };
                 mat.uniforms.uAmbientColor = { value: new THREE.Color(0.4, 0.4, 0.4) };
-                mat.uniforms.uLightIntensity = { value: (window.lightIntensity !== undefined) ? window.lightIntensity : 1.0 };
-                mat.uniforms.uAmbientIntensity = { value: (window.ambientIntensity !== undefined) ? window.ambientIntensity : 1.0 };
+                mat.uniforms.uLightIntensity = { value: (window.lightIntensity !== undefined) ? window.lightIntensity : 2.10 };
+                mat.uniforms.uAmbientIntensity = { value: (window.ambientIntensity !== undefined) ? window.ambientIntensity : 2.20 };
                 mat.uniforms.uShadowContrast = { value: (window.shadowContrast !== undefined) ? window.shadowContrast : 2.0 };
                 const initialLightingState = (window.isLightingEnabled !== undefined) ? window.isLightingEnabled : true;
                 mat.uniforms.uLightingEnabled = { value: initialLightingState };

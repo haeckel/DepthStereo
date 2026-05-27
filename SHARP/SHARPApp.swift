@@ -18,6 +18,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.set(false, forKey: "lightingEnabled")
             UserDefaults.standard.set(true, forKey: "didMigrateLightingDefaultFalse_v3")
         }
+        
+        // Reset lighting defaults once for migration to the balanced defaults (v8)
+        if !UserDefaults.standard.bool(forKey: "didMigrateLightingBalancedDefaults_v8") {
+            UserDefaults.standard.set(2.10, forKey: "lightIntensity")
+            UserDefaults.standard.set(2.20, forKey: "ambientIntensity")
+            UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
+        }
     }
     
     func applicationWillFinishLaunching(_ notification: Notification) {}
@@ -402,6 +409,7 @@ struct SplatStereoApp: App {
                     Text("aspect_4_3").tag(2)
                     Text("aspect_1_1").tag(3)
                     Text("aspect_5_6").tag(4)
+                    Text("aspect_custom").tag(5)
                 }
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
@@ -927,7 +935,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.3.1 (1.3.1)")
+                    Text("Version 1.4.1 (1.4.1)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

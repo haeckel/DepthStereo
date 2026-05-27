@@ -37,12 +37,15 @@ class AppSettings: ObservableObject {
     @AppStorage("lightingEnabled") var lightingEnabled: Bool = false
     @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
     @AppStorage("lightElevation") var lightElevation: Double = 50.0
-    @AppStorage("lightIntensity") var lightIntensity: Double = 1.0
-    @AppStorage("ambientIntensity") var ambientIntensity: Double = 1.2
+    @AppStorage("lightIntensity") var lightIntensity: Double = 2.10
+    @AppStorage("ambientIntensity") var ambientIntensity: Double = 2.20
     @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"
+    
+    @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
+    @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
     
     @Published var useLargeTextMode: Bool = UserDefaults.standard.bool(forKey: "useLargeTextMode") {
         didSet { UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode") }
@@ -73,6 +76,15 @@ class AppSettings: ObservableObject {
         let ext = URL(fileURLWithPath: modelPath).pathExtension.lowercased()
         let validExtensions = ["mlpackage", "mlmodel", "mlmodelc"]
         return validExtensions.contains(ext) && FileManager.default.fileExists(atPath: modelPath)
+    }
+    
+    init() {
+        // Reset lighting defaults once for migration to the balanced defaults (v8)
+        if !UserDefaults.standard.bool(forKey: "didMigrateLightingBalancedDefaults_v8") {
+            self.lightIntensity = 2.10
+            self.ambientIntensity = 2.20
+            UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
+        }
     }
     
     static let shared = AppSettings()
