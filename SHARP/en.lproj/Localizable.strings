@@ -226,9 +226,9 @@
 "menu_show_all" = "Show All Sections";
 "menu_collapse_all" = "Collapse All Sections";
 "menu_navigate_viewer" = "Go to Display Settings";
-"menu_navigate_keyframe" = "Go to Keyframe Settings";
-"menu_navigate_video" = "Go to Video Export";
-"menu_navigate_image" = "Go to Image Export";
+"menu_navigate_keyframe" = "Go to Camera & Stereo Settings";
+"menu_navigate_video" = "Go to Motion Settings";
+"menu_navigate_image" = "Go to Export Settings";
 "menu_toggle_fullscreen" = "Enter Full Screen";
 "menu_sidebar" = "Show Sidebar";
 "exit_full_screen" = "Exit Full Screen";
@@ -259,6 +259,7 @@
 "video_axis_horizontal" = "Horizontal";
 "video_axis_vertical" = "Vertical";
 "video_repeats" = "Repeats";
+"video_sequence_loop_count" = "Sequence Loop Count";
 "video_total_length" = "Total Length";
 "video_total_label %.1f" = "Total: %.1f s";
 "video_intensity" = "Movement Intensity";
@@ -291,7 +292,9 @@
 "video_speed" = "Speed";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "Keyframe Settings";
+"keyframe_settings_section" = "Keyframe: Camera & Stereo";
+"keyframe_motion_section" = "Keyframe: Motion";
+"export_section" = "Export";
 "show_timeline" = "Show Timeline";
 "bookmark_settings_title" = "Selected Keyframe";
 "bookmark_duration" = "Transition Time";
@@ -386,4 +389,9 @@
 "settings_license_description" = "The AI model (ML-SHARP) used in this feature is a CoreML port of the research model released by Apple ML Research. Using this model requires agreement and compliance with the 'Apple ML Research License'. The generated 3D points (.ply) and stereoscopic video content are strictly restricted to research, experimental, and educational non-commercial purposes. Commercial use or monetization of the output is prohibited. Downloading and using this model is at your own responsibility (BYOM).";
 "settings_license_agree_toggle" = "I agree to the license terms and will use it only for non-commercial purposes";
 
+/* Navigation Bar Button Titles (Shortened) */
+"viewer_controls_short" = "Display Settings";
+"keyframe_settings_section_short" = "Camera & Stereo";
+"keyframe_motion_section_short" = "Motion";
+"export_section_short" = "Export";
 

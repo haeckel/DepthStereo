@@ -226,9 +226,9 @@
 "menu_show_all" = "すべて表示";
 "menu_collapse_all" = "すべて閉じる";
 "menu_navigate_viewer" = "表示設定へ移動";
-"menu_navigate_keyframe" = "キーフレームへ移動";
-"menu_navigate_video" = "動画書き出しへ移動";
-"menu_navigate_image" = "画像書き出しへ移動";
+"menu_navigate_keyframe" = "カメラ＆立体感設定へ移動";
+"menu_navigate_video" = "モーション設定へ移動";
+"menu_navigate_image" = "書き出し設定へ移動";
 "menu_toggle_fullscreen" = "フルスクリーンにする";
 "menu_sidebar" = "サイドバーを表示";
 "exit_full_screen" = "全画面表示を終了";
@@ -259,6 +259,7 @@
 "video_axis_horizontal" = "水平";
 "video_axis_vertical" = "垂直";
 "video_repeats" = "リピート回数";
+"video_sequence_loop_count" = "シーケンスのループ回数";
 "video_total_length" = "合計時間";
 "video_total_label %.1f" = "合計時間: %.1f 秒";
 "video_intensity" = "動きの大きさ";
@@ -291,7 +292,9 @@
 "video_speed" = "速度";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "キーフレーム設定";
+"keyframe_settings_section" = "キーフレーム：カメラ＆立体感";
+"keyframe_motion_section" = "キーフレーム：モーション";
+"export_section" = "書き出し";
 "show_timeline" = "タイムラインを表示";
 "bookmark_settings_title" = "選択中のキーフレーム";
 "bookmark_duration" = "継続時間";
@@ -386,3 +389,8 @@
 "settings_license_description" = "本機能で利用するAIモデル（ML-SHARP）は、Apple ML Researchが公開している研究用モデルのCoreML移植版です。利用には「Apple ML Research License」への同意と準拠が必要です。生成された3D点群（.ply）および立体映像コンテンツは、研究・実験・教育などの非商用目的に限定され、商業利用や収益化目的での利用は禁止されています。本モデルのダウンロード・利用はお客様の自己責任（BYOM）となります。";
 "settings_license_agree_toggle" = "ライセンス条項に同意し、非商用目的でのみ使用します";
 
+/* Navigation Bar Button Titles (Shortened) */
+"viewer_controls_short" = "表示設定";
+"keyframe_settings_section_short" = "カメラ&立体感";
+"keyframe_motion_section_short" = "モーション";
+"export_section_short" = "書き出し";

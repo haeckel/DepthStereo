@@ -9,12 +9,14 @@ extension Color {
     // 機能ごとの識別性を復元（国旗の緑と赤を取り入れつつ）
     static let darkBlue = Color(red: 0.0, green: 0.3, blue: 0.75) // 表示・ビューアー (Blue)
     static let keyframePurple = Color(red: 0.45, green: 0.3, blue: 0.9) // キーフレーム (Purple)
+    static let motionPink = Color(red: 0.8, green: 0.25, blue: 0.6) // モーション (Pink)
     static let videoTeal = palestineGreen // 動画書き出し (Flag Green)
     static let brightGold = palestineRed // 画像書き出し (Flag Red)
     
     // 発光感のあるバリエーション
     static let brightBlue = Color(red: 0.4, green: 0.8, blue: 1.0)
     static let brightPurple = Color(red: 0.75, green: 0.65, blue: 1.0)
+    static let brightPink = Color(red: 0.95, green: 0.5, blue: 0.8)
     static let brightTeal = Color(red: 0.0, green: 0.8, blue: 0.4)
 }
 
@@ -348,10 +350,10 @@ struct ContentView: View {
     @State fileprivate var isAdjustingRoll = false
     @State fileprivate var lastStereoMode: Int = 0
     @State fileprivate var isViewerControlsExpanded = true
-    @State fileprivate var isImageExportExpanded = true
     @State fileprivate var isKeyframeSettingsExpanded = true
+    @State fileprivate var isKeyframeMotionExpanded = true
+    @State fileprivate var isExportSettingsExpanded = true
     @State fileprivate var scrollTarget: String? = nil
-    @State fileprivate var isVideoExportExpanded = true
     @State fileprivate var isInteractingWithPreview = false
     @State fileprivate var wasActuallyInteracted = false // Tracks genuine physical user drag/scroll events
     @State fileprivate var autoSaveEnabled = false // Master switch to temporarily suspend auto-saving during boot/loading stabilization
@@ -763,7 +765,7 @@ struct ContentView: View {
                                 Divider()
                                     .padding(.vertical, 4)
                                 
-                                bookmarkInspectorView
+                                bookmarkCameraInspectorView
                                     .disabled(isPreviewing || selectedBookmarkIds.count > 1)
                                     .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
                             }
@@ -771,215 +773,237 @@ struct ContentView: View {
                         .disabled(settings.isModelLoading)
                         .id("keyframe_settings")
                         
-                        // MARK: - Video Export Section
-                        SidebarZone(titleKey: "video_export_section", icon: "video.fill", tintColor: .videoTeal, isExpanded: $isVideoExportExpanded) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Toggle("video_loop_sequence", isOn: Binding(
-                                            get: { isLoopSequence },
-                                            set: { updateWithUndo(\.isLoopSequence, to: $0) }
-                                        ))
-                                        .appSemanticFont(.subheadline)
-                                        .tint(.brightTeal)
-                                    }
-                                    
-                                    Divider()
-                                        .padding(.vertical, 4)
-
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Toggle("video_frame_drop_enable", isOn: Binding(
-                                            get: { useFrameDrop },
-                                            set: { updateWithUndo(\.useFrameDrop, to: $0) }
-                                        ))
-                                        .toggleStyle(.switch)
-                                        .appSemanticFont(.subheadline)
-                                        .tint(.brightTeal)
-                                        .onChange(of: useFrameDrop) { settings.isDirty = true }
-                                        
-                                        if useFrameDrop {
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                HStack {
-                                                    Text("bookmark_frame_drop")
-                                                        .appSemanticFont(.headline, weight: .bold)
-                                                        .foregroundColor(.primary)
-                                                    Spacer()
-                                                    ResetButton(isModified: exportFrameDrop != 6) {
-                                                        exportFrameDrop = 6
-                                                    }
-                                                    Text("\(exportFrameDrop) fps")
-                                                        .appSemanticFont(.headline, weight: .bold)
-                                                        .foregroundColor(.primary)
-                                                }
-                                                
-                                                Slider(value: Binding(
-                                                    get: { Double(min(24, max(1, exportFrameDrop))) },
-                                                    set: { exportFrameDrop = Int($0) }
-                                                ), in: 1...24, step: 1, onEditingChanged: { editing in
-                                                    if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
-                                                    else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
-                                                    if !editing { settings.isDirty = true }
-                                                })
-                                                .tint(.brightTeal)
-                                            }
-                                            .transition(.opacity)
-                                        }
-                                    }
-
-                                    Divider()
-                                        .padding(.vertical, 4)
-
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("video_repeats")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Spacer()
-                                            NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
-                                        }
-                                        Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
-                                            else { endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats) }
-                                        })
-                                            .tint(.brightTeal)
-                                    }
-                                }
-                                .disabled(isPreviewing)
-                                .opacity(isPreviewing ? 0.6 : 1.0)
-
-                                Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
-                                    .appSemanticFont(.headline, weight: .bold)
-                                    .foregroundColor(.primary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                
-                                HStack(spacing: 8) {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("video_res")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                        Picker("", selection: Binding(
-                                            get: { exportResolution },
-                                            set: { updateWithUndo(\.exportResolution, to: $0) }
-                                        )) {
-                                            Text("720p").tag("720p")
-                                            Text("1080p").tag("1080p")
-                                            Text("4K").tag("4K")
-                                        }
-                                        .pickerStyle(.menu)
-                                        .labelsHidden()
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("video_fps")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                        Picker("video_fps", selection: Binding(
-                                            get: { exportFPS },
-                                            set: { updateWithUndo(\.exportFPS, to: $0) }
-                                        )) {
-                                            Text("30").tag(30)
-                                            Text("60").tag(60)
-                                        }
-                                        .pickerStyle(.menu)
-                                    }
-                                }
-                                .disabled(isPreviewing)
-                                .opacity(isPreviewing ? 0.6 : 1.0)
-                                
-                                Toggle(isOn: $exportSpatialVideo) {
-                                    HStack {
-                                        Text("video_spatial_toggle")
-                                            .appSemanticFont(.subheadline, weight: .bold)
-                                            .foregroundColor(.primary)
-                                        Image(systemName: "visionpro")
-                                            .foregroundColor(.brightTeal)
-                                    }
-                                }
-                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                .padding(.vertical, 4)
-                                .disabled(isPreviewing)
-                                .opacity(isPreviewing ? 0.6 : 1.0)
-                                
-                                VStack(spacing: 8) {
-                                    Button(action: startVideoExport) {
-                                        Label("video_export_btn", systemImage: "video.fill")
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.brightTeal)
-                                    .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
-                                    
-                                    Button(action: startSelectedVideoExport) {
-                                        Label("選択書き出し…", systemImage: "video.badge.plus")
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .tint(.brightTeal)
-                                    .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
-                                }
-                            }
+                        // MARK: - Keyframe Motion & Effects Section
+                        SidebarZone(titleKey: "keyframe_motion_section", icon: "sparkles", tintColor: .motionPink, isExpanded: $isKeyframeMotionExpanded) {
+                            bookmarkMotionInspectorView
+                                .disabled(isPreviewing || selectedBookmarkIds.count > 1)
+                                .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
                         }
                         .disabled(settings.isModelLoading)
+                        .id("keyframe_motion")
                         
-                        // MARK: - Image Export Section
-                        SidebarZone(titleKey: "image_export_section", icon: "camera.fill", tintColor: .brightGold, isExpanded: $isImageExportExpanded) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("image_res")
+                        // MARK: - Export Section
+                        SidebarZone(titleKey: "export_section", icon: "square.and.arrow.up.fill", tintColor: .videoTeal, isExpanded: $isExportSettingsExpanded) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                // A. 動画書き出し
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("video_export_section")
+                                        .appSemanticFont(.subheadline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                        .padding(.bottom, 2)
+                                    
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            Toggle("video_loop_sequence", isOn: Binding(
+                                                get: { isLoopSequence },
+                                                set: { updateWithUndo(\.isLoopSequence, to: $0) }
+                                            ))
+                                            .appSemanticFont(.subheadline)
+                                            .tint(.brightTeal)
+                                        }
+                                        
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                Text("video_sequence_loop_count")
+                                                    .appSemanticFont(.headline, weight: .bold)
+                                                    .foregroundColor(.primary)
+                                                Spacer()
+                                                NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
+                                            }
+                                            Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
+                                                if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
+                                                else { endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats) }
+                                            })
+                                                .tint(.brightTeal)
+                                        }
+                                        .disabled(!isLoopSequence)
+                                        .opacity(isLoopSequence ? 1.0 : 0.5)
+                                        
+                                        Divider()
+                                            .padding(.vertical, 4)
+
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            Toggle("video_frame_drop_enable", isOn: Binding(
+                                                get: { useFrameDrop },
+                                                set: { updateWithUndo(\.useFrameDrop, to: $0) }
+                                            ))
+                                            .toggleStyle(.switch)
+                                            .appSemanticFont(.subheadline)
+                                            .tint(.brightTeal)
+                                            .onChange(of: useFrameDrop) { settings.isDirty = true }
+                                            
+                                            if useFrameDrop {
+                                                VStack(alignment: .leading, spacing: 4) {
+                                                    HStack {
+                                                        Text("bookmark_frame_drop")
+                                                            .appSemanticFont(.headline, weight: .bold)
+                                                            .foregroundColor(.primary)
+                                                        Spacer()
+                                                        ResetButton(isModified: exportFrameDrop != 6) {
+                                                            exportFrameDrop = 6
+                                                        }
+                                                        Text("\(exportFrameDrop) fps")
+                                                            .appSemanticFont(.headline, weight: .bold)
+                                                            .foregroundColor(.primary)
+                                                    }
+                                                    
+                                                    Slider(value: Binding(
+                                                        get: { Double(min(24, max(1, exportFrameDrop))) },
+                                                        set: { exportFrameDrop = Int($0) }
+                                                    ), in: 1...24, step: 1, onEditingChanged: { editing in
+                                                        if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
+                                                        else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
+                                                        if !editing { settings.isDirty = true }
+                                                    })
+                                                    .tint(.brightTeal)
+                                                }
+                                                .transition(.opacity)
+                                            }
+                                        }
+                                    }
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
+
+                                    Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
-                                    Picker("", selection: $imageExportResolution) {
-                                        Text("720p").tag("720p")
-                                        Text("1080p").tag("1080p")
-                                        Text("4K").tag("4K")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    
+                                    HStack(spacing: 8) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("video_res")
+                                                .appSemanticFont(.headline, weight: .bold)
+                                            Picker("", selection: Binding(
+                                                get: { exportResolution },
+                                                set: { updateWithUndo(\.exportResolution, to: $0) }
+                                            )) {
+                                                Text("720p").tag("720p")
+                                                Text("1080p").tag("1080p")
+                                                Text("4K").tag("4K")
+                                            }
+                                            .pickerStyle(.menu)
+                                            .labelsHidden()
+                                        }
+                                        
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("video_fps")
+                                                .appSemanticFont(.headline, weight: .bold)
+                                            Picker("video_fps", selection: Binding(
+                                                get: { exportFPS },
+                                                set: { updateWithUndo(\.exportFPS, to: $0) }
+                                            )) {
+                                                Text("30").tag(30)
+                                                Text("60").tag(60)
+                                            }
+                                            .pickerStyle(.menu)
+                                        }
                                     }
-                                    .pickerStyle(.menu)
-                                    .labelsHidden()
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
+                                    
+                                    Toggle(isOn: $exportSpatialVideo) {
+                                        HStack {
+                                            Text("video_spatial_toggle")
+                                                .appSemanticFont(.subheadline, weight: .bold)
+                                                .foregroundColor(.primary)
+                                            Image(systemName: "visionpro")
+                                                .foregroundColor(.brightTeal)
+                                        }
+                                    }
+                                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                    .padding(.vertical, 4)
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
+                                    
+                                    VStack(spacing: 8) {
+                                        Button(action: startVideoExport) {
+                                            Label("video_export_btn", systemImage: "video.fill")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.brightTeal)
+                                        .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                                        
+                                        Button(action: startSelectedVideoExport) {
+                                            Label("選択書き出し…", systemImage: "video.badge.plus")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .tint(.brightTeal)
+                                        .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                                    }
                                 }
                                 
-                                Toggle(isOn: $exportSpatialPhoto) {
-                                    HStack {
-                                        Text("photo_spatial_toggle")
-                                            .appSemanticFont(.subheadline, weight: .bold)
-                                             .foregroundColor(.primary)
-                                        Image(systemName: "visionpro")
-                                             .foregroundColor(.brightGold)
-                                    }
-                                }
-                                .toggleStyle(SwitchToggleStyle(tint: .brightGold))
-                                .disabled(settings.stereoMode == 6)
-                                .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
-                                .onChange(of: exportSpatialPhoto) { _, newValue in
-                                    if newValue {
-                                        exportPortraitPhoto = false
-                                    }
-                                }
+                                Divider()
+                                    .padding(.vertical, 6)
                                 
-                                Toggle(isOn: $exportPortraitPhoto) {
-                                    HStack {
-                                        Text("photo_portrait_toggle")
-                                            .appSemanticFont(.subheadline, weight: .bold)
-                                             .foregroundColor(.primary)
-                                        Image(systemName: "camera.aperture")
-                                             .foregroundColor(.brightGold)
+                                // B. 画像書き出し
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("image_export_section")
+                                        .appSemanticFont(.subheadline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                        .padding(.bottom, 2)
+                                    
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("image_res")
+                                                .appSemanticFont(.headline, weight: .bold)
+                                                .foregroundColor(.primary)
+                                            Picker("", selection: $imageExportResolution) {
+                                                Text("720p").tag("720p")
+                                                Text("1080p").tag("1080p")
+                                                Text("4K").tag("4K")
+                                            }
+                                            .pickerStyle(.menu)
+                                            .labelsHidden()
+                                        }
+                                        
+                                        Toggle(isOn: $exportSpatialPhoto) {
+                                            HStack {
+                                                Text("photo_spatial_toggle")
+                                                    .appSemanticFont(.subheadline, weight: .bold)
+                                                     .foregroundColor(.primary)
+                                                Image(systemName: "visionpro")
+                                                     .foregroundColor(.brightTeal)
+                                            }
+                                        }
+                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                        .disabled(settings.stereoMode == 6)
+                                        .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                                        .onChange(of: exportSpatialPhoto) { _, newValue in
+                                            if newValue {
+                                                exportPortraitPhoto = false
+                                            }
+                                        }
+                                        
+                                        Toggle(isOn: $exportPortraitPhoto) {
+                                            HStack {
+                                                Text("photo_portrait_toggle")
+                                                    .appSemanticFont(.subheadline, weight: .bold)
+                                                     .foregroundColor(.primary)
+                                                Image(systemName: "camera.aperture")
+                                                     .foregroundColor(.brightTeal)
+                                            }
+                                        }
+                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                        .onChange(of: exportPortraitPhoto) { _, newValue in
+                                            if newValue {
+                                                exportSpatialPhoto = false
+                                            }
+                                        }
+                                        
+                                        Button(action: { saveImageSignal += 1 }) {
+                                            Label("save_image", systemImage: "camera")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.brightTeal)
                                     }
                                 }
-                                .toggleStyle(SwitchToggleStyle(tint: .brightGold))
-                                .onChange(of: exportPortraitPhoto) { _, newValue in
-                                    if newValue {
-                                        exportSpatialPhoto = false
-                                    }
-                                }
-                                
-                                Button(action: { saveImageSignal += 1 }) {
-                                    Label("save_image", systemImage: "camera")
-
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.brightGold)
                             }
                         }
                         .disabled(settings.isModelLoading)
-                        .id("image_export")
+                        .id("export_settings")
                     }
                     .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
                     .opacity((isShowingPLYPreview && !bookmarks.isEmpty && !settings.isModelFileMissing) ? 1.0 : 0.5)
@@ -1281,40 +1305,36 @@ struct ContentView: View {
                         .frame(width: 1, height: 24)
                     
                     // Zone 4: Inspector Navigation
-                    ControlGroup {
+                    HStack(spacing: 4) {
                         Button(action: { navigateToSection("viewer_controls") }) {
-                            Label("viewer_controls", systemImage: "slider.horizontal.3")
+                            Label("viewer_controls_short", systemImage: "slider.horizontal.3")
                         }
                         .foregroundStyle(Color.brightBlue)
                         .customTooltip(String(localized: "viewer_controls") + " (⌘1)")
                         
                         Button(action: { navigateToSection("keyframe_settings") }) {
-                            Label("keyframe_settings_section", systemImage: "bookmark.fill")
+                            Label("keyframe_settings_section_short", systemImage: "bookmark.fill")
                         }
                         .foregroundStyle(Color.brightPurple)
                         .customTooltip(String(localized: "keyframe_settings_section") + " (⌘2)")
 
-                        Button(action: { navigateToSection("video_export") }) {
-                            Label("toolbar_video", systemImage: "video.fill")
+                        Button(action: { navigateToSection("keyframe_motion") }) {
+                            Label("keyframe_motion_section_short", systemImage: "sparkles")
+                        }
+                        .foregroundStyle(Color.brightPink)
+                        .customTooltip(String(localized: "keyframe_motion_section") + " (⌘3)")
+
+                        Button(action: { navigateToSection("export_settings") }) {
+                            Label("export_section_short", systemImage: "square.and.arrow.up.fill")
                         }
                         .foregroundStyle(Color.brightTeal)
-                        .customTooltip(String(localized: "video_export_section") + " (⌘3)")
-
-                        Button(action: { navigateToSection("image_export") }) {
-                            Label("toolbar_image", systemImage: "camera.fill")
-                        }
-                        .foregroundStyle(Color.brightGold)
-                        .customTooltip(String(localized: "image_export_section") + " (⌘4)")
+                        .customTooltip(String(localized: "export_section") + " (⌘4)")
 
                         Button(action: { expandAllSections() }) {
                             Label("toolbar_show_all", systemImage: "uiwindow.split.2x1")
                         }
                         .customTooltip(String(localized: "toolbar_show_all") + " (⌘0)")
-                    } label: {
-                        Text("toolbar_zone_navigator")
                     }
-                    .controlGroupStyle(.automatic)
-                    .labelStyle(.titleAndIcon)
                     .disabled(!isShowingPLYPreview || bookmarks.isEmpty || isPreviewing || settings.isModelFileMissing)
                 }
                 .disabled(settings.isModelLoading)
@@ -1840,8 +1860,8 @@ struct ContentView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 self.isViewerControlsExpanded = (id == "viewer_controls")
                 self.isKeyframeSettingsExpanded = (id == "keyframe_settings")
-                self.isVideoExportExpanded = (id == "video_export")
-                self.isImageExportExpanded = (id == "image_export")
+                self.isKeyframeMotionExpanded = (id == "keyframe_motion")
+                self.isExportSettingsExpanded = (id == "export_settings")
             }
             
             // 4. Persistent Multi-pulse Scroll with forced onChange trigger
@@ -1871,8 +1891,8 @@ struct ContentView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 self.isViewerControlsExpanded = true
                 self.isKeyframeSettingsExpanded = true
-                self.isVideoExportExpanded = true
-                self.isImageExportExpanded = true
+                self.isKeyframeMotionExpanded = true
+                self.isExportSettingsExpanded = true
             }
             
             // On "Show All", jump to top
@@ -1886,8 +1906,8 @@ struct ContentView: View {
         withAnimation(.easeInOut(duration: 0.3)) {
             self.isViewerControlsExpanded = false
             self.isKeyframeSettingsExpanded = false
-            self.isVideoExportExpanded = false
-            self.isImageExportExpanded = false
+            self.isKeyframeMotionExpanded = false
+            self.isExportSettingsExpanded = false
         }
     }
     
@@ -2071,10 +2091,13 @@ struct ContentView: View {
             let finalHeight = CGFloat(Int(height + 1) / 2 * 2)
             let size = CGSize(width: finalWidth, height: finalHeight)
             
+            // 繰り返し回数を考慮した総再生時間を計算
+            // ※ isExportingVideo を true にする前に計算することで、
+            //    totalSequenceDuration 内部での二重乗算を防ぐ
+            let totalDuration = totalSequenceDuration * (isLoopSequence ? Double(exportRepeats) : 1.0)
+            
             isExportingVideo = true
             isShowingVideoExportSheet = true
-            
-            let totalDuration = totalSequenceDuration
             
             videoExporter.startExport(to: url, size: size, fps: exportFPS, duration: totalDuration, isSpatial: exportSpatialVideo, fov: settings.fov) { outputURL in
                 isExportingVideo = false
@@ -2550,8 +2573,8 @@ struct ContentView: View {
         }
     }
     
-
 }
+
 
 // MARK: - AI Generation Sheet
 
@@ -3117,8 +3140,8 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CollapseAll"))) { _ in parent.collapseAllSections() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToSection("viewer_controls") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToSection("keyframe_settings") }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToSection("video_export") }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToSection("image_export") }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToSection("keyframe_motion") }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToSection("export_settings") }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AddKeyframe"))) { _ in
                 if parent.isShowingPLYPreview {
                     parent.exportPrepareSignal += 1
@@ -3842,7 +3865,9 @@ extension ContentView {
             if !selectedItems.isEmpty {
                 let count = selectedItems.count
                 if count == 1 {
-                    return selectedItems[0].duration + selectedItems[0].waitTime
+                    let base = selectedItems[0].duration + selectedItems[0].waitTime
+                    let total = base * (isLoopSequence ? Double(exportRepeats) : 1.0)
+                    return max(0.1, total)
                 }
                 // Match JS logic: segments = isLoop ? count : count - 1, plus extra segment for last KF
                 let segments = isLoopSequence ? count : count - 1
@@ -3877,12 +3902,7 @@ extension ContentView {
         if !isLoopSequence && bookmarks.count > 1, let last = bookmarks.last {
             sum += last.duration + last.waitTime
         }
-        let multiplier: Double
-        if bookmarks.count == 1 {
-            multiplier = 1.0
-        } else {
-            multiplier = isExportingVideo ? Double(exportRepeats) : 1.0
-        }
+        let multiplier = (isExportingVideo && isLoopSequence) ? Double(exportRepeats) : 1.0
         return max(0.1, sum * multiplier)
     }
 
@@ -3929,7 +3949,7 @@ extension ContentView {
         triggerKeyframeFlash(id: selectedId)
     }
 
-    private var bookmarkInspectorView: some View {
+    private var bookmarkCameraInspectorView: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let selectedId = selectedBookmarkId, 
                let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
@@ -4256,7 +4276,127 @@ extension ContentView {
                     
                     Divider()
                         .padding(.vertical, 4)
+                    
+                    // E. 絶対座標表示
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("coordinates_title")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(.primary)
+                            .padding(.bottom, 2)
+                        
+                        let displayX = cameraX
+                        let displayY = cameraY - 0.10
+                        let displayZ = cameraZ + 3.00
+                        
+                        let displayH: Double = {
+                            var h = cameraTheta - 180.0
+                            while h > 180.0 { h -= 360.0 }
+                            while h < -180.0 { h += 360.0 }
+                            return h
+                        }()
+                        
+                        let displayV: Double = {
+                            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                            return cameraPhi - initialPhi
+                        }()
+                        
+                        HStack {
+                            Text("coordinates_camera")
+                                .appSemanticFont(.footnote, weight: .bold)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", displayX, displayY, displayZ))
+                                .appSystemFont(size: 10, design: .monospaced)
+                                .foregroundColor(.primary)
+                        }
+                        
+                        HStack {
+                            Text("coordinates_swing")
+                                .appSemanticFont(.footnote, weight: .bold)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text(String(format: "H: %.1f°  V: %.1f°  R: %.1f°", displayH, displayV, settings.roll))
+                                .appSystemFont(size: 10, design: .monospaced)
+                                .foregroundColor(.primary)
+                        }
+                        
+                        HStack {
+                            Text("coordinates_model")
+                                .appSemanticFont(.footnote, weight: .bold)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
+                                .appSystemFont(size: 10, design: .monospaced)
+                                .foregroundColor(.primary)
+                        }
+                    }
+                    .padding(.bottom, 6)
+                    
+                    Divider()
+                        .padding(.vertical, 4)
 
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            duplicateBookmark(id: selectedId)
+                        }) {
+                            Label("bookmark_duplicate_btn", systemImage: "plus.square.on.square")
+                                .appSemanticFont(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.brightPurple)
+
+                        Button(role: .destructive, action: {
+                            if !selectedBookmarkIds.isEmpty {
+                                // Calculate new selection before deleting
+                                let firstSelectedIndex = bookmarks.firstIndex(where: { selectedBookmarkIds.contains($0.id) }) ?? 0
+                                
+                                var newBookmarks = bookmarks
+                                newBookmarks.removeAll(where: { selectedBookmarkIds.contains($0.id) })
+                                
+                                if !newBookmarks.isEmpty {
+                                    let newIndex = min(firstSelectedIndex, newBookmarks.count - 1)
+                                    let nextToSelect = newBookmarks[newIndex]
+                                    selectedBookmarkId = nextToSelect.id
+                                    selectedBookmarkIds = [nextToSelect.id]
+                                    jumpToBookmark = nextToSelect
+                                } else {
+                                    selectedBookmarkId = nil
+                                    selectedBookmarkIds = []
+                                }
+                                
+                                applyBookmarkChange(newBookmarks)
+                            }
+                        }) {
+                            Label("bookmark_delete_btn", systemImage: "trash")
+                                .appSemanticFont(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+                        Spacer()
+                    }
+                }
+                .disabled(isLocked)
+                .opacity(isLocked ? 0.6 : 1.0)
+                .transition(.opacity)
+            } else {
+                Text("bookmark_not_selected")
+                    .appSemanticFont(.caption)
+                    .foregroundColor(.secondary)
+                    .italic()
+            }
+        }
+    }
+
+    private var bookmarkMotionInspectorView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let selectedId = selectedBookmarkId, 
+               let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                let isLocked = bookmarks[idx].isLocked
+                
+                VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("video_preset")
                             .appSemanticFont(.headline, weight: .bold)
@@ -4265,19 +4405,19 @@ extension ContentView {
                         let currentPreset = bookmarks[idx].videoPreset
                         
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                            InspectorGridButton(titleKey: "video_preset_bookmark", iconName: "video.fill", ratio: nil, isSelected: currentPreset == "bookmark", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                            InspectorGridButton(titleKey: "video_preset_bookmark", iconName: "video.fill", ratio: nil, isSelected: currentPreset == "bookmark", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "bookmark", for: selectedId)
                             }
-                            InspectorGridButton(titleKey: "video_preset_swing", iconName: "arrow.left.and.right", ratio: nil, isSelected: currentPreset == "swing", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                            InspectorGridButton(titleKey: "video_preset_swing", iconName: "arrow.left.and.right", ratio: nil, isSelected: currentPreset == "swing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "swing", for: selectedId)
                             }
-                            InspectorGridButton(titleKey: "video_preset_circular_swing", iconName: "arrow.triangle.2.circlepath", ratio: nil, isSelected: currentPreset == "circular_swing", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                            InspectorGridButton(titleKey: "video_preset_circular_swing", iconName: "arrow.triangle.2.circlepath", ratio: nil, isSelected: currentPreset == "circular_swing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "circular_swing", for: selectedId)
                             }
-                            InspectorGridButton(titleKey: "video_preset_pan", iconName: "arrow.left.arrow.right", ratio: nil, isSelected: currentPreset == "pan", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                            InspectorGridButton(titleKey: "video_preset_pan", iconName: "arrow.left.arrow.right", ratio: nil, isSelected: currentPreset == "pan", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "pan", for: selectedId)
                             }
-                            InspectorGridButton(titleKey: "video_preset_pulse", iconName: "waveform.path.ecg", ratio: nil, isSelected: currentPreset == "pulse", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                            InspectorGridButton(titleKey: "video_preset_pulse", iconName: "waveform.path.ecg", ratio: nil, isSelected: currentPreset == "pulse", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "pulse", for: selectedId)
                             }
                         }
@@ -4308,6 +4448,7 @@ extension ContentView {
                                     Text("video_axis_vertical").tag("vertical")
                                 }
                                 .pickerStyle(.segmented)
+                                .tint(.brightPink)
                             }
                         }
                         
@@ -4397,7 +4538,7 @@ extension ContentView {
                                         initialSliderValues.removeValue(forKey: "orbitAngle")
                                     }
                                 })
-                                .tint(.brightPurple)
+                                .tint(.brightPink)
                                 .scaleEffect(0.9)
                             }
                         }
@@ -4486,7 +4627,7 @@ extension ContentView {
                                          initialSliderValues.removeValue(forKey: "moveAmount")
                                      }
                                  })
-                                .tint(.brightPurple)
+                                .tint(.brightPink)
                                 .scaleEffect(0.9)
                             }
                             
@@ -4542,7 +4683,7 @@ extension ContentView {
                                         initialSliderValues.removeValue(forKey: "repeats")
                                     }
                                 })
-                                .tint(.brightPurple)
+                                .tint(.brightPink)
                                 .scaleEffect(0.9)
                             }
                         }
@@ -4569,7 +4710,7 @@ extension ContentView {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         })
-                        .tint(.brightPurple)
+                        .tint(.brightPink)
                     }
                     
                     VStack(alignment: .leading, spacing: 4) {
@@ -4609,7 +4750,7 @@ extension ContentView {
                             }
                             Text("s")
                                 .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.brightPurple)
+                                .foregroundColor(.brightPink)
                         }
                     
                         Slider(value: Binding(
@@ -4639,7 +4780,7 @@ extension ContentView {
                                 bookmarksSnapshotBeforeDrag = nil
                             }
                         })
-                        .tint(.brightPurple)
+                        .tint(.brightPink)
                     }
                     
                     VStack(alignment: .leading, spacing: 4) {
@@ -4679,7 +4820,7 @@ extension ContentView {
                             }
                             Text("s")
                                 .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.brightPurple)
+                                .foregroundColor(.brightPink)
                         }
                         
                         Slider(value: Binding(
@@ -4709,7 +4850,7 @@ extension ContentView {
                                 bookmarksSnapshotBeforeDrag = nil
                             }
                         })
-                        .tint(.brightPurple)
+                        .tint(.brightPink)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -4730,7 +4871,7 @@ extension ContentView {
                             ))
                             .toggleStyle(.switch)
                             .appSemanticFont(.subheadline)
-                            .tint(.brightPurple)
+                            .tint(.brightPink)
                             
                             if bookmarks[idx].useFrameDrop {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -4765,7 +4906,7 @@ extension ContentView {
                                         }
                                         Text("fps")
                                             .appSemanticFont(.headline, weight: .bold)
-                                            .foregroundColor(.brightPurple)
+                                            .foregroundColor(.brightPink)
                                     }
                                     
                                     Slider(value: Binding(
@@ -4795,7 +4936,7 @@ extension ContentView {
                                             settings.isDirty = true
                                         }
                                     })
-                                    .tint(.brightPurple)
+                                    .tint(.brightPink)
                                 }
                                 .padding(.top, 4)
                             }
@@ -4821,7 +4962,7 @@ extension ContentView {
                             ))
                             .toggleStyle(.switch)
                             .appSemanticFont(.subheadline)
-                            .tint(.brightPurple)
+                            .tint(.brightPink)
                             
                             if bookmarks[idx].useCameraShake {
                                 VStack(alignment: .leading, spacing: 8) {
@@ -4885,7 +5026,7 @@ extension ContentView {
                                                 settings.isDirty = true
                                             }
                                         })
-                                        .tint(.brightPurple)
+                                        .tint(.brightPink)
                                     }
                                     
                                     // Shake Amount
@@ -4948,7 +5089,7 @@ extension ContentView {
                                                 settings.isDirty = true
                                             }
                                         })
-                                        .tint(.brightPurple)
+                                        .tint(.brightPink)
                                     }
                                 }
                                 .padding(.top, 4)
@@ -5100,110 +5241,6 @@ extension ContentView {
                             Divider()
                                 .padding(.vertical, 4)
                         }
-                    }
-                    
-                    Divider()
-                        .padding(.vertical, 4)
-                    
-                    // E. 絶対座標表示
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("coordinates_title")
-                            .appSemanticFont(.headline, weight: .bold)
-                            .foregroundColor(.primary)
-                            .padding(.bottom, 2)
-                        
-                        let displayX = cameraX
-                        let displayY = cameraY - 0.10
-                        let displayZ = cameraZ + 3.00
-                        
-                        let displayH: Double = {
-                            var h = cameraTheta - 180.0
-                            while h > 180.0 { h -= 360.0 }
-                            while h < -180.0 { h += 360.0 }
-                            return h
-                        }()
-                        
-                        let displayV: Double = {
-                            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
-                            return cameraPhi - initialPhi
-                        }()
-                        
-                        HStack {
-                            Text("coordinates_camera")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", displayX, displayY, displayZ))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                        
-                        HStack {
-                            Text("coordinates_swing")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "H: %.1f°  V: %.1f°  R: %.1f°", displayH, displayV, settings.roll))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                        
-                        HStack {
-                            Text("coordinates_model")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                    }
-                    .padding(.bottom, 6)
-                    
-                    Divider()
-                        .padding(.vertical, 4)
-
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            duplicateBookmark(id: selectedId)
-                        }) {
-                            Label("bookmark_duplicate_btn", systemImage: "plus.square.on.square")
-                                .appSemanticFont(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.brightPurple)
-
-                        Button(role: .destructive, action: {
-                            if !selectedBookmarkIds.isEmpty {
-                                // Calculate new selection before deleting
-                                let firstSelectedIndex = bookmarks.firstIndex(where: { selectedBookmarkIds.contains($0.id) }) ?? 0
-                                
-                                var newBookmarks = bookmarks
-                                newBookmarks.removeAll(where: { selectedBookmarkIds.contains($0.id) })
-                                
-                                if !newBookmarks.isEmpty {
-                                    let newIndex = min(firstSelectedIndex, newBookmarks.count - 1)
-                                    let nextToSelect = newBookmarks[newIndex]
-                                    selectedBookmarkId = nextToSelect.id
-                                    selectedBookmarkIds = [nextToSelect.id]
-                                    jumpToBookmark = nextToSelect
-                                } else {
-                                    selectedBookmarkId = nil
-                                    selectedBookmarkIds = []
-                                }
-                                
-                                applyBookmarkChange(newBookmarks)
-                            }
-                        }) {
-                            Label("bookmark_delete_btn", systemImage: "trash")
-                                .appSemanticFont(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-                        Spacer()
                     }
                 }
                 .disabled(isLocked)
@@ -5563,6 +5600,9 @@ struct SidebarZone<Content: View>: View {
             Label(LocalizedStringKey(titleKey), systemImage: icon)
                 .font(.title3.bold())
                 .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(tintColor)
