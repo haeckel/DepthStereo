@@ -353,6 +353,7 @@ struct ContentView: View {
     @State fileprivate var outputPLYURL: URL?
     @State fileprivate var missingPLYPath: String?
     @State fileprivate var errorMessage: String?
+    @State fileprivate var isAutoCapturingInitialKeyframe = false
     
     // Viewer States
     @State fileprivate var reloadSignal: Bool = false
@@ -442,8 +443,9 @@ struct ContentView: View {
     @State fileprivate var isLoopSequence = true
     @State fileprivate var playbackSpeed: Double = 1.0
     @State fileprivate var draggedBookmark: Bookmark? = nil
-    @State fileprivate var dragOffset: CGFloat = 0
+    @State fileprivate var dragOffset: CGSize = .zero
     @State fileprivate var initialDraggingIndex: Int? = nil
+    @State fileprivate var hoverIndex: Int? = nil
     @State fileprivate var bookmarksSnapshotBeforeDrag: [Bookmark]? = nil
 
     // Duration editing
@@ -3400,10 +3402,12 @@ extension View {
 }
 
 extension ContentView {
-    private func applyBookmarkChange(_ newBookmarks: [Bookmark]) {
-        let oldBookmarks = bookmarks
-        undoManager?.registerUndo(withTarget: undoManager!) { _ in
-            NotificationCenter.default.post(name: .undoApplyBookmarks, object: oldBookmarks)
+    private func applyBookmarkChange(_ newBookmarks: [Bookmark], registerUndo: Bool = true) {
+        if registerUndo {
+            let oldBookmarks = bookmarks
+            undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                NotificationCenter.default.post(name: .undoApplyBookmarks, object: oldBookmarks)
+            }
         }
         
         // Mark as dirty directly instead of using onChange to avoid recursion
@@ -3470,14 +3474,68 @@ extension ContentView {
         }
     }
 
-    private func addBookmark(_ bookmark: Bookmark, after index: Int? = nil) {
+    private func handleBookmarkDragChanged(value: DragGesture.Value, bookmark: Bookmark, index: Int) {
+        if draggedBookmark == nil {
+            draggedBookmark = bookmark
+            initialDraggingIndex = index
+            hoverIndex = index
+            bookmarksSnapshotBeforeDrag = bookmarks
+            print("[Drag] Started dragging bookmark \(bookmark.id) at index \(index)")
+        }
+        
+        guard let draggingIndex = initialDraggingIndex else { return }
+        
+        // Directly update the offset to follow the cursor
+        dragOffset = value.translation
+        
+        let itemWidth: CGFloat = 80 + 12
+        let translationX = value.translation.width
+        
+        // Determine target hover index based on horizontal translation
+        let offsetIndices = Int(round(translationX / itemWidth))
+        let targetIndex = max(0, min(bookmarks.count - 1, draggingIndex + offsetIndices))
+        
+        if hoverIndex != targetIndex {
+            withAnimation(.snappy(duration: 0.2)) {
+                hoverIndex = targetIndex
+            }
+            print("[Drag] Hover index updated to \(targetIndex)")
+        }
+    }
+
+    private func handleBookmarkDragEnded() {
+        print("[Drag] Ended")
+        
+        if draggedBookmark != nil,
+           let draggingIndex = initialDraggingIndex,
+           let targetIndex = hoverIndex,
+           draggingIndex != targetIndex {
+            
+            var newBookmarks = bookmarks
+            newBookmarks.move(fromOffsets: IndexSet(integer: draggingIndex), toOffset: targetIndex > draggingIndex ? targetIndex + 1 : targetIndex)
+            
+            // Apply the changes (this handles undo registration as well)
+            applyBookmarkChange(newBookmarks)
+            print("[Drag] Applied reordering from \(draggingIndex) to \(targetIndex)")
+        }
+
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            dragOffset = .zero
+            draggedBookmark = nil
+            initialDraggingIndex = nil
+            hoverIndex = nil
+            bookmarksSnapshotBeforeDrag = nil
+        }
+    }
+
+    private func addBookmark(_ bookmark: Bookmark, after index: Int? = nil, registerUndo: Bool = true) {
         var newBookmarks = bookmarks
         if let idx = index {
             newBookmarks.insert(bookmark, at: idx + 1)
         } else {
             newBookmarks.append(bookmark)
         }
-        applyBookmarkChange(newBookmarks)
+        applyBookmarkChange(newBookmarks, registerUndo: registerUndo)
     }
 
     fileprivate func duplicateBookmark(id: UUID) {
@@ -3808,7 +3866,34 @@ extension ContentView {
                     
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
-                            ForEach(bookmarks) { bookmark in
+                            ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
+                                let isDragging = draggedBookmark?.id == bookmark.id
+                                
+                                // Calculate displacement for non-dragged items to make space
+                                let xOffset: CGFloat = {
+                                    guard draggedBookmark != nil,
+                                          let draggingIndex = initialDraggingIndex,
+                                          let hover = hoverIndex else {
+                                        return 0
+                                    }
+                                    
+                                    if isDragging {
+                                        return 0
+                                    }
+                                    
+                                    let itemWidth: CGFloat = 80 + 12
+                                    if draggingIndex < hover {
+                                        if index > draggingIndex && index <= hover {
+                                            return -itemWidth
+                                        }
+                                    } else if draggingIndex > hover {
+                                        if index >= hover && index < draggingIndex {
+                                            return itemWidth
+                                        }
+                                    }
+                                    return 0
+                                }()
+                                
                                 BookmarkCell(
                                     bookmark: bookmark,
                                     bookmarks: $bookmarks,
@@ -3823,51 +3908,21 @@ extension ContentView {
                                     onApplyChange: { applyBookmarkChange($0) }
                                 )
                                 .id(bookmark.id)
-                                .scaleEffect(draggedBookmark?.id == bookmark.id ? 1.05 : 1.0)
-                                .opacity(draggedBookmark?.id == bookmark.id ? 0.6 : 1.0)
-                                .offset(x: draggedBookmark?.id == bookmark.id ? dragOffset : 0)
-                                .zIndex(draggedBookmark?.id == bookmark.id ? 10 : 0)
-                                .gesture(
+                                .scaleEffect(isDragging ? 1.08 : 1.0)
+                                .shadow(color: isDragging ? .black.opacity(0.35) : .clear, radius: isDragging ? 8 : 0, x: 0, y: isDragging ? 6 : 0)
+                                .opacity(isDragging ? 0.85 : 1.0)
+                                .offset(
+                                    x: isDragging ? dragOffset.width : xOffset,
+                                    y: isDragging ? dragOffset.height : 0
+                                )
+                                .zIndex(isDragging ? 100 : 0)
+                                .simultaneousGesture(
                                     DragGesture(minimumDistance: 5)
                                         .onChanged { value in
-                                            if draggedBookmark == nil {
-                                                draggedBookmark = bookmark
-                                                initialDraggingIndex = bookmarks.firstIndex(where: { $0.id == bookmark.id })
-                                                bookmarksSnapshotBeforeDrag = bookmarks
-                                            }
-                                            
-                                            guard let initialIndex = initialDraggingIndex else { return }
-                                            let currentIndex = bookmarks.firstIndex(where: { $0.id == bookmark.id }) ?? 0
-                                            let itemWidth: CGFloat = 80 + 12
-                                            
-                                            // Total translation from start
-                                            let translation = value.translation.width
-                                            let offsetIndices = Int(round(translation / itemWidth))
-                                            let targetIndex = max(0, min(bookmarks.count - 1, initialIndex + offsetIndices))
-                                            
-                                            if targetIndex != currentIndex {
-                                                withAnimation(.snappy(duration: 0.2)) {
-                                                    bookmarks.move(fromOffsets: IndexSet(integer: currentIndex), toOffset: targetIndex > currentIndex ? targetIndex + 1 : targetIndex)
-                                                }
-                                            }
-                                            
-                                            // Calculate fine offset to keep cell under mouse
-                                            dragOffset = (CGFloat(initialIndex) * itemWidth + translation) - (CGFloat(currentIndex) * itemWidth)
+                                            handleBookmarkDragChanged(value: value, bookmark: bookmark, index: index)
                                         }
                                         .onEnded { _ in
-                                            if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.id}) != bookmarks.map({$0.id}) {
-                                                // Register undo for the reorder
-                                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                                    NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
-                                                }
-                                            }
-
-                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                                                dragOffset = 0
-                                                draggedBookmark = nil
-                                                initialDraggingIndex = nil
-                                                bookmarksSnapshotBeforeDrag = nil
-                                            }
+                                            handleBookmarkDragEnded()
                                         }
                                 )
                                 .contentShape(Rectangle())
@@ -3883,20 +3938,21 @@ extension ContentView {
                                             .font(.system(size: 14))
                                         Text("Clear")
                                             .font(.system(size: 8, weight: .bold))
+                                    }
                                 }
                                 .frame(width: 50, height: 60)
                                 .foregroundColor(.red.opacity(0.8))
                                 .background(Color.red.opacity(0.05))
                                 .cornerRadius(8)
+                                .buttonStyle(.plain)
+                                .padding(.leading, 8)
+                                .id("clear_btn")
                             }
-                            .buttonStyle(.plain)
-                            .padding(.leading, 8)
-                            .id("clear_btn")
                         }
+                        .padding(.trailing, 100) // Extra space at end
+                        .fixedSize(horizontal: true, vertical: false) // CRITICAL: Prevent compression
                     }
-                    .padding(.trailing, 100) // Extra space at end
-                    .fixedSize(horizontal: true, vertical: false) // CRITICAL: Prevent compression
-                }
+                    .scrollClipDisabled(true) // Allow dragged cell to render outside ScrollView bounds
                 .onChange(of: bookmarks.count) { oldCount, newCount in
                     if newCount > oldCount {
                         withAnimation(.spring()) {
@@ -3934,6 +3990,7 @@ extension ContentView {
                     .stroke(LinearGradient(colors: [.white.opacity(0.2), .clear], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
             }
         }
+
         .padding(.horizontal)
         .padding(.bottom, 24) // Restored normal padding
         .shadow(color: .black.opacity(0.4), radius: 15, x: 0, y: 10)
@@ -5540,9 +5597,7 @@ struct BookmarkCell: View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 0) {
                 ZStack(alignment: .bottom) {
-                    Button(action: {
-                        onSelect(bookmark)
-                    }) {
+                    Group {
                         if let data = bookmark.thumbnail, let nsImage = NSImage(data: data) {
                             ZStack(alignment: .topLeading) {
                                 Image(nsImage: nsImage)
@@ -5564,23 +5619,25 @@ struct BookmarkCell: View {
                                 .frame(width: 80, height: 60)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        onSelect(bookmark)
+                    }
                     
                     // Duration Label (Clickable)
-                    Button(action: {
-                        tempDuration = bookmark.duration
-                        tempDurationString = String(format: "%.1f", bookmark.duration)
-                        editingBookmarkId = IdentifiableUUID(id: bookmark.id)
-                    }) {
-                        Text(String(format: "%.1f", bookmark.duration) + "s")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 2)
-                            .background(Color.black.opacity(0.6))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
+                    Text(String(format: "%.1f", bookmark.duration) + "s")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 2)
+                        .background(Color.black.opacity(0.6))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            tempDuration = bookmark.duration
+                            tempDurationString = String(format: "%.1f", bookmark.duration)
+                            editingBookmarkId = IdentifiableUUID(id: bookmark.id)
+                        }
                     .popover(item: Binding<IdentifiableUUID?>(
                         get: { editingBookmarkId?.id == bookmark.id ? editingBookmarkId : nil },
                         set: { editingBookmarkId = $0 }
@@ -6004,6 +6061,8 @@ extension ContentView {
             cameraTheta: $cameraTheta,
             cameraPhi: $cameraPhi,
             config: config,
+            isFullScreenPreview: $isFullScreenPreview,
+            isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
             isActive: true,
             gpuReleaseSignal: gpuReleaseSignal,
             isDropEnabled: !isAnySheetPresented
@@ -6027,7 +6086,11 @@ extension ContentView {
                 }
             } else {
                 let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
-                addBookmark(bookmark, after: idx)
+                let shouldRegister = !isAutoCapturingInitialKeyframe
+                addBookmark(bookmark, after: idx, registerUndo: shouldRegister)
+                if isAutoCapturingInitialKeyframe {
+                    isAutoCapturingInitialKeyframe = false
+                }
                 selectBookmark(bookmark)
             }
         } onURLDropped: { url in

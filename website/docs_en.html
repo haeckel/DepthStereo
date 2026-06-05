@@ -63,7 +63,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.4.9)</div>
+                <div class="lang-switch-info">English Manual (v1.5.0)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -176,6 +176,7 @@
                         <li><strong>Add (⌘K) / Update (⇧⌘K):</strong> Commit current coordinates as a new keyframe or overwrite the selected keyframe.</li>
                         <li><strong>Duplicate (⌘D) / Delete:</strong> Duplicate or remove the selected keyframe.</li>
                         <li><strong>Keyframe Lock 🔒:</strong> Click the padlock icon on a thumbnail to protect its values from accidental edits in the inspector.</li>
+                        <li><strong>Timeline Interaction Improvement (v1.5.0):</strong> Prevented scroll and pinch-zoom actions within the timeline area (below 110px) from triggering camera rotation or zooming in the main viewport, significantly enhancing timeline usability.</li>
                     </ul>
 
                     <h4>5.2 Interpolation, Timings & Stop-Motion</h4>
@@ -254,7 +255,7 @@
                         <li><strong>Premium About Panel:</strong> A beautiful dedicated window accessible via the app menu, designed with rich dark gradients, glowing outlines, and 3D shadows.</li>
                         <li><strong>Isolated Update Manager:</strong> Check logic (<code>UpdateManager</code>) and UI sheets (<code>UpdateNotificationSheet</code>) are fully encapsulated in a separate Swift module. Sheet presentation conflicts are resolved using an <code>EmptyView().background()</code> hook.</li>
                         <li><strong>Responsive Menu Wrapping:</strong> Resolves narrow window (600px) menu wrapping by utilizing <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>, rounding the container to <code>30px</code> to maintain high card aesthetics.</li>
-                        <li><strong>Asynchronous Notification Undo System & Synchronization Hardening (v1.4.7 Hardened & v1.4.9 Cooldown):</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states. Furthermore, in v1.4.7/v1.4.9, we completely fixed a bug where spamming Undo/Redo commands caused late asynchronous feedback from WebGL (JS) to overwrite current parameters, leading to cloudy drawing states. We introduced guard blocks to ignore WebGL state feedbacks during active Undo/Redo operations, combined with time-based parameter update guards (cooldown guards). Keyboard event handling was also added to allow safe Undo/Redo operations using <code>Cmd + Z</code> and <code>Cmd + Shift + Z</code> even while a text input box is focused, maximizing overall app reliability.</li>
+                        <li><strong>Asynchronous Notification Undo System & Synchronization Hardening (v1.4.7 Hardened & v1.4.9 Cooldown & v1.5.0 Improved):</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states. Furthermore, in v1.4.7/v1.4.9, we completely fixed a bug where spamming Undo/Redo commands caused late asynchronous feedback from WebGL (JS) to overwrite current parameters, leading to cloudy drawing states. We introduced guard blocks to ignore WebGL state feedbacks during active Undo/Redo operations, combined with time-based parameter update guards (cooldown guards). Additionally, **in v1.5.0, the automatically captured initial keyframe (upon project initialization or model loading) is excluded from the Undo/Redo stack, completely resolving the UI freeze/unresponsive state when undoing right after loading**. Keyboard event handling was also added to allow safe Undo/Redo operations using <code>Cmd + Z</code> and <code>Cmd + Shift + Z</code> even while a text input box is focused, maximizing overall app reliability.</li>
                     </ul>
 
                     <div class="highlight-box">

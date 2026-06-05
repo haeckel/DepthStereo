@@ -9,6 +9,7 @@ class DroppableWebView: WKWebView {
     var onInteractionChanged: ((Bool) -> Void)?
     var onDragInteractionChanged: ((Bool, Bool) -> Void)?  // (isInteracting, isDragging)
     var onZoomInteractionEnded: (() -> Void)?
+    var isTimelineVisible: Bool = false
     var isDropEnabled: Bool = true {
         didSet {
             if isDropEnabled {
@@ -115,6 +116,13 @@ class DroppableWebView: WKWebView {
     }
     
     override func scrollWheel(with event: NSEvent) {
+        if isTimelineVisible {
+            let pt = convert(event.locationInWindow, from: nil)
+            if pt.y <= 110 {
+                super.scrollWheel(with: event)
+                return
+            }
+        }
         resetInteractionTimer()
         if event.modifierFlags.contains(.option) {
             evaluateJavaScript("if (typeof ModelScalePinchFromNative === 'function') { ModelScalePinchFromNative(\(-event.deltaY)) }")
@@ -126,6 +134,13 @@ class DroppableWebView: WKWebView {
     }
     
     override func magnify(with event: NSEvent) {
+        if isTimelineVisible {
+            let pt = convert(event.locationInWindow, from: nil)
+            if pt.y <= 110 {
+                super.magnify(with: event)
+                return
+            }
+        }
         resetInteractionTimer()
         if event.modifierFlags.contains(.option) {
             evaluateJavaScript("if (typeof ModelScalePinchFromNative === 'function') { ModelScalePinchFromNative(\(event.magnification * 10)) }")
@@ -263,6 +278,8 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var cameraZ: Double
     @Binding var cameraTheta: Double
     @Binding var cameraPhi: Double
+    @Binding var isFullScreenPreview: Bool
+    @Binding var isAutoCapturingInitialKeyframe: Bool
 
     var config: WebViewPreviewConfig
     
@@ -275,7 +292,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isFullScreenPreview: Binding<Bool>, isAutoCapturingInitialKeyframe: Binding<Bool>, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -323,6 +340,8 @@ struct WebViewPreview: NSViewRepresentable {
         self._cameraZ = cameraZ
         self._cameraTheta = cameraTheta
         self._cameraPhi = cameraPhi
+        self._isFullScreenPreview = isFullScreenPreview
+        self._isAutoCapturingInitialKeyframe = isAutoCapturingInitialKeyframe
         self.config = config
         self.isActive = isActive
         self.gpuReleaseSignal = gpuReleaseSignal
@@ -474,6 +493,9 @@ struct WebViewPreview: NSViewRepresentable {
         nsView.isDropEnabled = self.isDropEnabled && AppSettings.shared.currentProjectPath == nil
         nsView.isHidden = !self.isDropEnabled
         coord.parent = self
+        
+        // タイムラインが表示されているかどうかのフラグを同期
+        nsView.isTimelineVisible = !bookmarks.isEmpty && !isPreviewing && AppSettings.shared.isShowingTimeline && !isFullScreenPreview
         
         if shouldBypassDebounce {
             print("[Swift] shouldBypassDebounce detected! Clearing captureDebounceDeadline immediately.")
@@ -1553,6 +1575,7 @@ struct WebViewPreview: NSViewRepresentable {
                             // Final check before capturing to ensure no bookmarks were added manually in the meantime
                             if self.parent.bookmarks.isEmpty && self.isPageLoaded {
                                 print("[Swift] Render stabilization delay passed. Capturing initial keyframe now.")
+                                self.parent.isAutoCapturingInitialKeyframe = true
                                 self.parent.captureBookmarkSignal += 1
                                 
                                 // Delay auto-save activation by 2.0s after initial capture to dodge the post-capture SwiftUI binding/slider update storms

@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.4.9",
+  "latest_version": "1.5.0",
   "release_date": "2026/06/05",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.4.9 アップデート】\n・プレビューの描画画質調整オプションとして、新しく「明るさ（Brightness）」および「コントラスト（Contrast）」の調整スライダーを新設。また、「ブラックポイント復元」を拡張し、-1.0〜+1.0 の間で無段階にブラックポイントを微調整可能なスライダーへと改良。ピクセル単位のリアルタイム色調補正により、白飛びの抑制や引き締まった暗部表現、お好みのコントラスト調整を可能にしました。また、これらの調整値をキーフレームごとに保存・復元・補間可能です。\n・macOSのFinder等でプロジェクトファイルのサムネイルを表示する拡張機能（SplatStereoThumbnail）において、スレッドデッドロックや競合が発生しやすかったNSGraphicsContextやNSImageの依存を完全に排除し、スレッド安全なCGContextおよびCoreTextを用いた描画エンジンに刷新。これにより複数ファイル選択時のクラッシュやフリーズを完全解消し、Finder連携の堅牢性を大幅に向上しました。\n・アプリ起動時およびモデル初期読み込み時のデフォルトステレオモードを「4」（Side-by-Side）に最適化。さらに、アナグリフや2Dなど左右の画像配置を必要としないステレオモードが選択された場合は、左右画像入れ替え（isSwapped）機能が自動で無効（false）化されるよう改善し、不要な表示崩れを防止します。",
-    "en": "[SplatStereo 1.4.9 Update]\n- Integrated dedicated \"Brightness\" and \"Contrast\" adjustment sliders inside the inspector. Expanded the \"Black Point Restoration\" slider to cover a wider -1.0 to +1.0 range, enabling real-time pixel-level color corrections to prevent over-exposure and enhance contrast. These parameters are fully saved and smoothly interpolated between keyframes.\n- Revamped the Finder Quick Look and thumbnail extension (SplatStereoThumbnail) by completely eliminating thread-unsafe NSGraphicsContext/NSImage operations. Migrated to thread-safe CGImageSource, CGContext, and CoreText (CTLineDraw) rendering, resolving thread-lock crashes and improving macOS Finder shell integration dramatically.\n- Optimized the default application startup stereo mode to \"4\" (Side-by-Side). Improved the L/R image swapping (isSwapped) behavior to automatically switch off (false) when non-stereoscopic or anaglyph display modes are selected, preventing accidental viewport rendering artifacts."
+    "ja": "【SplatStereo 1.5.0 アップデート】\n・タイムライン領域内（下部110px以下）でのスクロールおよびピンチズーム操作時に、メインビューのカメラ操作が連動して誤作動しないよう改善。タイムラインの操作性を大幅に向上しました。\n・新規プロジェクト作成やモデル読み込み時に自動生成される「初期キーフレーム」のキャプチャ処理をUndo履歴から除外。自動生成直後にUndoを適用した際にUIがフリーズする不具合を完全に解消しました。",
+    "en": "[SplatStereo 1.5.0 Update]\n- Improved scroll and pinch-zoom interactions within the timeline area (below 110px) to prevent unwanted camera rotation or zooming in the main viewport, greatly enhancing timeline usability.\n- Excluded the automatically captured \"initial keyframe\" (upon new project creation or model loading) from the Undo/Redo stack. This completely resolves the UI freeze/unresponsive state when undoing right after model loading."
   },
   "minimum_supported_version": "1.0.0"
 }
