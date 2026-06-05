@@ -36,3 +36,13 @@ build_derived/
 *.AI
 *.ai
 "STEREO CLUBTシャツ.AI"
+
+# Local configurations & custom sources
+pretrained
+stalign_src/
+
+# Docs draft and temporary files
+docs/*.docx
+docs/*.html
+docs/note_draft.md
+docs/*レポート.md

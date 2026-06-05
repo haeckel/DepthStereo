@@ -69,7 +69,8 @@
 "coordinates_model" = "モデル:";
 "coordinates_swing" = "スイング:";
 
-"model_position_settings" = "モデルの位置";
+"model_position_settings" = "モデルの位置と大きさ";
+"model_scale" = "モデルの大きさ";
 
 /* Generation */
 "generate_button" = "3DGS生成";
@@ -359,6 +360,10 @@
 
 "show_fps_label" = "プレビューFPSを表示";
 "show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
+"brightness_label" = "明るさ";
+"contrast_label" = "コントラスト";
+"restore_black_point_label" = "ブラックポイント";
+"restore_black_point_value_label" = "ブラックポイント値";
 "lighting_enabled_label" = "ライティングを有効化";
 "lighting_enabled_description" = "3Dスプラット形状から疑似法線を動的に算出し、平行光源による立体的な陰影を付与します。オフにするとオリジナルの発光色に戻ります。";
 "light_azimuth_label" = "光源水平角";

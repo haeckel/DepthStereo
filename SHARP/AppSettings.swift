@@ -4,8 +4,13 @@ import SwiftUI
 class AppSettings: ObservableObject {
     @AppStorage("modelPath") var modelPath: String = ""
     
-    @Published var stereoMode: Int = UserDefaults.standard.integer(forKey: "stereoMode") {
-        didSet { UserDefaults.standard.set(stereoMode, forKey: "stereoMode") }
+    @Published var stereoMode: Int = UserDefaults.standard.object(forKey: "stereoMode") as? Int ?? 4 {
+        didSet {
+            UserDefaults.standard.set(stereoMode, forKey: "stereoMode")
+            if stereoMode != 0 && stereoMode != 1 {
+                isSwapped = false
+            }
+        }
     }
     @Published var isSwapped: Bool = UserDefaults.standard.bool(forKey: "isSwapped") {
         didSet { UserDefaults.standard.set(isSwapped, forKey: "isSwapped") }
@@ -31,6 +36,7 @@ class AppSettings: ObservableObject {
     @AppStorage("modelOffset") var modelOffset: Double = 0.0
     @AppStorage("modelOffsetX") var modelOffsetX: Double = 0.0
     @AppStorage("modelOffsetY") var modelOffsetY: Double = 0.0
+    @AppStorage("modelScale") var modelScale: Double = 1.0
     @AppStorage("blackPoint") var blackPoint: Double = 0.0
     @AppStorage("showFPS") var showFPS: Bool = false
     @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
@@ -40,6 +46,22 @@ class AppSettings: ObservableObject {
     @AppStorage("lightIntensity") var lightIntensity: Double = 2.10
     @AppStorage("ambientIntensity") var ambientIntensity: Double = 2.20
     @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
+    @AppStorage("restoreBlackPointEnabled") var restoreBlackPointEnabled: Bool = false
+    @Published var restoreBlackPoint: Double = UserDefaults.standard.object(forKey: "restoreBlackPoint") as? Double ?? 0.0 {
+        didSet {
+            UserDefaults.standard.set(restoreBlackPoint, forKey: "restoreBlackPoint")
+        }
+    }
+    @Published var brightness: Double = UserDefaults.standard.object(forKey: "brightness") as? Double ?? 0.0 {
+        didSet {
+            UserDefaults.standard.set(brightness, forKey: "brightness")
+        }
+    }
+    @Published var contrast: Double = UserDefaults.standard.object(forKey: "contrast") as? Double ?? 0.0 {
+        didSet {
+            UserDefaults.standard.set(contrast, forKey: "contrast")
+        }
+    }
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"

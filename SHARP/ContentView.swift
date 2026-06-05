@@ -53,6 +53,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var modelOffset: Double = 0.0
     var modelOffsetX: Double = 0.0
     var modelOffsetY: Double = 0.0
+    var modelScale: Double = 1.0
     var shakeAmount: Double = 0.5
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
@@ -65,7 +66,12 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var ambientIntensity: Double?
     var shadowContrast: Double?
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, swingPivot: Double = 0.0, isLocked: Bool = false, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil) {
+    // 画像調整設定
+    var restoreBlackPoint: Double?
+    var brightness: Double?
+    var contrast: Double?
+    
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -91,6 +97,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.modelOffset = modelOffset
         self.modelOffsetX = modelOffsetX
         self.modelOffsetY = modelOffsetY
+        self.modelScale = modelScale
         self.shakeAmount = shakeAmount
         self.swingPivot = swingPivot
         self.isLocked = isLocked
@@ -101,11 +108,16 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.lightIntensity = lightIntensity
         self.ambientIntensity = ambientIntensity
         self.shadowContrast = shadowContrast
+        
+        self.restoreBlackPoint = restoreBlackPoint
+        self.brightness = brightness
+        self.contrast = contrast
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, swingPivot, shakeAmount, isLocked
+        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, isLocked
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
+        case restoreBlackPoint, brightness, contrast
     }
 
     init(from decoder: Decoder) throws {
@@ -135,6 +147,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
         modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
+        modelScale = try container.decodeIfPresent(Double.self, forKey: .modelScale) ?? 1.0
         swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
         shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.5
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
@@ -145,6 +158,10 @@ struct Bookmark: Identifiable, Codable, Equatable {
         lightIntensity = try container.decodeIfPresent(Double.self, forKey: .lightIntensity)
         ambientIntensity = try container.decodeIfPresent(Double.self, forKey: .ambientIntensity)
         shadowContrast = try container.decodeIfPresent(Double.self, forKey: .shadowContrast)
+        
+        restoreBlackPoint = try container.decodeIfPresent(Double.self, forKey: .restoreBlackPoint)
+        brightness = try container.decodeIfPresent(Double.self, forKey: .brightness)
+        contrast = try container.decodeIfPresent(Double.self, forKey: .contrast)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -174,6 +191,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(modelOffset, forKey: .modelOffset)
         try container.encode(modelOffsetX, forKey: .modelOffsetX)
         try container.encode(modelOffsetY, forKey: .modelOffsetY)
+        try container.encode(modelScale, forKey: .modelScale)
         try container.encode(swingPivot, forKey: .swingPivot)
         try container.encode(shakeAmount, forKey: .shakeAmount)
         try container.encode(isLocked, forKey: .isLocked)
@@ -184,6 +202,10 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encodeIfPresent(lightIntensity, forKey: .lightIntensity)
         try container.encodeIfPresent(ambientIntensity, forKey: .ambientIntensity)
         try container.encodeIfPresent(shadowContrast, forKey: .shadowContrast)
+        
+        try container.encodeIfPresent(restoreBlackPoint, forKey: .restoreBlackPoint)
+        try container.encodeIfPresent(brightness, forKey: .brightness)
+        try container.encodeIfPresent(contrast, forKey: .contrast)
     }
 }
 
@@ -203,6 +225,7 @@ struct ProjectSettings: Codable {
     let modelOffset: Double
     let modelOffsetX: Double
     let modelOffsetY: Double
+    let modelScale: Double
     
     // プロジェクト全体のライティング設定
     let lightingEnabled: Bool
@@ -211,11 +234,11 @@ struct ProjectSettings: Codable {
     let lightIntensity: Double
 
     enum CodingKeys: String, CodingKey {
-        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY
+        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY, modelScale
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, modelScale: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -231,6 +254,7 @@ struct ProjectSettings: Codable {
         self.modelOffset = modelOffset
         self.modelOffsetX = modelOffsetX
         self.modelOffsetY = modelOffsetY
+        self.modelScale = modelScale
         
         self.lightingEnabled = lightingEnabled
         self.lightAzimuth = lightAzimuth
@@ -255,6 +279,7 @@ struct ProjectSettings: Codable {
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
         modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
+        modelScale = try container.decodeIfPresent(Double.self, forKey: .modelScale) ?? 1.0
         
         lightingEnabled = try container.decodeIfPresent(Bool.self, forKey: .lightingEnabled) ?? false
         lightAzimuth = try container.decodeIfPresent(Double.self, forKey: .lightAzimuth) ?? 45.0
@@ -379,6 +404,9 @@ struct ContentView: View {
     @State fileprivate var exportUseShake: Bool = false
     @State fileprivate var exportPrepareSignal: Int = 0 // Added
     @State fileprivate var captureBookmarkSignal: Int = 0 // Added
+    @State fileprivate var shouldBypassDebounce: Bool = false
+    @State fileprivate var autofocusSignal: Int = 0 // Added
+    @State fileprivate var isAutofocusActive = false
     @State fileprivate var zoomInSignal = false // Added
     @State fileprivate var zoomOutSignal = false // Added
 
@@ -724,7 +752,8 @@ struct ContentView: View {
                                 }
                                 .toggleStyle(.switch)
                                 .tint(.darkBlue)
-                                .disabled(settings.stereoMode == 6)
+                                .disabled(settings.stereoMode != 0 && settings.stereoMode != 1)
+                                .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 ? 0.5 : 1.0)
                                 
                                 Divider()
                                 
@@ -1362,6 +1391,7 @@ struct ContentView: View {
                     settings.modelOffset = preselected.modelOffset
                     settings.modelOffsetX = preselected.modelOffsetX
                     settings.modelOffsetY = preselected.modelOffsetY
+                    settings.modelScale = preselected.modelScale
                     
                     exportPreset = preselected.videoPreset
                     exportOrbitAngle = preselected.orbitAngle
@@ -1394,6 +1424,45 @@ struct ContentView: View {
         }
         .onChange(of: runner.isProcessing) { _, newValue in
             AppSettings.shared.isGenerating3DGS = newValue
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .undoApplyBookmarks)) { notification in
+            if let newBookmarks = notification.object as? [Bookmark] {
+                self.applyBookmarkChange(newBookmarks)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .undoApplyCameraTheta)) { notification in
+            if let val = notification.object as? Double {
+                let old = self.cameraTheta
+                self.cameraTheta = val
+                self.syncSelectedKeyframeFromGlobalSettings()
+                self.registerCameraThetaUndo(from: old, to: val)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .undoApplyCameraPhi)) { notification in
+            if let val = notification.object as? Double {
+                let old = self.cameraPhi
+                self.cameraPhi = val
+                self.syncSelectedKeyframeFromGlobalSettings()
+                self.registerCameraPhiUndo(from: old, to: val)
+            }
+        }
+        .onChange(of: settings.focus) { oldValue, newValue in
+            if isAutofocusActive {
+                isAutofocusActive = false
+                let um = undoManager
+                let s = settings
+                if oldValue != newValue {
+                    um?.registerUndo(withTarget: s) { target in
+                        let curr = target.focus
+                        target.focus = oldValue
+                        target.isDirty = true
+                        um?.registerUndo(withTarget: target) { t in
+                            t.focus = curr
+                            t.isDirty = true
+                        }
+                    }
+                }
+            }
         }
         // For "At a glance" with text, we could use .titleAndIcon if the toolbar allows, 
         // but grouping and icons already make it much clearer.
@@ -1746,6 +1815,18 @@ struct ContentView: View {
     
     // MARK: - Helper Methods
 
+    private func registerCameraThetaUndo(from oldValue: Double, to newValue: Double) {
+        undoManager?.registerUndo(withTarget: undoManager!) { _ in
+            NotificationCenter.default.post(name: .undoApplyCameraTheta, object: oldValue)
+        }
+    }
+
+    private func registerCameraPhiUndo(from oldValue: Double, to newValue: Double) {
+        undoManager?.registerUndo(withTarget: undoManager!) { _ in
+            NotificationCenter.default.post(name: .undoApplyCameraPhi, object: oldValue)
+        }
+    }
+
     /// For ContentView @State vars: just mutate (no undo target available for struct)
     private func updateWithUndo<T: Equatable>(_ property: ReferenceWritableKeyPath<ContentView, T>, to newValue: T) {
         self[keyPath: property] = newValue
@@ -1757,17 +1838,38 @@ struct ContentView: View {
         let s = settings
         let oldValue = s[keyPath: property]
         if oldValue == newValue { return }
+        
+        // 特殊対応: stereoModeが0 or 1以外になる場合、isSwappedをfalseにする
+        var isSwappedOldValue: Bool? = nil
+        if property == \.stereoMode, let newStereoMode = newValue as? Int, newStereoMode != 0, newStereoMode != 1 {
+            if s.isSwapped {
+                isSwappedOldValue = s.isSwapped
+            }
+        }
+        
         let um = undoManager
         um?.registerUndo(withTarget: s) { target in
             let curr = target[keyPath: property]
             target[keyPath: property] = oldValue
+            
+            // Undo時のスワップ復元
+            if let oldSwapped = isSwappedOldValue {
+                target.isSwapped = oldSwapped
+            }
+            
             target.isDirty = true
             um?.registerUndo(withTarget: target) { t in
                 t[keyPath: property] = curr
+                if isSwappedOldValue != nil {
+                    t.isSwapped = false
+                }
                 t.isDirty = true
             }
         }
         s[keyPath: property] = newValue
+        if isSwappedOldValue != nil {
+            s.isSwapped = false
+        }
         s.isDirty = true
     }
 
@@ -2253,6 +2355,12 @@ struct ContentView: View {
     }
     
     private func newProject() {
+        cameraX = 0.0
+        cameraY = 0.0
+        cameraZ = 0.0
+        cameraTheta = 0.0
+        cameraPhi = 0.0
+        
         settings.focus = 0.0
         settings.depth = 30.0
         settings.roll = 0.0
@@ -2266,14 +2374,18 @@ struct ContentView: View {
         settings.modelOffset = 0.0
         settings.modelOffsetX = 0.0
         settings.modelOffsetY = 0.0
+        settings.modelScale = 1.0
         settings.backgroundColor = "#000000FF"
         settings.backgroundColorBottom = "#333333FF"
         settings.lightingEnabled = false
         settings.lightAzimuth = 45.0
         settings.lightElevation = 50.0
-        settings.lightIntensity = 0.45
-        settings.ambientIntensity = 1.60
+        settings.lightIntensity = 2.10
+        settings.ambientIntensity = 2.20
         settings.shadowContrast = 2.0
+        settings.restoreBlackPoint = 0.0
+        settings.brightness = 0.0
+        settings.contrast = 0.0
         resetViewer()
         settings.currentProjectPath = nil
         DispatchQueue.main.async {
@@ -2369,6 +2481,7 @@ struct ContentView: View {
             modelOffset: settings.modelOffset,
             modelOffsetX: settings.modelOffsetX,
             modelOffsetY: settings.modelOffsetY,
+            modelScale: settings.modelScale,
             lightingEnabled: settings.lightingEnabled,
             lightAzimuth: settings.lightAzimuth,
             lightElevation: settings.lightElevation,
@@ -2432,10 +2545,12 @@ struct ContentView: View {
             settings.fov = project.settings.fov
             settings.isSwapped = project.settings.isSwapped
             
-            settings.lightingEnabled = project.settings.lightingEnabled
-            settings.lightAzimuth = project.settings.lightAzimuth
-            settings.lightElevation = project.settings.lightElevation
-            settings.lightIntensity = project.settings.lightIntensity
+            settings.lightingEnabled = false
+            settings.lightAzimuth = 45.0
+            settings.lightElevation = 50.0
+            settings.lightIntensity = 2.10
+            settings.ambientIntensity = 2.20
+            settings.shadowContrast = 2.0
             
             exportPreset = project.exportPreset
             exportDuration = project.exportDuration
@@ -2522,6 +2637,7 @@ struct ContentView: View {
                     self.settings.modelOffset = 0.0
                     self.settings.modelOffsetX = 0.0
                     self.settings.modelOffsetY = 0.0
+                    self.settings.modelScale = 1.0
                     self.settings.backgroundColor = "#000000FF"
                     self.settings.backgroundColorBottom = "#333333FF"
                     self.settings.lightingEnabled = false
@@ -2530,6 +2646,9 @@ struct ContentView: View {
                     self.settings.lightIntensity = 0.45
                     self.settings.ambientIntensity = 1.60
                     self.settings.shadowContrast = 2.0
+                    self.settings.restoreBlackPoint = 0.0
+                    self.settings.brightness = 0.0
+                    self.settings.contrast = 0.0
                     
                     self.bookmarks = []
                     self.selectedBookmarkId = nil
@@ -3261,6 +3380,14 @@ extension View {
     @ViewBuilder
     private func applyVisualDirtyCheck(parent: ContentView) -> some View {
         self
+            .onChange(of: parent.settings.lightingEnabled) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.lightAzimuth) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.lightElevation) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.lightIntensity) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.ambientIntensity) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.shadowContrast) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.brightness) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.contrast) { _, _ in parent.settings.isDirty = true }
     }
     
     @ViewBuilder
@@ -3276,7 +3403,7 @@ extension ContentView {
     private func applyBookmarkChange(_ newBookmarks: [Bookmark]) {
         let oldBookmarks = bookmarks
         undoManager?.registerUndo(withTarget: undoManager!) { _ in
-            self.applyBookmarkChange(oldBookmarks)
+            NotificationCenter.default.post(name: .undoApplyBookmarks, object: oldBookmarks)
         }
         
         // Mark as dirty directly instead of using onChange to avoid recursion
@@ -3307,6 +3434,7 @@ extension ContentView {
                 self.settings.modelOffset = bookmark.modelOffset
                 self.settings.modelOffsetX = bookmark.modelOffsetX
                 self.settings.modelOffsetY = bookmark.modelOffsetY
+                self.settings.modelScale = bookmark.modelScale
                 
                 if let lightingEnabled = bookmark.lightingEnabled {
                     self.settings.lightingEnabled = lightingEnabled
@@ -3381,13 +3509,17 @@ extension ContentView {
                 modelOffset: newBookmark.modelOffset,
                 modelOffsetX: newBookmark.modelOffsetX,
                 modelOffsetY: newBookmark.modelOffsetY,
+                modelScale: newBookmark.modelScale,
                 swingPivot: newBookmark.swingPivot,
                 lightingEnabled: newBookmark.lightingEnabled,
                 lightAzimuth: newBookmark.lightAzimuth,
                 lightElevation: newBookmark.lightElevation,
                 lightIntensity: newBookmark.lightIntensity,
                 ambientIntensity: newBookmark.ambientIntensity,
-                shadowContrast: newBookmark.shadowContrast
+                shadowContrast: newBookmark.shadowContrast,
+                restoreBlackPoint: newBookmark.restoreBlackPoint,
+                brightness: newBookmark.brightness,
+                contrast: newBookmark.contrast
             )
             addBookmark(newBookmark, after: idx)
             
@@ -3471,6 +3603,7 @@ extension ContentView {
             self.settings.modelOffset = primary.modelOffset
             self.settings.modelOffsetX = primary.modelOffsetX
             self.settings.modelOffsetY = primary.modelOffsetY
+            self.settings.modelScale = primary.modelScale
             
             if let lightingEnabled = primary.lightingEnabled {
                 self.settings.lightingEnabled = lightingEnabled
@@ -3489,6 +3622,15 @@ extension ContentView {
             }
             if let shadowContrast = primary.shadowContrast {
                 self.settings.shadowContrast = shadowContrast
+            }
+            if let restoreBlackPoint = primary.restoreBlackPoint {
+                self.settings.restoreBlackPoint = restoreBlackPoint
+            }
+            if let brightness = primary.brightness {
+                self.settings.brightness = brightness
+            }
+            if let contrast = primary.contrast {
+                self.settings.contrast = contrast
             }
             
             if !self.isPreviewing && !self.isExportingVideo {
@@ -3540,13 +3682,17 @@ extension ContentView {
                 modelOffset: content.modelOffset,
                 modelOffsetX: content.modelOffsetX,
                 modelOffsetY: content.modelOffsetY,
+                modelScale: content.modelScale,
                 swingPivot: old.swingPivot,
                 lightingEnabled: content.lightingEnabled,
                 lightAzimuth: content.lightAzimuth,
                 lightElevation: content.lightElevation,
                 lightIntensity: content.lightIntensity,
                 ambientIntensity: content.ambientIntensity,
-                shadowContrast: content.shadowContrast
+                shadowContrast: content.shadowContrast,
+                restoreBlackPoint: content.restoreBlackPoint,
+                brightness: content.brightness,
+                contrast: content.contrast
             )
             
             var newBookmarks = bookmarks
@@ -3577,6 +3723,7 @@ extension ContentView {
         bookmarks[idx].modelOffset = settings.modelOffset
         bookmarks[idx].modelOffsetX = settings.modelOffsetX
         bookmarks[idx].modelOffsetY = settings.modelOffsetY
+        bookmarks[idx].modelScale = settings.modelScale
         bookmarks[idx].swingPivot = exportSwingPivot
         
         // リアルタイム陰影設定の同期
@@ -3586,6 +3733,9 @@ extension ContentView {
         bookmarks[idx].lightIntensity = settings.lightIntensity
         bookmarks[idx].ambientIntensity = settings.ambientIntensity
         bookmarks[idx].shadowContrast = settings.shadowContrast
+        bookmarks[idx].restoreBlackPoint = settings.restoreBlackPoint
+        bookmarks[idx].brightness = settings.brightness
+        bookmarks[idx].contrast = settings.contrast
         
         triggerKeyframeFlash(id: id)
         settings.isDirty = true
@@ -3708,7 +3858,7 @@ extension ContentView {
                                             if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.id}) != bookmarks.map({$0.id}) {
                                                 // Register undo for the reorder
                                                 undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                                    self.applyBookmarkChange(snapshot)
+                                                    NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                                                 }
                                             }
 
@@ -3987,6 +4137,41 @@ extension ContentView {
                                     }
                                 })
                                 .tint(.brightPurple)
+                                
+                                Button(action: {
+                                     // AF実行前の focus の値を退避してフラグをONにする
+                                     isAutofocusActive = true
+                                     autofocusSignal += 1
+                                     
+                                     // 1.5秒後に自動的にフラグを戻すセーフティリセット
+                                     let currentSignal = autofocusSignal
+                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                         if isAutofocusActive && autofocusSignal == currentSignal {
+                                             isAutofocusActive = false
+                                         }
+                                     }
+                                 }) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "scope")
+                                            .font(.system(size: 11, weight: .bold))
+                                        Text("自動ステレオウィンドウ調整")
+                                            .font(.system(size: 11, weight: .bold))
+                                    }
+                                    .foregroundColor(.brightPurple)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .frame(maxWidth: .infinity)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .fill(Color.brightPurple.opacity(0.1))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 6)
+                                                    .stroke(Color.brightPurple.opacity(0.4), lineWidth: 1)
+                                            )
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .help("画面中央の被写体の奥行きにステレオウィンドウ（窓面）を100%正確に合致させる「自動ステレオウィンドウ調整」を実行します。")
                             }
                             
                             VStack(alignment: .leading, spacing: 4) {
@@ -4085,17 +4270,7 @@ extension ContentView {
                                         if let oldValue = initialSliderValues["cameraTheta"] {
                                             let newValue = cameraTheta
                                             if oldValue != newValue {
-                                                let um = undoManager
-                                                um?.registerUndo(withTarget: undoManager!) { _ in
-                                                    let currentVal = self.cameraTheta
-                                                    self.cameraTheta = oldValue
-                                                    self.syncSelectedKeyframeFromGlobalSettings()
-                                                    
-                                                    um?.registerUndo(withTarget: um!) { _ in
-                                                        self.cameraTheta = currentVal
-                                                        self.syncSelectedKeyframeFromGlobalSettings()
-                                                    }
-                                                }
+                                                self.registerCameraThetaUndo(from: oldValue, to: newValue)
                                             }
                                             initialSliderValues.removeValue(forKey: "cameraTheta")
                                         }
@@ -4139,17 +4314,7 @@ extension ContentView {
                                         if let oldValue = initialSliderValues["cameraPhi"] {
                                             let newValue = cameraPhi
                                             if oldValue != newValue {
-                                                let um = undoManager
-                                                um?.registerUndo(withTarget: undoManager!) { _ in
-                                                    let currentVal = self.cameraPhi
-                                                    self.cameraPhi = oldValue
-                                                     self.syncSelectedKeyframeFromGlobalSettings()
-                                                     
-                                                     um?.registerUndo(withTarget: um!) { _ in
-                                                         self.cameraPhi = currentVal
-                                                         self.syncSelectedKeyframeFromGlobalSettings()
-                                                     }
-                                                 }
+                                                self.registerCameraPhiUndo(from: oldValue, to: newValue)
                                              }
                                              initialSliderValues.removeValue(forKey: "cameraPhi")
                                          }
@@ -4201,16 +4366,37 @@ extension ContentView {
                                             ResetButton(isModified: settings.modelOffset != 0.0) {
                                                 settings.modelOffset = 0.0
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
-                                            NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.0f") {
+                                            NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.2f") {
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         }
-                                        Slider(value: $settings.modelOffset, in: -10...10, step: 1, onEditingChanged: { editing in
+                                        Slider(value: $settings.modelOffset, in: -10...10, step: 0.01, onEditingChanged: { editing in
                                             if editing { startSliderUndo(for: "modelOffset", value: settings.modelOffset) }
                                             else { 
                                                 endSliderUndo(for: "modelOffset", property: \.modelOffset)
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         })
                                         .tint(.brightPurple)
@@ -4225,16 +4411,37 @@ extension ContentView {
                                             ResetButton(isModified: settings.modelOffsetX != 0.0) {
                                                 settings.modelOffsetX = 0.0
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
-                                            NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.0f") {
+                                            NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.2f") {
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         }
-                                        Slider(value: $settings.modelOffsetX, in: -10...10, step: 1, onEditingChanged: { editing in
+                                        Slider(value: $settings.modelOffsetX, in: -10...10, step: 0.01, onEditingChanged: { editing in
                                             if editing { startSliderUndo(for: "modelOffsetX", value: settings.modelOffsetX) }
                                             else { 
                                                 endSliderUndo(for: "modelOffsetX", property: \.modelOffsetX)
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         })
                                         .tint(.brightPurple)
@@ -4249,16 +4456,82 @@ extension ContentView {
                                             ResetButton(isModified: settings.modelOffsetY != 0.0) {
                                                 settings.modelOffsetY = 0.0
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
-                                            NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.0f") {
+                                            NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.2f") {
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         }
-                                        Slider(value: $settings.modelOffsetY, in: -10...10, step: 1, onEditingChanged: { editing in
+                                        Slider(value: $settings.modelOffsetY, in: -10...10, step: 0.01, onEditingChanged: { editing in
                                             if editing { startSliderUndo(for: "modelOffsetY", value: settings.modelOffsetY) }
                                             else { 
                                                 endSliderUndo(for: "modelOffsetY", property: \.modelOffsetY)
                                                 syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
+                                            }
+                                        })
+                                        .tint(.brightPurple)
+                                    }
+                                    
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HStack {
+                                            Text("model_scale")
+                                                .appSemanticFont(.headline, weight: .bold)
+                                                .foregroundColor(.primary)
+                                            Spacer()
+                                            ResetButton(isModified: settings.modelScale != 1.0) {
+                                                settings.modelScale = 1.0
+                                                syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
+                                            }
+                                            NumericInput(value: $settings.modelScale, range: 0.1...10.0, format: "%.2f") {
+                                                syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Slider(value: $settings.modelScale, in: 0.1...10.0, step: 0.01, onEditingChanged: { editing in
+                                            if editing { startSliderUndo(for: "modelScale", value: settings.modelScale) }
+                                            else { 
+                                                endSliderUndo(for: "modelScale", property: \.modelScale)
+                                                syncSelectedKeyframeFromGlobalSettings()
+                                                DispatchQueue.main.async {
+                                                    if let id = selectedBookmarkId {
+                                                        updatingBookmarkId = id
+                                                        shouldBypassDebounce = true
+                                                        captureBookmarkSignal += 1
+                                                    }
+                                                }
                                             }
                                         })
                                         .tint(.brightPurple)
@@ -4773,7 +5046,7 @@ extension ContentView {
                             } else {
                                 if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
                                     undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                        self.applyBookmarkChange(snapshot)
+                                        NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                                     }
                                     triggerKeyframeFlash(id: selectedId)
                                 }
@@ -4843,7 +5116,7 @@ extension ContentView {
                             } else {
                                 if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
                                     undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                        self.applyBookmarkChange(snapshot)
+                                        NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                                     }
                                     triggerKeyframeFlash(id: selectedId)
                                 }
@@ -4927,9 +5200,9 @@ extension ContentView {
                                             if let old = initialSliderValues["bookmarkFPS"], old != Double(bookmarks[currentIdx].fps) {
                                                 let targetId = bookmarks[currentIdx].id
                                                 let bookmarksAtStart = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.fps = Int(old); return nb }() : b }
-                                                undoManager?.registerUndo(withTarget: undoManager!) { [self, bookmarksAtStart] _ in
-                                                    self.applyBookmarkChange(bookmarksAtStart)
-                                                }
+                                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                                     NotificationCenter.default.post(name: .undoApplyBookmarks, object: bookmarksAtStart)
+                                                 }
                                                 triggerKeyframeFlash(id: selectedId)
                                             }
                                             initialSliderValues.removeValue(forKey: "bookmarkFPS")
@@ -5017,9 +5290,9 @@ extension ContentView {
                                                 if let old = initialSliderValues["shakeSpeed"], old != Double(bookmarks[cIdx].shakeSpeed) {
                                                     let targetId = bookmarks[cIdx].id
                                                     let snapshot = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.shakeSpeed = Int(old); return nb }() : b }
-                                                    undoManager?.registerUndo(withTarget: undoManager!) { [self, snapshot] _ in
-                                                        self.applyBookmarkChange(snapshot)
-                                                    }
+                                                    undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                                         NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                                                     }
                                                     triggerKeyframeFlash(id: selectedId)
                                                 }
                                                 initialSliderValues.removeValue(forKey: "shakeSpeed")
@@ -5080,9 +5353,9 @@ extension ContentView {
                                                 if let old = initialSliderValues["shakeAmount_h"], old != bookmarks[cIdx].shakeAmount {
                                                     let targetId = bookmarks[cIdx].id
                                                     let snapshot = bookmarks.map { b in b.id == targetId ? { var nb = b; nb.shakeAmount = old; return nb }() : b }
-                                                    undoManager?.registerUndo(withTarget: undoManager!) { [self, snapshot] _ in
-                                                        self.applyBookmarkChange(snapshot)
-                                                    }
+                                                    undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                                         NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                                                     }
                                                     triggerKeyframeFlash(id: selectedId)
                                                 }
                                                 initialSliderValues.removeValue(forKey: "shakeAmount_h")
@@ -5108,28 +5381,28 @@ extension ContentView {
                             let currentInterp = bookmarks[idx].interpolation == "default" ? "smooth" : bookmarks[idx].interpolation
                             
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                                InspectorGridButton(titleKey: "interpolation_smooth", iconName: "waveform.path", ratio: nil, isSelected: currentInterp == "smooth", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_smooth", iconName: "waveform.path", ratio: nil, isSelected: currentInterp == "smooth", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "smooth", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_linear", iconName: "line.diagonal", ratio: nil, isSelected: currentInterp == "linear", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_linear", iconName: "line.diagonal", ratio: nil, isSelected: currentInterp == "linear", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "linear", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_ease_in", iconName: "arrow.up.right", ratio: nil, isSelected: currentInterp == "easeIn", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_ease_in", iconName: "arrow.up.right", ratio: nil, isSelected: currentInterp == "easeIn", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "easeIn", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_ease_out", iconName: "arrow.down.right", ratio: nil, isSelected: currentInterp == "easeOut", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_ease_out", iconName: "arrow.down.right", ratio: nil, isSelected: currentInterp == "easeOut", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "easeOut", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_elastic", iconName: "alternatingcurrent", ratio: nil, isSelected: currentInterp == "elastic", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_elastic", iconName: "alternatingcurrent", ratio: nil, isSelected: currentInterp == "elastic", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "elastic", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_bounce", iconName: "basketball.fill", ratio: nil, isSelected: currentInterp == "bounce", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_bounce", iconName: "basketball.fill", ratio: nil, isSelected: currentInterp == "bounce", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "bounce", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_step", iconName: "stairs", ratio: nil, isSelected: currentInterp == "step", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_step", iconName: "stairs", ratio: nil, isSelected: currentInterp == "step", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "step", for: selectedId)
                                 }
-                                InspectorGridButton(titleKey: "interpolation_bullet_time", iconName: "tortoise", ratio: nil, isSelected: currentInterp == "bulletTime", colorTheme: LinearGradient(colors: [Color.keyframePurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                                InspectorGridButton(titleKey: "interpolation_bullet_time", iconName: "tortoise", ratio: nil, isSelected: currentInterp == "bulletTime", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                     updateInterpolation(to: "bulletTime", for: selectedId)
                                 }
                             }
@@ -5141,107 +5414,99 @@ extension ContentView {
                         ))
                         .toggleStyle(.switch)
                         .appSemanticFont(.subheadline)
-                        .tint(.brightPurple)
+                        .tint(.brightPink)
                         .disabled(isPreviewing)
                         .opacity(isPreviewing ? 0.6 : 1.0)
                         .padding(.top, 4)
                     }
                     .padding(.vertical, 4)
 
-                    Toggle(String(localized: "lighting_enabled_label"), isOn: Binding(
-                        get: { settings.lightingEnabled },
-                        set: { newValue in
-                            settings.lightingEnabled = newValue
-                            syncSelectedKeyframeFromGlobalSettings()
-                        }
-                    ))
-                    .toggleStyle(.switch)
-                    .appSemanticFont(.headline, weight: .bold)
-                    .tint(.brightPurple)
-                    .padding(.vertical, 4)
-
-                    if settings.lightingEnabled {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("ライティング設定")
-                                .appSemanticFont(.subheadline, weight: .bold)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(String(localized: "brightness_label"))
+                                .appSemanticFont(.headline, weight: .bold)
                                 .foregroundColor(.primary)
-                            
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text("light_azimuth_label")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: settings.lightAzimuth != 45.0) {
-                                        settings.lightAzimuth = 45.0
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(value: $settings.lightAzimuth, range: 0...360, format: "%.0f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                }
-                                Slider(value: $settings.lightAzimuth, in: 0...360, step: 1, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "lightAzimuth", value: settings.lightAzimuth) }
-                                    else {
-                                        endSliderUndo(for: "lightAzimuth", property: \.lightAzimuth)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                })
-                                .tint(.brightPurple)
+                            Spacer()
+                            ResetButton(isModified: settings.brightness != 0.0) {
+                                settings.brightness = 0.0
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
                             }
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text("light_elevation_label")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: settings.lightElevation != 50.0) {
-                                        settings.lightElevation = 50.0
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(value: $settings.lightElevation, range: 0...90, format: "%.0f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                }
-                                Slider(value: $settings.lightElevation, in: 0...90, step: 1, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "lightElevation", value: settings.lightElevation) }
-                                    else {
-                                        endSliderUndo(for: "lightElevation", property: \.lightElevation)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                })
-                                .tint(.brightPurple)
+                            NumericInput(value: $settings.brightness, range: -1.0...1.0, format: "%.2f") {
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
                             }
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text("light_intensity_label")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: settings.lightIntensity != 2.10) {
-                                        settings.lightIntensity = 2.10
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(value: $settings.lightIntensity, range: 0...4, format: "%.2f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                }
-                                Slider(value: $settings.lightIntensity, in: 0...4, step: 0.05, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "lightIntensity", value: settings.lightIntensity) }
-                                    else {
-                                        endSliderUndo(for: "lightIntensity", property: \.lightIntensity)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                })
-                                .tint(.brightPurple)
-                            }
-                            
-                            Divider()
-                                .padding(.vertical, 4)
                         }
+                        Slider(value: $settings.brightness, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                            if editing {
+                                startSliderUndo(for: "brightness", value: settings.brightness)
+                            } else {
+                                endSliderUndo(for: "brightness", property: \.brightness)
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        })
+                        .tint(.brightPink)
                     }
+                    .padding(.bottom, 4)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(String(localized: "contrast_label"))
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: settings.contrast != 0.0) {
+                                settings.contrast = 0.0
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                            NumericInput(value: $settings.contrast, range: -1.0...1.0, format: "%.2f") {
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        }
+                        Slider(value: $settings.contrast, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                            if editing {
+                                startSliderUndo(for: "contrast", value: settings.contrast)
+                            } else {
+                                endSliderUndo(for: "contrast", property: \.contrast)
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        })
+                        .tint(.brightPink)
+                    }
+                    .padding(.bottom, 4)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(String(localized: "restore_black_point_label"))
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: settings.restoreBlackPoint != 0.0) {
+                                settings.restoreBlackPoint = 0.0
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                            NumericInput(value: $settings.restoreBlackPoint, range: -1.0...1.0, format: "%.2f") {
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        }
+                        Slider(value: $settings.restoreBlackPoint, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                            if editing {
+                                startSliderUndo(for: "restoreBlackPoint", value: settings.restoreBlackPoint)
+                            } else {
+                                endSliderUndo(for: "restoreBlackPoint", property: \.restoreBlackPoint)
+                                settings.isDirty = true
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        })
+                        .tint(.brightPink)
+                    }
+                    .padding(.bottom, 4)
                 }
                 .disabled(isLocked)
                 .opacity(isLocked ? 0.6 : 1.0)
@@ -5393,7 +5658,7 @@ struct BookmarkCell: View {
                 } else {
                     if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
                         undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                            self.onApplyChange(snapshot)
+                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                         }
                     }
                     bookmarksSnapshotBeforeDrag = nil
@@ -5473,7 +5738,7 @@ struct BookmarkCell: View {
                     } else {
                         if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
                             undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                self.onApplyChange(snapshot)
+                                NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                             }
                         }
                         bookmarksSnapshotBeforeDrag = nil
@@ -5538,42 +5803,107 @@ struct NumericInput: View {
     @State private var textValue: String = ""
     @FocusState private var isFocused: Bool
     
+    @Environment(\.undoManager) private var undoManager
+    @State private var initialValue: Double? = nil
+    
     var body: some View {
-        TextField("", text: $textValue)
-            .textFieldStyle(.plain)
-            .font(Font.appSemantic(.headline).monospacedDigit())
-            .foregroundColor(.primary)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 60)
-            .padding(.horizontal, 4)
-            .background(Color.primary.opacity(0.08))
-            .cornerRadius(4)
-            .focused($isFocused)
-            .onSubmit {
-                apply()
-                onCommit()
-            }
-            .onChange(of: isFocused) { _, focused in
-                if !focused {
+        ZStack {
+            TextField("", text: $textValue)
+                .textFieldStyle(.plain)
+                .font(Font.appSemantic(.headline).monospacedDigit())
+                .foregroundColor(.primary)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 60)
+                .padding(.horizontal, 4)
+                .background(Color.primary.opacity(0.08))
+                .cornerRadius(4)
+                .focused($isFocused)
+                .onSubmit {
                     apply()
                     onCommit()
                 }
-            }
-            .onAppear {
-                textValue = String(format: format, value)
-            }
-            .onChange(of: value) { _, newValue in
-                if !isFocused {
-                    textValue = String(format: format, newValue)
+                .onChange(of: isFocused) { _, focused in
+                    if focused {
+                        initialValue = value
+                    } else {
+                        apply()
+                        onCommit()
+                    }
                 }
+                .onAppear {
+                    textValue = String(format: format, value)
+                }
+                .onChange(of: value) { _, newValue in
+                    if !isFocused {
+                        textValue = String(format: format, newValue)
+                    }
+                }
+            
+            if isFocused {
+                Button("") {
+                    isFocused = false
+                    DispatchQueue.main.async {
+                        undoManager?.undo()
+                    }
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                
+                Button("") {
+                    isFocused = false
+                    DispatchQueue.main.async {
+                        undoManager?.redo()
+                    }
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .opacity(0)
+                .frame(width: 0, height: 0)
             }
+        }
     }
     
     private func apply() {
         if let val = Double(textValue) {
-            value = max(range.lowerBound, min(range.upperBound, val))
+            let clamped = max(range.lowerBound, min(range.upperBound, val))
+            let oldValue = value
+            if oldValue != clamped {
+                let undoFromValue = initialValue ?? oldValue
+                if undoFromValue != clamped {
+                    registerUndo(from: undoFromValue, to: clamped)
+                }
+                value = clamped
+                AppSettings.shared.isDirty = true
+            }
         }
         textValue = String(format: format, value)
+        initialValue = nil
+    }
+    
+    private func registerUndo(from oldValue: Double, to newValue: Double) {
+        guard let um = undoManager else { return }
+        
+        um.registerUndo(withTarget: um) { [weak um] target in
+            value = oldValue
+            AppSettings.shared.isDirty = true
+            onCommit()
+            
+            if let target = um {
+                registerRedo(on: target, from: oldValue, to: newValue)
+            }
+        }
+    }
+    
+    private func registerRedo(on um: UndoManager, from oldValue: Double, to newValue: Double) {
+        um.registerUndo(withTarget: um) { [weak um] target in
+            value = newValue
+            AppSettings.shared.isDirty = true
+            onCommit()
+            
+            if let target = um {
+                registerUndo(from: oldValue, to: newValue)
+            }
+        }
     }
 }
 
@@ -5644,6 +5974,11 @@ extension ContentView {
             modelOffset: $settings.modelOffset,
             modelOffsetX: $settings.modelOffsetX,
             modelOffsetY: $settings.modelOffsetY,
+            modelScale: $settings.modelScale,
+            shouldBypassDebounce: $shouldBypassDebounce,
+            restoreBlackPoint: $settings.restoreBlackPoint,
+            brightness: $settings.brightness,
+            contrast: $settings.contrast,
             backgroundColorBottom: $settings.backgroundColorBottom,
             bgMode: $settings.bgMode,
             isIndividualExportMode: $isIndividualExportMode,
@@ -5651,6 +5986,7 @@ extension ContentView {
             isExportingVideo: $isExportingVideo,
             prepareSignal: $exportPrepareSignal,
             captureBookmarkSignal: $captureBookmarkSignal,
+            autofocusSignal: $autofocusSignal,
             hasAutoCapturedInitial: $hasAutoCapturedInitial,
             isWaitingForInitialCapture: $isWaitingForInitialCapture,
             autoSaveEnabled: $autoSaveEnabled,
@@ -6124,7 +6460,8 @@ struct InspectorGridButton: View {
     }
 }
 
-
-
-
-
+extension Notification.Name {
+    static let undoApplyBookmarks = Notification.Name("undoApplyBookmarks")
+    static let undoApplyCameraTheta = Notification.Name("undoApplyCameraTheta")
+    static let undoApplyCameraPhi = Notification.Name("undoApplyCameraPhi")
+}

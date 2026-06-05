@@ -1,5 +1,9 @@
 import QuickLookThumbnailing
 import Cocoa
+import CoreGraphics
+import CoreText
+import ImageIO
+import UniformTypeIdentifiers
 
 // MARK: - Codable Models (Fully identical to ContentView.swift for robust legacy compatibility)
 struct Bookmark: Identifiable, Codable, Equatable {
@@ -40,9 +44,15 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var ambientIntensity: Double?
     var shadowContrast: Double?
 
+    // 画像調整設定
+    var restoreBlackPoint: Double?
+    var brightness: Double?
+    var contrast: Double?
+
     enum CodingKeys: String, CodingKey {
         case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, swingPivot, shakeAmount, isLocked
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
+        case restoreBlackPoint, brightness, contrast
     }
 
     init(from decoder: Decoder) throws {
@@ -82,6 +92,10 @@ struct Bookmark: Identifiable, Codable, Equatable {
         lightIntensity = try container.decodeIfPresent(Double.self, forKey: .lightIntensity)
         ambientIntensity = try container.decodeIfPresent(Double.self, forKey: .ambientIntensity)
         shadowContrast = try container.decodeIfPresent(Double.self, forKey: .shadowContrast)
+        
+        restoreBlackPoint = try container.decodeIfPresent(Double.self, forKey: .restoreBlackPoint)
+        brightness = try container.decodeIfPresent(Double.self, forKey: .brightness)
+        contrast = try container.decodeIfPresent(Double.self, forKey: .contrast)
     }
 }
 
@@ -177,121 +191,95 @@ struct ProjectData: Codable {
 }
 
 // MARK: - Thumbnail Provider
+@objc(ThumbnailProvider)
 class ThumbnailProvider: QLThumbnailProvider {
     
     override func provideThumbnail(for request: QLFileThumbnailRequest, _ handler: @escaping (QLThumbnailReply?, Error?) -> Void) {
+        let accessed = request.fileURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                request.fileURL.stopAccessingSecurityScopedResource()
+            }
+        }
         
-        NSLog("[SplatStereoThumbnail] Starting thumbnail generation for URL: %@", request.fileURL.path)
         do {
             let data = try Data(contentsOf: request.fileURL)
             let decoder = JSONDecoder()
-            let project: ProjectData
-            do {
-                project = try decoder.decode(ProjectData.self, from: data)
-            } catch {
-                NSLog("[SplatStereoThumbnail] JSON Decode failed: %@", error.localizedDescription)
-                throw error
-            }
+            let project = try decoder.decode(ProjectData.self, from: data)
             
-            guard let firstBookmark = project.bookmarks.first else {
-                NSLog("[SplatStereoThumbnail] No bookmarks found in project")
+            guard let firstBookmark = project.bookmarks.first,
+                  let thumbData = firstBookmark.thumbnail,
+                  let imageSource = CGImageSourceCreateWithData(thumbData as CFData, nil),
+                  let cgImage = CGImageSourceCreateImageAtIndex(imageSource, 0, nil) else {
                 handler(nil, nil)
                 return
             }
             
-            guard let thumbData = firstBookmark.thumbnail else {
-                NSLog("[SplatStereoThumbnail] No thumbnail data found in first bookmark")
-                handler(nil, nil)
-                return
-            }
+            let width = cgImage.width
+            let height = cgImage.height
+            let imgSize = CGSize(width: width, height: height)
             
-            guard let image = NSImage(data: thumbData) else {
-                NSLog("[SplatStereoThumbnail] Failed to create NSImage from thumbnail data. Data size: %d bytes", thumbData.count)
-                handler(nil, nil)
-                return
-            }
-            
-            NSLog("[SplatStereoThumbnail] Image created successfully. Size: %f x %f", image.size.width, image.size.height)
-            
-            // 画像のアスペクト比を保持したまま maximumSize に収まる contextSize を計算する
-            let imgSize = image.size
-            let targetSize = request.maximumSize
-            let widthRatio = targetSize.width / imgSize.width
-            let heightRatio = targetSize.height / imgSize.height
-            let ratio = min(widthRatio, heightRatio)
-            let contextSize = CGSize(width: (imgSize.width * ratio).rounded(), height: (imgSize.height * ratio).rounded())
-            
-            NSLog("[SplatStereoThumbnail] contextSize: %f x %f", contextSize.width, contextSize.height)
-            
-            let reply = QLThumbnailReply(contextSize: contextSize) { (context: CGContext) -> Bool in
-                // 渡された CGContext から NSGraphicsContext を作成し、現在のスレッドのコンテキストとして設定する
-                let nsContext = NSGraphicsContext(cgContext: context, flipped: false)
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current = nsContext
-                
-                // contextSize 全体に画像を描画（余白なし）
-                let drawRect = NSRect(origin: .zero, size: contextSize)
-                
-                // 1. サムネイル画像を描画
-                image.draw(in: drawRect, from: .zero, operation: .copy, fraction: 1.0)
+            // QLThumbnailReply を contextSize & drawingBlock 方式で初期化
+            let reply = QLThumbnailReply(contextSize: imgSize) { (cgContext) -> Bool in
+                // 1. 元の画像を描画
+                cgContext.draw(cgImage, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
                 
                 // 2. SS赤丸バッジを描画
-                let badgeWidth = drawRect.width * 0.25
-                let badgeHeight = drawRect.height * 0.25
-                let badgeSize = CGSize(width: badgeWidth, height: badgeHeight)
-                
-                let badgeRect = NSRect(
-                    x: drawRect.maxX - badgeSize.width - (drawRect.width * 0.04),
-                    y: drawRect.minY + (drawRect.height * 0.04),
-                    width: badgeSize.width,
-                    height: badgeSize.height
+                let badgeWidth = Double(width) * 0.25
+                let badgeHeight = Double(height) * 0.25
+                let badgeRect = CGRect(
+                    x: Double(width) - badgeWidth - (Double(width) * 0.04),
+                    y: Double(height) * 0.04, // 左下原点なので、下から 4% 上
+                    width: badgeWidth,
+                    height: badgeHeight
                 )
                 
-                context.saveGState()
+                cgContext.saveGState()
                 
-                let shadow = NSShadow()
-                shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
-                shadow.shadowOffset = NSSize(width: 0, height: -badgeSize.height * 0.08)
-                shadow.shadowBlurRadius = badgeSize.width * 0.1
-                shadow.set()
+                // 影の設定
+                let shadowColor = NSColor.black.withAlphaComponent(0.35).cgColor
+                let shadowOffset = CGSize(width: 0, height: -badgeHeight * 0.08)
+                let shadowBlur = badgeWidth * 0.1
+                cgContext.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadowColor)
                 
-                let badgePath = NSBezierPath(ovalIn: badgeRect)
-                NSColor(red: 0.95, green: 0.18, blue: 0.18, alpha: 1.0).set()
-                badgePath.fill()
+                // 赤丸の塗りつぶし
+                cgContext.setFillColor(red: 0.95, green: 0.18, blue: 0.18, alpha: 1.0)
+                cgContext.fillEllipse(in: badgeRect)
                 
-                context.restoreGState()
+                cgContext.restoreGState()
                 
-                NSColor.white.set()
-                badgePath.lineWidth = badgeSize.width * 0.08
-                badgePath.stroke()
+                // 白い境界線を描画
+                cgContext.setStrokeColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)
+                cgContext.setLineWidth(badgeWidth * 0.08)
+                cgContext.strokeEllipse(in: badgeRect)
                 
+                // 3. "SS" テキストを描画 (CoreText を使用)
                 let text = "SS"
-                let fontSize = badgeSize.height * 0.5
-                let font = NSFont.systemFont(ofSize: fontSize, weight: .black)
+                let fontSize = badgeHeight * 0.5
+                let ctFont = CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil)
+                
                 let textAttributes: [NSAttributedString.Key: Any] = [
-                    .font: font,
-                    .foregroundColor: NSColor.white
+                    .font: ctFont,
+                    .foregroundColor: NSColor.white.cgColor
                 ]
                 
-                let textSize = text.size(withAttributes: textAttributes)
-                let textRect = NSRect(
-                    x: badgeRect.midX - (textSize.width / 2),
-                    y: badgeRect.midY - (textSize.height / 2) + (badgeSize.height * 0.02),
-                    width: textSize.width,
-                    height: textSize.height
-                )
-                text.draw(in: textRect, withAttributes: textAttributes)
+                let attributedString = NSAttributedString(string: text, attributes: textAttributes)
+                let line = CTLineCreateWithAttributedString(attributedString)
                 
-                NSGraphicsContext.restoreGraphicsState()
+                let textBounds = CTLineGetBoundsWithOptions(line, [])
+                let textX = badgeRect.midX - (textBounds.width / 2.0)
+                let textY = badgeRect.midY - (textBounds.height / 2.0) - textBounds.minY
+                
+                cgContext.textPosition = CGPoint(x: textX, y: textY)
+                CTLineDraw(line, cgContext)
+                
                 return true
             }
             
-            NSLog("[SplatStereoThumbnail] Successfully created QLThumbnailReply")
             handler(reply, nil)
             return
             
         } catch {
-            NSLog("[SplatStereoThumbnail] Failed with error: %@", error.localizedDescription)
             handler(nil, error)
         }
     }

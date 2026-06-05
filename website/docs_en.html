@@ -63,7 +63,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.4.3)</div>
+                <div class="lang-switch-info">English Manual (v1.4.9)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -99,7 +99,7 @@
                     <p>Simply drag and drop an image into the main window and click <strong>"Generate 3DGS"</strong> on the toolbar. A dense 3D space will appear in seconds.</p>
                     
                     <ul class="feature-list">
-                        <li><strong>Black Recovery Mode (Black Point Adjustment):</strong> If the source image contains pure black pixels (RGB: 0,0,0), the AI might fail to recognize the shape, causing "holes" or gaps in the reconstructed model (e.g. in black clothes or shadows). Adjusting the "Black Point" setting to around <code>-0.01</code> shifts these pixels to avoid gaps, preserving fine details.</li>
+                        <li><strong>Black Recovery Mode (Black Point Adjustment) & Image Quality Adjustment (v1.4.9 Enhanced):</strong> If the source image contains pure black pixels (RGB: 0,0,0), the AI might fail to recognize the shape, causing "holes" or gaps in the reconstructed model. Adjusting the "Black Point" setting to around <code>-0.01</code> shifts these pixels to avoid gaps. Additionally, new "Brightness" and "Contrast" adjustment sliders and text inputs have been added to the inspector. The "Black Point" recovery range has been expanded to a continuous range from -1.0 to +1.0. These adjustments are computed in real time using a WebGL fragment shader, enabling rich dark level representations and prevention of blown-out highlights.</li>
                         <li><strong>Batch Generation (Batch Conversion):</strong> Triggered via the toolbar icon or the menu <code>File > Batch Generate (Cmd+B)</code>, this feature allows you to process entire folders. It recursively scans subfolders and provides options to "Overwrite" or "Skip" existing files.</li>
                         <li><strong>Cancel Generation:</strong> If you need to stop a generation process mid-way, you can click the red "Cancel" button directly below the progress bar to instantly halt CoreML inference and clean up memory safely.</li>
                         <li><strong>Robust Drag & Drop (Sonoma IPC Fix):</strong> Outfitted with an advanced transfer system utilizing the <code>Transferable</code> protocol to eliminate Sonoma sandbox drag crashes. When modal sheets like the AI Studio are active, the preview canvas is physically detached to permanently avoid system IPC conflicts.</li>
@@ -116,7 +116,7 @@
                         <li><strong>Rotate:</strong> Left-click + drag</li>
                         <li><strong>Pan:</strong> Right-click + drag</li>
                         <li><strong>Zoom:</strong> Scroll wheel or trackpad pinch gestures</li>
-                        <li><strong>Swap L/R:</strong> Instantly swap left/right eye parallax (<kbd>X</kbd> key or the "Swap L/R" toggle switch in the inspector). In this version, global display configurations have been upgraded to intuitive toggle switches for enhanced usability and clear visual feedback of the active states.</li>
+                        <li><strong>Swap L/R (v1.4.9 Improved):</strong> Instantly swap left/right eye parallax (<kbd>X</kbd> key or the "Swap L/R" toggle switch in the inspector). In this version, the default initial stereoscopic mode has been optimized to "4" (Side-by-Side) at launch and model switching. Additionally, if a non-stereoscopic display mode (such as 2D or Anaglyph that does not require left-right swapping) is active, the Swap L/R feature will be disabled automatically (set to false) to prevent layout distortion or unintended visual alignments.</li>
                     </ul>
 
                     <h4>4.2 Display & Stereo Modes</h4>
@@ -136,9 +136,10 @@
                     <h4>4.4 Spatial Parameters</h4>
                     <p>Adjust spatial coordinates and viewing geometries inside the "Keyframe Settings" section in the inspector (when a keyframe is selected). Each slider and text input is equipped with a <strong>Parameter Reset Button</strong> (counter-clockwise arrow icon) to instantly restore that single parameter to its default value.</p>
                     <ul class="feature-list">
-                        <li><strong>Stereo Window (Focus):</strong> Shifts the focal convergence point where left and right eye lines intersect. The preview rendering now synchronizes seamlessly and immediately when Undo operations are performed on camera swing slider adjustments.</li>
+                        <li><strong>Stereo Window:</strong> Shifts the convergence point where left and right eye lines intersect. The preview rendering now synchronizes seamlessly and immediately when Undo operations are performed on camera swing slider adjustments.</li>
+                        <li><strong>Auto Stereo Window Adjustment:</strong> Formulates the optimum stereo window position automatically using SplatMesh bounding boxes (AABB) to detect the exact nearest depth of primary subject elements, feeding parameters into an anchor-scaling ratio formula calculated instantly against active FOV and zoom rates. Resolves double-image ghosting dynamically under any camera path, base settings, or zooming actions.</li>
                         <li><strong>Stereo Base:</strong> Controls the spacing between cameras to intensify or soften the depth effect.</li>
-                        <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>).</li>
+                        <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>). Stereoscopic windows are preserved perfectly under active zoom behaviors by propagating camera.zoom factors natively to stereo view size buffers.</li>
                         <li><strong>Camera Roll:</strong> Horizontally levels or tilts the active camera.</li>
                         <li><strong>Model Offset:</strong> Offsets the XYZ coordinates of the 3D model itself to realign it within the space.</li>
                         <li><strong>Swing Pivot:</strong> Replaces the old fixed position system. Allows you to finely position the physical pivot point about which the camera swings.</li>
@@ -149,7 +150,7 @@
                     <ul class="feature-list">
                         <li><strong>Half-Lambert Shader Model:</strong> Interprets the splat's narrowest scale dimension as a normal vector, utilizing a Half-Lambert equation to yield smooth, highly photorealistic diffuse shading without harsh shadows.</li>
                         <li><strong>Interactive Light Dragging:</strong> Adjust light direction on the fly by <strong>holding the <kbd>Shift</kbd> key and left-dragging the mouse</strong> over the viewport to set the light's Azimuth and Elevation.</li>
-                        <li><strong>Detailed Uniform Controls:</strong> Toggle "Enable Lighting" (positioned inside the "Keyframe Settings" section, directly above the keyframe shading block) to fine-tune Light Azimuth (0° to 360°), Elevation (-90° to 90°), Light Intensity, Ambient Light, and Shadow Contrast.</li>
+                        <li><strong>Detailed Uniform Controls:</strong> Toggle "Enable Lighting" (positioned inside the "Keyframe Settings" section) to fine-tune Light Azimuth (0° to 360°), Elevation (-90° to 90°), Light Intensity, Ambient Light, and Shadow Contrast. Furthermore, the image quality sliders for "Brightness" (-1.0 to 1.0), "Contrast" (-1.0 to 1.0), and "Black Point" (-1.0 to 1.0) are placed directly above this lighting block, providing pixel-level tone curve calibration to prevent blown-out highlights and create deep, contrast-rich visual depths.</li>
                         <li><strong>Optimized Defaults & Version Migration:</strong> Standard default light intensity has been optimized and balanced to "2.10" (slider range expanded up to 4.0) and ambient default intensity to "2.20" to prevent 3DGS models from appearing dark. Older project files automatically migrate to these balanced defaults during launch (<code>didMigrateLightingBalancedDefaults_v8</code>).</li>
                     </ul>
 
@@ -241,7 +242,7 @@
                     <p>All camera nodes, paths, and view configurations save to a clean <code>.ssplat</code> JSON file.</p>
                     <ul class="feature-list">
                         <li><strong>Custom Thumbnails & Badge:</strong> Saves embed the first keyframe's preview as the Finder file icon, stamped with a red "SS" badge.</li>
-                        <li><strong>Quick Look Plugin:</strong> Integrates the "SplatStereoThumbnail" extension for Finder-wide preview capabilities.</li>
+                        <li><strong>Quick Look Plugin (v1.4.9 Hardened):</strong> Integrates the "SplatStereoThumbnail" extension for Finder-wide preview capabilities. In this version (v1.4.9), the thumbnail rendering engine has migrated from using thread-unsafe <code>NSGraphicsContext</code> and <code>NSImage</code> to a completely thread-safe implementation using <code>CGImageSource</code>, <code>CGContext</code>, and CoreText (<code>CTLineDraw</code>). This resolves thread contentions and completely eliminates Finder freezes or crashes while dramatically increasing Finder stability.</li>
                         <li><strong>Asset Relinking:</strong> Automatically scans and prompts to re-establish paths if the source <code>.ply</code> model is relocated.</li>
                     </ul>
 
@@ -249,9 +250,11 @@
                     <ul class="feature-list">
                         <li><strong>Large Text Mode (Accessibility):</strong> Enlarge the entire UI layout—including sidebar sliders—by ~1.2x. Deploys unified semantic typography (<code>appSemanticFont</code>) to guarantee zero layout overlapping.</li>
                         <li><strong>Multi-Theme Support:</strong> Input fields and labels dynamically shift contrast palettes to blend with macOS Light or Dark systems.</li>
+                        <li><strong>Asynchronous Notification Undo System:</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states and providing instantaneous, synchronized rollback drawing on stereoscopic canvas rendering.</li>
                         <li><strong>Premium About Panel:</strong> A beautiful dedicated window accessible via the app menu, designed with rich dark gradients, glowing outlines, and 3D shadows.</li>
                         <li><strong>Isolated Update Manager:</strong> Check logic (<code>UpdateManager</code>) and UI sheets (<code>UpdateNotificationSheet</code>) are fully encapsulated in a separate Swift module. Sheet presentation conflicts are resolved using an <code>EmptyView().background()</code> hook.</li>
                         <li><strong>Responsive Menu Wrapping:</strong> Resolves narrow window (600px) menu wrapping by utilizing <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>, rounding the container to <code>30px</code> to maintain high card aesthetics.</li>
+                        <li><strong>Asynchronous Notification Undo System & Synchronization Hardening (v1.4.7 Hardened & v1.4.9 Cooldown):</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states. Furthermore, in v1.4.7/v1.4.9, we completely fixed a bug where spamming Undo/Redo commands caused late asynchronous feedback from WebGL (JS) to overwrite current parameters, leading to cloudy drawing states. We introduced guard blocks to ignore WebGL state feedbacks during active Undo/Redo operations, combined with time-based parameter update guards (cooldown guards). Keyboard event handling was also added to allow safe Undo/Redo operations using <code>Cmd + Z</code> and <code>Cmd + Shift + Z</code> even while a text input box is focused, maximizing overall app reliability.</li>
                     </ul>
 
                     <div class="highlight-box">

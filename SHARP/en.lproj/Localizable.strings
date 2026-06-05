@@ -69,7 +69,8 @@
 "coordinates_model" = "Model:";
 "coordinates_swing" = "Swing:";
 
-"model_position_settings" = "Model Position";
+"model_position_settings" = "Model Position and Size";
+"model_scale" = "Model Size";
 
 /* Generation */
 "generate_button" = "Generate 3DGS";
@@ -359,6 +360,10 @@
 
 "show_fps_label" = "Show Preview FPS";
 "show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
+"brightness_label" = "Brightness";
+"contrast_label" = "Contrast";
+"restore_black_point_label" = "Black Point";
+"restore_black_point_value_label" = "Black Point Value";
 "lighting_enabled_label" = "Enable Lighting";
 "lighting_enabled_description" = "Dynamically computes pseudo-normals from the 3D splats' shape to apply realistic lighting. Disable to return to the original emission color.";
 "light_azimuth_label" = "Light Horizontal Angle (Azimuth)";

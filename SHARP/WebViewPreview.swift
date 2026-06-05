@@ -71,7 +71,7 @@ class DroppableWebView: WKWebView {
         onDragInteractionChanged?(true, false)  // 操作開始、まだ移動なし
         let pt = convert(event.locationInWindow, from: nil)
         if event.modifierFlags.contains(.shift) {
-            evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(\(pt.x), \(pt.y), 0) }")
+            evaluateJavaScript("if (typeof ModelPositionDragFromNative === 'function') { ModelPositionDragFromNative(\(pt.x), \(pt.y), 0) }")
         } else {
             evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 0) }")
         }
@@ -82,7 +82,7 @@ class DroppableWebView: WKWebView {
         onDragInteractionChanged?(true, true)  // 実際に移動あり
         let pt = convert(event.locationInWindow, from: nil)
         if event.modifierFlags.contains(.shift) {
-            evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(\(pt.x), \(pt.y), 1) }")
+            evaluateJavaScript("if (typeof ModelPositionDragFromNative === 'function') { ModelPositionDragFromNative(\(pt.x), \(pt.y), 1) }")
         } else {
             evaluateJavaScript("if (typeof PanmoveFromNative === 'function') { PanmoveFromNative(\(pt.x), \(pt.y), 1) }")
         }
@@ -92,6 +92,7 @@ class DroppableWebView: WKWebView {
         onInteractionChanged?(false)
         onDragInteractionChanged?(false, false)  // 操作終了
         evaluateJavaScript("if (typeof LightDragFromNative === 'function') { LightDragFromNative(0, 0, 2) }")
+        evaluateJavaScript("if (typeof ModelPositionDragFromNative === 'function') { ModelPositionDragFromNative(0, 0, 2) }")
     }
     
     override func rightMouseDown(with event: NSEvent) {
@@ -115,12 +116,24 @@ class DroppableWebView: WKWebView {
     
     override func scrollWheel(with event: NSEvent) {
         resetInteractionTimer()
-        evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(-event.deltaY), 0, 1) }")
+        if event.modifierFlags.contains(.option) {
+            evaluateJavaScript("if (typeof ModelScalePinchFromNative === 'function') { ModelScalePinchFromNative(\(-event.deltaY)) }")
+        } else if event.modifierFlags.contains(.shift) {
+            evaluateJavaScript("if (typeof ModelPositionPinchFromNative === 'function') { ModelPositionPinchFromNative(\(-event.deltaY)) }")
+        } else {
+            evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(-event.deltaY), 0, 1) }")
+        }
     }
     
     override func magnify(with event: NSEvent) {
         resetInteractionTimer()
-        evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(event.magnification * 10), 0, 1) }")
+        if event.modifierFlags.contains(.option) {
+            evaluateJavaScript("if (typeof ModelScalePinchFromNative === 'function') { ModelScalePinchFromNative(\(event.magnification * 10)) }")
+        } else if event.modifierFlags.contains(.shift) {
+            evaluateJavaScript("if (typeof ModelPositionPinchFromNative === 'function') { ModelPositionPinchFromNative(\(event.magnification * 10)) }")
+        } else {
+            evaluateJavaScript("if (typeof PinchFromNative === 'function') { PinchFromNative(\(event.magnification * 10), 0, 1) }")
+        }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -192,14 +205,39 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var modelOffset: Double
     @Binding var modelOffsetX: Double
     @Binding var modelOffsetY: Double
+    @Binding var modelScale: Double
+    @Binding var shouldBypassDebounce: Bool
     @AppStorage("showFPS") var showFPS: Bool = false
     @AppStorage("previewResolutionScale") var previewResolutionScale: Double = 1.0
-    @AppStorage("lightingEnabled") var lightingEnabled: Bool = false
-    @AppStorage("lightAzimuth") var lightAzimuth: Double = 45.0
-    @AppStorage("lightElevation") var lightElevation: Double = 50.0
-    @AppStorage("lightIntensity") var lightIntensity: Double = 2.10
-    @AppStorage("ambientIntensity") var ambientIntensity: Double = 2.20
-    @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
+    @AppStorage("restoreBlackPointEnabled") var restoreBlackPointEnabled: Bool = false
+    @Binding var restoreBlackPoint: Double
+    @Binding var brightness: Double
+    @Binding var contrast: Double
+
+    var lightingEnabled: Bool {
+        get { AppSettings.shared.lightingEnabled }
+        set { AppSettings.shared.lightingEnabled = newValue }
+    }
+    var lightAzimuth: Double {
+        get { AppSettings.shared.lightAzimuth }
+        set { AppSettings.shared.lightAzimuth = newValue }
+    }
+    var lightElevation: Double {
+        get { AppSettings.shared.lightElevation }
+        set { AppSettings.shared.lightElevation = newValue }
+    }
+    var lightIntensity: Double {
+        get { AppSettings.shared.lightIntensity }
+        set { AppSettings.shared.lightIntensity = newValue }
+    }
+    var ambientIntensity: Double {
+        get { AppSettings.shared.ambientIntensity }
+        set { AppSettings.shared.ambientIntensity = newValue }
+    }
+    var shadowContrast: Double {
+        get { AppSettings.shared.shadowContrast }
+        set { AppSettings.shared.shadowContrast = newValue }
+    }
 
     @Binding var backgroundColorBottom: String
     @Binding var bgMode: Int
@@ -207,6 +245,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var isExportingVideo: Bool
     @Binding var prepareSignal: Int
     @Binding var captureBookmarkSignal: Int
+    @Binding var autofocusSignal: Int
     @Binding var hasAutoCapturedInitial: Bool
     @Binding var isWaitingForInitialCapture: Bool
     @Binding var autoSaveEnabled: Bool
@@ -236,7 +275,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -257,6 +296,11 @@ struct WebViewPreview: NSViewRepresentable {
         self._modelOffset = modelOffset
         self._modelOffsetX = modelOffsetX
         self._modelOffsetY = modelOffsetY
+        self._modelScale = modelScale
+        self._shouldBypassDebounce = shouldBypassDebounce
+        self._restoreBlackPoint = restoreBlackPoint
+        self._brightness = brightness
+        self._contrast = contrast
         self._backgroundColorBottom = backgroundColorBottom
         self._bgMode = bgMode
         self._isIndividualExportMode = isIndividualExportMode
@@ -264,6 +308,7 @@ struct WebViewPreview: NSViewRepresentable {
         self._isExportingVideo = isExportingVideo
         self._prepareSignal = prepareSignal
         self._captureBookmarkSignal = captureBookmarkSignal
+        self._autofocusSignal = autofocusSignal
         self._hasAutoCapturedInitial = hasAutoCapturedInitial
         self._isWaitingForInitialCapture = isWaitingForInitialCapture
         self._autoSaveEnabled = autoSaveEnabled
@@ -430,6 +475,14 @@ struct WebViewPreview: NSViewRepresentable {
         nsView.isHidden = !self.isDropEnabled
         coord.parent = self
         
+        if shouldBypassDebounce {
+            print("[Swift] shouldBypassDebounce detected! Clearing captureDebounceDeadline immediately.")
+            coord.captureDebounceDeadline = Date()
+            DispatchQueue.main.async {
+                self.shouldBypassDebounce = false
+            }
+        }
+        
         // Keep the coordinator's local guard in sync with SwiftUI state
         coord.hasAutoCapturedInitial = hasAutoCapturedInitial
 
@@ -553,14 +606,34 @@ struct WebViewPreview: NSViewRepresentable {
             return
         }
 
+        // モデルの位置や大きさがデフォルト値にリセットされた場合、デバウンスを即時解除して確実にキャプチャされるようにする
+        // lastSyncedの値が更新される（changedParamsの構築時）前に判定を行う必要があります。
+        // SwiftUIのBinding更新遅延に影響されないよう、同期的・即座に更新される bookmarks 内のデータを直接チェックします。
+        var isResettingInBookmarks = false
+        if let selectedId = selectedBookmarkId,
+           let selectedBookmark = bookmarks.first(where: { $0.id == selectedId }) {
+            let isOffsetReset = selectedBookmark.modelOffset == 0.0 && coord.lastSyncedModelOffset != 0.0
+            let isOffsetXReset = selectedBookmark.modelOffsetX == 0.0 && coord.lastSyncedModelOffsetX != 0.0
+            let isOffsetYReset = selectedBookmark.modelOffsetY == 0.0 && coord.lastSyncedModelOffsetY != 0.0
+            let isScaleReset = selectedBookmark.modelScale == 1.0 && coord.lastSyncedModelScale != 1.0
+            
+            if isOffsetReset || isOffsetXReset || isOffsetYReset || isScaleReset {
+                isResettingInBookmarks = true
+            }
+        }
+        
+        if isResettingInBookmarks {
+            coord.captureDebounceDeadline = Date()
+        }
+
         var changedParams: [String: Any] = [:]
         
         if coord.lastSyncedStereoMode != stereoMode || forceParamUpdate { changedParams["stereoMode"] = stereoMode; coord.lastSyncedStereoMode = stereoMode }
-        if coord.lastSyncedFocus != focus || forceParamUpdate { changedParams["focus"] = focus; coord.lastSyncedFocus = focus }
-        if coord.lastSyncedFov != fov || forceParamUpdate { changedParams["fov"] = fov; coord.lastSyncedFov = fov }
-        if coord.lastSyncedDepth != depth || forceParamUpdate { changedParams["depth"] = depth; coord.lastSyncedDepth = depth }
+        if coord.lastSyncedFocus != focus || forceParamUpdate { changedParams["focus"] = focus; coord.lastSyncedFocus = focus; coord.lastParamSentTimes["focus"] = Date() }
+        if coord.lastSyncedFov != fov || forceParamUpdate { changedParams["fov"] = fov; coord.lastSyncedFov = fov; coord.lastParamSentTimes["fov"] = Date() }
+        if coord.lastSyncedDepth != depth || forceParamUpdate { changedParams["depth"] = depth; coord.lastSyncedDepth = depth; coord.lastParamSentTimes["depth"] = Date() }
         if coord.lastSyncedIsSwapped != isSwapped || forceParamUpdate { changedParams["isSwapped"] = isSwapped; coord.lastSyncedIsSwapped = isSwapped }
-        if coord.lastSyncedRoll != roll || forceParamUpdate { changedParams["roll"] = roll; coord.lastSyncedRoll = roll }
+        if coord.lastSyncedRoll != roll || forceParamUpdate { changedParams["roll"] = roll; coord.lastSyncedRoll = roll; coord.lastParamSentTimes["roll"] = Date() }
         if coord.hasReceivedInitialCameraParams {
             if coord.lastSyncedCameraTheta != cameraTheta || forceParamUpdate { changedParams["cameraTheta"] = cameraTheta; coord.lastSyncedCameraTheta = cameraTheta }
             if coord.lastSyncedCameraPhi != cameraPhi || forceParamUpdate { changedParams["cameraPhi"] = cameraPhi; coord.lastSyncedCameraPhi = cameraPhi }
@@ -572,17 +645,26 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedBackgroundMode != bgMode || forceParamUpdate { changedParams["bgMode"] = bgMode; coord.lastSyncedBackgroundMode = bgMode }
         if coord.lastSyncedStereoBorderSize != AppSettings.shared.stereoBorderSize || forceParamUpdate { changedParams["stereoBorderSize"] = AppSettings.shared.stereoBorderSize; coord.lastSyncedStereoBorderSize = AppSettings.shared.stereoBorderSize }
         if coord.lastSyncedStereoBorderColor != AppSettings.shared.stereoBorderColor || forceParamUpdate { changedParams["stereoBorderColor"] = AppSettings.shared.stereoBorderColor; coord.lastSyncedStereoBorderColor = AppSettings.shared.stereoBorderColor }
-        if coord.lastSyncedModelOffset != modelOffset || forceParamUpdate { changedParams["modelOffset"] = modelOffset; coord.lastSyncedModelOffset = modelOffset }
-        if coord.lastSyncedModelOffsetX != modelOffsetX || forceParamUpdate { changedParams["modelOffsetX"] = modelOffsetX; coord.lastSyncedModelOffsetX = modelOffsetX }
-        if coord.lastSyncedModelOffsetY != modelOffsetY || forceParamUpdate { changedParams["modelOffsetY"] = modelOffsetY; coord.lastSyncedModelOffsetY = modelOffsetY }
+        if coord.lastSyncedModelOffset != modelOffset || forceParamUpdate { changedParams["modelOffset"] = modelOffset; coord.lastSyncedModelOffset = modelOffset; coord.lastParamSentTimes["modelOffset"] = Date() }
+        if coord.lastSyncedModelOffsetX != modelOffsetX || forceParamUpdate { changedParams["modelOffsetX"] = modelOffsetX; coord.lastSyncedModelOffsetX = modelOffsetX; coord.lastParamSentTimes["modelOffsetX"] = Date() }
+        if coord.lastSyncedModelOffsetY != modelOffsetY || forceParamUpdate { changedParams["modelOffsetY"] = modelOffsetY; coord.lastSyncedModelOffsetY = modelOffsetY; coord.lastParamSentTimes["modelOffsetY"] = Date() }
+        if coord.lastSyncedModelScale != modelScale || forceParamUpdate { changedParams["modelScale"] = modelScale; coord.lastSyncedModelScale = modelScale; coord.lastParamSentTimes["modelScale"] = Date() }
         if coord.lastSyncedShowFPS != showFPS || forceParamUpdate { changedParams["showFPS"] = showFPS; coord.lastSyncedShowFPS = showFPS }
         if coord.lastSyncedPreviewResolutionScale != previewResolutionScale || forceParamUpdate { changedParams["previewResolutionScale"] = previewResolutionScale; coord.lastSyncedPreviewResolutionScale = previewResolutionScale }
-        if coord.lastSyncedLightingEnabled != lightingEnabled || forceParamUpdate { changedParams["lightingEnabled"] = lightingEnabled; coord.lastSyncedLightingEnabled = lightingEnabled }
-        if coord.lastSyncedLightAzimuth != lightAzimuth || forceParamUpdate { changedParams["lightAzimuth"] = lightAzimuth; coord.lastSyncedLightAzimuth = lightAzimuth }
-        if coord.lastSyncedLightElevation != lightElevation || forceParamUpdate { changedParams["lightElevation"] = lightElevation; coord.lastSyncedLightElevation = lightElevation }
-        if coord.lastSyncedLightIntensity != lightIntensity || forceParamUpdate { changedParams["lightIntensity"] = lightIntensity; coord.lastSyncedLightIntensity = lightIntensity }
-        if coord.lastSyncedAmbientIntensity != ambientIntensity || forceParamUpdate { changedParams["ambientIntensity"] = ambientIntensity; coord.lastSyncedAmbientIntensity = ambientIntensity }
-        if coord.lastSyncedShadowContrast != shadowContrast || forceParamUpdate { changedParams["shadowContrast"] = shadowContrast; coord.lastSyncedShadowContrast = shadowContrast }
+        let sharedSettings = AppSettings.shared
+        if coord.lastSyncedLightingEnabled != sharedSettings.lightingEnabled || forceParamUpdate { changedParams["lightingEnabled"] = sharedSettings.lightingEnabled; coord.lastSyncedLightingEnabled = sharedSettings.lightingEnabled }
+        if coord.lastSyncedLightAzimuth != sharedSettings.lightAzimuth || forceParamUpdate { changedParams["lightAzimuth"] = sharedSettings.lightAzimuth; coord.lastSyncedLightAzimuth = sharedSettings.lightAzimuth; coord.lastParamSentTimes["lightAzimuth"] = Date() }
+        if coord.lastSyncedLightElevation != sharedSettings.lightElevation || forceParamUpdate { changedParams["lightElevation"] = sharedSettings.lightElevation; coord.lastSyncedLightElevation = sharedSettings.lightElevation; coord.lastParamSentTimes["lightElevation"] = Date() }
+        if coord.lastSyncedLightIntensity != sharedSettings.lightIntensity || forceParamUpdate { changedParams["lightIntensity"] = sharedSettings.lightIntensity; coord.lastSyncedLightIntensity = sharedSettings.lightIntensity; coord.lastParamSentTimes["lightIntensity"] = Date() }
+        if coord.lastSyncedAmbientIntensity != sharedSettings.ambientIntensity || forceParamUpdate { changedParams["ambientIntensity"] = sharedSettings.ambientIntensity; coord.lastSyncedAmbientIntensity = sharedSettings.ambientIntensity; coord.lastParamSentTimes["ambientIntensity"] = Date() }
+        if coord.lastSyncedShadowContrast != sharedSettings.shadowContrast || forceParamUpdate { changedParams["shadowContrast"] = sharedSettings.shadowContrast; coord.lastSyncedShadowContrast = sharedSettings.shadowContrast; coord.lastParamSentTimes["shadowContrast"] = Date() }
+        let activeRestoreBlackPoint = restoreBlackPoint * 0.5
+        if coord.lastSyncedRestoreBlackPoint != activeRestoreBlackPoint || forceParamUpdate { changedParams["restoreBlackPoint"] = activeRestoreBlackPoint; coord.lastSyncedRestoreBlackPoint = activeRestoreBlackPoint }
+        
+        let activeBrightness = brightness * 0.3
+        let activeContrast = contrast * 0.5
+        if coord.lastSyncedBrightness != activeBrightness || forceParamUpdate { changedParams["brightness"] = activeBrightness; coord.lastSyncedBrightness = activeBrightness }
+        if coord.lastSyncedContrast != activeContrast || forceParamUpdate { changedParams["contrast"] = activeContrast; coord.lastSyncedContrast = activeContrast }
         
         let hasNonResoChanges = changedParams.keys.contains { $0 != "previewResolutionScale" }
         
@@ -687,6 +769,20 @@ struct WebViewPreview: NSViewRepresentable {
             coord.lastProcessedCaptureID = captureBookmarkSignal
         }
 
+        if autofocusSignal > coord.lastProcessedAutofocusID && isActive {
+            print("[Swift] Triggering CalculateCenterAutoFocus JS call (signal: \(autofocusSignal), last: \(coord.lastProcessedAutofocusID))")
+            nsView.evaluateJavaScript("if (typeof window.CalculateCenterAutoFocus === 'function') { window.CalculateCenterAutoFocus(\(cameraZ)) } else { 'window.CalculateCenterAutoFocus is not a function'; }") { (result, error) in
+                if let error = error {
+                    print("[Swift] JS Execution Error in AF: \(error.localizedDescription)")
+                } else if let resultStr = result as? String, resultStr == "window.CalculateCenterAutoFocus is not a function" {
+                    print("[Swift] JS Execution Error: window.CalculateCenterAutoFocus is not defined/exposed in window context.")
+                } else {
+                    print("[Swift] JS Execution Success in AF: \(String(describing: result))")
+                }
+            }
+            coord.lastProcessedAutofocusID = autofocusSignal
+        }
+
             let bookmarksToSync: [Bookmark]
             if isIndividualExportMode {
                 let selected = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
@@ -697,7 +793,7 @@ struct WebViewPreview: NSViewRepresentable {
             
             let selectedIdsKey = selectedBookmarkIds.map { $0.uuidString }.sorted().joined(separator: ",")
             let bookmarksContentKey = bookmarksToSync.map { 
-                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))_\($0.lightingEnabled ?? false)_\(String(format: "%.2f", $0.lightAzimuth ?? 0.0))_\(String(format: "%.2f", $0.lightElevation ?? 0.0))_\(String(format: "%.2f", $0.lightIntensity ?? 2.10))" 
+                "\($0.id)_\($0.duration)_\($0.waitTime)_\($0.interpolation)_\(String(format: "%.1f", $0.position.first ?? 0))_\(Int($0.focus))_\(Int($0.depth))_\(Int($0.fov))_\(Int($0.roll))_\($0.useFrameDrop)_\($0.fps)_\($0.useCameraShake)_\($0.shakeSpeed)_\(String(format: "%.2f", $0.shakeAmount))_\($0.videoPreset)_\(Int($0.orbitAngle))_\($0.orbitDirection)_\($0.moveAxis)_\(String(format: "%.1f", $0.moveAmount))_\(String(format: "%.1f", $0.repeats))_\(String(format: "%.1f", $0.swingPivot))_\(String(format: "%.1f", $0.modelOffset))_\(String(format: "%.1f", $0.modelOffsetX))_\(String(format: "%.1f", $0.modelOffsetY))_\(String(format: "%.2f", $0.modelScale))_\($0.lightingEnabled ?? false)_\(String(format: "%.2f", $0.lightAzimuth ?? 0.0))_\(String(format: "%.2f", $0.lightElevation ?? 0.0))_\(String(format: "%.2f", $0.lightIntensity ?? 2.10))_\(String(format: "%.2f", $0.restoreBlackPoint ?? 0.0))_\(String(format: "%.2f", $0.brightness ?? 0.0))_\(String(format: "%.2f", $0.contrast ?? 0.0))" 
             }.joined(separator: "|")
             let bookmarkStateKey = "\(bookmarksToSync.count)_\(bookmarksContentKey)_\(config.isSmoothTransition)_\(config.isPlayContinuously)_\(config.isLoopSequence)_\(String(format: "%.2f", config.playbackSpeed))_\(config.exportPreset)_\(config.exportFrameDrop)_\(config.useFrameDrop)_\(isIndividualExportMode)_\(selectedIdsKey)"
             
@@ -818,6 +914,7 @@ struct WebViewPreview: NSViewRepresentable {
         let modelOffset: Double
         let modelOffsetX: Double
         let modelOffsetY: Double
+        let modelScale: Double
         
         // リアルタイム陰影（ライティング）設定
         let lightingEnabled: Bool?
@@ -826,6 +923,11 @@ struct WebViewPreview: NSViewRepresentable {
         let lightIntensity: Double?
         let ambientIntensity: Double?
         let shadowContrast: Double?
+        
+        // 画像調整設定
+        let restoreBlackPoint: Double?
+        let brightness: Double?
+        let contrast: Double?
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -863,11 +965,14 @@ struct WebViewPreview: NSViewRepresentable {
         var lastProcessedExportFrameID: Int = 0
         var lastProcessedPrepareID: Int = 0
         var lastProcessedCaptureID: Int = 0
+        var lastProcessedAutofocusID: Int = 0
         var lastProcessedSaveImageID: Int = 0
         var captureDebounceDeadline: Date = .distantPast  // Prevents rapid-fire cascades from slider re-renders
         var lastProcessedGPUReleaseID: Int = 0  // Tracks GPU flush signal
         var hasAutoCapturedInitial = false
         
+        // SwiftからJSへ最後にパラメータを送信した時間を記録するディクショナリ（上書き競合回避用）
+        var lastParamSentTimes: [String: Date] = [:]
         
         // アプリ全体で保存ダイアログが多重起動するのを防ぐグローバルフラグとクールダウンタイマー
         static var globalIsPromptingForSave = false
@@ -923,6 +1028,12 @@ struct WebViewPreview: NSViewRepresentable {
             queryString += "&li=\(parent.lightIntensity)"
             queryString += "&ai=\(parent.ambientIntensity)"
             queryString += "&sc=\(parent.shadowContrast)"
+            let activeBP = parent.restoreBlackPoint * 0.5
+            queryString += "&restorebp=\(activeBP)"
+            let activeBr = parent.brightness * 0.3
+            let activeCo = parent.contrast * 0.5
+            queryString += "&brightness=\(activeBr)"
+            queryString += "&contrast=\(activeCo)"
 
             self.hasReceivedInitialCameraParams = false
 
@@ -962,6 +1073,7 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedModelOffset: Double = -999.0
         var lastSyncedModelOffsetX: Double = -999.0
         var lastSyncedModelOffsetY: Double = -999.0
+        var lastSyncedModelScale: Double = -999.0
         var lastSyncedStereoBorderSize: Double = -1.0
         var lastSyncedStereoBorderColor: String = ""
         var lastSyncedPreviewResolutionScale: Double = -1.0
@@ -971,6 +1083,9 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedLightIntensity: Double = -999.0
         var lastSyncedAmbientIntensity: Double = -999.0
         var lastSyncedShadowContrast: Double = -999.0
+        var lastSyncedRestoreBlackPoint: Double = -999.0
+        var lastSyncedBrightness: Double = -999.0
+        var lastSyncedContrast: Double = -999.0
         var lastSyncedCameraTheta: Double = -999.0
         var lastSyncedCameraPhi: Double = -999.0
         var hasReceivedInitialCameraParams: Bool = false
@@ -991,6 +1106,7 @@ struct WebViewPreview: NSViewRepresentable {
             // default to 0 while SwiftUI bindings retain their last positive values across 
             // view recreations).
             self.lastProcessedCaptureID = parent.captureBookmarkSignal
+            self.lastProcessedAutofocusID = parent.autofocusSignal
             self.lastProcessedExportFrameID = parent.config.exportFrameSignal
             self.lastProcessedPrepareID = parent.prepareSignal
             self.lastProcessedSaveImageID = parent.saveImageSignal
@@ -1105,12 +1221,16 @@ struct WebViewPreview: NSViewRepresentable {
                         modelOffset: b.modelOffset,
                         modelOffsetX: b.modelOffsetX,
                         modelOffsetY: b.modelOffsetY,
+                        modelScale: b.modelScale,
                         lightingEnabled: b.lightingEnabled,
                         lightAzimuth: b.lightAzimuth,
                         lightElevation: b.lightElevation,
                         lightIntensity: b.lightIntensity,
                         ambientIntensity: b.ambientIntensity,
-                        shadowContrast: b.shadowContrast
+                        shadowContrast: b.shadowContrast,
+                        restoreBlackPoint: b.restoreBlackPoint,
+                        brightness: b.brightness,
+                        contrast: b.contrast
                     )
                 }
                 
@@ -1216,7 +1336,10 @@ struct WebViewPreview: NSViewRepresentable {
                     "lightElevation": parent.lightElevation,
                     "lightIntensity": parent.lightIntensity,
                     "ambientIntensity": parent.ambientIntensity,
-                    "shadowContrast": parent.shadowContrast
+                    "shadowContrast": parent.shadowContrast,
+                    "restoreBlackPoint": parent.restoreBlackPoint * 0.5,
+                    "brightness": parent.brightness * 0.3,
+                    "contrast": parent.contrast * 0.5
                 ]
                 
                 if let data = try? JSONSerialization.data(withJSONObject: params),
@@ -1242,6 +1365,9 @@ struct WebViewPreview: NSViewRepresentable {
                     self.lastSyncedLightIntensity = parent.lightIntensity
                     self.lastSyncedAmbientIntensity = parent.ambientIntensity
                     self.lastSyncedShadowContrast = parent.shadowContrast
+                    self.lastSyncedRestoreBlackPoint = parent.restoreBlackPoint * 0.5
+                    self.lastSyncedBrightness = parent.brightness * 0.3
+                    self.lastSyncedContrast = parent.contrast * 0.5
                 }
 
                 self.lastProcessedReloadSignal = false // Reset reload guard
@@ -1254,11 +1380,42 @@ struct WebViewPreview: NSViewRepresentable {
                     return
                 }
                 
+                // UNDO/REDOの処理が現在進行中（連打時含む）である場合、JS側からのパラメータ上書きフィードバックを完全に無視する。
+                // これにより、連打によって巻き戻された設定値が、JSから非同期に遅れて送られてくる古い状態によって汚染されるのを防ぎます。
+                if let webView = message.webView,
+                   let um = webView.window?.undoManager,
+                   um.isUndoing || um.isRedoing {
+                    return
+                }
+                
                 DispatchQueue.main.async { [self] in
-                    if let f = toDouble(body["focus"]), self.parent.focus != f { self.parent.focus = f }
-                    if let fov = toDouble(body["fov"]), self.parent.fov != fov { self.parent.fov = fov }
-                    if let d = toDouble(body["depth"]), self.parent.depth != d { self.parent.depth = d }
-                    if let r = toDouble(body["roll"]), self.parent.roll != r { self.parent.roll = r }
+                    let now = Date()
+                    let guardDuration: TimeInterval = 0.8
+                    
+                    if let f = toDouble(body["focus"]), self.parent.focus != f {
+                        let lastSent = self.lastParamSentTimes["focus"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.focus = f
+                        }
+                    }
+                    if let fov = toDouble(body["fov"]), self.parent.fov != fov {
+                        let lastSent = self.lastParamSentTimes["fov"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.fov = fov
+                        }
+                    }
+                    if let d = toDouble(body["depth"]), self.parent.depth != d {
+                        let lastSent = self.lastParamSentTimes["depth"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.depth = d
+                        }
+                    }
+                    if let r = toDouble(body["roll"]), self.parent.roll != r {
+                        let lastSent = self.lastParamSentTimes["roll"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.roll = r
+                        }
+                    }
                     if let cx = toDouble(body["cameraX"]), self.parent.cameraX != cx { self.parent.cameraX = cx }
                     if let cy = toDouble(body["cameraY"]), self.parent.cameraY != cy { self.parent.cameraY = cy }
                     if let cz = toDouble(body["cameraZ"]), self.parent.cameraZ != cz { self.parent.cameraZ = cz }
@@ -1275,24 +1432,67 @@ struct WebViewPreview: NSViewRepresentable {
                     self.hasReceivedInitialCameraParams = true
                     
                     if let la = toDouble(body["lightAzimuth"]), self.parent.lightAzimuth != la {
-                        self.parent.lightAzimuth = la
-                        self.lastSyncedLightAzimuth = la
+                        let lastSent = self.lastParamSentTimes["lightAzimuth"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.lightAzimuth = la
+                            self.lastSyncedLightAzimuth = la
+                        }
                     }
                     if let le = toDouble(body["lightElevation"]), self.parent.lightElevation != le {
-                        self.parent.lightElevation = le
-                        self.lastSyncedLightElevation = le
+                        let lastSent = self.lastParamSentTimes["lightElevation"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.lightElevation = le
+                            self.lastSyncedLightElevation = le
+                        }
                     }
                     if let li = toDouble(body["lightIntensity"]), self.parent.lightIntensity != li {
-                        self.parent.lightIntensity = li
-                        self.lastSyncedLightIntensity = li
+                        let lastSent = self.lastParamSentTimes["lightIntensity"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.lightIntensity = li
+                            self.lastSyncedLightIntensity = li
+                        }
                     }
                     if let ai = toDouble(body["ambientIntensity"]), self.parent.ambientIntensity != ai {
-                        self.parent.ambientIntensity = ai
-                        self.lastSyncedAmbientIntensity = ai
+                        let lastSent = self.lastParamSentTimes["ambientIntensity"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.ambientIntensity = ai
+                            self.lastSyncedAmbientIntensity = ai
+                        }
                     }
                     if let sc = toDouble(body["shadowContrast"]), self.parent.shadowContrast != sc {
-                        self.parent.shadowContrast = sc
-                        self.lastSyncedShadowContrast = sc
+                        let lastSent = self.lastParamSentTimes["shadowContrast"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.shadowContrast = sc
+                            self.lastSyncedShadowContrast = sc
+                        }
+                    }
+                    if let mx = toDouble(body["modelX"]), self.parent.modelOffsetX != mx {
+                        let lastSent = self.lastParamSentTimes["modelOffsetX"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.modelOffsetX = mx
+                            self.lastSyncedModelOffsetX = mx
+                        }
+                    }
+                    if let my = toDouble(body["modelY"]), self.parent.modelOffsetY != my {
+                        let lastSent = self.lastParamSentTimes["modelOffsetY"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.modelOffsetY = my
+                            self.lastSyncedModelOffsetY = my
+                        }
+                    }
+                    if let mz = toDouble(body["modelZ"]), self.parent.modelOffset != mz {
+                        let lastSent = self.lastParamSentTimes["modelOffset"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.modelOffset = mz
+                            self.lastSyncedModelOffset = mz
+                        }
+                    }
+                    if let ms = toDouble(body["modelScale"]), self.parent.modelScale != ms {
+                        let lastSent = self.lastParamSentTimes["modelScale"] ?? .distantPast
+                        if now.timeIntervalSince(lastSent) > guardDuration {
+                            self.parent.modelScale = ms
+                            self.lastSyncedModelScale = ms
+                        }
                     }
                 }
             }
@@ -1523,6 +1723,7 @@ struct WebViewPreview: NSViewRepresentable {
                 let modelOffset = toDouble(body["modelOffset"]) ?? 0.0
                 let modelOffsetX = toDouble(body["modelOffsetX"]) ?? 0.0
                 let modelOffsetY = toDouble(body["modelOffsetY"]) ?? 0.0
+                let modelScale = toDouble(body["modelScale"]) ?? 1.0
                 
                 // リアルタイム陰影（ライティング）設定
                 let lightingEnabled = body["lightingEnabled"] as? Bool
@@ -1531,6 +1732,11 @@ struct WebViewPreview: NSViewRepresentable {
                 let lightIntensity = toDouble(body["lightIntensity"])
                 let ambientIntensity = toDouble(body["ambientIntensity"])
                 let shadowContrast = toDouble(body["shadowContrast"])
+                
+                // 画像調整設定 (JSからのスケールされた値ではなくSwift側の元の調整値を直接保存)
+                let restoreBlackPoint = parent.restoreBlackPoint
+                let brightness = parent.brightness
+                let contrast = parent.contrast
                 
                 let bookmark = Bookmark(
                     id: id,
@@ -1546,12 +1752,16 @@ struct WebViewPreview: NSViewRepresentable {
                     modelOffset: modelOffset,
                     modelOffsetX: modelOffsetX,
                     modelOffsetY: modelOffsetY,
+                    modelScale: modelScale,
                     lightingEnabled: lightingEnabled,
                     lightAzimuth: lightAzimuth,
                     lightElevation: lightElevation,
                     lightIntensity: lightIntensity,
                     ambientIntensity: ambientIntensity,
-                    shadowContrast: shadowContrast
+                    shadowContrast: shadowContrast,
+                    restoreBlackPoint: restoreBlackPoint,
+                    brightness: brightness,
+                    contrast: contrast
                 )
                 parent.onBookmarkCaptured?(bookmark)
             }
