@@ -47,21 +47,9 @@ class AppSettings: ObservableObject {
     @AppStorage("ambientIntensity") var ambientIntensity: Double = 2.20
     @AppStorage("shadowContrast") var shadowContrast: Double = 2.0
     @AppStorage("restoreBlackPointEnabled") var restoreBlackPointEnabled: Bool = false
-    @Published var restoreBlackPoint: Double = UserDefaults.standard.object(forKey: "restoreBlackPoint") as? Double ?? 0.0 {
-        didSet {
-            UserDefaults.standard.set(restoreBlackPoint, forKey: "restoreBlackPoint")
-        }
-    }
-    @Published var brightness: Double = UserDefaults.standard.object(forKey: "brightness") as? Double ?? 0.0 {
-        didSet {
-            UserDefaults.standard.set(brightness, forKey: "brightness")
-        }
-    }
-    @Published var contrast: Double = UserDefaults.standard.object(forKey: "contrast") as? Double ?? 0.0 {
-        didSet {
-            UserDefaults.standard.set(contrast, forKey: "contrast")
-        }
-    }
+    @Published var restoreBlackPoint: Double = 0.0
+    @Published var brightness: Double = 0.0
+    @Published var contrast: Double = 0.0
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"

@@ -2571,6 +2571,16 @@ struct ContentView: View {
                 jumpToBookmark = first
                 lastJumpedBookmarkId = first.id
                 exportSwingPivot = first.swingPivot
+                
+                if let restoreBlackPoint = first.restoreBlackPoint {
+                    self.settings.restoreBlackPoint = restoreBlackPoint
+                }
+                if let brightness = first.brightness {
+                    self.settings.brightness = brightness
+                }
+                if let contrast = first.contrast {
+                    self.settings.contrast = contrast
+                }
             } else {
                 selectedBookmarkId = nil
                 selectedBookmarkIds = []
@@ -3457,6 +3467,16 @@ extension ContentView {
                 }
                 if let shadowContrast = bookmark.shadowContrast {
                     self.settings.shadowContrast = shadowContrast
+                }
+                
+                if let restoreBlackPoint = bookmark.restoreBlackPoint {
+                    self.settings.restoreBlackPoint = restoreBlackPoint
+                }
+                if let brightness = bookmark.brightness {
+                    self.settings.brightness = brightness
+                }
+                if let contrast = bookmark.contrast {
+                    self.settings.contrast = contrast
                 }
                 
                 self.exportPreset = bookmark.videoPreset
