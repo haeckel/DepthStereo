@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.5.1",
-  "release_date": "2026/06/05",
+  "latest_version": "1.5.2",
+  "release_date": "2026/06/06",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.5.1 アップデート】\n・新規プロジェクト作成時に、輝度（Brightness）、コントラスト（Contrast）、およびブラックポイント（Black Point）の画質調整値がデフォルトの 0.0 に適切に初期化されない問題を修正しました。\n・ブックマーク切り替え時にも、これらの画質調整値が確実に復元・プレビューへ反映されるように連携処理を強化しました。",
-    "en": "[SplatStereo 1.5.1 Update]\n- Fixed an issue where the image adjustment values for brightness, contrast, and black point were not properly initialized to their default value of 0.0 when creating a new project.\n- Hardened the system to ensure these parameters are reliably restored and applied when switching bookmarks."
+    "ja": "【SplatStereo 1.5.2 アップデート】\n・キーフレーム時間（継続時間・静止時間）設定ポップオーバーを2カラム統合レイアウトにリデザインし、スライダーとテキスト入力のリアルタイム反映に対応しました。\n・タイミング調整用のショートカットキー（⌘↑/↓、⌘⇧↑/↓）およびコピー＆ペースト（⌘⇧C/V）を新規追加しました。\n・ポップオーバー終了時の値の自動確定処理を導入し、Undo履歴との双方向同期信頼性を強化しました。",
+    "en": "[SplatStereo 1.5.2 Update]\n- Redesigned the keyframe timing popover into a 2-column integrated layout, supporting real-time synchronization between sliders and text fields.\n- Added new timing control keyboard shortcuts (Cmd+Up/Down, Cmd+Shift+Up/Down) and timing copy/paste functions (Cmd+Shift+C/V).\n- Implemented auto-commit and clamping upon popover dismissal, and hardened bidirectional Undo history synchronization."
   },
   "minimum_supported_version": "1.0.0"
 }

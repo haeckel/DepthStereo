@@ -489,8 +489,8 @@ class SHARPModelRunner: ObservableObject {
         // Color space（sRGB = 1）
         apB(1)
 
-        // Version（1.5.1）
-        apB(1); apB(5); apB(1)
+        // Version（1.5.2）
+        apB(1); apB(5); apB(2)
 
         try d.write(to: url)
     }

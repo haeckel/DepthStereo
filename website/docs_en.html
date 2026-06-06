@@ -63,7 +63,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.5.1)</div>
+                <div class="lang-switch-info">English Manual (v1.5.2)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -193,7 +193,7 @@
                                 <li><strong>Bullet Time:</strong> Decelerates dramatically in the middle, replicating cinematic bullet-time speed ramps.</li>
                             </ul>
                         </li>
-                        <li><strong>Transition / Wait Time:</strong> Adjust travel time (seconds) to the next keyframe and pause duration (seconds) at the current node.</li>
+                        <li><strong>Transition / Wait Time (v1.5.2 Redesigned):</strong> Adjust travel time (seconds) to the next keyframe and pause duration (seconds) at the current node. Starting from this version, the popover displayed by clicking the timing label below the thumbnail has been redesigned into an integrated two-column layout (320px width) containing both Transition Duration and Wait Time side-by-side. Featuring a "real-time synchronization" where manual text inputs instantly reflect on the sliders, and an auto-clamp/normalization process (e.g., "2.0") when the popover closes. Furthermore, if the wait time is greater than 0.0s, a pause icon and duration will automatically be displayed under the thumbnail (e.g., `"1.0s +⏸0.5"`).</li>
                         <li><strong>Frame Dropping (FPS):</strong> Simulates lower frame rates (e.g. 12fps) for stop-motion aesthetics. Frame rates apply correctly even during single-keyframe playbacks.</li>
                     </ul>
 
@@ -255,7 +255,7 @@
                         <li><strong>Premium About Panel:</strong> A beautiful dedicated window accessible via the app menu, designed with rich dark gradients, glowing outlines, and 3D shadows.</li>
                         <li><strong>Isolated Update Manager:</strong> Check logic (<code>UpdateManager</code>) and UI sheets (<code>UpdateNotificationSheet</code>) are fully encapsulated in a separate Swift module. Sheet presentation conflicts are resolved using an <code>EmptyView().background()</code> hook.</li>
                         <li><strong>Responsive Menu Wrapping:</strong> Resolves narrow window (600px) menu wrapping by utilizing <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>, rounding the container to <code>30px</code> to maintain high card aesthetics.</li>
-                        <li><strong>Asynchronous Notification Undo System & Synchronization Hardening (v1.4.7 Hardened & v1.4.9 Cooldown & v1.5.0 Improved & v1.5.1 Hardened):</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states. Furthermore, in v1.4.7/v1.4.9, we completely fixed a bug where spamming Undo/Redo commands caused late asynchronous feedback from WebGL (JS) to overwrite current parameters, leading to cloudy drawing states. We introduced guard blocks to ignore WebGL state feedbacks during active Undo/Redo operations, combined with time-based parameter update guards (cooldown guards). Additionally, **in v1.5.0, the automatically captured initial keyframe (upon project initialization or model loading) is excluded from the Undo/Redo stack, completely resolving the UI freeze/unresponsive state when undoing right after loading**. Keyboard event handling was also added to allow safe Undo/Redo operations using <code>Cmd + Z</code> and <code>Cmd + Shift + Z</code> even while a text input box is focused, maximizing overall app reliability. **Furthermore, v1.5.1 resolved the issue where brightness, contrast, and black point values were not initialized to 0.0 upon project creation, dramatically increasing parameter synchronization reliability between bookmarks.**</li>
+                        <li><strong>Asynchronous Notification Undo System & Synchronization Hardening (v1.4.7 Hardened & v1.4.9 Cooldown & v1.5.0 Improved & v1.5.1 Hardened & v1.5.2 Interaction Enhanced):</strong> Decouples SwiftUI's default UndoManager self-capturing scope by introducing a clean event-driven NotificationCenter pipeline (<code>undoApplyBookmarks</code>, etc.), eliminating UI freeze states. Furthermore, in v1.4.7/v1.4.9, we completely fixed a bug where spamming Undo/Redo commands caused late asynchronous feedback from WebGL (JS) to overwrite current parameters, leading to cloudy drawing states. We introduced guard blocks to ignore WebGL state feedbacks during active Undo/Redo operations, combined with time-based parameter update guards (cooldown guards). Additionally, **in v1.5.0, the automatically captured initial keyframe (upon project initialization or model loading) is excluded from the Undo/Redo stack, completely resolving the UI freeze/unresponsive state when undoing right after loading**. Keyboard event handling was also added to allow safe Undo/Redo operations using <code>Cmd + Z</code> and <code>Cmd + Shift + Z</code> even while a text input box is focused, maximizing overall app reliability. **Furthermore, v1.5.1 resolved the issue where brightness, contrast, and black point values were not initialized to 0.0 upon project creation, dramatically increasing parameter synchronization reliability between bookmarks. Furthermore, v1.5.2 introduces keyboard shortcut adjustments for keyframe timing (⌘↑/↓, ⌘⇧↑/↓) and copy/paste functionality (⌘⇧C/V), with hardened bidirectional synchronization of Undo history.**</li>
                     </ul>
 
                     <div class="highlight-box">
@@ -294,6 +294,9 @@
                         <tr><td>Add / Update Keyframe</td><td><kbd>⌘ K</kbd> / <kbd>⇧ ⌘ K</kbd></td></tr>
                         <tr><td>Duplicate Keyframe</td><td><kbd>⌘ D</kbd></td></tr>
                         <tr><td>Prev/Next Keyframe</td><td><kbd>⌥ ←</kbd> / <kbd>⌥ →</kbd></td></tr>
+                        <tr><td>Increase / Decrease Duration</td><td><kbd>⌘ ↑</kbd> / <kbd>⌘ ↓</kbd></td></tr>
+                        <tr><td>Increase / Decrease Wait Time</td><td><kbd>⌘ ⇧ ↑</kbd> / <kbd>⌘ ⇧ ↓</kbd></td></tr>
+                        <tr><td>Copy / Paste Timing Settings</td><td><kbd>⌘ ⇧ C</kbd> / <kbd>⌘ ⇧ V</kbd></td></tr>
                         
                         <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Export & Navigation</th></tr>
                         <tr><td>Export Video / Selected Only</td><td><kbd>⌘ E</kbd> / <kbd>⇧ ⌘ E</kbd></td></tr>

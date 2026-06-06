@@ -513,6 +513,46 @@ struct SplatStereoApp: App {
                     }
                     .keyboardShortcut(.rightArrow, modifiers: .option)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Divider()
+                    
+                    Button("menu_increase_duration") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerIncreaseDuration"), object: nil)
+                    }
+                    .keyboardShortcut(.upArrow, modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_decrease_duration") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerDecreaseDuration"), object: nil)
+                    }
+                    .keyboardShortcut(.downArrow, modifiers: .command)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_increase_wait") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerIncreaseWait"), object: nil)
+                    }
+                    .keyboardShortcut(.upArrow, modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_decrease_wait") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerDecreaseWait"), object: nil)
+                    }
+                    .keyboardShortcut(.downArrow, modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Divider()
+                    
+                    Button("menu_copy_timing") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerCopyTiming"), object: nil)
+                    }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    
+                    Button("menu_paste_timing") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPasteTiming"), object: nil)
+                    }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 }
                 
                 CommandGroup(replacing: .help) {
@@ -935,7 +975,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.5.1 (1.5.1)")
+                    Text("Version 1.5.2 (1.5.2)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

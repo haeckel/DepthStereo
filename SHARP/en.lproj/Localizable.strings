@@ -400,3 +400,10 @@
 "keyframe_motion_section_short" = "Motion";
 "export_section_short" = "Export";
 
+"menu_increase_duration" = "Increase Duration";
+"menu_decrease_duration" = "Decrease Duration";
+"menu_increase_wait" = "Increase Wait Time";
+"menu_decrease_wait" = "Decrease Wait Time";
+"menu_copy_timing" = "Copy Timing";
+"menu_paste_timing" = "Paste Timing";
+

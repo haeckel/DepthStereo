@@ -452,6 +452,9 @@ struct ContentView: View {
     @State fileprivate var editingBookmarkId: IdentifiableUUID? = nil
     @State fileprivate var tempDuration: Double = 5.0
     @State fileprivate var tempDurationString: String = "5.0"
+    @State fileprivate var tempWaitTime: Double = 0.0
+    @State fileprivate var tempWaitTimeString: String = "0.0"
+    @State fileprivate var copiedBookmarkTiming: (duration: Double, waitTime: Double)? = nil
     @State fileprivate var jumpToBookmark: Bookmark? = nil
     @State fileprivate var selectedBookmarkId: UUID? = nil
     @State fileprivate var selectedBookmarkIds: Set<UUID> = []
@@ -3297,6 +3300,125 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerNextKeyframe"))) { _ in
                 parent.selectNextBookmark()
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerIncreaseDuration"))) { _ in
+                if let selectedId = parent.selectedBookmarkId,
+                   let idx = parent.bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                    let snapshot = parent.bookmarks
+                    let oldDuration = parent.bookmarks[idx].duration
+                    let newDuration = min(oldDuration + 0.5, 10.0)
+                    if oldDuration != newDuration {
+                        parent.bookmarks[idx].duration = newDuration
+                        if parent.editingBookmarkId?.id == selectedId {
+                            parent.tempDuration = newDuration
+                            parent.tempDurationString = String(format: "%.1f", newDuration)
+                        }
+                        parent.undoManager?.registerUndo(withTarget: parent.undoManager!) { _ in
+                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerDecreaseDuration"))) { _ in
+                if let selectedId = parent.selectedBookmarkId,
+                   let idx = parent.bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                    let snapshot = parent.bookmarks
+                    let oldDuration = parent.bookmarks[idx].duration
+                    let newDuration = max(oldDuration - 0.5, 0.1)
+                    if oldDuration != newDuration {
+                        parent.bookmarks[idx].duration = newDuration
+                        if parent.editingBookmarkId?.id == selectedId {
+                            parent.tempDuration = newDuration
+                            parent.tempDurationString = String(format: "%.1f", newDuration)
+                        }
+                        parent.undoManager?.registerUndo(withTarget: parent.undoManager!) { _ in
+                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerIncreaseWait"))) { _ in
+                if let selectedId = parent.selectedBookmarkId,
+                   let idx = parent.bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                    let snapshot = parent.bookmarks
+                    let oldWait = parent.bookmarks[idx].waitTime
+                    let newWait = min(oldWait + 0.5, 10.0)
+                    if oldWait != newWait {
+                        parent.bookmarks[idx].waitTime = newWait
+                        if parent.editingBookmarkId?.id == selectedId {
+                            parent.tempWaitTime = newWait
+                            parent.tempWaitTimeString = String(format: "%.1f", newWait)
+                        }
+                        parent.undoManager?.registerUndo(withTarget: parent.undoManager!) { _ in
+                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerDecreaseWait"))) { _ in
+                if let selectedId = parent.selectedBookmarkId,
+                   let idx = parent.bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                    let snapshot = parent.bookmarks
+                    let oldWait = parent.bookmarks[idx].waitTime
+                    let newWait = max(oldWait - 0.5, 0.0)
+                    if oldWait != newWait {
+                        parent.bookmarks[idx].waitTime = newWait
+                        if parent.editingBookmarkId?.id == selectedId {
+                            parent.tempWaitTime = newWait
+                            parent.tempWaitTimeString = String(format: "%.1f", newWait)
+                        }
+                        parent.undoManager?.registerUndo(withTarget: parent.undoManager!) { _ in
+                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerCopyTiming"))) { _ in
+                if let selectedId = parent.selectedBookmarkId,
+                   let bookmark = parent.bookmarks.first(where: { $0.id == selectedId }) {
+                    parent.copiedBookmarkTiming = (duration: bookmark.duration, waitTime: bookmark.waitTime)
+                    parent.triggerKeyframeFlash(id: selectedId)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPasteTiming"))) { _ in
+                guard let timing = parent.copiedBookmarkTiming else { return }
+                let targetIds = parent.selectedBookmarkIds.isEmpty ? 
+                    (parent.selectedBookmarkId != nil ? [parent.selectedBookmarkId!] : []) : 
+                    Array(parent.selectedBookmarkIds)
+                
+                guard !targetIds.isEmpty else { return }
+                
+                let snapshot = parent.bookmarks
+                var newBookmarks = parent.bookmarks
+                var changed = false
+                
+                for id in targetIds {
+                    if let idx = newBookmarks.firstIndex(where: { $0.id == id }) {
+                        if newBookmarks[idx].duration != timing.duration || newBookmarks[idx].waitTime != timing.waitTime {
+                            newBookmarks[idx].duration = timing.duration
+                            newBookmarks[idx].waitTime = timing.waitTime
+                            changed = true
+                            
+                            if parent.editingBookmarkId?.id == id {
+                                parent.tempDuration = timing.duration
+                                parent.tempDurationString = String(format: "%.1f", timing.duration)
+                                parent.tempWaitTime = timing.waitTime
+                                parent.tempWaitTimeString = String(format: "%.1f", timing.waitTime)
+                            }
+                        }
+                    }
+                }
+                
+                if changed {
+                    parent.bookmarks = newBookmarks
+                    parent.undoManager?.registerUndo(withTarget: parent.undoManager!) { _ in
+                        NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                    }
+                    
+                    for id in targetIds {
+                        parent.triggerKeyframeFlash(id: id)
+                    }
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
             }
@@ -3920,6 +4042,8 @@ extension ContentView {
                                     editingBookmarkId: $editingBookmarkId,
                                     tempDuration: $tempDuration,
                                     tempDurationString: $tempDurationString,
+                                    tempWaitTime: $tempWaitTime,
+                                    tempWaitTimeString: $tempWaitTimeString,
                                     onSelect: { b in
                                         selectBookmark(b)
                                     },
@@ -5605,6 +5729,8 @@ struct BookmarkCell: View {
     @Binding var editingBookmarkId: IdentifiableUUID?
     @Binding var tempDuration: Double
     @Binding var tempDurationString: String
+    @Binding var tempWaitTime: Double
+    @Binding var tempWaitTimeString: String
     @ObservedObject var settings = AppSettings.shared
     @Environment(\.undoManager) var undoManager
     @State private var bookmarksSnapshotBeforeDrag: [Bookmark]?
@@ -5645,7 +5771,7 @@ struct BookmarkCell: View {
                     }
                     
                     // Duration Label (Clickable)
-                    Text(String(format: "%.1f", bookmark.duration) + "s")
+                    Text(bookmark.waitTime > 0 ? String(format: "%.1fs +⏸%.1f", bookmark.duration, bookmark.waitTime) : String(format: "%.1f", bookmark.duration) + "s")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 4)
@@ -5656,6 +5782,8 @@ struct BookmarkCell: View {
                         .onTapGesture {
                             tempDuration = bookmark.duration
                             tempDurationString = String(format: "%.1f", bookmark.duration)
+                            tempWaitTime = bookmark.waitTime
+                            tempWaitTimeString = String(format: "%.1f", bookmark.waitTime)
                             editingBookmarkId = IdentifiableUUID(id: bookmark.id)
                         }
                     .popover(item: Binding<IdentifiableUUID?>(
@@ -5716,117 +5844,193 @@ struct BookmarkCell: View {
     }
 
     private func durationPopoverContent() -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .lastTextBaseline) {
-                Text("bookmark_duration")
-                    .font(.headline)
-                Spacer()
-                Text(String(format: "%.1f", tempDuration))
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(.blue)
-                Text("s")
-                    .font(.headline)
-                    .foregroundColor(.blue)
-            }
-            
-            Slider(value: $tempDuration, in: 0.1...10.0, step: 0.1, onEditingChanged: { isEditing in
-                if isEditing {
-                    bookmarksSnapshotBeforeDrag = bookmarks
-                } else {
-                    if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
-                        undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
-                        }
+        VStack(spacing: 16) {
+            HStack(alignment: .top, spacing: 20) {
+                // Duration Column
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "timer")
+                            .foregroundColor(.blue)
+                        Text("bookmark_duration")
+                            .font(.headline)
                     }
-                    bookmarksSnapshotBeforeDrag = nil
-                }
-            })
-                .controlSize(.small) // Fixing the chunky slider issue
-                .tint(.darkBlue)
-                .onChange(of: tempDuration) { _, newValue in
-                    if let item = editingBookmarkId,
-                       let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
-                        bookmarks[idx].duration = newValue
-                        tempDurationString = String(format: "%.1f", newValue)
+                    
+                    HStack(alignment: .lastTextBaseline) {
+                        Text(String(format: "%.1f", tempDuration))
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .foregroundColor(.blue)
+                        Text("s")
+                            .font(.headline)
+                            .foregroundColor(.blue)
                     }
-                }
-            
-            HStack(spacing: 12) {
-                HStack(spacing: 4) {
-                    TextField("", text: $tempDurationString)
-                        .textFieldStyle(.plain)
-                        .font(.system(.body, design: .monospaced))
-                        .frame(width: 45)
-                        .multilineTextAlignment(.trailing)
-                        .padding(4)
-                        .background(Color.white.opacity(0.1))
-                        .cornerRadius(4)
-                        .onSubmit {
-                            if let d = Double(tempDurationString) {
-                                tempDuration = d
-                                if let item = editingBookmarkId,
-                                   let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
-                                    bookmarks[idx].duration = d
+                    
+                    Slider(value: $tempDuration, in: 0.1...10.0, step: 0.1, onEditingChanged: { isEditing in
+                        if isEditing {
+                            bookmarksSnapshotBeforeDrag = bookmarks
+                        } else {
+                            if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.duration}) != bookmarks.map({$0.duration}) {
+                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                    NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
                                 }
                             }
+                            bookmarksSnapshotBeforeDrag = nil
                         }
-                    
-                    Text("sec")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-                
-                Button("Done") {
-                    editingBookmarkId = nil
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.darkBlue)
-                .controlSize(.small)
-            }
-
-            Divider()
-
-            // Wait Time Section
-            HStack(alignment: .lastTextBaseline) {
-                Text("bookmark_wait_time")
-                    .font(.headline)
-                Spacer()
-                if let item = editingBookmarkId,
-                   let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
-                    Text(String(format: "%.1f", bookmarks[idx].waitTime))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.purple)
-                }
-                Text("s")
-                    .font(.headline)
-                    .foregroundColor(.purple)
-            }
-
-            if let item = editingBookmarkId,
-               let idx = bookmarks.firstIndex(where: { $0.id == item.id }) {
-                Slider(value: Binding(
-                    get: { bookmarks[idx].waitTime },
-                    set: { bookmarks[idx].waitTime = $0 }
-                ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
-                    if isEditing {
-                        bookmarksSnapshotBeforeDrag = bookmarks
-                    } else {
-                        if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
-                            undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
-                            }
+                    })
+                    .controlSize(.small)
+                    .tint(.darkBlue)
+                    .onChange(of: tempDuration) { _, newValue in
+                        if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                            bookmarks[idx].duration = newValue
+                            tempDurationString = String(format: "%.1f", newValue)
                         }
-                        bookmarksSnapshotBeforeDrag = nil
                     }
-                })
-                .controlSize(.small)
-                .tint(.purple)
+                    
+                    HStack(spacing: 4) {
+                        TextField("", text: $tempDurationString)
+                            .textFieldStyle(.plain)
+                            .font(.system(.body, design: .monospaced))
+                            .frame(width: 45)
+                            .multilineTextAlignment(.trailing)
+                            .padding(4)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(4)
+                            .onSubmit {
+                                commitDurationChange()
+                            }
+                        
+                        Text("sec")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                
+                Divider()
+                    .frame(height: 120)
+                
+                // Wait Time Column
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "pause.circle")
+                            .foregroundColor(.purple)
+                        Text("bookmark_wait_time")
+                            .font(.headline)
+                    }
+                    
+                    HStack(alignment: .lastTextBaseline) {
+                        Text(String(format: "%.1f", tempWaitTime))
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .foregroundColor(.purple)
+                        Text("s")
+                            .font(.headline)
+                            .foregroundColor(.purple)
+                    }
+                    
+                    Slider(value: $tempWaitTime, in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
+                        if isEditing {
+                            bookmarksSnapshotBeforeDrag = bookmarks
+                        } else {
+                            if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
+                                undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                    NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                                }
+                            }
+                            bookmarksSnapshotBeforeDrag = nil
+                        }
+                    })
+                    .controlSize(.small)
+                    .tint(.purple)
+                    .onChange(of: tempWaitTime) { _, newValue in
+                        if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                            bookmarks[idx].waitTime = newValue
+                            tempWaitTimeString = String(format: "%.1f", newValue)
+                        }
+                    }
+                    
+                    HStack(spacing: 4) {
+                        TextField("", text: $tempWaitTimeString)
+                            .textFieldStyle(.plain)
+                            .font(.system(.body, design: .monospaced))
+                            .frame(width: 45)
+                            .multilineTextAlignment(.trailing)
+                            .padding(4)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(4)
+                            .onSubmit {
+                                commitWaitTimeChange()
+                            }
+                        
+                        Text("sec")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
+            
+            Button("Done") {
+                commitDurationChange()
+                commitWaitTimeChange()
+                editingBookmarkId = nil
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.darkBlue)
+            .controlSize(.small)
         }
         .padding(20)
-        .frame(width: 260)
+        .frame(width: 320)
+        .onChange(of: tempDurationString) { _, newValue in
+            if let d = Double(newValue) {
+                let clamped = min(max(d, 0.1), 10.0)
+                if tempDuration != clamped {
+                    tempDuration = clamped
+                    if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                        bookmarks[idx].duration = clamped
+                    }
+                }
+            }
+        }
+        .onChange(of: tempWaitTimeString) { _, newValue in
+            if let w = Double(newValue) {
+                let clamped = min(max(w, 0.0), 10.0)
+                if tempWaitTime != clamped {
+                    tempWaitTime = clamped
+                    if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                        bookmarks[idx].waitTime = clamped
+                    }
+                }
+            }
+        }
+        .onDisappear {
+            commitDurationChange()
+            commitWaitTimeChange()
+        }
+    }
+    
+    private func commitDurationChange() {
+        if let d = Double(tempDurationString) {
+            let clamped = min(max(d, 0.1), 10.0)
+            tempDuration = clamped
+            tempDurationString = String(format: "%.1f", clamped)
+            if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                bookmarks[idx].duration = clamped
+            }
+        } else {
+            tempDurationString = String(format: "%.1f", tempDuration)
+        }
+    }
+    
+    private func commitWaitTimeChange() {
+        if let w = Double(tempWaitTimeString) {
+            let clamped = min(max(w, 0.0), 10.0)
+            tempWaitTime = clamped
+            tempWaitTimeString = String(format: "%.1f", clamped)
+            if let idx = bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                bookmarks[idx].waitTime = clamped
+            }
+        } else {
+            tempWaitTimeString = String(format: "%.1f", tempWaitTime)
+        }
     }
 }
 

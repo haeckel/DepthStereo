@@ -399,3 +399,10 @@
 "keyframe_settings_section_short" = "カメラ&立体感";
 "keyframe_motion_section_short" = "モーション";
 "export_section_short" = "書き出し";
+
+"menu_increase_duration" = "継続時間を増やす";
+"menu_decrease_duration" = "継続時間を減らす";
+"menu_increase_wait" = "静止時間を増やす";
+"menu_decrease_wait" = "静止時間を減らす";
+"menu_copy_timing" = "時間設定をコピー";
+"menu_paste_timing" = "時間設定をペースト";
