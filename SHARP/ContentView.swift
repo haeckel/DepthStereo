@@ -1079,7 +1079,15 @@ struct ContentView: View {
                 GeometryReader { geometry in
                     let safeWidth = max(1.0, geometry.size.width)
                     let safeHeight = max(1.0, geometry.size.height)
-                    let effectiveRatio = settings.displayMode != 0 ? (currentAspectRatio ?? (16.0 / 9.0)) : (safeWidth / safeHeight)
+                    
+                    // Timeline visibility flag
+                    let isShowingTimelineBar = !bookmarks.isEmpty && !isPreviewing && settings.isShowingTimeline && !isFullScreenPreview
+                    
+                    // Deduct timeline height to calculate correct preview aspect ratio (timeline height is approx 120pt)
+                    let timelineHeight: CGFloat = isShowingTimelineBar ? 120 : 0
+                    let previewHeight = max(1.0, safeHeight - timelineHeight)
+                    
+                    let effectiveRatio = settings.displayMode != 0 ? (currentAspectRatio ?? (16.0 / 9.0)) : (safeWidth / previewHeight)
                     let exportH: Double = (exportResolution == "720p" ? 720 : (exportResolution == "4K" ? 2160 : 1080))
                     let exportRatio: Double = {
                         if exportSpatialVideo {
@@ -1124,65 +1132,64 @@ struct ContentView: View {
                         isSpatialVideo: exportSpatialVideo
                     )
 
-                    ZStack {
-
-                    webViewLayer(config: previewConfig)
-                    
-                    CameraGuideGrid()
-                        .opacity((isAdjustingRoll || isInteractingWithPreview) ? 1 : 0)
-                    
-                    autoCaptureWaitingOverlay
-                    
-                    // Full Screen Toggles
-                    VStack {
-                        HStack {
-                            Spacer()
-                            if isFullScreenPreview {
-                                Button(action: { toggleFullScreen() }) {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "xmark.circle.fill")
-                                        Text("exit_full_screen")
-                                            .font(.system(size: 13, weight: .bold))
+                    VStack(spacing: 0) {
+                        ZStack {
+                            webViewLayer(config: previewConfig)
+                            
+                            CameraGuideGrid()
+                                .opacity((isAdjustingRoll || isInteractingWithPreview) ? 1 : 0)
+                            
+                            autoCaptureWaitingOverlay
+                            
+                            // Full Screen Toggles
+                            VStack {
+                                HStack {
+                                    Spacer()
+                                    if isFullScreenPreview {
+                                        Button(action: { toggleFullScreen() }) {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "xmark.circle.fill")
+                                                Text("exit_full_screen")
+                                                    .font(.system(size: 13, weight: .bold))
+                                            }
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 10)
+                                            .background(.ultraThinMaterial)
+                                            .cornerRadius(20)
+                                            .shadow(radius: 10)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .keyboardShortcut(.cancelAction)
+                                        .padding(isFullScreenPreview ? 12 : 24)
+                                    } else {
+                                        Button(action: { toggleFullScreen() }) {
+                                            Image(systemName: "arrow.up.left.and.arrow.down.right.circle.fill")
+                                                .font(.system(size: 28))
+                                                .symbolRenderingMode(.hierarchical)
+                                                .foregroundColor(.white.opacity(0.8))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("menu_toggle_fullscreen")
+                                        .padding(16)
                                     }
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 10)
-                                    .background(.ultraThinMaterial)
-                                    .cornerRadius(20)
-                                    .shadow(radius: 10)
                                 }
-                                .buttonStyle(.plain)
-                                .keyboardShortcut(.cancelAction)
-                                .padding(isFullScreenPreview ? 12 : 24)
-                            } else {
-                                Button(action: { toggleFullScreen() }) {
-                                    Image(systemName: "arrow.up.left.and.arrow.down.right.circle.fill")
-                                        .font(.system(size: 28))
-                                        .symbolRenderingMode(.hierarchical)
-                                        .foregroundColor(.white.opacity(0.8))
-                                }
-                                .buttonStyle(.plain)
-                                .help("menu_toggle_fullscreen")
-                                .padding(16)
+                                Spacer()
                             }
                         }
-                        Spacer()
-                    }
-                    
-                    // Timeline Bar (Overlay bottom)
-                    if !bookmarks.isEmpty && !isPreviewing && settings.isShowingTimeline && !isFullScreenPreview {
-                        VStack {
-                            Spacer()
+                        .aspectRatio(effectiveRatio, contentMode: .fit)
+                        .frame(minWidth: settings.displayMode != 0 ? 400 : nil, minHeight: settings.displayMode != 0 ? 300 : nil)
+                        .background(settings.displayMode != 0 ? Color.black.opacity(0.1) : Color.clear)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        
+                        // Timeline Bar (Vertical Bottom)
+                        if isShowingTimelineBar {
                             bookmarkTimelineView
+                                .disabled(settings.isModelLoading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        .disabled(settings.isModelLoading)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                }
-                .aspectRatio(effectiveRatio, contentMode: .fit)
-                    .frame(minWidth: settings.displayMode != 0 ? 400 : nil, minHeight: settings.displayMode != 0 ? 300 : nil)
-                                            .background(settings.displayMode != 0 ? Color.black.opacity(0.1) : Color.clear)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.opacity)
+                    .frame(width: safeWidth, height: safeHeight)
                 }
                 .ignoresSafeArea(isFullScreenPreview ? .all : [])
             } else if missingPLYPath != nil {

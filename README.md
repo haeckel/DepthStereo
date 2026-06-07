@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-1.5.2-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-1.5.3-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -54,8 +54,8 @@ By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to r
 
 ## 📖 Documentation
 
-- [**User Manual (日本語)**](manual_ja.md): Detailed usage guide and shortcuts.
-- [**Technical Specification**](specification.md): Architectural details and technical roadmap.
+- [**User Manual (日本語)**](docs/manual_ja.md): Detailed usage guide and shortcuts.
+- [**Technical Specification**](docs/specification.md): Architectural details and technical roadmap.
 
 ---
 
