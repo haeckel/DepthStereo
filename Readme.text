@@ -1,11 +1,18 @@
-SplatStereo v1.5.3 リリースノート (2026.06.07)
+SplatStereo v1.5.3 リリースノート / Release Notes (2026.06.07)
 
 【v1.5.3 新機能・改善点】
 - プレビュー画像とタイムラインパレットの干渉（オーバーラップ）防止UIレイアウトの導入：
   タイムライン表示中に、下部のタイムラインパレットがプレビュー画像と重なって表示が被ってしまう問題を解消するため、従来のZStack（重ね合わせ）レイアウトからVStack（縦並び）レイアウトへと再設計しました。
   また、タイムライン表示中には、アスペクト比計算において全体の縦幅からタイムラインの高さ（約120pt）を動的に差し引くアライメント補正式を導入。アスペクト比が正しく維持され、かつ画像とタイムラインパレットが干渉しない快適な編集画面レイアウトを実現しました。
 
-SplatStereo v1.5.2 リリースノート (2026.06.06)
+[v1.5.3 New Features & Improvements]
+- Overlap Prevention UI Layout:
+  To resolve the issue where the timeline panel overlaps with the preview canvas during timeline display, the UI structure has been redesigned from a ZStack (overlay) to a VStack (vertical align) layout.
+  Additionally, a dynamic aspect ratio calculation logic has been introduced that subtracts the timeline height (approx. 120pt) from the total height during timeline display, preventing vertical stretching and securing a comfortable preview interface.
+
+--------------------------------------------------
+
+SplatStereo v1.5.2 リリースノート / Release Notes (2026.06.06)
 
 【v1.5.2 新機能・改善点】
 - キーフレーム時間設定UIのリデザイン:
@@ -22,9 +29,28 @@ SplatStereo v1.5.2 リリースノート (2026.06.06)
   - コピー: ⌘ ⇧ C (選択したキーフレームの時間をコピーし、フラッシュエフェクトで通知)
   - ペースト: ⌘ ⇧ V (コピーした時間を、選択中の単一または複数のキーフレームへ一括適用し、フラッシュエフェクトを適用。Undo対応)
 - サムネイル下部ラベルの改善:
-  静止時間が 0.0s より大きい場合、キーフレームサムネイルの下部ラベルにポーズ記号と静止時間を追加表示（例: `"1.0s +⏸0.5"`) するように変更し、設定状況が一目で把握できるようになりました。
+  静止時間が 0.0s より大きい場合、キーフレームサムネイルの下部ラベルにポーズ記号と静止時間を追加表示（例: "1.0s +⏸0.5"）するように変更し、設定状況が一目で把握できるようになりました。
 
-SplatStereo v1.5.1 リリースノート (2026.06.05)
+[v1.5.2 New Features & Improvements]
+- Redesigned Keyframe Timing UI:
+  Reconstructed the timing popover into a compact, integrated two-column layout (320px width) containing both Transition Duration and Wait Time side-by-side.
+  Added "real-time synchronization" where manual text inputs instantly reflect on the sliders and parameters as soon as a valid number is entered. Also implemented an auto-clamp/normalization process (e.g., "2.0") when the popover closes or when clicking outside (onDisappear/onSubmit), enforcing valid ranges (Transition: 0.1s - 10.0s, Wait: 0.0s - 10.0s).
+- Added Keyboard Shortcuts for Timings:
+  Keyframe timings can now be adjusted instantly using the following shortcuts (fully Undo/Redo compatible):
+  - Transition Duration +0.5s: ⌘ ↑
+  - Transition Duration -0.5s: ⌘ ↓
+  - Wait Time +0.5s: ⌘ ⇧ ↑
+  - Wait Time -0.5s: ⌘ ⇧ ↓
+- Copy and Paste Timing Settings:
+  Enabled duplicating duration and wait time values between keyframes:
+  - Copy: ⌘ ⇧ C (copies target timings with a keyframe thumbnail flash effect)
+  - Paste: ⌘ ⇧ V (pastes copied timings to single or multiple selected keyframes with a flash effect, fully Undo-compatible)
+- Improved Thumbnail Labels:
+  If the wait time is greater than 0.0s, a pause icon and wait duration are now automatically appended below the keyframe thumbnail (e.g., "1.0s +⏸0.5"), letting users grasp timelines at a glance.
+
+--------------------------------------------------
+
+SplatStereo v1.5.1 リリースノート / Release Notes (2026.06.05)
 
 【v1.5.1 新機能・改善点】
 - 新規プロジェクト作成時の画質調整値リセット不具合の修正：
@@ -32,7 +58,15 @@ SplatStereo v1.5.1 リリースノート (2026.06.05)
 - ブックマーク切り替え時のパラメータ復元：
   ブックマーク切り替え時にも、これらの画質調整値が確実に復元・プレビューへ反映されるように連携処理を強化しました。
 
-SplatStereo v1.5.0 リリースノート (2026.06.05)
+[v1.5.1 New Features & Improvements]
+- Fixed Image Quality Reset Issues on New Projects:
+  Resolved the issue where Brightness, Contrast, and Black Point adjustment values were not properly initialized to 0.0 upon project creation.
+- Hardened Parameter Restoration:
+  Ensured that these image quality parameters are reliably restored and applied to the preview canvas when switching between keyframes.
+
+--------------------------------------------------
+
+SplatStereo v1.5.0 リリースノート / Release Notes (2026.06.05)
 
 【v1.5.0 新機能・改善点】
 - タイムラインスクロール・ズーム操作の誤作動防止：
@@ -40,17 +74,35 @@ SplatStereo v1.5.0 リリースノート (2026.06.05)
 - 初期キーフレーム自動キャプチャ時のUndoスタック制御：
   新規プロジェクト作成やモデル読み込み時に自動で生成される「初期キーフレーム」のキャプチャ処理について、Undo/Redo（元に戻す/やり直す）履歴への自動登録を回避するよう修正。これにより、最初のキーフレームが自動生成された直後に誤ってUndoを適用してUIがフリーズする問題や、設定操作が一切行えなくなる不具合を完全に解消しました。
 
-SplatStereo v1.4.9 リリースノート (2026.06.05)
+[v1.5.0 New Features & Improvements]
+- Timeline Interaction Improvement:
+  Prevented scroll and pinch-zoom actions within the timeline area (below 110px) from triggering camera rotation or zooming in the main viewport, significantly enhancing timeline usability.
+- Excluded Initial Keyframe from Undo Stack:
+  The automatically generated "initial keyframe" (on project initialization or model loading) is now excluded from the Undo/Redo stack. This completely resolves the UI freeze and unresponsive states that occurred when performing an undo operation immediately after loading a model.
+
+--------------------------------------------------
+
+SplatStereo v1.4.9 リリースノート / Release Notes (2026.06.05)
 
 【v1.4.9 新機能・改善点】
 - 「明るさ」「コントラスト」「ブラックポイント調整」による画質調整機能の強化：
   3DGSモデルのプレビュー画像に対して、「明るさ（Brightness）」および「コントラスト（Contrast）」を微調整できるスライダーと入力ボックスをインスペクターに新設。また、「ブラックポイント復元」の挙動を改良し、インスペクターから直接「ブラックポイント」の値を -1.0 〜 +1.0 の範囲で調整できるようスライダーを拡張。WebGL（Three.js）フラグメントシェーダーでリアルタイムに色調補正（明るさ、コントラスト、ブラックポイント）を施すことで、白飛びの抑制や引き締まった暗部表現、好みのコントラスト調整を実現します。また、キーフレーム（ブックマーク）ごとにこれらの画質調整値を保存・復元できるように拡張しました。
 - Quick Look（クイックルック）サムネイル生成の劇的な安定化と堅牢化：
-  macOSのFinderでプロジェクトファイルのサムネイルを表示する拡張機能（SplatStereoThumbnail）において、スレッド安全性の低い `NSGraphicsContext` や `NSImage` の使用を完全に排除。スレッド安全な `CGImageSource` 、 `CGContext` および CoreText (`CTLineDraw`) を用いた純粋なCGContext描画処理へと移行し、スレッド競合によるクラッシュやフリーズを完全に防ぎ、Finderでのサムネイル表示やプレビューの表示安定性を劇的に向上しました。
+  macOSのFinderでプロジェクトファイルのサムネイルを表示する拡張機能（SplatStereoThumbnail）において、スレッド安全性の低い NSGraphicsContext や NSImage の使用を完全に排除。スレッド安全な CGImageSource 、 CGContext および CoreText (CTLineDraw) を用いた純粋なCGContext描画処理へと移行し、スレッド競合によるクラッシュやフリーズを完全に防ぎ、Finderでのサムネイル表示やプレビューの表示安定性を劇的に向上しました。
 - 環境設定およびステレオモード初期挙動の改善：
-  アプリ起動時や初期読み込み時のステレオモードのデフォルト初期値を「4」（Side-by-Side）に最適化。また、左右画像入れ替え（`isSwapped`）機能が、Side-by-Sideなど左右画像が必要なステレオモード以外（アナグリフなど）では自動的に無効（false）化されるように改善し、不要な表示崩れや意図しない表示状態になるのを防止します。
+  アプリ起動時や初期読み込み時のステレオモードのデフォルト初期値を「4」（Side-by-Side）に最適化。また、左右画像入れ替え（isSwapped）機能が、Side-by-Sideなど左右画像が必要なステレオモード以外（アナグリフなど）では自動的に無効（false）化されるように改善し、不要な表示崩れや意図しない表示状態になるのを防止します。
 
-SplatStereo v1.4.7 リリースノート (2026.06.02)
+[v1.4.9 New Features & Improvements]
+- Enhanced Tone Curve & Image Quality Adjustments:
+  Added Brightness and Contrast sliders/text inputs. Expanded the Black Point adjustment range to -1.0 ~ +1.0. Implemented real-time tone calibration using a WebGL fragment shader, enabling saving and restoring these values per keyframe.
+- Quick Look Plugin Hardening:
+  Removed thread-unsafe NSGraphicsContext and NSImage usage from the SplatStereoThumbnail extension, migrating to thread-safe CGImageSource, CGContext, and CoreText (CTLineDraw) to eliminate Finder-wide freezes or crashes.
+- Environment Preferences & Initial Stereo Mode:
+  Default initial stereo mode set to "4" (Side-by-Side). Disabled L/R Swapping automatically for non-stereoscopic display modes (e.g., 2D, Anaglyph).
+
+--------------------------------------------------
+
+SplatStereo v1.4.7 リリースノート / Release Notes (2026.06.02)
 
 【v1.4.7 新機能・改善点】
 - 「ブラックポイント復元（Black Point Restoration）」機能の新規搭載：
@@ -64,7 +116,21 @@ SplatStereo v1.4.7 リリースノート (2026.06.02)
 - 数値入力（NumericInput）同期および Undo ショートカットキーの改善：
   数値入力フィールドのフォーカス中においても、Cmd+Z / Cmd+Shift+Z による Undo/Redo ショートカットキーが確実に動作するようイベント処理を導入。スライダー数値の手動テキスト入力に対しても、Undo履歴への登録と表示の完全な双方向同期を保証しました。
 
-SplatStereo v1.4.6 リリースノート (2026.06.02)
+[v1.4.7 New Features & Improvements]
+- Black Point Restoration:
+  Added a restoration toggle and slider (+0.01 to +0.03) to correct overexposure during shadow recovery.
+- Quad Edge Noise Removal:
+  Discarded stretched border pixels (clamped UV) and applied smoothstep Edge Fade to eliminate grid artifacts.
+- Zoom Parallax Preservation:
+  Bound camera.zoom to stereoscopic calculations to preserve the 3D depth effect during zoom gestures.
+- Undo/Redo State Hardening:
+  Ignored WebGL JS feedback during active Undo/Redo cycles and added cooldown guards to resolve parameter feedback collision.
+- NumericInput Shortcuts:
+  Enabled safe Cmd+Z / Cmd+Shift+Z Undo/Redo execution while numeric fields are focused.
+
+--------------------------------------------------
+
+SplatStereo v1.4.6 リリースノート / Release Notes (2026.06.02)
 
 【v1.4.6 新機能・改善点】
 - 「自動ステレオウィンドウ調整」機能の新規搭載：
@@ -78,7 +144,18 @@ SplatStereo v1.4.6 リリースノート (2026.06.02)
 - 自動調整時の起動時・ドラッグ前の挙動の安定化：
   初期起動直後やドラッグ操作前の段階におけるカメラ状態および注視点（target）の同期処理を即座に確定するようライフサイクル（RestoreTrueTarget()）を改善し、自動調整の立ち上がりの安定性を保証しました。
 
-SplatStereo v1.4.3 リリースノート (2026.05.27)
+[v1.4.6 New Features & Improvements]
+- Auto Stereo Window Adjustment:
+  Calculated optimum stereo window positions using SplatMesh bounding boxes (AABB) and active FOV/zoom to resolve double-image ghosting.
+- Rebranded focus term to "Stereo Window" and "Alignment".
+- Async Notification Undo System:
+  Replaced SwiftUI's UndoManager self-capturing closures with a NotificationCenter pipeline, securing real-time rollback.
+- Zoom Parallax Preservation & Initial Sync:
+  Refined initial Target synchronization (RestoreTrueTarget()) to ensure alignment stability.
+
+--------------------------------------------------
+
+SplatStereo v1.4.3 リリースノート / Release Notes (2026.05.27)
 
 【v1.4.3 新機能・改善点】
 - キーフレーム編集セクションの整理・分割（「カメラ＆立体感」と「モーション」）：
@@ -96,7 +173,17 @@ SplatStereo v1.4.3 リリースノート (2026.05.27)
 - サイドバータイトル部の自動フォント縮小によるレイアウト崩れ防止：
   サイドバー各セクションのヘッダータイトルについて、表示言語や文字数の長さに応じてフォントサイズを動的に最大20%まで自動的に縮小するレスポンシブなスケーリングを導入。サイドバーの横幅を狭めた際にもテキストの途切れやはみ出しを確実に防止し、常に洗練されたプレミアムなUIを維持します。
 
-SplatStereo v1.4.1 リリースノート (2026.05.27)
+[v1.4.3 New Features & Improvements]
+- Inspector Reorganization:
+  Split keyframe configuration into "Camera & Depth" (purple) and "Motion" (motionPink) sections.
+- Consolidated Video and Image exports into a single "Export Settings" (teal) panel.
+- Styled motion controls with a neon "motionPink" / "brightPink" palette and export elements with "brightTeal".
+- Optimized section shortcuts (⌘1 for Viewers, ⌘2 for Camera & Depth, ⌘3 for Motion, ⌘4 for Export).
+- Scaled sidebar section headers dynamically (up to 20% font reduction) to fit narrow sidebars.
+
+--------------------------------------------------
+
+SplatStereo v1.4.1 リリースノート / Release Notes (2026.05.27)
 
 【v1.4.1 新機能・改善点】
 - キーフレームごとのライティングパラメータの個別保存と自動補間機能の追加：
@@ -124,7 +211,19 @@ SplatStereo v1.4.1 リリースノート (2026.05.27)
 - スイング設定のUndo（元に戻す）時の画像プレビュー未反映バグの修正：
   キーフレーム設定画面において、スライダーによる水平スイングおよび垂直スイングの設定を元に戻した（UNDOした）際に、プレビューの3D描画（画像表示）が同期して更新されない問題を解決し、完全に元に戻るように修正しました。
 
-SplatStereo v1.3.1 リリースノート (2026.05.24)
+[v1.4.1 New Features & Improvements]
+- Saved lighting configurations (Azimuth, Elevation, Light/Ambient Intensity, Shadow Contrast) per keyframe, with smooth interpolation during transitions.
+- Balanced default light intensity to 2.10 (expanded slider limit to 4.0) and ambient default intensity to 2.20.
+- Automatic migration for older projects to balanced defaults (didMigrateLightingBalancedDefaults_v8).
+- Added 6 easing modes: Ease In, Ease Out, Elastic, Bounce, Step, and Bullet Time.
+- Enabled "isPlayContinuously" (Play Continuously) by default (true).
+- Custom aspect ratios: Enter custom width/height values for arbitrary cropping.
+- Converted global toggles (L/R Swap) into clear toggle switches.
+- Resolved background preview sync bugs and fixed missing 3D rendering updates on Undo.
+
+--------------------------------------------------
+
+SplatStereo v1.3.1 リリースノート / Release Notes (2026.05.24)
 
 【v1.3.1 新機能・改善点】
 - カメラのスイング角度表示機能の追加（絶対座標セクション）：
@@ -142,7 +241,17 @@ SplatStereo v1.3.1 リリースノート (2026.05.24)
 - UIラベルと言語ファイルの最適化：
   ステレオモード、ズーム、ライティング設定などの日本語・英語ラベルをより簡潔でわかりやすい表記に整理・簡略化しました。
 
-SplatStereo v1.3.0 リリースノート (2026.05.22)
+[v1.3.1 New Features & Improvements]
+- Display horizontal/vertical absolute camera swing angles (H & V) in the absolute coordinates panel.
+- Export depth-encoded Portrait HEIC photos, enabling Apple Photos post-capture depth/bokeh adjustment.
+- Fixed 2D stereo mode rendering offset bug.
+- Replaced fixed position with "Swing Pivot" coordinate offsets with slider reset buttons.
+- Reorganized lighting toggle position directly above keyframe lighting parameters.
+- Resolved border color synchronization issues and simplified bilingual UI labels.
+
+--------------------------------------------------
+
+SplatStereo v1.3.0 リリースノート / Release Notes (2026.05.22)
 
 【v1.3.0 新機能・改善点】
 - UI文字サイズ拡大機能（大文字モード）の追加：
@@ -154,7 +263,15 @@ SplatStereo v1.3.0 リリースノート (2026.05.22)
 - キーフレーム毎のライティング設定値の完全な保存・復元・反映処理の不具合修正（完全修正）：
   タイムライン内のキーフレーム（Bookmark）を「追加」「更新（上書き）」「複製」「切り替え（選択）」した際に、カスタムライティング（光源方位角、光源高度、平行光強度、環境光強度、シャドウコントラスト）の設定値が正確にプロジェクトファイルに保存され、再生や切り替え時に正しく復元・反映されるように同期ロジックを完全に修正しました。これにより、各キーフレームに対して異なるライティング効果を適用した複雑な3DGSアニメーションを正確に構築できるようになりました。
 
-SplatStereo v1.2.0 リリースノート (2026.05.19)
+[v1.3.0 New Features & Improvements]
+- Large Text Mode: 1.2x font scale using unified semantic typography.
+- Added reset buttons (counter-clockwise arrow) for all numeric fields.
+- Default lighting set to false, ambient default optimized to 1.2, and added v3 migration (didMigrateLightingDefaultFalse_v3).
+- Fixed parameter loss when saving/loading, duplicating, or switching keyframe light levels.
+
+--------------------------------------------------
+
+SplatStereo v1.2.0 リリースノート / Release Notes (2026.05.19)
 
 【v1.2.0 新機能・改善点】
 - 3DGSカスタムライティング（光源制御）機能の導入：プレビュー描画エンジン（WebGL 2.0 / Three.js シェーダー）を拡張し、3D Gaussian Splatting空間に対して動的に陰影を適用するカスタムシェーダー（ハーフランバートモデル）を搭載。光源の方位角・高度、光線強度、環境光強度、影のコントラストを微調整できるようになりました。
@@ -165,60 +282,122 @@ SplatStereo v1.2.0 リリースノート (2026.05.19)
 - アプリアップデート機能の隔離保護とSwiftUI競合バグの解消：アプリアップデートの検知ロジック（UpdateManager）と通知UI（UpdateNotificationSheet）の全コードを独立した専用ファイル `UpdateManager.swift` に格納して隔離・カプセル化。他機能改修による予期せぬ不具合影響を防止しました。さらに `EmptyView().background()` を適用した安全なシートアタッチ構造を新規採用し、起動時のアップデート通知シートをいかなる状況下でも抜群の安定性と信頼性で表示できるよう向上させました。
 - Commandキー修飾入力時のグローバルショートカット競合回避：WebView内でCommandキー（⌘）を含んだキー入力が行われた際、WebViewでのイベント処理をバイパス（performKeyEquivalentをオーバーライド）してアプリ側にフォールバックさせることで、グローバルなキーボードショートカット（保存や元に戻すなど）との不要な競合を回避し、操作の快適性を向上させました。
 
-SplatStereo v1.1.5 リリースノート (2026.05.18)
+[v1.2.0 New Features & Improvements]
+- Dynamic shading (Half-Lambert) using WebGL 2.0 / Three.js custom shader.
+- Shift + Left-Drag light direction control.
+- Bidirectional lighting parameter synchronization.
+- File thumbnail icons and Quick Look extension (SplatStereoThumbnail).
+- Auto-save on zoom interaction end (onZoomInteractionEnded).
+- Isolated UpdateManager and resolved SwiftUI sheet presentation collisions.
+- Forwarded Command key shortcuts from WKWebView back to macOS.
+
+--------------------------------------------------
+
+SplatStereo v1.1.5 リリースノート / Release Notes (2026.05.18)
 
 【v1.1.5 新機能・改善点】
 - 画像保存ダイアログの連続動作保証：従来の画像書き出し（スナップショット）トリガーを累積カウンター方式（Intシグナル）に刷新。レンダリングのスレッド競合による2回目以降の書き出し不具合を完全に解消し、無限レイアウト再描画バグを防止します。
 - 不要なオートセーブの抑止：アプリ起動時や3DGSモデル切り替え時に、1回目に発生していた意図しない不要なオートセーブ処理の暴発を完璧にシャットアウトしました。
 - ドラッグ判定の厳密化：マウスの単なるクリック操作をオートセーブ対象から除外し、物理的にカーソルが移動した「本物のドラッグ」だけをオートセーブの引き金にする高精度判定エンジンを搭載しました。
 
-SplatStereo v1.1.4 リリースノート (2026.05.18)
+[v1.1.5 New Features & Improvements]
+- Counter-based monotonic integer signaling (Int signal) for snapshot exports to resolve thread collisions.
+- Prevented auto-save triggers during initial model loading.
+- Mouse drag movement check to prevent click actions from triggering auto-saves.
+
+--------------------------------------------------
+
+SplatStereo v1.1.4 リリースノート / Release Notes (2026.05.18)
 
 【v1.1.4 新機能・改善点】
 - ヘルプ画面への開閉式Q&A（FAQ）セクションの追加：アプリ内のヘルプ画面（help_ja.html / help_en.html）に、ユーザーから寄せられる典型的な質問やトラブルシューティング（CoreMLモデルダウンロード手順、生成キャンセルの仕組み、FinderでのPLYプレビューの負荷対策など）を集約した美しいQ&Aセクションを搭載しました。
 - ナビゲーションメニューの縦潰れ解消とプレミアムレスポンシブ調整：ウィンドウ幅を縮小した際（最小サイズ600px時など）にメニュー文字が縦に1文字ずつ折り返されて「縦書き」のようになってしまう現象を根本解決。 white-space: nowrap と flex-wrap: wrap を適用し、項目単位で綺麗に改行されるようにするとともに、角丸を 30px にマイルド化したプレミアムレスポンシブデザインへ最適化しました。
 
-SplatStereo v1.1.3 リリースノート (2026.05.17)
+[v1.1.4 New Features & Improvements]
+- Accordion FAQ troubleshooting (help_ja.html / help_en.html).
+- Responsive layout menu wrapping (white-space: nowrap) and 30px card rounding.
+
+--------------------------------------------------
+
+SplatStereo v1.1.3 リリースノート / Release Notes (2026.05.17)
 
 【v1.1.3 新機能・改善点】
 - ファイルメニューの再構成と操作性向上：ファイル操作関連メニューに「3DGS生成 (Cmd+G)」と「一括生成 (Cmd+B)」を統合・集約し、ワークフローを劇的に効率化しました。
 - サイドバーブランディングの最上部固定：SplatStereoロゴ表示部分をスクロール外に移動し、設定項目をスクロールした際にもブランドイメージを常に美しく維持できるようレイアウトを改善しました。
 - ライトモード・ダークモード（マルチテーマ）への配色対応徹底：多くのUI要素や入力欄の配色設計を動的カラーに刷新し、システムの明るさに応じて究極の視認性と美しさを両立させました。
 
-SplatStereo v1.1.2 リリースノート (2026.05.17)
+[v1.1.3 New Features & Improvements]
+- Reorganized file menus (Cmd+G for generation, Cmd+B for batch).
+- Fixed logo panel at the top of the sidebar.
+- Adaptive light/dark theme color schemes.
+
+--------------------------------------------------
+
+SplatStereo v1.1.2 リリースノート / Release Notes (2026.05.17)
 
 【v1.1.2 新機能・改善点】
 - 単一キーフレーム再生時のフレーム間引き適用のバグ修正：キーフレームが1つしか登録されていない場合でも、キーフレーム個別に設定された「コマ落とし設定（FPS）」がプレビュー再生時に正確に適用されるようにバグを修正し、レンダリング負荷調整の安定性を向上させました。
 - アバウト画面・アップデート通知シートのUIパディング調整：Aboutビューやアップデート通知ダイアログにおける全体の余白設計、ボタン・テキストサイズ比率を微調整し、さらに洗練されたプレミアムなデザインへと最適化しました。
 
-SplatStereo v1.1.1 リリースノート (2026.05.17)
+[v1.1.2 New Features & Improvements]
+- Preserved single-keyframe FPS (frame drop) in timeline playback.
+- Unified margins and sizes for About panel and Update notifications.
+
+--------------------------------------------------
+
+SplatStereo v1.1.1 リリースノート / Release Notes (2026.05.17)
 
 【v1.1.1 新機能・改善点】
 - プレミアムな「About SplatStereo」ウィンドウの追加：メニューからアクセス可能な、専用の美しい情報ウィンドウ（About画面）を新規追加しました。滑らかなアニメーション、アプリの立体的な3Dアイコン表現、パレスチナグリーンのアクセントカラーなど、プレミアム感あふれるモダンなデザインが特徴です。
 - インスペクターヘッダー（ブランディング）のスクロール固定：インスペクタ最上部に表示されている「SplatStereo」プロジェクトヘッダーが、設定項目をスクロールした際にも一緒に流れず、常に最上部に固定表示されるようにレイアウトを改善しました。
 - ライトモード・ダークモード（マルチテーマ）への完全適応：アプリ内の多くのラベルテキストや数値入力部の配色設計を `.foregroundColor(.white)` から `.foregroundColor(.primary)` に刷新しました。これにより、macOSシステムのライトモード／ダークモードに完全に対応し、どのようなカラーテーマでも抜群の視認性とコントラストを提供します。
 
-SplatStereo v1.1.0 リリースノート (2026.05.17)
+[v1.1.1 New Features & Improvements]
+- Re-designed the About window with soft shadows, 3D icons, and Palestine Green accents.
+- Unified sidebar project header pinning.
+- Dynamic text/background colors supporting dark/light system modes.
+
+--------------------------------------------------
+
+SplatStereo v1.1.0 リリースノート / Release Notes (2026.05.17)
 
 【v1.1.0 新機能・改善点】
-- 使用ライブラリ・AI技術のクレジット追記：公式ウェブサイト（Credits）に、使用しているオープンソースソフトウェアおよびAI技術（SHARP, Three.js, OrbitControls, Spark）のライセンスおよびクレジット表記を追加しました。
+- 使用ライブラリ・AI技術のクレジット追記：公式ウェブサイト（Credits）に、使用しているオープンソースソフトウェアおよびAI技術（SHARP, Three.js, OrbitControls, Spark）のライセンスおよびクレジットクレジット表記を追加しました。
 - アプリケーション、公式マニュアル、ウェブサイト全体のバージョン表記と記述内容を最新の v1.1.0 仕様に完全に同期・更新しました。
 
+[v1.1.0 New Features & Improvements]
+- Automated update checker and sheet presentation.
+- Xcode target configuration cleanup.
+- Added OSS license credits (SHARP, Three.js, OrbitControls, Spark) to website.
 
-SplatStereo v1.0.9 リリースノート (2026.05.17)
+--------------------------------------------------
+
+SplatStereo v1.0.9 リリースノート / Release Notes (2026.05.17)
 
 【v1.0.9 新機能・改善点】
 - アプリ起動時のプレミアムなアップデート通知機能を追加：起動時に最新のアップデート情報を自動チェックし、洗練されたアニメーションを伴う専用の通知シートでお知らせする機能を追加しました。更新の保留や特定バージョンのスキップも直感的に設定可能です。
 - アップデート管理機構の統合と安定性の向上：アップデートチェックと管理ロジックを既存ソースに最適に統合し、Xcodeのターゲットスコープ競合を解消して全体のビルド安定性を高めました。
 
-SplatStereo v1.0.8 リリースノート (2026.05.17)
+[v1.0.9 New Features & Improvements]
+- Added premium update notification features upon application startup.
+- Consolidated update check and notification sheet flow into UpdateManager.
+
+--------------------------------------------------
+
+SplatStereo v1.0.8 リリースノート / Release Notes (2026.05.17)
 
 【v1.0.8 新機能・改善点】
 - 公式オンラインマニュアルの完全多言語化に対応。英語専用の解説ページ「docs_en.html」を新規導入し、日本語マニュアル（docs.html）を日本語表示に完全最適化しました。
 - アプリケーション、公式マニュアル、およびウェブサイト全体のバージョン表記と記述内容を最新の v1.0.8 仕様に完全に同期・更新しました。
 - その他、細かなUIバグの調整と全体的な安定性の向上を図りました。
 
-SplatStereo v1.0.7 リリースノート (2026.05.16)
+[v1.0.8 New Features & Improvements]
+- Fully translated online documentation to English (docs_en.html).
+- Synchronized overall version numbering to v1.0.8.
+
+--------------------------------------------------
+
+SplatStereo v1.0.7 リリースノート / Release Notes (2026.05.16)
 
 【v1.0.7 新機能・改善点】
 - パレスチナ国旗カラー（Black, White, Green, Red）を公式ウェブサイトとアプリ UI に象徴的に導入
@@ -226,45 +405,101 @@ SplatStereo v1.0.7 リリースノート (2026.05.16)
 - メニュー項目の並び順をツールバーと同期
 - 内部的な構文エラーの修正
 
+[v1.0.7 New Features & Improvements]
+- Palestine flag colors (Black, White, Green, Red) introduced on website/UI.
+- Re-structured inspector navigation menu (Cmd+1~4, 0, Opt+0).
+- Fixed internal compiler/syntax warnings.
+
+--------------------------------------------------
+
+SplatStereo v1.0.6 リリースノート / Release Notes (2026.05.16)
+
 【v1.0.6 新機能・改善点】
 - メニューバーの安定性向上：メニュー構築ロジックを刷新し、特定の操作環境下で発生していたクラッシュ問題を根本的に解決しました。
 - プレビューUIの刷新：プレビュー再生コントロールをインスペクターからツールバーおよびメインメニューへ移動。編集エリアをより広く活用できるようになりました。
 - 解像度スケール機能の追加：プレビュー時のレンダリング解像度を調整可能にし、GPU負荷の高い環境でも快適な操作を実現しました。
 - 用語の統一：「再生（シーケンス再生）」と「選択再生（単体プレビュー）」へと用語を整理し、操作体系を洗練させました。
 
-■ v1.0.5 (2026.05.15)
+[v1.0.6 New Features & Improvements]
+- Revamped menu builder to resolve macOS menubar crashes.
+- Preview controls moved to toolbar.
+- WebGL resolution scale (50%~100%).
+- Unified terms to "Play" and "Play Selected".
+
+--------------------------------------------------
+
+SplatStereo v1.0.5 リリースノート / Release Notes (2026.05.15)
+
 【v1.0.5 新機能・改善点】
 - アプリケーションアイコンのさらなる微調整と質感の向上：ステレオカメラ「Stereo Realist」のデザインをより詳細かつ立体的に磨き上げ、細部のディテールを強化しました。
 - その他、軽微なUI調整とパフォーマンスの最適化を行いました。
 
-■ v1.0.4 (2026.05.15)
+[v1.0.5 New Features & Improvements]
+- Stereo Realist app icon detailing.
+
+--------------------------------------------------
+
+SplatStereo v1.0.4 リリースノート / Release Notes (2026.05.15)
+
 【v1.0.4 新機能・改善点】
 - アプリケーションアイコンの最終ブラッシュアップ：タイポグラフィ（文字）とカメラ図形を幾何学的に一体化させた「統合型デザイン」を採用し、よりアイコニックで洗練されたビジュアルへと刷新しました。
 - 診断用スクリプトや一時ファイルの整理、内部コードのクリーンアップを行い、アプリケーションの堅牢性と保守性を向上させました。
 
-■ v1.0.3 (2026.05.14)
+[v1.0.4 New Features & Improvements]
+- Cleaned up diagnostic scripts and temp files.
+- Geometric text/icon app logo integration.
+
+--------------------------------------------------
+
+SplatStereo v1.0.3 リリースノート / Release Notes (2026.05.14)
+
 【v1.0.3 新機能・改善点】
 - アプリケーションアイコンの高解像度化とデザインの微調整を行いました。1950年代のステレオカメラ「Stereo Realist」へのオマージュを込めたラインアートデザインを、より鮮明に、よりプレミアムな質感へとブラッシュアップしました。
 - 「連続再生（止まらずに再生）」モードを有効にした状態で、ビデオのプレビューおよびエクスポート（書き出し）を行う際、アニメーションのレンダリングが不安定になる不具合を修正しました。
 - ユーザーインターフェース全体のビジュアル要素を再考し、高精細なディスプレイ環境においてより洗練された印象を与えるよう調整を加えました。
 
-■ v1.0.2 (2026.05.14)
+[v1.0.3 New Features & Improvements]
+- Fixed rendering glitches during continuous play.
+
+--------------------------------------------------
+
+SplatStereo v1.0.2 リリースノート / Release Notes (2026.05.14)
+
 【v1.0.2 新機能・改善点】
 - 「暗部復元モード（ブラックポイント調整）」の調整範囲を 0.0 〜 -0.03 に最適化し、より直感的にモデルの欠損（抜け）を補完できるよう改善しました。
 - UIの変更や最新の機能仕様に合わせ、日本語マニュアル、プロジェクト仕様書、および公式サイトの情報を全面的に更新・最新化しました。
 
-■ v1.0.1 (2026.05.14)
+[v1.0.2 New Features & Improvements]
+- Clamped Black Recovery range from 0.0 to -0.03.
+
+--------------------------------------------------
+
+SplatStereo v1.0.1 リリースノート / Release Notes (2026.05.14)
+
 【v1.0.1 新機能・改善点】
 - アプリケーションアイコンを、1950年代の名機「Stereo Realist」へのオマージュを込めた、クラシックかつ高級感のあるデザインに刷新しました。
 - アプリ内ウィンドウ、配布用ディスクイメージ、および公式サイトの各アセットにおいてアイコンデザインを統一し、ブランドアイデンティティを強化しました。
 
-■ v1.0.0GM (2026.05.13)
+[v1.0.1 New Features & Improvements]
+- Stereo Realist camera line art homage.
+
+--------------------------------------------------
+
+SplatStereo v1.0.0GM リリースノート / Release Notes (2026.05.13)
+
 【v1.0.0GM 新機能・改善点】
 - カメラおよびモデルの絶対座標（ワールド座標）表示機能を追加し、より精密な位置合わせ・カメラワーク制御を可能にしました。
 - インスペクターに「モデル位置設定」の開閉アコーディオンを追加し、UIの省スペース化と誤操作防止を両立しました。
 - タイムライン再生時におけるキーフレーム静止時間（waitTime）の反映を最適化しました。
 
-■ v5.12.1β (2026.05.12)
+[v1.0.0GM New Features & Improvements]
+- World coordinates display.
+- Toggle model offset accordion.
+
+--------------------------------------------------
+
+SplatStereo v5.12.1β リリースノート / Release Notes (2026.05.12)
+
 【v5.12.1β 新機能・改善点】
 - タイムラインでのキーフレーム選択時に、インスペクターやプレビュー側のフォーカスおよび同期が正しく反映されない不具合を解消しました。
 - キーフレーム間を素早く移動するショートカットキーの操作性を改善しました。
@@ -272,126 +507,158 @@ SplatStereo v1.0.7 リリースノート (2026.05.16)
 - プレビュー再生時に特定の条件で再生が止まる不具合を修正し、スムーズなアニメーション再生を実現しました。
 - 動画エクスポート設定における「シーケンスをループ」（isLoopSequence）のデフォルト値をONに変更し、ループ動画をより直感的に作成可能にしました。
 
-■ v5.11.3β (2026.05.11)
+[v5.12.1β New Features & Improvements]
+- Fixed focus and sync issues on keyframe select.
+- Easing and scroll transition adjustments.
+
+--------------------------------------------------
+
+SplatStereo v5.11.3β リリースノート / Release Notes (2026.05.11)
+
 【v5.11.3β 新機能・改善点】
 - キーフレーム設定における「手持ちカメラ：揺れ幅（shakeAmount）」の設定が、表示設定スライダーを操作したり「現在の視点で更新」を行った際に、デフォルト値（0.5）にクリアされてしまう重大な不具合を修正しました。
 - 単体キーフレームプレビュー再生開始時やその他の同期処理のタイミングにおいても、設定した揺れ幅の値が正しく保持・同期されるように改善しました。
 
-■ v5.11.2β (2026.05.11)
+[v5.11.3β New Features & Improvements]
+- Fixed default reset parameters on shake configuration.
+
+--------------------------------------------------
+
+SplatStereo v5.11.2β リリースノート / Release Notes (2026.05.11)
+
 【v5.11.2β 新機能・改善点】
 - キーフレーム設定における「動画スタイル：手持ちカメラ」を動画スタイルから除外し、個別にON/OFFおよび詳細設定（手振れ速度・手振れの大きさ）可能な独立した機能へと変更しました。
 
-■ v5.11.1β (2026.05.11)
+[v5.11.2β New Features & Improvements]
+- Extracted Handheld Camera from styles as an independent toggle.
+
+--------------------------------------------------
+
+SplatStereo v5.11.1β リリースノート / Release Notes (2026.05.11)
+
 【v5.11.1β 新機能・改善点】
 - アニメーション設定におけるスライダー値の同期バグを修正：
   - 円形スイング（Circular Swing）などのモーション調整と、UIでのスライダー表示のミスマッチを全面的に解消しました。
 
-■ v5.10.5β (2026.05.10)
+[v5.11.1β New Features & Improvements]
+- Slider mismatch and animation synchronization bug fixes.
+
+--------------------------------------------------
+
+SplatStereo v5.10.5β リリースノート / Release Notes (2026.05.10)
+
 【v5.10.5β 新機能・改善点】
 - 空間ビデオ設定時の制約による不整合の解消（ロールバック）：
   - 「Apple Vision Pro 用の空間ビデオ (MV-HEVC)」エクスポート設定をONにした際、立体視モードやアスペクト比が強制的に変更されたり制限（グレーアウト）されたりする仕組みを撤廃し、以前の自由な仕様に安全に復元しました。
 
-■ v5.10.4β (2026.05.10)
+[v5.10.5β New Features & Improvements]
+- Rolled back constraint overrides when spatial MV-HEVC export is active.
+
+--------------------------------------------------
+
+SplatStereo v5.10.4β リリースノート / Release Notes (2026.05.10)
+
 【v5.10.4β 新機能・改善点】
 - 参照先の 3DGS モデル（.ply / .splat）ファイルが紛失・リンク切れしている場合の保護（安全設計）：
   - プロジェクトファイルをロードした際、元の 3D モデルファイルが移動または削除されている場合、不正なエクスポートやプレビューの実行を防ぐため、関連するUI要素（ビデオ・画像書き出し、プレビュー再生、インスペクター操作など）を安全にグレーアウトして再リンクを促すよう設計を強化しました。
 
-■ v5.10.3β (2026.05.10)
+[v5.10.4β New Features & Improvements]
+- Grayed out preview/export buttons when target model file is missing.
+
+--------------------------------------------------
+
+SplatStereo v5.10.3β リリースノート / Release Notes (2026.05.10)
+
 【v5.10.3β 新機能・改善点】
 - プロジェクトオープンを何度も繰り返した際、「モデルをロード中…」が表示され続けてアプリが進行不能になる不具合を完全に解消。
 - 初回起動時以降でも、Clean 状態（未保存の変更がない状態）であれば、プロジェクトを開いた直後に「プロジェクトを保存 (⌘S)」メニューが即座にグレーアウトされるように修正。
 
-■ v5.10.2β (2026.05.10)
+[v5.10.3β New Features & Improvements]
+- Fixed "Loading model..." freeze issue during successive loads.
+- Instantly disables project save menu when no changes exist.
+
+--------------------------------------------------
+
+SplatStereo v5.10.2β リリースノート / Release Notes (2026.05.10)
+
 【v5.10.2β 新機能・改善点】
 - App起動後の初回プロジェクト読み込み時のカメラ自動ジャンプ不具合の解消：
   - アプリ起動直後にプロジェクトファイルを読み込んだ際、1枚目のキーフレーム（カメラアングル等）が自動適用されずにデフォルトの初期アングルで表示されてしまうタイミング問題（レースコンディション）を完全に解消。
-  - プロジェクトロード時の初期フラグ制御を見直し、モデル読み込み完了イベント（`splatReady`）が確実に最初のキーフレームへの自動ジャンプ（`JumpToBookmark`）を実行できるようにロジックを最適化しました。これにより、1回目のプロジェクトオープンから意図通りのビュー（池の反射アングル等）が正確に表示されます。
+  - プロジェクトロード時の初期フラグ制御を見直し、モデル読み込み完了イベント（splatReady）が確実に最初のキーフレームへの自動ジャンプ（JumpToBookmark）を実行できるようにロジックを最適化しました。これにより、1回目のプロジェクトオープンから意図通りのビューが正確に表示されます。
 
-■ v5.10.1β (2026.05.10)
+[v5.10.2β New Features & Improvements]
+- Resolved race conditions in initial keyframe auto-jumps.
+
+--------------------------------------------------
+
+SplatStereo v5.10.1β リリースノート / Release Notes (2026.05.10)
+
 【v5.10.1β 新機能・改善点】
 - ドラッグ＆ドロップ制限および3DGSモデル読み込み・プレビュー表示の不具合を完全に解消：
-  - 3DGSモデル読み込み中のドラッグ＆ドロップ禁止仕様に伴い、WebView内のドロップイベントをビューの非表示（`isHidden = true`）を伴わず、コールバック内部（`onURLDropped`）にて安全にガードするように見直しました。これにより、3DGSモデル読み込み後に画面が真っ暗になる重大なバグを完全に解消。
+  - 3DGSモデル読み込み中のドラッグ＆ドロップ禁止仕様に伴い、WebView内のドロップイベントをビューの非表示（isHidden = true）を伴わず、コールバック内部（onURLDropped）にて安全にガードするように見直しました。これにより、3DGSモデル読み込み後に画面が真っ暗になる重大なバグを完全に解消。
 - メニュー展開時のクラッシュ（NSRangeException）を根絶：
-  - 3DGSモデルのロード時に SwiftUI がメニュー再構築を行うタイミングと、AppKit 側が不要なメニューの非表示処理（`pruneSpecificItems`）を行うタイミングが競合してクラッシュしていた問題を、不要な Combine サブスクライバーの削除により根絶しました。
+  - 3DGSモデルのロード時に SwiftUI がメニュー再構築を行うタイミングと、AppKit 側が不要なメニューの非表示処理（pruneSpecificItems）を行うタイミングが競合してクラッシュしていた問題を、不要な Combine サブスクライバーの削除により根絶しました。
 
-■ v5.9.2β (2026.05.09)
+[v5.10.1β New Features & Improvements]
+- Wrapped WebView URL drop logic inside handler.
+- Fixed SwiftUI Combine target crashes.
+
+--------------------------------------------------
+
+SplatStereo v5.9.2β リリースノート / Release Notes (2026.05.09)
+
 【v5.9.2β 新機能・改善点】
 - macOS 14 (Sonoma) 以降で発生していた、ドラッグ＆ドロップ完了時のOS Drag IPC競合によるクラッシュや強制終了（os/kern failure / pid port right 権限エラー）の完全な解決：
-  - 古い `NSItemProvider` と `onDrop(of:)` 処理を完全に廃止し、最新の `Transferable` プロトコル（`.dropDestination`）に全面的にアップグレード。同期的な安全ロードによる極めて堅牢なドラッグシステムへと移行。
-  - シート起動中はプレビューの `WKWebView` をAppKitドラッグシステムから一時的に「物理登録解除（`unregisterDraggedTypes()`）」すると同時に、ビュー階層上で非表示（`isHidden = true`）にする「完全物理隠蔽」を実装。3DGSモデルのロード状態やカメラ位置を完全に保持したまま、ドラッグ競合を永久に防止。
-  - シート表示中はメインウィンドウ全体の `.onDrop` も動的に空配列（`[]`）にして無効化し、ドラッグイベントの重複ロードによる競合クラッシュを根絶。
+  - 古い NSItemProvider と onDrop(of:) 処理を完全に廃止し、最新の Transferable プロトコル（.dropDestination）に全面的にアップグレード。同期的な安全ロードによる極めて堅牢なドラッグシステムへと移行。
+  - シート起動中はプレビューの WKWebView をAppKitドラッグシステムから一時的に「物理登録解除（unregisterDraggedTypes()）」すると同時に、ビュー階層上で非表示（isHidden = true）にする「完全物理隠蔽」を実装。3DGSモデルのロード状態やカメラ位置を完全に保持したまま、ドラッグ競合を永久に防止。
+  - シート表示中はメインウィンドウ全体の .onDrop も動的に空配列（[]）にして無効化し、ドラッグイベントの重複ロードによる競合クラッシュを根絶。
 - 起動時インタラクティブ・チュートリアルの文言を調整：
   - 3DGSファイル読み込み画面で「本アプリ（SplatStereo）内のAI生成で出力された .ply ファイルのご利用」を明確に推奨する記述を追加。
 
-■ v5.9.1β (2026.05.09)
+[v5.9.2β New Features & Improvements]
+- Resolved macOS Sonoma sandbox IPC drag and drop crashes.
+- Adopted Transferable destination API.
+
+--------------------------------------------------
+
+SplatStereo v5.9.1β リリースノート / Release Notes (2026.05.09)
+
 【v5.9.1β 新機能・改善点】
 - 初めて起動したユーザーのための直感的で親切な「インタラクティブ・チュートリアル」へとアプリ紹介画面を全面的に刷新：
   - アプリ起動時の紹介画面（プレミアム・ランディングビュー）に表示される4つの各ステップアイコンをクリック可能にし、詳細な使い方やショートカットキー（⌘Kなど）を詳しく教える、美しい磨りガラス効果（Material）のポップオーバー解説を追加。
   - ステップ1（素材の読み込み）およびステップ2（AI空間生成）のポップオーバー内に、「3DGSファイルを開く…」や「画像から3D生成を開始…」のアクション起動ボタンを追加。チュートリアルから直接ワンクリックで実操作へ移行できる非常にスムーズなユーザー導線（UX）を構築。
   - 各ステップアイコンをインタラクティブなボタン（GuideItemButton）へとアップグレード。マウスを乗せた（ホバー）際に心地よく拡大・発光グローするモダンで美しいアニメーション演出（WOW要素）を適用。
 
-■ v5.7.1β (2026.05.07)
-- インスペクター・サイドバーの各アコーディオンセクション（「表示」、「キーフレーム」、「動画」）の操作性を劇的に向上：
-  - 左端にある小さな開閉用矢印（ > ）だけでなく、カラフルな背景を持つセクションタイトルラベル全体をクリックすることでも、セクションの折りたたみ/折りたたみ解除がスムーズに行えるトグル操作を追加・拡張。
-  - テキストやアイコンがない「背景の透明な余白エリア」をクリックしても確実にジェスチャーに反応するよう、内部的なヒットテスト領域（`.contentShape`）をピクセル単位で最適化し、意図せぬクリック空振りを防止。
-  - SwiftUI本来の洗練されたスライドアニメーション（`withAnimation`）と完全連動させ、自然で心地よいビジュアルフィードバックを維持。
-  - これにより、小さな矢印にマウスカーソルを精密に合わせるストレスから解放され、3つのセクションを素早く往来するワークフローが格段に快適になりました。
+[v5.9.1β New Features & Improvements]
+- Frosted glass tutorial landing cards.
+- Hover scaling guide item buttons.
 
-■ v5.6.2β (2026.05.06)
-- キーフレーム複数選択時に、インスペクターの「表示設定」の全コントロールを誤操作防止のため一括で安全に無効化（グレーアウト）する機能の追加
-- 選択中のキーフレームサムネイル的外枠線カラーを鮮やかで明るい「明るいパープル（ラベンダー）」に刷新し、太さとグロー（発光）効果を強化することで、暗いタイムライン背景での視認性を劇的に向上
+--------------------------------------------------
 
-■ v5.6.1β (2026.05.06)
-- 3DGS初回生成時のCoreMLモデルロード（コンパイル）を従来の最高速度（約10秒）に最適化
-- 3DGS生成プロセスにおけるUIハングアップ（完全フリーズ）を防止する非同期ハイブリッドスレッド制御の適用
-- 生成処理をいつでも安全かつ瞬時に中断・打ち切れる「生成中止（キャンセル）」ボタンの搭載（リソース自動クリーンアップ）
-- 初回起動生成時のみプログレスバー直下に自動で現れる「初回セットアップ通知メッセージ」の導入
+SplatStereo v5.7.1β リリースノート / Release Notes (2026.05.07)
 
-■ v5.5.1β (2026.05.05)
-- 「表示設定をリセットする」機能を削除（UIの簡素化）
-- トップメニュー（編集）の不要なシステム項目（音声入力、スピーチ等）を非表示化
-- メニュー操作時の安定性を向上（NSRangeExceptionクラッシュの修正）
-- UI・内部コードのクリーンアップ
+【v5.7.1β 新機能・改善点】
+- インスペクター・サイドバーの各セクション（「表示設定」、「キーフレーム設定」、「動画書き出し設定」）において、小さな開閉用矢印（ > ）だけでなく、タイトルラベル（カラフルな背景の丸角長方形全体）をクリックすることでもスムーズにセクションを開閉できる機能を追加。
+- アイコンや文字が存在しない「透明な余白エリア」をクリックしてもクリック空振りが起きないよう、ヒットテスト判定（.contentShape）をピクセル単位で最適化し、高い操作反応信頼性を確保。
+- SwiftUI標準のアニメーションと完全に連動させ、自然で心地よいスライド＆フェード開閉ビジュアルを実現。
+- 複数セクションを行き来する際、カーソル操作にかかる時間とストレスを劇的に減らすワークフローの効率化を適用。
 
-■ v5.0.5β (2026.05.04)
-1. 暗部復元モード (Black Recovery Mode) の導入
-   - 3DGS再構成の精度を向上させるため、入力画像に対してブラックポイント調整（-0.01 〜 -0.03）を適用するオプションを追加。
-   - バッチ変換設定からオン/オフの切り替えが可能。
+[v5.7.1β New Features & Improvements]
+- Clickable sidebar section headers.
 
-2. Circular Swing アニメーションの改善
-   - 「Circular Swing」スタイルの最大強度（Magnitude）を 1.0 に制限し、極端な動きによる破綻を防止。
+--------------------------------------------------
 
-3. ビデオ書き出しの安定性向上
-   - ビデオ書き出しをキャンセルした際、ビューワーの状態（解像度や操作性）が正しく復元されない問題を修正。
+SplatStereo v5.6.2β リリースノート / Release Notes (2026.05.05)
 
-【過去の更新履歴】
-■ v5.0.4β (2026.05.04)
-- UIレスポンスと解像度への最適化
-- 高速カスタム・ツールチップの実装
-- ウィンドウ管理の安定化
-- ステータス表示のバグ修正
-■ v5.0.3β (2026.05.03)
-- ビデオスタイル（Handheld, Circular Swing）の追加
-- 単体キーフレーム再生機能の実装
-- アニメーション同期エンジンの刷新
-- インスペクター状態管理の最適化
+【v5.6.2β 新機能・改善点】
+- 複数選択されたキーフレームに対するインスペクター表示設定の一括無効化ロック（誤操作防止）機能を実装。
+- 選択中のキーフレーム枠線のカラーを「明るいパープル（ラベンダー）」に刷新し、太さとグロー発光効果を大幅に強化して暗いタイムライン上での視認性を劇的に向上。
+- 3DGS初回生成時のCoreMLモデル起動（コンパイル・ロード）を従来の最高速度（約10秒）に最適化。
+- 推論処理の非同期スレッド処理（Task.detached）の適正化により、生成中のUI完全フリーズを完全に防止。
+- ホバー対応の美しいカプセル型「生成中止」赤いボタンの搭載と、安全な非同期キャンセル設計の実現。
+- 初回生成時のみプログレスバー直下に自動で現れる「初回セットアップ通知メッセージ」の導入。
 
-■ v5.0.2β (2026.05.02)
-- インスペクター操作の安全性向上
-- キーフレーム選択状態の維持（常時1つ以上選択）
-- サイドバーへのバージョン番号・未保存インジケーター表示
-- ツールバーボタンの無効化ロジックの改善
-
-【インストール方法について】
-1. ダウンロードしたディスクイメージ（SplatStereo.dmg）をダブルクリックして開きます。
-2. 表示されたウィンドウ内で、SplatStereo.app を「アプリケーション（Applications）」フォルダへドラッグ＆ドロップします。
-3. Appleによる公証（Notarization）を取得済みのため、ダブルクリックするだけで安全かつ直接起動できます。
-
-【技術仕様】
-- 対応OS: macOS 13.0以降 (Apple Silicon 推奨)
-- 描画エンジン: WebGL 2.0 (Three.js) / Metal (AVFoundation)
-- AIエンジン: CoreML (SHARP Model)
-
-【公式サイト】
-最新情報およびダウンロードはこちら：
-https://splatstereo.p-media.jp/
+[v5.6.2β New Features & Improvements]
+- Multi-selection keyframe locking.
+- Lavender active keyframe borders.
+- CoreML compiler launch speedup.
