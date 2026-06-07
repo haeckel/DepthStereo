@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.5.3",
+  "latest_version": "1.5.4",
   "release_date": "2026/06/07",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.5.3 アップデート】\n・タイムライン表示中に、プレビュー画像とパレットが重なって表示が被ってしまう問題を解決するため、従来のZStack（重ね合わせ）レイアウトからVStack（縦並び）レイアウトへとUI構造を刷新しました。\n・タイムライン表示中のアスペクト比計算において、全体の縦幅からタイムラインの高さ（約120pt）を動的に差し引く自動調整ロジックを導入し、画像の縦潰れや被りを防ぐ快適な編集プレビュー環境を実現しました。",
-    "en": "[SplatStereo 1.5.3 Update]\n- Revamped the UI layout from ZStack to VStack to prevent the timeline palette from overlapping with the preview image.\n- Introduced a dynamic aspect ratio calculation logic that deducts the timeline height (approx. 120pt) while the timeline is visible, resolving vertical stretching or overlaps and ensuring a comfortable preview interface."
+    "ja": "【SplatStereo 1.5.4 アップデート】\n・ステレオウィンドウ設定（フォーカス）の調整範囲の最小値を従来の-100から-200に拡張しました。これにより、より極端な手前方向への3Dアライメント調整が可能になりました。\n・スイング支点（ピボット）の調整範囲を、従来の -1.0〜+1.0 から 0.0〜1.0 に変更しました。\n・インスペクターのサイドバーに表示される「自動ステレオウィンドウ調整」ボタン、説明テキスト、およびモデルロード中などのステータス表示テキストの完全な多言語ローカライズ（日本語・英語）に対応しました。",
+    "en": "[SplatStereo 1.5.4 Update]\n- Expanded the minimum limit of the Stereo Window (focus) parameter from -100 to -200, enabling more dramatic foreground 3D alignments.\n- Adjusted the Swing Pivot coordinate range from -1.0 ~ 1.0 to 0.0 ~ 1.0.\n- Fully localized the sidebar components, descriptions, and statuses for Japanese and English, including rebranding focus to 'Stereo Window' in English layouts."
   },
   "minimum_supported_version": "1.0.0"
 }

@@ -530,7 +530,7 @@
             
             // ズーム倍率連動型アンカー基準比例公式
             const rawOptimalFocus = -scaleFactor * (displayZ - 3.0) * magnification + (dpt - 30.0) * 1.2;
-            clampedFocus = Math.max(-100, Math.min(100, Math.round(rawOptimalFocus)));
+            clampedFocus = Math.max(-200, Math.min(100, Math.round(rawOptimalFocus)));
             
             const msg = "Geo-AF Proportional Math - distance: " + defaultDistance + ", displayZ: " + displayZ + ", fov: " + fov + ", magnification: " + magnification + " -> Suggested Focus: " + clampedFocus + " (raw: " + rawOptimalFocus + ")";
             debugLog("[JS] " + msg);
@@ -540,7 +540,7 @@
             
             // フォールバック
             const rawOptimalFocus = -20.0 * (displayZ - 3.0) + (currentDepth - 30.0) * 1.2;
-            clampedFocus = Math.max(-100, Math.min(100, Math.round(rawOptimalFocus)));
+            clampedFocus = Math.max(-200, Math.min(100, Math.round(rawOptimalFocus)));
         }
         
         // 3. Swiftへのパラメータ書き戻し

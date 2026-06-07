@@ -431,7 +431,7 @@ struct SplatStereoApp: App {
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                     
                     Button("menu_decrease_focus") {
-                        AppSettings.shared.focus = max(-100.0, AppSettings.shared.focus - 0.1)
+                        AppSettings.shared.focus = max(-200.0, AppSettings.shared.focus - 0.1)
                     }
                     .keyboardShortcut("[", modifiers: .command)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
@@ -975,7 +975,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.5.3 (1.5.3)")
+                    Text("Version 1.5.4 (1.5.4)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

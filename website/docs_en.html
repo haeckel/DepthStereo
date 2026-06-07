@@ -63,7 +63,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.5.3)</div>
+                <div class="lang-switch-info">English Manual (v1.5.4)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -136,13 +136,13 @@
                     <h4>4.4 Spatial Parameters</h4>
                     <p>Adjust spatial coordinates and viewing geometries inside the "Keyframe Settings" section in the inspector (when a keyframe is selected). Each slider and text input is equipped with a <strong>Parameter Reset Button</strong> (counter-clockwise arrow icon) to instantly restore that single parameter to its default value.</p>
                     <ul class="feature-list">
-                        <li><strong>Stereo Window:</strong> Shifts the convergence point where left and right eye lines intersect. The preview rendering now synchronizes seamlessly and immediately when Undo operations are performed on camera swing slider adjustments.</li>
+                        <li><strong>Stereo Window:</strong> Shifts the convergence point where left and right eye lines intersect. In v1.5.4, the adjustment range has been expanded from -100 to +100 to <strong>-200 to +100</strong>, enabling more dramatic pop-out effects and deeper depth expression.</li>
                         <li><strong>Auto Stereo Window Adjustment:</strong> Formulates the optimum stereo window position automatically using SplatMesh bounding boxes (AABB) to detect the exact nearest depth of primary subject elements, feeding parameters into an anchor-scaling ratio formula calculated instantly against active FOV and zoom rates. Resolves double-image ghosting dynamically under any camera path, base settings, or zooming actions.</li>
                         <li><strong>Stereo Base:</strong> Controls the spacing between cameras to intensify or soften the depth effect.</li>
                         <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>). Stereoscopic windows are preserved perfectly under active zoom behaviors by propagating camera.zoom factors natively to stereo view size buffers.</li>
                         <li><strong>Camera Roll:</strong> Horizontally levels or tilts the active camera.</li>
                         <li><strong>Model Offset:</strong> Offsets the XYZ coordinates of the 3D model itself to realign it within the space.</li>
-                        <li><strong>Swing Pivot:</strong> Replaces the old fixed position system. Allows you to finely position the physical pivot point about which the camera swings.</li>
+                        <li><strong>Swing Pivot:</strong> Sets the physical pivot point about which the camera swings. In v1.5.4, the slider range has been optimized to <strong>0.0 to 1.0</strong> (default: 0.5; 0.0 anchors rotation to the foreground, 1.0 to the background) for more intuitive and practical pivot control.</li>
                     </ul>
 
                     <h4>4.5 3DGS Custom Lighting (Shader Shading)</h4>

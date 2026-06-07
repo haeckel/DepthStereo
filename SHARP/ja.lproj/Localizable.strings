@@ -406,3 +406,13 @@
 "menu_decrease_wait" = "静止時間を減らす";
 "menu_copy_timing" = "時間設定をコピー";
 "menu_paste_timing" = "時間設定をペースト";
+
+/* Sidebar Localization */
+"keyframe_camera_stereo_params" = "カメラ ＆ 立体感";
+"auto_stereo_window_adjustment" = "自動ステレオウィンドウ調整";
+"auto_stereo_window_adjustment_help" = "画面中央の被写体の奥行きにステレオウィンドウ（窓面）を100%正確に合致させる「自動ステレオウィンドウ調整」を実行します。";
+"status_loading_model" = "モデルをロード中...";
+"status_preparing_keyframes" = "キーフレームを準備中...";
+"cannot_edit_multiple_keyframes" = "複数選択中は個別に編集できません";
+"export_selected_video_dots" = "選択書き出し…";
+

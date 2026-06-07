@@ -32,7 +32,7 @@
 "stereo_color_anaglyph" = "Color";
 "stereo_gray_anaglyph" = "Gray";
 "stereo_interlaced" = "Polarized";
-"viewer_focus" = "Focus";
+"viewer_focus" = "Stereo Window";
 "viewer_depth" = "Stereo Base";
 "viewer_zoom" = "Zoom";
 "camera_roll" = "Camera Roll";
@@ -42,7 +42,7 @@
 "model_offset" = "Model Offset (Z)";
 "model_offset_x" = "Model Offset (Left/Right)";
 "model_offset_y" = "Model Offset (Up/Down)";
-"viewer_focus_label %lld" = "Viewer: Focus (%lld)";
+"viewer_focus_label %lld" = "Stereo Window: (%lld)";
 "viewer_depth_label %lld" = "Viewer: Stereo Base (%lld)";
 "stereo_border_settings" = "Border Settings";
 "stereo_border_size" = "Border Size";
@@ -172,8 +172,8 @@
 "menu_batch_generate" = "Batch Generate...";
 "menu_reset_display" = "Reset Display Settings";
 "menu_swap_lr" = "Swap Left/Right";
-"menu_increase_focus" = "Increase Focus";
-"menu_decrease_focus" = "Decrease Focus";
+"menu_increase_focus" = "Stereo Window: Forward";
+"menu_decrease_focus" = "Stereo Window: Backward";
 "menu_increase_depth" = "Increase Stereo Base";
 "menu_decrease_depth" = "Decrease Stereo Base";
 "menu_increase_model_offset" = "Increase Model Offset (Forward)";
@@ -406,4 +406,14 @@
 "menu_decrease_wait" = "Decrease Wait Time";
 "menu_copy_timing" = "Copy Timing";
 "menu_paste_timing" = "Paste Timing";
+
+/* Sidebar Localization */
+"keyframe_camera_stereo_params" = "Camera & Stereo Parameters";
+"auto_stereo_window_adjustment" = "Auto Stereo Window Adjustment";
+"auto_stereo_window_adjustment_help" = "Executes 'Auto Stereo Window Adjustment' to match the stereo window (window plane) exactly to the depth of the subject in the center of the screen.";
+"status_loading_model" = "Loading model...";
+"status_preparing_keyframes" = "Preparing keyframes...";
+"cannot_edit_multiple_keyframes" = "Cannot edit individually while multiple items are selected";
+"export_selected_video_dots" = "Export Selected...";
+
 

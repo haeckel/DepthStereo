@@ -1,4 +1,25 @@
+SplatStereo v1.5.4 リリースノート / Release Notes (2026.06.07)
+
+【v1.5.4 新機能・改善点】
+- ステレオウィンドウ調整範囲の拡張：
+  ステレオウィンドウ設定（フォーカス）の最低値を従来の -100 から -200 まで拡張し、より手前に被写体を引き出すような極端な3Dアライメント設定が可能になりました。この変更は、インスペクターのスライダー、数値入力、メニューショートカット（⌘[ / ⌘]）、および WebGL レンダラー側のオートフォーカス算出ロジックすべてに反映されています。
+- スイング支点設定範囲の最適化：
+  スイング支点（ピボット）の調整範囲を、従来の -1.0〜+1.0 から 0.0〜1.0 に変更しました。これにより、スイングアニメーション時の支点を 0.0（カメラ位置）から 1.0（注視点）の間で直感的に調整できるようになりました。
+- サイドバーUI of テキストローカライズ対応：
+  インスペクターのサイドバーに表示される「自動ステレオウィンドウ調整」ボタンやヘルプテキスト、ステレオパラメータのタイトル、およびモデルロード中などのステータス表示テキストを完全に多言語対応（日本語・英語）に更新しました。英語表示時の「Focus」表記を「Stereo Window」に統一し、より直感的で正確なUI表示を実現しました。
+
+[v1.5.4 New Features & Improvements]
+- Expanded Stereo Window Adjustment Range:
+  Extended the lower limit of the Stereo Window (focus) parameter from -100 to -200, allowing for more dramatic 3D alignment configurations. This extension applies to the inspector slider, numeric input, menu shortcuts (⌘[ / ⌘]), and WebGL renderer auto-alignment calculations.
+- Optimized Swing Pivot Range:
+  Adjusted the Swing Pivot coordinate range from -1.0 ~ 1.0 to 0.0 ~ 1.0. This allows users to intuitively balance swing pivot targets between 0.0 (camera position) and 1.0 (focus target).
+- Localized Sidebar UI & Terminology:
+  Fully localized sidebar components (e.g. "Auto Stereo Window Adjustment", descriptions, and status displays) for Japanese and English. Standardized the focus term to "Stereo Window" in English properties and menus to match real-world stereoscopic terminology.
+
+--------------------------------------------------
+
 SplatStereo v1.5.3 リリースノート / Release Notes (2026.06.07)
+
 
 【v1.5.3 新機能・改善点】
 - プレビュー画像とタイムラインパレットの干渉（オーバーラップ）防止UIレイアウトの導入：

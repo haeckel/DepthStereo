@@ -552,10 +552,10 @@ struct ContentView: View {
                             HStack(spacing: 8) {
                                 if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) {
                                     ProgressView().controlSize(.small)
-                                    Text("モデルをロード中...")
+                                    Text("status_loading_model")
                                 } else if isShowingPLYPreview && bookmarks.isEmpty {
                                     ProgressView().controlSize(.small)
-                                    Text("キーフレームを準備中...")
+                                    Text("status_preparing_keyframes")
                                 }
                             }
                             .appSemanticFont(.body, weight: .bold) /* サイズ拡大 */
@@ -776,7 +776,7 @@ struct ContentView: View {
                                 if selectedBookmarkIds.count > 1 {
                                     HStack(spacing: 6) {
                                         Image(systemName: "lock.fill")
-                                        Text("複数選択中は個別に編集できません")
+                                        Text("cannot_edit_multiple_keyframes")
                                             .appSemanticFont(.caption, weight: .bold)
                                     }
                                     .foregroundColor(.orange)
@@ -959,7 +959,7 @@ struct ContentView: View {
                                         .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
                                         
                                         Button(action: startSelectedVideoExport) {
-                                            Label("選択書き出し…", systemImage: "video.badge.plus")
+                                            Label("export_selected_video_dots", systemImage: "video.badge.plus")
                                                 .frame(maxWidth: .infinity)
                                         }
                                         .buttonStyle(.bordered)
@@ -4316,7 +4316,7 @@ extension ContentView {
                 VStack(alignment: .leading, spacing: 12) {
                     // A. カメラ ＆ 立体感パラメータ
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("カメラ ＆ 立体感")
+                        Text("keyframe_camera_stereo_params")
                             .appSemanticFont(.subheadline, weight: .bold)
                             .foregroundColor(.primary)
                             .padding(.bottom, 2)
@@ -4333,11 +4333,11 @@ extension ContentView {
                                         settings.focus = 0.0
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                    NumericInput(value: $settings.focus, range: -100...100, format: "%.0f") {
+                                    NumericInput(value: $settings.focus, range: -200...100, format: "%.0f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
-                                Slider(value: $settings.focus, in: -100...100, step: 1, onEditingChanged: { editing in
+                                Slider(value: $settings.focus, in: -200...100, step: 1, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "focus", value: settings.focus) }
                                     else { 
                                         endSliderUndo(for: "focus", property: \.focus)
@@ -4362,7 +4362,7 @@ extension ContentView {
                                     HStack(spacing: 4) {
                                         Image(systemName: "scope")
                                             .font(.system(size: 11, weight: .bold))
-                                        Text("自動ステレオウィンドウ調整")
+                                        Text("auto_stereo_window_adjustment")
                                             .font(.system(size: 11, weight: .bold))
                                     }
                                     .foregroundColor(.brightPurple)
@@ -4379,7 +4379,7 @@ extension ContentView {
                                     )
                                 }
                                 .buttonStyle(.plain)
-                                .help("画面中央の被写体の奥行きにステレオウィンドウ（窓面）を100%正確に合致させる「自動ステレオウィンドウ調整」を実行します。")
+                                .help(String(localized: "auto_stereo_window_adjustment_help"))
                             }
                             
                             VStack(alignment: .leading, spacing: 4) {
@@ -5181,11 +5181,11 @@ extension ContentView {
                                 exportSwingPivot = 0.0
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $exportSwingPivot, range: -1.0...1.0, format: "%.2f") {
+                            NumericInput(value: $exportSwingPivot, range: 0.0...1.0, format: "%.2f") {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $exportSwingPivot, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                        Slider(value: $exportSwingPivot, in: 0.0...1.0, step: 0.01, onEditingChanged: { editing in
                             if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
                             else {
                                 syncSelectedKeyframeFromGlobalSettings()
