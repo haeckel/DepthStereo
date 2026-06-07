@@ -1,3 +1,19 @@
+SplatStereo v1.5.5 リリースノート / Release Notes (2026.06.08)
+
+【v1.5.5 新機能・改善点】
+- サイドバーおよび主要操作ボタンへのツールチップ表示とショートカットキー案内の追加：
+  インスペクターサイドバーや主要なアクションボタン（左右画像入れ替え、タイムライン表示切り替え、動画書き出し、選択動画書き出し、画像保存、フォーカス、デプス、ズーム、モデルオフセットなど）にホバーツールチップを実装しました。これにより、各ボタンの機能名と対応するキーボードショートカット（例: ⌘T, ⌘E, ⌘[, ⌘+, ⌥⌘[ 等）が視覚的にわかりやすく表示されるようになり、操作性が劇的に向上しました。
+- ツールチップ表示位置の最適化：
+  ツールチップがボタンやマウスカーソルと重なるのを防ぐため、各操作要素のレイアウトに合わせて表示位置（オフセット）を個別に調整し、さらにZ軸順序（zIndex）を最適化して表示時の視認性を保証しました。
+
+[v1.5.5 New Features & Improvements]
+- Added Hover Tooltips and Shortcut Key Guides to Sidebar and Control Buttons:
+  Implemented hover tooltips for the inspector sidebar and major control buttons (L/R Swap, Timeline Toggle, Video Export, Export Selected Video, Save Image, Focus, Depth, Zoom, Model Offset, etc.). These tooltips dynamically display the function name along with their corresponding keyboard shortcuts (e.g., ⌘T, ⌘E, ⌘[, ⌘+, ⌥⌘[), significantly improving usability.
+- Optimized Tooltip Offsets and Display Priority:
+  Adjusted vertical offsets individually for each UI element to prevent tooltips from overlapping with the mouse cursor or control buttons, and optimized z-index priority to guarantee clean visibility when displayed.
+
+--------------------------------------------------
+
 SplatStereo v1.5.4 リリースノート / Release Notes (2026.06.07)
 
 【v1.5.4 新機能・改善点】

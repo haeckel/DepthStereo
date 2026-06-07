@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.5.4",
-  "release_date": "2026/06/07",
+  "latest_version": "1.5.5",
+  "release_date": "2026/06/08",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.5.4 アップデート】\n・ステレオウィンドウ設定（フォーカス）の調整範囲の最小値を従来の-100から-200に拡張しました。これにより、より極端な手前方向への3Dアライメント調整が可能になりました。\n・スイング支点（ピボット）の調整範囲を、従来の -1.0〜+1.0 から 0.0〜1.0 に変更しました。\n・インスペクターのサイドバーに表示される「自動ステレオウィンドウ調整」ボタン、説明テキスト、およびモデルロード中などのステータス表示テキストの完全な多言語ローカライズ（日本語・英語）に対応しました。",
-    "en": "[SplatStereo 1.5.4 Update]\n- Expanded the minimum limit of the Stereo Window (focus) parameter from -100 to -200, enabling more dramatic foreground 3D alignments.\n- Adjusted the Swing Pivot coordinate range from -1.0 ~ 1.0 to 0.0 ~ 1.0.\n- Fully localized the sidebar components, descriptions, and statuses for Japanese and English, including rebranding focus to 'Stereo Window' in English layouts."
+    "ja": "【SplatStereo 1.5.5 アップデート】\n・インスペクターサイドバーや主要な操作ボタン（左右スワップ、タイムライン表示、各種書き出し、ズーム、フォーカス、デプス、オフセット等）にホバーツールチップを追加し、各ボタンの機能名と対応するキーボードショートカットを視覚的に案内するように改善しました。\n・ツールチップがボタンやマウスカーソルと重なるのを防ぐため、表示位置（オフセット）を要素ごとに個別に調整し、Z軸の表示優先度（zIndex）を最適化しました。",
+    "en": "[SplatStereo 1.5.5 Update]\n- Added hover tooltips to the inspector sidebar and major control buttons (L/R Swap, Timeline Toggle, Exports, Zoom, Focus, Depth, Offset, etc.) to visually guide users with their function names and keyboard shortcuts.\n- Individually adjusted tooltip positions (offsets) and optimized display priority (z-index) to prevent overlap with mouse cursors and buttons."
   },
   "minimum_supported_version": "1.0.0"
 }

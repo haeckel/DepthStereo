@@ -759,12 +759,17 @@ struct ContentView: View {
                                 .tint(.darkBlue)
                                 .disabled(settings.stereoMode != 0 && settings.stereoMode != 1)
                                 .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 ? 0.5 : 1.0)
+                                .customTooltip(String(localized: "swap_lr") + " (X)", offsetY: 32)
                                 
                                 Divider()
                                 
-                                Toggle("show_timeline", isOn: $settings.isShowingTimeline)
-                                    .appSemanticFont(.subheadline)
-                                    .tint(.darkBlue)
+                                Toggle(isOn: $settings.isShowingTimeline) {
+                                    Text("show_timeline")
+                                        .appSemanticFont(.subheadline, weight: .bold)
+                                }
+                                .toggleStyle(.switch)
+                                .tint(.darkBlue)
+                                .customTooltip(String(localized: "show_timeline") + " (⌘T)", offsetY: -28)
                             }
                         }
                         .disabled(settings.isModelLoading)
@@ -957,6 +962,7 @@ struct ContentView: View {
                                         .buttonStyle(.borderedProminent)
                                         .tint(.brightTeal)
                                         .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                                        .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
                                         
                                         Button(action: startSelectedVideoExport) {
                                             Label("export_selected_video_dots", systemImage: "video.badge.plus")
@@ -965,6 +971,7 @@ struct ContentView: View {
                                         .buttonStyle(.bordered)
                                         .tint(.brightTeal)
                                         .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                                        .customTooltip(String(localized: "export_selected_video_dots") + " (⇧⌘E)", offsetY: 36)
                                     }
                                 }
                                 
@@ -1032,6 +1039,7 @@ struct ContentView: View {
                                         }
                                         .buttonStyle(.borderedProminent)
                                         .tint(.brightTeal)
+                                        .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
                                     }
                                 }
                             }
@@ -4381,6 +4389,7 @@ extension ContentView {
                                 .buttonStyle(.plain)
                                 .help(String(localized: "auto_stereo_window_adjustment_help"))
                             }
+                            .customTooltip(String(localized: "viewer_focus") + " (⌘[ / ⌘])", offsetY: -28)
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
@@ -4405,6 +4414,7 @@ extension ContentView {
                                 })
                                 .tint(.brightPurple)
                             }
+                            .customTooltip(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])", offsetY: -28)
                         }
                         .disabled(settings.stereoMode == 6)
                         .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
@@ -4441,6 +4451,7 @@ extension ContentView {
                                 })
                                 .tint(.brightPurple)
                             }
+                            .customTooltip(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)", offsetY: -28)
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 let cameraThetaBinding = Binding<Double>(
@@ -4609,6 +4620,7 @@ extension ContentView {
                                         })
                                         .tint(.brightPurple)
                                     }
+                                    .customTooltip(String(localized: "model_offset") + " (⌃⌘[ / ⌃⌘])", offsetY: -28)
                                     
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
@@ -6451,6 +6463,7 @@ struct VisualEffectView: NSViewRepresentable {
 struct CustomTooltipModifier: ViewModifier {
     let text: String
     let delay: Double
+    var offsetY: CGFloat = 48
     @State private var isHovering = false
     @State private var showTooltip = false
     @State private var timer: Timer?
@@ -6479,11 +6492,12 @@ struct CustomTooltipModifier: ViewModifier {
                 Group {
                     if showTooltip {
                         TooltipView(text: text)
-                            .offset(y: 48) // Position below the button, adjusted to avoid mouse cursor overlap
+                            .offset(y: offsetY) // Position adjusted to avoid mouse cursor overlap
                     }
                 }
                 , alignment: .top
             )
+            .zIndex(showTooltip ? 100 : 0)
     }
 }
 
@@ -6509,8 +6523,8 @@ struct TooltipView: View {
 }
 
 extension View {
-    func customTooltip(_ text: String, delay: Double = 0.2) -> some View {
-        self.modifier(CustomTooltipModifier(text: text, delay: delay))
+    func customTooltip(_ text: String, delay: Double = 0.2, offsetY: CGFloat = 48) -> some View {
+        self.modifier(CustomTooltipModifier(text: text, delay: delay, offsetY: offsetY))
     }
 }
 
