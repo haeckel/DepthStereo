@@ -1,3 +1,27 @@
+SplatStereo v1.6.0 リリースノート / Release Notes (2026.06.08)
+
+【v1.6.0 新機能・改善点】
+- 単キーショートカットキーの追加：
+  左右スワップ（X）に加えて、再生/停止（Space）、フルスクリーン（F）、タイムライン開閉（T）、立体視モード切替（S）の4つの単キーショートカットを追加し、操作性を劇的に向上させました。
+- オンラインマニュアルの更新：
+  ユーザーマニュアルおよびオンラインマニュアルのショートカットキー一覧に、今回追加された新しいショートカットキー（Space, F, T, S）を追加・反映しました。
+- Webサイトのキャッシュ対策：
+  ブラウザキャッシュによって更新履歴が非表示になる問題を解消するため、Webサイト内のスクリプト読み込みにキャッシュバスター（?v=1.6.0）を導入しました。
+- 開発ストーリーの多言語対応：
+  英語版Webサイトからの開発ストーリーへのリンクを、英語翻訳版のnote記事へ修正しました。
+
+[v1.6.0 New Features & Improvements]
+- Added Single-Key Shortcuts:
+  In addition to L/R Swap (X), we introduced four new single-key shortcuts: Play/Stop (Space), Full Screen (F), Toggle Timeline (T), and Cycle Stereo Mode (S) to dramatically improve usability.
+- Updated Manuals & Documentation:
+  Reflected the newly introduced shortcuts (Space, F, T, S) in the user manual and online help shortcut listings.
+- Web Cache Prevention:
+  Resolved browser caching issues that prevented the update history from showing by introducing a cache buster parameter (?v=1.6.0) to the script loader in index.html.
+- Multilingual Story Links:
+  Corrected the development story link on the English website to point to the English-translated version of the note article.
+
+--------------------------------------------------
+
 SplatStereo v1.5.6 リリースノート / Release Notes (2026.06.08)
 
 【v1.5.6 新機能・改善点】
