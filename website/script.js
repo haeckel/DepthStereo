@@ -502,6 +502,11 @@ document.addEventListener('DOMContentLoaded', () => {
             link.href = lang === 'ja' ? 'docs.html' : 'docs_en.html';
         });
         
+        // Update story link based on language
+        document.querySelectorAll('.btn-story').forEach(link => {
+            link.href = lang === 'ja' ? 'https://note.com/haeckel/n/na40e7c213262?sub_rt=share_sb' : 'https://note.com/haeckel/n/na40e7c213262?hl=en';
+        });
+        
         const langToggle = document.getElementById('lang-toggle');
         if (langToggle) {
             langToggle.textContent = translations[lang]['lang-toggle'];
