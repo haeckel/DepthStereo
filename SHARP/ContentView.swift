@@ -2156,8 +2156,24 @@ struct ContentView: View {
         }
         
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
+        let suffix: String
+        if exportSpatialVideo {
+            suffix = "_spatial"
+        } else {
+            let baseSuffix: String
+            switch settings.stereoMode {
+            case 0: baseSuffix = "_sbs"
+            case 1: baseSuffix = "_lrrl"
+            case 2: baseSuffix = "_ana_dubois"
+            case 3: baseSuffix = "_ana_color"
+            case 4: baseSuffix = "_ana_gray"
+            case 5: baseSuffix = "_intl"
+            default: baseSuffix = "_2d"
+            }
+            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+        }
         let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + ext
+        savePanel.nameFieldStringValue = baseName + suffix + ext
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             let width: CGFloat
@@ -2243,7 +2259,7 @@ struct ContentView: View {
         if selectedBookmarkIds.count > 1 {
             // Multiple selection: Force bookmark interpolation mode
             exportPreset = "bookmark"
-            presetNameForFile = "sequence"
+            presetNameForFile = "seq"
         } else if let primaryId = selectedBookmarkId, let bookmark = bookmarks.first(where: { $0.id == primaryId }) {
             // Single selection: Use bookmark's own preset
             exportPreset = bookmark.videoPreset
@@ -2260,8 +2276,24 @@ struct ContentView: View {
         }
         
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
+        let suffix: String
+        if exportSpatialVideo {
+            suffix = "_spatial"
+        } else {
+            let baseSuffix: String
+            switch settings.stereoMode {
+            case 0: baseSuffix = "_sbs"
+            case 1: baseSuffix = "_lrrl"
+            case 2: baseSuffix = "_ana_dubois"
+            case 3: baseSuffix = "_ana_color"
+            case 4: baseSuffix = "_ana_gray"
+            case 5: baseSuffix = "_intl"
+            default: baseSuffix = "_2d"
+            }
+            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+        }
         let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + "_\(presetNameForFile)" + ext
+        savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             let height: CGFloat

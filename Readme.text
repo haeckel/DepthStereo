@@ -1,4 +1,21 @@
+SplatStereo v1.5.6 リリースノート / Release Notes (2026.06.08)
+
+【v1.5.6 新機能・改善点】
+- 書き出し時のデフォルトファイル名へのパラメータ自動反映機能：
+  画像キャプチャ（PNG/HEIC）および動画書き出し（MP4/MOV）時、現在設定されているステレオモード（SBS、LRRL、アナグリフ、インターレース、2Dなど）や左右スワップ状態、空間ビデオ（Spatial）、ポートレート（Portrait）等の設定を自動判別し、デフォルトファイル名に適切なサフィックス（例: `_sbs`, `_lrrl`, `_spatial`, `_portrait`, `_x` 等）を自動付加するように改善しました。これにより、出力ファイルの識別や管理が飛躍的に容易になりました。
+- 複数選択時のプリセット用ファイル名短縮：
+  タイムライン上の複数キーフレーム選択時の動画エクスポートにおいて、プリセット用ファイル名のデフォルト接尾辞を `"sequence"` から `"seq"` に短縮し、ファイル名が過度に長くなるのを防ぐように調整しました。
+
+[v1.5.6 New Features & Improvements]
+- Automatic Parameter Suffix for Export Filenames:
+  When exporting image captures (PNG/HEIC) and videos (MP4/MOV), the app now automatically detects the active stereo mode (SBS, LRRL, Anaglyph, Interlaced, 2D, etc.), L/R swap state, spatial video state, or portrait mode, and appends appropriate suffixes (e.g., `_sbs`, `_lrrl`, `_spatial`, `_portrait`, `_x`) to the default filename. This makes identifying and organizing exported files significantly easier.
+- Shortened Default Sequence Filename:
+  Adjusted the default suffix for video presets when exporting multiple selected keyframes from `"sequence"` to `"seq"`, preventing file names from becoming overly long.
+
+--------------------------------------------------
+
 SplatStereo v1.5.5 リリースノート / Release Notes (2026.06.08)
+
 
 【v1.5.5 新機能・改善点】
 - サイドバーおよび主要操作ボタンへのツールチップ表示とショートカットキー案内の追加：

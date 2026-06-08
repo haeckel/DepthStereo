@@ -1944,13 +1944,32 @@ struct WebViewPreview: NSViewRepresentable {
             
             let baseName = AppSettings.shared.currentProjectURL?.deletingPathExtension().lastPathComponent ?? url?.deletingPathExtension().lastPathComponent ?? "capture"
             
+            let suffix: String
+            if isSpatialPhotoActive {
+                suffix = "_spatial"
+            } else if isPortraitPhotoActive {
+                suffix = "_portrait"
+            } else {
+                let baseSuffix: String
+                switch self.parent.stereoMode {
+                case 0: baseSuffix = "_sbs"
+                case 1: baseSuffix = "_lrrl"
+                case 2: baseSuffix = "_ana_dubois"
+                case 3: baseSuffix = "_ana_color"
+                case 4: baseSuffix = "_ana_gray"
+                case 5: baseSuffix = "_intl"
+                default: baseSuffix = "_2d"
+                }
+                suffix = baseSuffix + (self.parent.isSwapped ? "_x" : "")
+            }
+            
             if isSpatialPhotoActive || isPortraitPhotoActive {
                 if #available(macOS 11.0, *) {
                     savePanel.allowedContentTypes = [.heic]
                 } else {
                     savePanel.allowedFileTypes = ["heic"]
                 }
-                savePanel.nameFieldStringValue = baseName + ".heic"
+                savePanel.nameFieldStringValue = baseName + suffix + ".heic"
                 self.saveAccessoryController = nil
                 savePanel.accessoryView = nil
             } else {
@@ -1959,9 +1978,9 @@ struct WebViewPreview: NSViewRepresentable {
                 } else {
                     savePanel.allowedFileTypes = ["png"]
                 }
-                savePanel.nameFieldStringValue = baseName + ".png"
+                savePanel.nameFieldStringValue = baseName + suffix + ".png"
                 
-                let controller = SaveAccessoryController(savePanel: savePanel, baseName: baseName)
+                let controller = SaveAccessoryController(savePanel: savePanel, baseName: baseName + suffix)
                 self.saveAccessoryController = controller
                 savePanel.accessoryView = controller.getView()
             }

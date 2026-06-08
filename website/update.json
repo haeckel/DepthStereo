@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.5.5",
+  "latest_version": "1.5.6",
   "release_date": "2026/06/08",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.5.5 アップデート】\n・インスペクターサイドバーや主要な操作ボタン（左右スワップ、タイムライン表示、各種書き出し、ズーム、フォーカス、デプス、オフセット等）にホバーツールチップを追加し、各ボタンの機能名と対応するキーボードショートカットを視覚的に案内するように改善しました。\n・ツールチップがボタンやマウスカーソルと重なるのを防ぐため、表示位置（オフセット）を要素ごとに個別に調整し、Z軸の表示優先度（zIndex）を最適化しました。",
-    "en": "[SplatStereo 1.5.5 Update]\n- Added hover tooltips to the inspector sidebar and major control buttons (L/R Swap, Timeline Toggle, Exports, Zoom, Focus, Depth, Offset, etc.) to visually guide users with their function names and keyboard shortcuts.\n- Individually adjusted tooltip positions (offsets) and optimized display priority (z-index) to prevent overlap with mouse cursors and buttons."
+    "ja": "【SplatStereo 1.5.6 アップデート】\n・画像キャプチャ（PNG/HEIC）および動画書き出し（MP4/MOV）時、現在設定されているステレオモード、左右スワップ、空間ビデオ、ポートレート等の設定パラメータを自動判別し、デフォルトファイル名に適切なサフィックス（例: `_sbs`, `_lrrl`, `_spatial`, `_portrait`, `_x` 等）を自動付加するように改善しました。\n・タイムライン上の複数選択キーフレームに対する動画エクスポート時に、プリセット用デフォルト接尾辞を `\"sequence\"` から `\"seq\"` に短縮しました。",
+    "en": "[SplatStereo 1.5.6 Update]\n- Automatically detects active stereo mode, L/R swap state, spatial, or portrait settings during image capture (PNG/HEIC) and video export (MP4/MOV), appending appropriate suffixes (e.g. `_sbs`, `_lrrl`, `_spatial`, `_portrait`, `_x`) to default filenames.\n- Shortened default video preset suffix when exporting multiple selected keyframes from `\"sequence\"` to `\"seq\"`."
   },
   "minimum_supported_version": "1.0.0"
 }
