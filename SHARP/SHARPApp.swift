@@ -329,7 +329,7 @@ struct SplatStereoApp: App {
                     get: { menuModel.isShowingTimeline },
                     set: { AppSettings.shared.isShowingTimeline = $0 }
                 ))
-                .keyboardShortcut("t", modifiers: .command)
+                .keyboardShortcut("t", modifiers: [])
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Divider()
@@ -421,6 +421,14 @@ struct SplatStereoApp: App {
                 ))
                 .keyboardShortcut("x", modifiers: [])
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1))
+                
+                Button("menu_cycle_stereo_mode") {
+                    let current = AppSettings.shared.stereoMode
+                    let next = (current + 1) % 7
+                    AppSettings.shared.stereoMode = next
+                }
+                .keyboardShortcut("s", modifiers: [])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
                 
                 CommandMenu(String(localized: "menu_controls")) {

@@ -509,9 +509,24 @@ struct ContentView: View {
                 .keyboardShortcut("f", modifiers: [.command, .control])
                 
                 Button("") {
+                    NotificationCenter.default.post(name: NSNotification.Name("ToggleFullScreen"), object: nil)
+                }
+                .keyboardShortcut("f", modifiers: [])
+                
+                Button("") {
                     self.previewSelectedKeyframe()
                 }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
+                
+                Button("") {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerPreview"), object: nil)
+                }
+                .keyboardShortcut(.space, modifiers: [])
+                
+                Button("") {
+                    AppSettings.shared.isShowingTimeline.toggle()
+                }
+                .keyboardShortcut("t", modifiers: .command)
             }
             .opacity(0)
             .allowsHitTesting(false)

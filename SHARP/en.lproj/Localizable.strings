@@ -415,5 +415,6 @@
 "status_preparing_keyframes" = "Preparing keyframes...";
 "cannot_edit_multiple_keyframes" = "Cannot edit individually while multiple items are selected";
 "export_selected_video_dots" = "Export Selected...";
+"menu_cycle_stereo_mode" = "Cycle Stereo Mode";
 
 

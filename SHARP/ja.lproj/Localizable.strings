@@ -415,4 +415,5 @@
 "status_preparing_keyframes" = "キーフレームを準備中...";
 "cannot_edit_multiple_keyframes" = "複数選択中は個別に編集できません";
 "export_selected_video_dots" = "選択書き出し…";
+"menu_cycle_stereo_mode" = "立体視方式の切り替え";
 

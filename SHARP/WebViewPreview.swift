@@ -155,6 +155,15 @@ class DroppableWebView: WKWebView {
         if event.modifierFlags.contains(.command) {
             return false
         }
+        // 1文字（修飾キーなし）のショートカットキーをWKWebViewからアプリ側に確実にフォールバックさせる
+        if event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            if let chars = event.charactersIgnoringModifiers, !chars.isEmpty {
+                let key = chars.first
+                if key == " " || key == "f" || key == "t" || key == "s" || key == "x" || key == "X" {
+                    return false
+                }
+            }
+        }
         return super.performKeyEquivalent(with: event)
     }
 }
