@@ -706,6 +706,9 @@
     export {SwapFromNative};
     
     function PanmoveFromNative(mx,my,ns) {
+        if (controls) {
+            controls.swingPivot = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+        }
         if(ns==0){controls.handleMouseDownRotateset(mx,my);}
         else {controls.handleMouseMoveRotateset(mx,my);}
         stopTimer = 10;

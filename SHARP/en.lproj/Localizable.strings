@@ -417,4 +417,13 @@
 "export_selected_video_dots" = "Export Selected...";
 "menu_cycle_stereo_mode" = "Cycle Stereo Mode";
 
-
+/* AI Cinematic Director */
+"ai_director_title" = "AI Cinematic Director";
+"ai_director_desc" = "Auto-generate camera paths using AI.";
+"btn_generate_keyframes" = "Generate Camera Path";
+"btn_download_llm_model" = "Download AI Model (LLM)";
+"msg_loading_llm" = "Loading AI model...";
+"msg_llm_ready" = "AI model ready";
+"msg_generating_camera_path" = "Generating camera path...";
+"download_llm_title" = "Download AI Director Model";
+"download_llm_desc" = "To generate camera paths, you need to download a natural language AI model.";

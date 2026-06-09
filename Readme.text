@@ -1,3 +1,19 @@
+SplatStereo v1.6.1 リリースノート / Release Notes (2026.06.09)
+
+【v1.6.1 新機能・改善点】
+- マウスドラッグ時のスイング制御の改善：
+  3DGSモデルのスイング操作時に、設定された「スイング支点（ピボット）」に基づいてカメラの回転中心を動的にシフトし、回転後に元の注視点へシームレスに復元する仕様を導入しました。これにより、スイング支点を変更した状態でもマウス操作でスムーズかつ直感的な3D回転が可能になりました。
+- マニュアル・ドキュメント類の同期更新：
+  オンラインマニュアル（日本語・英語）およびユーザーマニュアルに、マウススイング制御改善の更新情報を追記しました。
+
+[v1.6.1 New Features & Improvements]
+- Improved Mouse Swing Controls:
+  Introduced dynamic camera rotation center shifting based on the active "Swing Pivot" during 3DGS swing interactions, seamlessly restoring the original target after rotation. This enables smooth and intuitive mouse-dragged 3D rotation even when the swing pivot is adjusted.
+- Synchronized Manuals & Documentation:
+  Updated online manuals (Japanese & English) and the user manual to reflect the improved mouse swing controls.
+
+--------------------------------------------------
+
 SplatStereo v1.6.0 リリースノート / Release Notes (2026.06.08)
 
 【v1.6.0 新機能・改善点】

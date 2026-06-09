@@ -417,3 +417,13 @@
 "export_selected_video_dots" = "選択書き出し…";
 "menu_cycle_stereo_mode" = "立体視方式の切り替え";
 
+/* AI Cinematic Director */
+"ai_director_title" = "AIディレクター";
+"ai_director_desc" = "カメラワークをAIで自動生成します。";
+"btn_generate_keyframes" = "カメラワークを生成";
+"btn_download_llm_model" = "AIモデル（LLM）をダウンロード";
+"msg_loading_llm" = "AIモデルをロード中...";
+"msg_llm_ready" = "AIモデル準備完了";
+"msg_generating_camera_path" = "カメラパスを生成中...";
+"download_llm_title" = "AIディレクター用モデルのダウンロード";
+"download_llm_desc" = "カメラワークを生成するには、自然言語処理用のAIモデルをダウンロードする必要があります。";

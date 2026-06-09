@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.6.0",
-  "release_date": "2026/06/08",
+  "latest_version": "1.6.1",
+  "release_date": "2026/06/09",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.6.0 アップデート】\n・単キーショートカットの追加：左右スワップ（X）に加え、再生/停止（Space）、フルスクリーン（F）、タイムライン開閉（T）、立体視モード切替（S）を追加しました。\n・オンラインマニュアルの更新：追加された新しいショートカットキーの一覧をマニュアルへ反映しました。\n・Webサイトのキャッシュ対策：更新履歴が正しく表示されるようキャッシュバスターを導入しました。\n・開発ストーリーリンクの多言語対応：英語版Webサイトから英語翻訳版note記事へのリンクに修正しました。",
-    "en": "[SplatStereo 1.6.0 Update]\n- Added Single-Key Shortcuts: Introduced Play/Stop (Space), Full Screen (F), Toggle Timeline (T), and Cycle Stereo Mode (S) in addition to L/R Swap (X).\n- Updated Manuals: Reflected the newly introduced shortcuts in the user manual and online help.\n- Web Cache Prevention: Introduced a cache buster query (?v=1.6.0) to index.html to resolve caching issues.\n- Multilingual Story Links: Corrected the development story link on the English site to point to the English note article."
+    "ja": "【SplatStereo 1.6.1 アップデート】\n・マウスドラッグ時のスイング制御の改善：スイング支点を設定した状態でも、ドラッグ操作による3D回転が破綻せずスムーズに行えるよう、カメラ回転中心を動的にシフトし、回転終了後に元の注視点をシームレスに復元する制御方式を導入しました。",
+    "en": "[SplatStereo 1.6.1 Update]\n- Improved Mouse Swing Controls: Introduced a control scheme that dynamically shifts the camera's rotation center during drag operations and seamlessly restores the original target afterwards, ensuring smooth 3D rotation even when a custom swing pivot is configured."
   },
   "minimum_supported_version": "1.0.0"
 }

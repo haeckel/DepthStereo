@@ -28,7 +28,7 @@ extension UTType {
     static var ksplat: UTType { UTType(filenameExtension: "ksplat")! }
 }
 struct Bookmark: Identifiable, Codable, Equatable {
-    let id: UUID
+    var id: UUID
     let thumbnail: Data? // Base64 or raw data
     var position: [Double]
     var target: [Double]
@@ -815,6 +815,7 @@ struct ContentView: View {
                                 .help(String(localized: "menu_add_keyframe") + " (⌘K)")
                                 .disabled(isPreviewing)
                                 .opacity(isPreviewing ? 0.6 : 1.0)
+                                
                                 
                                 Divider()
                                     .padding(.vertical, 4)
@@ -4596,6 +4597,29 @@ extension ContentView {
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
+                                    Text("video_swing_pivot")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: exportSwingPivot != 0.0) {
+                                        exportSwingPivot = 0.0
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                    NumericInput(value: $exportSwingPivot, range: 0.0...1.0, format: "%.2f") {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                }
+                                Slider(value: $exportSwingPivot, in: 0.0...1.0, step: 0.01, onEditingChanged: { editing in
+                                    if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
+                                    else {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                })
+                                .tint(.brightPurple)
+                            }
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
                                     Text("camera_roll")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
@@ -5230,29 +5254,7 @@ extension ContentView {
 
 
                     
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("video_swing_pivot")
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            ResetButton(isModified: exportSwingPivot != 0.0) {
-                                exportSwingPivot = 0.0
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                            NumericInput(value: $exportSwingPivot, range: 0.0...1.0, format: "%.2f") {
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        }
-                        Slider(value: $exportSwingPivot, in: 0.0...1.0, step: 0.01, onEditingChanged: { editing in
-                            if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
-                            else {
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        })
-                        .tint(.brightPink)
-                    }
-                    
+
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text("bookmark_duration")
@@ -6820,3 +6822,4 @@ extension Notification.Name {
     static let undoApplyCameraTheta = Notification.Name("undoApplyCameraTheta")
     static let undoApplyCameraPhi = Notification.Name("undoApplyCameraPhi")
 }
+

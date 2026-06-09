@@ -102,6 +102,8 @@ class OrbitControls extends Controls {
 
 		this.state = _STATE.NONE;
 
+		this.swingPivot = 0.0;
+
 		/**
 		 * The focus point of the controls, the `object` orbits around this.
 		 * It can be updated manually at any point to change the focus of the controls.
@@ -1121,6 +1123,29 @@ class OrbitControls extends Controls {
 
 		const element = this.domElement;
 
+		// --- Swing Pivot Application Start ---
+		const s = this.swingPivot || 0.0;
+		let pivotDist = 0;
+		let originalTarget = null;
+		let distance = 0;
+
+		if (Math.abs(s) > 0.001) {
+			const currentDir = new Vector3().subVectors(this.target, this.object.position);
+			distance = currentDir.length();
+			currentDir.normalize();
+
+			if (s >= 0.0) {
+				pivotDist = Math.pow(s, 1.5) * distance * 20.0;
+			} else {
+				pivotDist = Math.max(-0.98, s) * distance;
+			}
+
+			originalTarget = this.target.clone();
+			const pivotPos = this.target.clone().addScaledVector(currentDir, pivotDist);
+			this.target.copy(pivotPos);
+		}
+		// --- Swing Pivot Application End ---
+
 		this._rotateLeft( _twoPI * this._rotateDelta.x / element.clientHeight ); // yes, height
 
 		this._rotateUp( _twoPI * this._rotateDelta.y / element.clientHeight );
@@ -1128,6 +1153,14 @@ class OrbitControls extends Controls {
 		this._rotateStart.copy( this._rotateEnd );
 
 		this.update();
+
+		// --- Swing Pivot Restoration Start ---
+		if (Math.abs(s) > 0.001 && originalTarget !== null) {
+			const newDir = new Vector3().subVectors(this.target, this.object.position).normalize();
+			this.target.copy(this.object.position).addScaledVector(newDir, distance);
+			this.update();
+		}
+		// --- Swing Pivot Restoration End ---
 
 	}
 
