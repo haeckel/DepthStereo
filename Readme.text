@@ -1,3 +1,29 @@
+SplatStereo v1.6.2 リリースノート / Release Notes (2026.06.15)
+
+【v1.6.2 新機能・改善点】
+- スイング支点（ピボット）調整時のカメラ挙動の改善：
+  スイング支点を調整した際にカメラの距離（ズーム）が変化してしまったり、ターゲット位置がドリフトしたりする問題を解消し、常に一貫した物理的距離を維持できるようにしました。
+- 立体視（ステレオ）プレビューの安定化：
+  スイングピボット調整によってカメラ注視点がシフトした場合でも、左右カメラの適切な輻輳（焦点距離）を維持し、立体視プレビューが破綻（視差崩壊）しないよう制御を最適化しました。
+  また、カメラズーム（camera.zoom）値をステレオサイズ算出へ正しく連動させ、ズーム操作時でも視差が崩れずにプレビュー表示されるように修正しました。
+- 初期パラメータ同期の強化：
+  3DGSビューア読み込み直後に、Swift側からカメラ回転角やスイング支点などの初期パラメータが確実に同期されるよう起動フローを最適化しました。
+- エクスポート設定のUndo/Redo改善：
+  動画書き出し設定画面におけるスイング支点スライダーのUndo（元に戻す）およびRedo（やり直す）操作を正常化し、キーフレームやブックマークパラメータとの同期漏れを修正しました。
+
+[v1.6.2 New Features & Improvements]
+- Resolved Camera Zoom & Position Offsets during Swing Pivot Adjustments:
+  Fixed an issue where modifying the Swing Pivot caused unintended camera distance offsets or target drift, maintaining consistent spatial trajectories.
+- Stabilized Stereoscopic Rendition:
+  Maintained proper convergence distance (subject distance) under active Swing Pivot offsets to prevent stereoscopic window degradation. 
+  Integrated camera zoom factors natively into stereo width calculations to preserve the 3D window layout during pinch/scroll zoom operations.
+- Enhanced Startup Parameter Synchronization:
+  Guaranteed successful dispatch of initial camera parameters (angles, swing pivot) from the Swift host to the JavaScript renderer immediately upon viewer load.
+- Corrected Export Settings Undo/Redo:
+  Fixed the export-specific Swing Pivot slider behavior to properly register Undo/Redo operations and synchronize with timeline keyframes and bookmarks.
+
+--------------------------------------------------
+
 SplatStereo v1.6.1 リリースノート / Release Notes (2026.06.09)
 
 【v1.6.1 新機能・改善点】

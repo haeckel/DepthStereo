@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.6.1",
-  "release_date": "2026/06/09",
+  "latest_version": "1.6.2",
+  "release_date": "2026/06/15",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.6.1 アップデート】\n・マウスドラッグ時のスイング制御の改善：スイング支点を設定した状態でも、ドラッグ操作による3D回転が破綻せずスムーズに行えるよう、カメラ回転中心を動的にシフトし、回転終了後に元の注視点をシームレスに復元する制御方式を導入しました。",
-    "en": "[SplatStereo 1.6.1 Update]\n- Improved Mouse Swing Controls: Introduced a control scheme that dynamically shifts the camera's rotation center during drag operations and seamlessly restores the original target afterwards, ensuring smooth 3D rotation even when a custom swing pivot is configured."
+    "ja": "【SplatStereo 1.6.2 アップデート】\n・スイング支点（ピボット）調整時におけるカメラズーム・位置ズレの問題を解消し、スイング中のターゲット位置のドリフトを抑制しました。\n・立体視（ステレオ）プレビューの安定化：スイングピボット変更時でも適切な輻輳（焦点距離）を維持し、さらにカメラズームがステレオ表示サイズへ正確に連動するよう改善しました。\n・起動時のパラメータ同期と、動画エクスポート設定内のスイング支点スライダーに対するUndo/Redo処理の動作信頼性を大幅に向上させました。",
+    "en": "[SplatStereo 1.6.2 Update]\n- Resolved camera distance (zoom) offsets and target position drift during Swing Pivot adjustments.\n- Stabilized stereoscopic preview rendering: maintains proper convergence distance even under active pivot offsets and ensures correct camera zoom integration.\n- Greatly improved initial parameter synchronization on viewer load, and fixed Undo/Redo registration for the export-specific Swing Pivot slider."
   },
   "minimum_supported_version": "1.0.0"
 }

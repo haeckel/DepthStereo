@@ -1054,7 +1054,12 @@
 
             // 水平スイング / 垂直スイング / 固定位置 のスライダー処理
             if (params.cameraTheta !== undefined || params.cameraPhi !== undefined || params.swingPivot !== undefined) {
+                // DEBUG: ブロック入口ログ
+                console.log(`[SWING_DEBUG_ENTRY] cameraTheta=${params.cameraTheta}, cameraPhi=${params.cameraPhi}, swingPivot=${params.swingPivot}, hasTarget=${!!window.trueModelTarget}, hasControls=${!!controls}, baseDistance=${window.baseDistance}, currentSwingPivot=${window.currentSwingPivot}`);
                 if (controls && camera && window.trueModelTarget) {
+                    // 最新値を上書きする前に以前の値を保存
+                    const prevSwingPivot = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+
                     // 最新値を保存
                     if (params.swingPivot !== undefined) window.currentSwingPivot = parseFloat(params.swingPivot);
 
@@ -1068,7 +1073,7 @@
                         if (!window.isSliderAdjusting || window._lastAppliedTheta === undefined) {
                             window._lastAppliedTheta = window.baseTheta;
                             window._lastAppliedPhi = window.basePhi;
-                            window._lastAppliedSwingPivot = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
+                            window._lastAppliedSwingPivot = prevSwingPivot;
                         }
 
                         // 前回適用した値との差分をチェック
@@ -1093,6 +1098,9 @@
                                 pivotDist = clampedS * baseR;
                             }
                             const R = baseR + pivotDist; // カメラ〜pivot 間の距離
+                            
+                            // DEBUG: スイング支点反映の調査ログ
+                            console.log(`[SWING_DEBUG] s=${s.toFixed(4)}, baseR=${baseR.toFixed(4)}, pivotDist=${pivotDist.toFixed(4)}, R=${R.toFixed(4)}, newTheta=${(newTheta*180/Math.PI).toFixed(2)}°, baseTheta=${(window.baseTheta*180/Math.PI).toFixed(2)}°, isSliderAdj=${window.isSliderAdjusting}`);
 
                             // ベース look 方向（target → camera）: baseTheta/basePhi から計算（不変）
                             const baseSinPhi = Math.sin(window.basePhi);
@@ -1126,9 +1134,9 @@
 
                             const newCamPos = pivotPos.clone().add(newCamOffset);
 
-                            // 新しい look 先 = pivot の反対側（pivot を通り抜けて R 先）
+                            // 新しい look 先: カメラから被写体距離（baseR）先の点（applyFrame swing と同一設計）
                             const newLookDir = new THREE.Vector3().subVectors(pivotPos, newCamPos).normalize();
-                            const newTarget = newCamPos.clone().addScaledVector(newLookDir, R);
+                            const newTarget = newCamPos.clone().addScaledVector(newLookDir, baseR);
 
                             // カメラとターゲットを更新（trueModelTarget は変更しない）
                             camera.position.copy(newCamPos);
@@ -2299,8 +2307,8 @@
             }
             const jumpDist = camera.position.distanceTo(controls.target);
             window.baseDistance = Math.max(0.1, jumpDist);
-            window.currentSwingPivot = 0.0;
-            window._lastSyncedSwingPivot = 0.0;
+            window.currentSwingPivot = b.swingPivot !== undefined ? parseFloat(b.swingPivot) : 0.0;
+            window._lastSyncedSwingPivot = b.swingPivot !== undefined ? parseFloat(b.swingPivot) : 0.0;
             if (window.trueModelTarget) {
                 window.trueModelTarget.copy(controls.target);
             }
@@ -2534,12 +2542,7 @@
                 window.basePhi   = controls._spherical.phi;
             }
             const dist = camera.position.distanceTo(controls.target);
-            const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
-            if (s >= 0.0) {
-                window.baseDistance = Math.max(0.1, dist / (1.0 + Math.pow(s, 1.5) * 20.0));
-            } else {
-                window.baseDistance = Math.max(0.1, dist / (1.0 + Math.max(-0.98, s)));
-            }
+            window.baseDistance = Math.max(0.1, dist);
         }
         window.isSliderAdjusting = false;
     }
@@ -3263,15 +3266,7 @@
                       window.baseQuatInverse = controls._quatInverse.clone();
                       
                       const R = camera.position.distanceTo(controls.target);
-                      const s = window.currentSwingPivot !== undefined ? window.currentSwingPivot : 0.0;
-                      let distance;
-                      if (s >= 0.0) {
-                          distance = R / (1.0 + Math.pow(s, 1.5) * 20.0);
-                      } else {
-                          let clampedS = Math.max(-0.98, s);
-                          distance = R / (1.0 + clampedS);
-                      }
-                      window.baseDistance = Math.max(0.1, distance);
+                      window.baseDistance = Math.max(0.1, R);
                   }
                   
                   // Sync params back to Swift UI when controls move
@@ -3413,6 +3408,10 @@
             }
             
             var distance = this._center.distanceTo(camera.position);
+            // スイング支点で target がズレている場合でも、ステレオ焦点は本来の被写体距離（baseDistance）を維持する
+            if (window.baseDistance) {
+                distance = window.baseDistance;
+            }
             
             // 2. camera.zoom を size の計算に正しく反映して、ズーム時のステレオウィンドウの崩れを解消
             var zoom = camera.zoom || 1.0;

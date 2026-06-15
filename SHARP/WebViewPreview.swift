@@ -520,7 +520,7 @@ struct WebViewPreview: NSViewRepresentable {
         let wasPreviewing = coord.lastWasPreviewing
         let wasExporting = coord.lastWasExporting
         
-        let forceParamUpdate = (wasPreviewing && !isPreviewing) || (wasExporting && !isExportingVideo)
+        let forceParamUpdate = (wasPreviewing && !isPreviewing) || (wasExporting && !isExportingVideo) || coord.needsInitialSync
         
         // Immediate stop to prevent the animation loop from overwriting the upcoming parameter sync.
         // This ensures that when the JS engine stops, it doesn't perform one last frame update 
@@ -666,9 +666,10 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedIsSwapped != isSwapped || forceParamUpdate { changedParams["isSwapped"] = isSwapped; coord.lastSyncedIsSwapped = isSwapped }
         if coord.lastSyncedRoll != roll || forceParamUpdate { changedParams["roll"] = roll; coord.lastSyncedRoll = roll; coord.lastParamSentTimes["roll"] = Date() }
         if coord.hasReceivedInitialCameraParams {
-            if coord.lastSyncedCameraTheta != cameraTheta || forceParamUpdate { changedParams["cameraTheta"] = cameraTheta; coord.lastSyncedCameraTheta = cameraTheta }
-            if coord.lastSyncedCameraPhi != cameraPhi || forceParamUpdate { changedParams["cameraPhi"] = cameraPhi; coord.lastSyncedCameraPhi = cameraPhi }
-            if coord.lastSyncedSwingPivot != config.swingPivot || forceParamUpdate { changedParams["swingPivot"] = config.swingPivot; coord.lastSyncedSwingPivot = config.swingPivot }
+            let forceCameraParamUpdate = forceParamUpdate || coord.needsInitialCameraSync
+            if coord.lastSyncedCameraTheta != cameraTheta || forceCameraParamUpdate { changedParams["cameraTheta"] = cameraTheta; coord.lastSyncedCameraTheta = cameraTheta }
+            if coord.lastSyncedCameraPhi != cameraPhi || forceCameraParamUpdate { changedParams["cameraPhi"] = cameraPhi; coord.lastSyncedCameraPhi = cameraPhi }
+            if coord.lastSyncedSwingPivot != config.swingPivot || forceCameraParamUpdate { changedParams["swingPivot"] = config.swingPivot; coord.lastSyncedSwingPivot = config.swingPivot }
         }
         if coord.lastSyncedZoomSensitivity != zoomSensitivity || forceParamUpdate { changedParams["zoomSensitivity"] = zoomSensitivity; coord.lastSyncedZoomSensitivity = zoomSensitivity }
         if coord.lastSyncedBackgroundColor != backgroundColor || forceParamUpdate { changedParams["backgroundColor"] = backgroundColor; coord.lastSyncedBackgroundColor = backgroundColor }
@@ -707,11 +708,19 @@ struct WebViewPreview: NSViewRepresentable {
                 // Commit the state change ONLY after we successfully triggered the sync
                 coord.lastWasPreviewing = isPreviewing
                 coord.lastWasExporting = isExportingVideo
+                coord.needsInitialSync = false
+                if coord.hasReceivedInitialCameraParams {
+                    coord.needsInitialCameraSync = false
+                }
             }
         } else {
             // Even if no sync happened, keep the state tracker updated for cases where we are already in sync
             coord.lastWasPreviewing = isPreviewing
             coord.lastWasExporting = isExportingVideo
+            coord.needsInitialSync = false
+            if coord.hasReceivedInitialCameraParams {
+                coord.needsInitialCameraSync = false
+            }
         }
 
 
@@ -1067,6 +1076,8 @@ struct WebViewPreview: NSViewRepresentable {
             queryString += "&contrast=\(activeCo)"
 
             self.hasReceivedInitialCameraParams = false
+            self.needsInitialSync = true
+            self.needsInitialCameraSync = true
 
             if let plyURL = parent.url {
                 // Start security-scoped access so the app process can read this file after page load.
@@ -1121,6 +1132,8 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedCameraPhi: Double = -999.0
         var hasReceivedInitialCameraParams: Bool = false
         var lastSyncedSwingPivot: Double = -999.0
+        var needsInitialSync: Bool = true
+        var needsInitialCameraSync: Bool = true
         
         var autoCaptureWorkItem: DispatchWorkItem?
         var lastProcessedReloadSignal = false

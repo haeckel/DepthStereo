@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo ヘルプ - 公式マニュアル (v1.6.1)</title>
+    <title>SplatStereo ヘルプ - 公式マニュアル (v1.6.2)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1136,7 +1136,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.6.1)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.6.2)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
@@ -1217,7 +1217,7 @@ footer {
                         <li><strong>ズーム (FOV):</strong> 視野角（FOV）を変更します。トラックパッドのピンチ操作やホイールによるズーム操作が完了したタイミング（<code>onZoomInteractionEnded</code>）でオートセーブが走り、設定が確実に保存されます。ズーム操作時にも左右のステレオウィンドウが崩れず、完璧な立体プレビューが維持されるようにWebGL連携が劇的に改善されています。</li>
                         <li><strong>カメラロール (Roll):</strong> カメラの傾き（水平）を微調整します。</li>
                         <li><strong>モデル位置 (Offset):</strong> 3Dモデル自体を前後・左右・上下にオフセット移動させ、空間を再配置します。</li>
-                        <li><strong>スイング支点 (スイングピボット):</strong> カメラがスイングする際の物理的な支点位置を調整するスライダーです。v1.5.4より、設定範囲が実用的な <strong>0.0〜1.0</strong> （デフォルトは0.5、0.0で手前側・1.0で奥側を基準に回転）へと最適化され、より直感的に操作可能となりました。さらにv1.6.1では、3DGSモデルのスイング操作（マウスドラッグ）時に、設定されたスイング支点（ピボット）に基づいてカメラの回転中心を動的にシフトし、回転後に元の注視点へとシームレスに復元する仕様を導入しました。これにより、スイング支点を変更した状態でもマウス操作でスムーズかつ直感的な3D回転が可能になりました。</li>
+                        <li><strong>スイング支点 (スイングピボット):</strong> カメラがスイングする際の物理的な支点位置を調整するスライダーです。v1.5.4より、設定範囲が実用的な <strong>0.0〜1.0</strong> （デフォルトは0.5、0.0で手前側・1.0で奥側を基準に回転）へと最適化され、より直感的に操作可能となりました。さらにv1.6.1では、3DGSモデルのスイング操作（マウスドラッグ）時に、設定されたスイング支点（ピボット）に基づいてカメラの回転中心を動的にシフトし、回転後に元の注視点へとシームレスに復元する仕様を導入しました。これにより、スイング支点を変更した状態でもマウス操作でスムーズかつ直感的な3D回転が可能になりました。また、v1.6.2ではスイング支点調整中にカメラの距離やターゲットが意図せずズレてしまう問題を解消し、ズームイン時や立体視（ステレオ）表示時でも視差が崩壊しないよう安定性を大幅に向上させました。</li>
                     </ul>
 
                     <h4>4.5 装飾とその他の表示設定</h4>

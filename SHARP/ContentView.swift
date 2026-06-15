@@ -1482,6 +1482,14 @@ struct ContentView: View {
                 self.registerCameraPhiUndo(from: old, to: val)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .undoApplyExportSwingPivot)) { notification in
+            if let val = notification.object as? Double {
+                let old = self.exportSwingPivot
+                self.exportSwingPivot = val
+                self.syncSelectedKeyframeFromGlobalSettings()
+                self.registerExportSwingPivotUndo(from: old, to: val)
+            }
+        }
         .onChange(of: settings.focus) { oldValue, newValue in
             if isAutofocusActive {
                 isAutofocusActive = false
@@ -1860,6 +1868,12 @@ struct ContentView: View {
     private func registerCameraPhiUndo(from oldValue: Double, to newValue: Double) {
         undoManager?.registerUndo(withTarget: undoManager!) { _ in
             NotificationCenter.default.post(name: .undoApplyCameraPhi, object: oldValue)
+        }
+    }
+
+    private func registerExportSwingPivotUndo(from oldValue: Double, to newValue: Double) {
+        undoManager?.registerUndo(withTarget: undoManager!) { _ in
+            NotificationCenter.default.post(name: .undoApplyExportSwingPivot, object: oldValue)
         }
     }
 
@@ -4612,6 +4626,17 @@ extension ContentView {
                                 Slider(value: $exportSwingPivot, in: 0.0...1.0, step: 0.01, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
                                     else {
+                                        if let oldValue = initialSliderValues["exportSwingPivot"] {
+                                            let newValue = exportSwingPivot
+                                            if oldValue != newValue {
+                                                self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "exportSwingPivot")
+                                        }
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            captureBookmarkSignal += 1
+                                        }
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 })
@@ -6821,5 +6846,6 @@ extension Notification.Name {
     static let undoApplyBookmarks = Notification.Name("undoApplyBookmarks")
     static let undoApplyCameraTheta = Notification.Name("undoApplyCameraTheta")
     static let undoApplyCameraPhi = Notification.Name("undoApplyCameraPhi")
+    static let undoApplyExportSwingPivot = Notification.Name("undoApplyExportSwingPivot")
 }
 
