@@ -1,4 +1,21 @@
+SplatStereo v1.6.3 リリースノート / Release Notes (2026.06.16)
+
+【v1.6.3 新機能・改善点】
+- 動画・画像書き出し時のカスタム解像度（数値入力）機能の追加：
+  動画および画像エクスポート時の解像度設定に「数値入力（カスタム）」オプションを搭載し、1眼長辺を 256px〜3840px の範囲でピクセル単位で任意指定できるようにしました。
+- エクスポート解像度の表記整理：
+  解像度の選択肢を「720p(HD)」「1080p(FHD)」「2160p(4K)」「数値入力」に変更し、より直感的に選択できるように整理しました。
+
+[v1.6.3 New Features & Improvements]
+- Added Custom Export Resolution Input:
+  Introduced a "Custom Input" option for both image and video export dimensions, allowing users to define arbitrary output sizes (256px to 3840px per-eye long-side).
+- Reorganized Resolution Dropdown Labels:
+  Renamed the resolution selector options to "720p(HD)", "1080p(FHD)", "2160p(4K)", and "Custom Input" for clearer selection.
+
+--------------------------------------------------
+
 SplatStereo v1.6.2 リリースノート / Release Notes (2026.06.15)
+
 
 【v1.6.2 新機能・改善点】
 - スイング支点（ピボット）調整時のカメラ挙動の改善：

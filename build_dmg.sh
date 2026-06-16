@@ -10,7 +10,7 @@ cd "${PROJECT_DIR}"
 DERIVED_DATA_PATH="build_derived"
 APP_NAME="SplatStereo.app"
 RELEASE_DIR="${DERIVED_DATA_PATH}/Build/Products/Release"
-DMG_NAME="SplatStereo_v1.6.2.dmg"
+DMG_NAME="SplatStereo_v1.6.3.dmg"
 
 echo "=== Cleaning previous build artifacts ==="
 rm -rf "${DERIVED_DATA_PATH}"
@@ -28,7 +28,7 @@ if [ -d "${RELEASE_DIR}/${APP_NAME}" ]; then
   echo "Found ${APP_NAME} in Release directory. Creating DMG..."
   
   create-dmg \
-    --volname "SplatStereo v1.6.2" \
+    --volname "SplatStereo v1.6.3" \
     --window-pos 200 120 \
     --window-size 600 400 \
     --icon-size 100 \

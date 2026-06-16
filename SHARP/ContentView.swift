@@ -428,10 +428,12 @@ struct ContentView: View {
 
     @State fileprivate var exportFPS: Int = 30
     @State fileprivate var exportResolution = "720p"
+    @State fileprivate var customExportVideoLongSide: Double = 1920
     @State fileprivate var exportSpatialVideo = false
     @State fileprivate var exportSpatialPhoto = false
     @State fileprivate var exportPortraitPhoto = false
-    @State fileprivate var imageExportResolution = "4K"
+    @State fileprivate var imageExportResolution = "2160p"
+    @State fileprivate var customExportImageLongSide: Double = 3840
     @State fileprivate var isPreviewing = false
     @State fileprivate var isIndividualExportMode = false
     @State fileprivate var previewTimer: Timer? = nil
@@ -924,7 +926,7 @@ struct ContentView: View {
                                         .foregroundColor(.primary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     
-                                    HStack(spacing: 8) {
+                                    VStack(alignment: .leading, spacing: 12) {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text("video_res")
                                                 .appSemanticFont(.headline, weight: .bold)
@@ -932,12 +934,22 @@ struct ContentView: View {
                                                 get: { exportResolution },
                                                 set: { updateWithUndo(\.exportResolution, to: $0) }
                                             )) {
-                                                Text("720p").tag("720p")
-                                                Text("1080p").tag("1080p")
-                                                Text("4K").tag("4K")
+                                                Text("720p(HD)").tag("720p")
+                                                Text("1080p(FHD)").tag("1080p")
+                                                Text("2160p(4K)").tag("2160p")
+                                                Text("数値入力").tag("custom")
                                             }
                                             .pickerStyle(.menu)
                                             .labelsHidden()
+                                            
+                                            if exportResolution == "custom" {
+                                                HStack(spacing: 4) {
+                                                    NumericInput(value: $customExportVideoLongSide, range: 256...3840, format: "%.0f")
+                                                    Text("px (1眼長辺: 256〜3840)")
+                                                        .appSemanticFont(.caption)
+                                                        .foregroundColor(.secondary)
+                                                }
+                                            }
                                         }
                                         
                                         VStack(alignment: .leading, spacing: 4) {
@@ -1007,12 +1019,22 @@ struct ContentView: View {
                                                 .appSemanticFont(.headline, weight: .bold)
                                                 .foregroundColor(.primary)
                                             Picker("", selection: $imageExportResolution) {
-                                                Text("720p").tag("720p")
-                                                Text("1080p").tag("1080p")
-                                                Text("4K").tag("4K")
+                                                Text("720p(HD)").tag("720p")
+                                                Text("1080p(FHD)").tag("1080p")
+                                                Text("2160p(4K)").tag("2160p")
+                                                Text("数値入力").tag("custom")
                                             }
                                             .pickerStyle(.menu)
                                             .labelsHidden()
+                                            
+                                            if imageExportResolution == "custom" {
+                                                HStack(spacing: 4) {
+                                                    NumericInput(value: $customExportImageLongSide, range: 256...3840, format: "%.0f")
+                                                    Text("px (1眼長辺: 256〜3840)")
+                                                        .appSemanticFont(.caption)
+                                                        .foregroundColor(.secondary)
+                                                }
+                                            }
                                         }
                                         
                                         Toggle(isOn: $exportSpatialPhoto) {
@@ -1112,7 +1134,17 @@ struct ContentView: View {
                     let previewHeight = max(1.0, safeHeight - timelineHeight)
                     
                     let effectiveRatio = settings.displayMode != 0 ? (currentAspectRatio ?? (16.0 / 9.0)) : (safeWidth / previewHeight)
-                    let exportH: Double = (exportResolution == "720p" ? 720 : (exportResolution == "4K" ? 2160 : 1080))
+                    let exportH: Double = {
+                        switch exportResolution {
+                        case "720p": return 720
+                        case "2160p": return 2160
+                        case "custom":
+                            let maxDim = customExportVideoLongSide
+                            let baseRatio = Double(effectiveRatio)
+                            return (baseRatio >= 1.0) ? (maxDim / baseRatio) : maxDim
+                        default: return 1080
+                        }
+                    }()
                     let exportRatio: Double = {
                         if exportSpatialVideo {
                             switch settings.displayMode {
@@ -2210,11 +2242,12 @@ struct ContentView: View {
             let height: CGFloat
             
             if exportSpatialVideo {
-                // 空間ビデオの場合: 1眼分映像の最大長辺を 720p=1280px, 1080p=1920px, 4K=3840px とする
+                // 空間ビデオの場合: 1眼分映像の最大長辺を 720p=1280px, 1080p=1920px, 2160p=3840px, custom=指定値 とする
                 let maxDim: CGFloat
                 switch exportResolution {
                 case "720p": maxDim = 1280
-                case "4K": maxDim = 3840
+                case "2160p": maxDim = 3840
+                case "custom": maxDim = CGFloat(customExportVideoLongSide)
                 default: maxDim = 1920
                 }
                 
@@ -2240,11 +2273,26 @@ struct ContentView: View {
                 }
                 print("[Swift] 空間ビデオ書き出し解像度決定 (1眼分長辺 \(maxDim)px, 比率 \(ratio)) -> \(width)x\(height)")
             } else {
-                // 通常ビデオ(Side-by-Side等)の場合: 映像の縦（高さ）を 720p=720px, 1080p=1080px, 4K=2160px に一致させる
+                // 通常ビデオ(Side-by-Side等)の場合: 映像の縦（高さ）を 720p=720px, 1080p=1080px, 2160p=2160px に一致させる
                 let h: CGFloat
                 switch exportResolution {
                 case "720p": h = 720
-                case "4K": h = 2160
+                case "2160p": h = 2160
+                case "custom":
+                    let maxDim = CGFloat(customExportVideoLongSide)
+                    let baseRatio: CGFloat
+                    switch settings.displayMode {
+                    case 1: baseRatio = 16.0 / 9.0
+                    case 2: baseRatio = 4.0 / 3.0
+                    case 3: baseRatio = 1.0
+                    case 4: baseRatio = 5.0 / 6.0
+                    case 5:
+                        let w = max(0.1, settings.customAspectWidth)
+                        let hVal = max(0.1, settings.customAspectHeight)
+                        baseRatio = CGFloat(w / hVal)
+                    default: baseRatio = 16.0 / 9.0
+                    }
+                    h = (baseRatio >= 1.0) ? round(maxDim / baseRatio) : maxDim
                 default: h = 1080
                 }
                 
@@ -2329,7 +2377,22 @@ struct ContentView: View {
             let height: CGFloat
             switch exportResolution {
             case "720p": height = 720
-            case "4K": height = 2160
+            case "2160p": height = 2160
+            case "custom":
+                let maxDim = CGFloat(customExportVideoLongSide)
+                let baseRatio: CGFloat
+                switch settings.displayMode {
+                case 1: baseRatio = 16.0 / 9.0
+                case 2: baseRatio = 4.0 / 3.0
+                case 3: baseRatio = 1.0
+                case 4: baseRatio = 5.0 / 6.0
+                case 5:
+                    let w = max(0.1, settings.customAspectWidth)
+                    let hVal = max(0.1, settings.customAspectHeight)
+                    baseRatio = CGFloat(w / hVal)
+                default: baseRatio = 16.0 / 9.0
+                }
+                height = (baseRatio >= 1.0) ? round(maxDim / baseRatio) : maxDim
             default: height = 1080
             }
             
@@ -6340,6 +6403,7 @@ extension ContentView {
             exportSpatialPhoto: $exportSpatialPhoto,
             exportPortraitPhoto: $exportPortraitPhoto,
             imageExportResolution: $imageExportResolution,
+            customExportImageLongSide: $customExportImageLongSide,
             isSharpMode: settings.isSharpMode,
             roll: $settings.roll,
             zoomSensitivity: $settings.zoomSensitivity,

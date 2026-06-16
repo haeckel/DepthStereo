@@ -221,6 +221,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var exportSpatialPhoto: Bool
     @Binding var exportPortraitPhoto: Bool
     @Binding var imageExportResolution: String
+    @Binding var customExportImageLongSide: Double
     let isSharpMode: Bool
     @Binding var roll: Double
     @Binding var zoomSensitivity: Double
@@ -301,7 +302,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isFullScreenPreview: Binding<Bool>, isAutoCapturingInitialKeyframe: Binding<Bool>, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, customExportImageLongSide: Binding<Double>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isFullScreenPreview: Binding<Bool>, isAutoCapturingInitialKeyframe: Binding<Bool>, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -314,6 +315,7 @@ struct WebViewPreview: NSViewRepresentable {
         self._exportSpatialPhoto = exportSpatialPhoto
         self._exportPortraitPhoto = exportPortraitPhoto
         self._imageExportResolution = imageExportResolution
+        self._customExportImageLongSide = customExportImageLongSide
         self.isSharpMode = isSharpMode
         self._roll = roll
         self._zoomSensitivity = zoomSensitivity
@@ -544,10 +546,24 @@ struct WebViewPreview: NSViewRepresentable {
             let height = currentHeight > 0 ? currentHeight : 600
             let aspect = width / height
             
-            // 選択された画像解像度設定(720p, 1080p, 4K)から動的に基準ピクセル数をマッピング
+            // 選択された画像解像度設定(720p, 1080p, 2160p)から動的に基準ピクセル数をマッピング
             let selectedRes = self.imageExportResolution
-            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
-            let sbsHeight: CGFloat = (selectedRes == "720p" ? 720 : (selectedRes == "1080p" ? 1080 : 2160))
+            let maxDimension: CGFloat
+            let sbsHeight: CGFloat
+            if selectedRes == "720p" {
+                maxDimension = 1280
+                sbsHeight = 720
+            } else if selectedRes == "2160p" {
+                maxDimension = 3840
+                sbsHeight = 2160
+            } else if selectedRes == "custom" {
+                maxDimension = CGFloat(self.customExportImageLongSide)
+                let oneEyeAspect = aspect / 2.0
+                sbsHeight = (oneEyeAspect >= 1.0) ? round(maxDimension / oneEyeAspect) : maxDimension
+            } else {
+                maxDimension = 1920
+                sbsHeight = 1080
+            }
             
             let targetWidth: Int
             let targetHeight: Int
@@ -2039,9 +2055,13 @@ struct WebViewPreview: NSViewRepresentable {
                             let sbsAspect = CGFloat(targetWidth) / CGFloat(targetHeight)
                             let singleAspect = sbsAspect / 2.0 // 片目あたりの正規アスペクト比
                             
-                            // 解像度設定(720p / 1080p / 4K)に連動して1眼分の最大長辺をマッピング
+                            // 解像度設定(720p / 1080p / 2160p)に連動して1眼分の最大長辺をマッピング
                             let selectedRes = self.parent.imageExportResolution
-                            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
+                            let maxDimension: CGFloat
+                            if selectedRes == "720p" { maxDimension = 1280 }
+                            else if selectedRes == "2160p" { maxDimension = 3840 }
+                            else if selectedRes == "custom" { maxDimension = CGFloat(self.parent.customExportImageLongSide) }
+                            else { maxDimension = 1920 }
                             let tw: Int
                             let th: Int
                             if singleAspect >= 1.0 {
@@ -2099,7 +2119,11 @@ struct WebViewPreview: NSViewRepresentable {
                             let singleAspect = sbsAspect / 2.0
                             
                             let selectedRes = self.parent.imageExportResolution
-                            let maxDimension: CGFloat = (selectedRes == "720p" ? 1280 : (selectedRes == "1080p" ? 1920 : 3840))
+                            let maxDimension: CGFloat
+                            if selectedRes == "720p" { maxDimension = 1280 }
+                            else if selectedRes == "2160p" { maxDimension = 3840 }
+                            else if selectedRes == "custom" { maxDimension = CGFloat(self.parent.customExportImageLongSide) }
+                            else { maxDimension = 1920 }
                             let tw: Int
                             let th: Int
                             if singleAspect >= 1.0 {
