@@ -610,6 +610,9 @@ struct ContentView: View {
                                             InspectorGridButton(titleKey: "aspect_5_6", iconName: nil, ratio: 5.0/6.0, isSelected: settings.displayMode == 4, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
                                                 updateSettingsWithUndo(\.displayMode, to: 4)
                                             }
+                                            InspectorGridButton(titleKey: "aspect_9_16", iconName: nil, ratio: 9.0/16.0, isSelected: settings.displayMode == 6, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
+                                                updateSettingsWithUndo(\.displayMode, to: 6)
+                                            }
                                             InspectorGridButton(titleKey: "aspect_custom", iconName: nil, ratio: -1, isSelected: settings.displayMode == 5, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
                                                 updateSettingsWithUndo(\.displayMode, to: 5)
                                             }
@@ -1152,6 +1155,7 @@ struct ContentView: View {
                             case 2: return 4.0 / 3.0
                             case 3: return 1.0
                             case 4: return 5.0 / 6.0
+                            case 6: return 9.0 / 16.0
                             default: return 16.0 / 9.0
                             }
                         } else {
@@ -1992,6 +1996,7 @@ struct ContentView: View {
             case 2: return 4.0 / 3.0
             case 3: return 1.0
             case 4: return 5.0 / 6.0
+            case 6: return 9.0 / 16.0
             case 5:
                 let w = max(0.1, settings.customAspectWidth)
                 let h = max(0.1, settings.customAspectHeight)
@@ -2257,6 +2262,7 @@ struct ContentView: View {
                 case 2: ratio = 4.0 / 3.0
                 case 3: ratio = 1.0
                 case 4: ratio = 5.0 / 6.0
+                case 6: ratio = 9.0 / 16.0
                 case 5:
                     let w = max(0.1, settings.customAspectWidth)
                     let h = max(0.1, settings.customAspectHeight)
@@ -2286,6 +2292,7 @@ struct ContentView: View {
                     case 2: baseRatio = 4.0 / 3.0
                     case 3: baseRatio = 1.0
                     case 4: baseRatio = 5.0 / 6.0
+                    case 6: baseRatio = 9.0 / 16.0
                     case 5:
                         let w = max(0.1, settings.customAspectWidth)
                         let hVal = max(0.1, settings.customAspectHeight)
@@ -2386,6 +2393,7 @@ struct ContentView: View {
                 case 2: baseRatio = 4.0 / 3.0
                 case 3: baseRatio = 1.0
                 case 4: baseRatio = 5.0 / 6.0
+                case 6: baseRatio = 9.0 / 16.0
                 case 5:
                     let w = max(0.1, settings.customAspectWidth)
                     let hVal = max(0.1, settings.customAspectHeight)
@@ -2403,6 +2411,7 @@ struct ContentView: View {
                 case 2: ratio = 4.0 / 3.0
                 case 3: ratio = 1.0
                 case 4: ratio = 5.0 / 6.0
+                case 6: ratio = 9.0 / 16.0
                 case 5:
                     let w = max(0.1, settings.customAspectWidth)
                     let h = max(0.1, settings.customAspectHeight)

@@ -409,6 +409,7 @@ struct SplatStereoApp: App {
                     Text("aspect_4_3").tag(2)
                     Text("aspect_1_1").tag(3)
                     Text("aspect_5_6").tag(4)
+                    Text("aspect_9_16").tag(6)
                     Text("aspect_custom").tag(5)
                 }
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
@@ -983,7 +984,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.6.3 (1.6.3)")
+                    Text("Version 1.6.4 (1.6.4)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

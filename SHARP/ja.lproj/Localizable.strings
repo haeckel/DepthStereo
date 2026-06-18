@@ -24,6 +24,7 @@
 "aspect_4_3" = "4:3";
 "aspect_1_1" = "1:1";
 "aspect_5_6" = "5:6";
+"aspect_9_16" = "9:16";
 "aspect_custom" = "数値入力";
 "stereo_2d" = "2D";
 "stereo_sbs" = "SBS";

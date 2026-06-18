@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.6.3",
-  "release_date": "2026/06/16",
+  "latest_version": "1.6.4",
+  "release_date": "2026/06/18",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.6.3 アップデート】\n・動画・画像書き出し時の解像度設定に「数値入力（カスタム解像度）」オプションを追加し、1眼あたりの長辺サイズを 256px〜3840px の間でピクセル単位で任意指定できるよう改善しました。\n・エクスポート解像度の表記を整理し、「720p(HD)」「1080p(FHD)」「2160p(4K)」「数値入力」に変更しました。",
-    "en": "[SplatStereo 1.6.3 Update]\n- Added a \"Custom Input\" option for both image and video export resolutions, allowing users to define arbitrary output dimensions (256px to 3840px per-eye long-side).\n- Reorganized and renamed the resolution selector labels to \"720p(HD)\", \"1080p(FHD)\", \"2160p(4K)\", and \"Custom Input\"."
+    "ja": "【SplatStereo 1.6.4 アップデート】\n・表示および動画書き出し時のアスペクト比設定に「9:16」オプションを追加し、スマートフォン向けの縦型動画などの制作を容易にしました。",
+    "en": "[SplatStereo 1.6.4 Update]\n- Added a \"9:16\" aspect ratio option for previews and video exports, simplifying the creation of vertical content for mobile platforms."
   },
   "minimum_supported_version": "1.0.0"
 }
