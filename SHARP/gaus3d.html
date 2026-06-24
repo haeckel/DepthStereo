@@ -812,6 +812,7 @@
     let currentBgMode = 0;
     let currentBackgroundColor = "#000000FF";
     let currentBackgroundColorBottom = "#333333FF";
+    let isHalfSBS = false;
 
     function SetBackgroundModeFromNative(mode, hex1, hex2) {
         currentBgMode = mode;
@@ -880,6 +881,11 @@
                 }
                 stType = params.stereoMode;
                 setstereomode();
+                needsUpdate = true;
+            }
+            
+            if (params.isHalfSBS !== undefined && params.isHalfSBS !== isHalfSBS) {
+                isHalfSBS = params.isHalfSBS;
                 needsUpdate = true;
             }
             
@@ -3564,7 +3570,11 @@
 
               var oldAspect = camera.aspect;
               if (StereoType < 0.5) { // SBS Only
-                  camera.aspect = oldAspect / 2.0;
+                  if (typeof isHalfSBS !== 'undefined' && isHalfSBS) {
+                      camera.aspect = oldAspect;
+                  } else {
+                      camera.aspect = oldAspect / 2.0;
+                  }
                   camera.updateProjectionMatrix();
               }
 

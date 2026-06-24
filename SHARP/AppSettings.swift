@@ -15,6 +15,7 @@ class AppSettings: ObservableObject {
     @Published var isSwapped: Bool = UserDefaults.standard.bool(forKey: "isSwapped") {
         didSet { UserDefaults.standard.set(isSwapped, forKey: "isSwapped") }
     }
+    @AppStorage("isHalfSBS") var isHalfSBS: Bool = false
     @Published var displayMode: Int = UserDefaults.standard.integer(forKey: "displayMode") {
         didSet { UserDefaults.standard.set(displayMode, forKey: "displayMode") }
     }

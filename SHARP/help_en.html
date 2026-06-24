@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.6.4)</title>
+    <title>SplatStereo Help - Official Manual (v1.6.5)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1136,7 +1136,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.6.4)</div>
+                <div class="lang-switch-info">English Manual (v1.6.5)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1197,7 +1197,7 @@ footer {
                     <p>Press the <kbd>S</kbd> key to quickly cycle through the following stereo modes.</p>
                     <ul class="feature-list">
                         <li><strong>2D:</strong> Standard flat rendering. The horizontal alignment offset bug in 2D mode has been completely resolved.</li>
-                        <li><strong>Side-by-Side (SBS) / LR-RL:</strong> Side-by-side or horizontally inverted stereoscopic views for VR headsets or naked-eye 3D viewing.</li>
+                        <li><strong>Side-by-Side (SBS) / LR-RL:</strong> Side-by-side or horizontally inverted stereoscopic views for VR headsets or naked-eye 3D viewing. <strong>v1.6.5 adds "Half SBS (HSBS)" mode support, which compresses the horizontal aspect ratio to 1/2.</strong></li>
                         <li><strong>Anaglyph (Dubois / Color / Gray):</strong> Designed for red-cyan 3D glasses.</li>
                         <li><strong>Interlaced:</strong> For interlaced 3D monitors.</li>
                     </ul>
@@ -1291,7 +1291,7 @@ footer {
                         <li><strong>Quality & Frame Rates:</strong> Export up to <strong>4K (2160p)</strong> resolution at <strong>60fps</strong> for pristine, studio-grade footage. In addition, starting in <strong>v1.6.3</strong>, a "Custom Input" option allows specifying the exact long-side pixel size (256px to 3840px) per eye.</li>
                         <li><strong>Styling & Timings:</strong> Commit stop-motion FPS modifications and timing loops directly to AVFoundation renders.</li>
                         <li><strong>Spatial Video (MV-HEVC):</strong> Encode dual-channel stereoscopic videos natively viewable on Apple Vision Pro.</li>
-                        <li><strong>Improved Default Export Filename (v1.5.6):</strong> Automatically detects the active stereoscopic mode, swap state, or spatial settings to append appropriate suffixes (e.g. <code>_sbs</code>, <code>_lrrl</code>, <code>_spatial</code>, <code>_x</code>) to the default filename when exporting videos. Also, shortened the default preset suffix from <code>"sequence"</code> to <code>"seq"</code>.</li>
+                        <li><strong>Improved Default Export Filename (v1.5.6):</strong> Automatically detects the active stereoscopic mode, swap state, or spatial settings to append appropriate suffixes (e.g. <code>_sbs</code>, <code>_hsbs</code>, <code>_lrrl</code>, <code>_spatial</code>, <code>_x</code>) to the default filename when exporting videos (adds <code>_hsbs</code> support in v1.6.5). Also, shortened the default preset suffix from <code>"sequence"</code> to <code>"seq"</code>.</li>
                     </ul>
 
                     <h4>6.2 High-Fidelity Image Exports</h4>
@@ -1299,7 +1299,7 @@ footer {
                         <li><strong>Stable Snapshots:</strong> High-precision monotonic integer signaling resolves WebGL render thread collisions, allowing infinite sequential image saves without redrawing errors.</li>
                         <li><strong>Spatial Photo (HEIC):</strong> Save 3D depth-encoded stereoscopic stills compatible with Apple's ecosystem.</li>
                         <li><strong>Portrait Photos (HEIC + Depth Maps):</strong> Exports stereoscopic images with embedded high-resolution depth maps. Apple's Photos app can apply native portrait-mode bokeh effects and depth adjustments post-export.</li>
-                        <li><strong>Automatic Parameter Suffixes for Stills (v1.5.6):</strong> Appends appropriate suffixes (e.g. <code>_sbs</code>, <code>_lrrl</code>, <code>_spatial</code>, <code>_portrait</code>, <code>_x</code>) based on the active stereo mode or spatial/portrait options when exporting image captures (PNG/HEIC).</li>
+                        <li><strong>Automatic Parameter Suffixes for Stills (v1.5.6):</strong> Appends appropriate suffixes (e.g. <code>_sbs</code>, <code>_hsbs</code>, <code>_lrrl</code>, <code>_spatial</code>, <code>_portrait</code>, <code>_x</code>) based on the active stereo mode or spatial/portrait options when exporting image captures (PNG/HEIC).</li>
                     </ul>
                 </section>
 
@@ -1323,7 +1323,7 @@ footer {
                         <li><strong>Premium About Panel:</strong> A beautiful dedicated window accessible via the app menu, designed with rich dark gradients, glowing outlines, and 3D shadows.</li>
                         <li><strong>Isolated Update Manager:</strong> Check logic (<code>UpdateManager</code>) and UI sheets (<code>UpdateNotificationSheet</code>) are fully encapsulated in a separate Swift module. Sheet presentation conflicts are resolved using an <code>EmptyView().background()</code> hook.</li>
                         <li><strong>Responsive Menu Wrapping:</strong> Resolves narrow window (600px) menu wrapping by utilizing <code>white-space: nowrap</code> and <code>flex-wrap: wrap</code>, rounding the container to <code>30px</code> to maintain high card aesthetics.</li>
-                        <li><strong>Robust Notification-based Asynchronous Undo System & Synchronization (v1.4.7 Enhance / v1.4.9 Integration / v1.5.0 Improvement / v1.5.1 Robustness / v1.5.2 Enhancement / v1.6.0 Single Key Shortcuts):</strong> To eliminate the issue of the ContentView state becoming unexpectedly fixed within SwiftUI closures, a notification-based asynchronous Undo processing (<code>undoApplyBookmarks</code>, etc.) via <code>NotificationCenter</code> has been implemented. Furthermore, in v1.4.7/v1.4.9, bugs where parameters were unexpectedly overwritten (corrupted) and the rendering state became cloudy white due to old state feedback sent asynchronously with a delay from the WebGL(JS) side when Undo/Redo was repeatedly hit at high speed have been completely resolved. In v1.5.0, the capture process for the "initial keyframe" automatically executed upon new project creation or model loading was modified to avoid automatic registration to the Undo/Redo history. This completely resolved the bug where the UI would freeze or operations would become impossible when Undo was applied immediately after the first keyframe was automatically generated. Event handling to safely execute Undo/Redo with the <code>Cmd + Z</code> / <code>Cmd + Shift + Z</code> shortcut keys while focusing on numeric input boxes was also added, ultimately enhancing operational reliability. Furthermore, in v1.5.1, when creating a new project, the Brightness, Contrast, and Black Point values are now correctly initialized to 0.0, and the parameter synchronization reliability between bookmarks has been significantly strengthened. **Furthermore, v1.5.2 supports keyboard shortcut increment/decrement (⌘↑/↓, ⌘⇧↑/↓) and copy & paste (⌘⇧C/V) for keyframe duration settings, and the bidirectional synchronization of the undo history has been made robust.** Furthermore, v1.5.6 supported the automatic addition of various suffixes to export default file names and the shortening of the default suffix for presets during multiple selections ("sequence" -> "seq").** Furthermore, in v1.6.0, four new single-key shortcuts were added (Play/Stop: Space, Full Screen: F, Toggle Timeline: T, Switch Stereo Mode: S).**</li>
+                        <li><strong>Robust Notification-based Asynchronous Undo System & Synchronization (v1.4.7 Enhance / v1.4.9 Integration / v1.5.0 Improvement / v1.5.1 Robustness / v1.5.2 Enhancement / v1.6.0 Single Key Shortcuts):</strong> To eliminate the issue of the ContentView state becoming unexpectedly fixed within SwiftUI closures, a notification-based asynchronous Undo processing (<code>undoApplyBookmarks</code>, etc.) via <code>NotificationCenter</code> has been implemented. Furthermore, in v1.4.7/v1.4.9, bugs where parameters were unexpectedly overwritten (corrupted) and the rendering state became cloudy white due to old state feedback sent asynchronously with a delay from the WebGL(JS) side when Undo/Redo was repeatedly hit at high speed have been completely resolved. In v1.5.0, the capture process for the "initial keyframe" automatically executed upon new project creation or model loading was modified to avoid automatic registration to the Undo/Redo history. This completely resolved the bug where the UI would freeze or operations would become impossible when Undo was applied immediately after the first keyframe was automatically generated. Event handling to safely execute Undo/Redo with the <code>Cmd + Z</code> / <code>Cmd + Shift + Z</code> shortcut keys while focusing on numeric input boxes was also added, ultimately enhancing operational reliability. Furthermore, in v1.5.1, when creating a new project, the Brightness, Contrast, and Black Point values are now correctly initialized to 0.0, and the parameter synchronization reliability between bookmarks has been significantly strengthened. **Furthermore, v1.5.2 supports keyboard shortcut increment/decrement (⌘↑/↓, ⌘⇧↑/↓) and copy & paste (⌘⇧C/V) for keyframe duration settings, and the bidirectional synchronization of the undo history has been made robust.** Furthermore, v1.5.6 supported the automatic addition of various suffixes to export default file names and the shortening of the default suffix for presets during multiple selections ("sequence" -> "seq").** Furthermore, in v1.6.0, four new single-key shortcuts were added (Play/Stop: Space, Full Screen: F, Toggle Timeline: T, Switch Stereo Mode: S).** **Furthermore, v1.6.5 supports "Half SBS (HSBS)" display and export in Side-by-Side (SBS) mode.**</li>
                     </ul>
 
                     <div class="highlight-box">

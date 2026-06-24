@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.6.4",
-  "release_date": "2026/06/18",
+  "latest_version": "1.6.5",
+  "release_date": "2026/06/24",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.6.4 アップデート】\n・表示および動画書き出し時のアスペクト比設定に「9:16」オプションを追加し、スマートフォン向けの縦型動画などの制作を容易にしました。",
-    "en": "[SplatStereo 1.6.4 Update]\n- Added a \"9:16\" aspect ratio option for previews and video exports, simplifying the creation of vertical content for mobile platforms."
+    "ja": "【SplatStereo 1.6.5 アップデート】\n・立体視方式「Side-by-Side (SBS)」における「Half SBS (HSBS)」表示および書き出し機能を追加しました。VRヘッドセットやプロジェクターなど、Half SBSを必要とする再生環境への対応が容易になりました。",
+    "en": "[SplatStereo 1.6.5 Update]\n- Added support for \"Half SBS (HSBS)\" display and export in Side-by-Side (SBS) stereoscopic mode. This improves compatibility with playback devices requiring Half SBS format, such as VR headsets and projectors."
   },
   "minimum_supported_version": "1.0.0"
 }

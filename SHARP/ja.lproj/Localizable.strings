@@ -33,6 +33,7 @@
 "stereo_color_anaglyph" = "カラー";
 "stereo_gray_anaglyph" = "グレイ";
 "stereo_interlaced" = "偏光";
+"stereo_half_sbs" = "Half SBS";
 "viewer_focus" = "ステレオウインドウ";
 "viewer_depth" = "ステレオベース";
 "viewer_zoom" = "ズーム";

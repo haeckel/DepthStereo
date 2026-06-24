@@ -700,6 +700,7 @@ struct WebViewPreview: NSViewRepresentable {
         if coord.lastSyncedShowFPS != showFPS || forceParamUpdate { changedParams["showFPS"] = showFPS; coord.lastSyncedShowFPS = showFPS }
         if coord.lastSyncedPreviewResolutionScale != previewResolutionScale || forceParamUpdate { changedParams["previewResolutionScale"] = previewResolutionScale; coord.lastSyncedPreviewResolutionScale = previewResolutionScale }
         let sharedSettings = AppSettings.shared
+        if coord.lastSyncedIsHalfSBS != sharedSettings.isHalfSBS || forceParamUpdate { changedParams["isHalfSBS"] = sharedSettings.isHalfSBS; coord.lastSyncedIsHalfSBS = sharedSettings.isHalfSBS }
         if coord.lastSyncedLightingEnabled != sharedSettings.lightingEnabled || forceParamUpdate { changedParams["lightingEnabled"] = sharedSettings.lightingEnabled; coord.lastSyncedLightingEnabled = sharedSettings.lightingEnabled }
         if coord.lastSyncedLightAzimuth != sharedSettings.lightAzimuth || forceParamUpdate { changedParams["lightAzimuth"] = sharedSettings.lightAzimuth; coord.lastSyncedLightAzimuth = sharedSettings.lightAzimuth; coord.lastParamSentTimes["lightAzimuth"] = Date() }
         if coord.lastSyncedLightElevation != sharedSettings.lightElevation || forceParamUpdate { changedParams["lightElevation"] = sharedSettings.lightElevation; coord.lastSyncedLightElevation = sharedSettings.lightElevation; coord.lastParamSentTimes["lightElevation"] = Date() }
@@ -1122,6 +1123,7 @@ struct WebViewPreview: NSViewRepresentable {
         var lastSyncedFov: Double = -1.0
         var lastSyncedDepth: Double = -1.0
         var lastSyncedIsSwapped: Bool = false
+        var lastSyncedIsHalfSBS: Bool = false
         var lastSyncedRoll: Double = -1.0
         var lastSyncedShowFPS: Bool = false
         var lastSyncedZoomSensitivity: Double = -1.0
@@ -1355,6 +1357,7 @@ struct WebViewPreview: NSViewRepresentable {
             lastSyncedFov = -1.0
             lastSyncedDepth = -1.0
             lastSyncedIsSwapped = false
+            lastSyncedIsHalfSBS = false
             lastSyncedRoll = -1.0
             lastSyncedZoomSensitivity = -1.0
             lastSyncedBackgroundColor = ""
@@ -1383,6 +1386,7 @@ struct WebViewPreview: NSViewRepresentable {
                     "fov": parent.fov,
                     "depth": parent.depth,
                     "isSwapped": parent.isSwapped,
+                    "isHalfSBS": AppSettings.shared.isHalfSBS,
                     "roll": parent.roll,
                     "zoomSensitivity": parent.zoomSensitivity,
                     "backgroundColor": parent.backgroundColor,
@@ -1411,6 +1415,7 @@ struct WebViewPreview: NSViewRepresentable {
                     self.lastSyncedFov = parent.fov
                     self.lastSyncedDepth = parent.depth
                     self.lastSyncedIsSwapped = parent.isSwapped
+                    self.lastSyncedIsHalfSBS = AppSettings.shared.isHalfSBS
                     self.lastSyncedRoll = parent.roll
                     self.lastSyncedZoomSensitivity = parent.zoomSensitivity
                     self.lastSyncedBackgroundColor = parent.backgroundColor
@@ -1990,7 +1995,7 @@ struct WebViewPreview: NSViewRepresentable {
             } else {
                 let baseSuffix: String
                 switch self.parent.stereoMode {
-                case 0: baseSuffix = "_sbs"
+                case 0: baseSuffix = AppSettings.shared.isHalfSBS ? "_hsbs" : "_sbs"
                 case 1: baseSuffix = "_lrrl"
                 case 2: baseSuffix = "_ana_dubois"
                 case 3: baseSuffix = "_ana_color"

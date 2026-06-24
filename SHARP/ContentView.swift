@@ -971,6 +971,23 @@ struct ContentView: View {
                                     .disabled(isPreviewing)
                                     .opacity(isPreviewing ? 0.6 : 1.0)
                                     
+                                    if settings.stereoMode == 0 {
+                                        Toggle(isOn: Binding(
+                                            get: { settings.isHalfSBS },
+                                            set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
+                                        )) {
+                                            HStack {
+                                                Text("stereo_half_sbs")
+                                                    .appSemanticFont(.subheadline, weight: .bold)
+                                                    .foregroundColor(.primary)
+                                            }
+                                        }
+                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                        .padding(.vertical, 4)
+                                        .disabled(isPreviewing)
+                                        .opacity(isPreviewing ? 0.6 : 1.0)
+                                    }
+                                    
                                     Toggle(isOn: $exportSpatialVideo) {
                                         HStack {
                                             Text("video_spatial_toggle")
@@ -1038,6 +1055,21 @@ struct ContentView: View {
                                                         .foregroundColor(.secondary)
                                                 }
                                             }
+                                        }
+                                        
+                                        if settings.stereoMode == 0 {
+                                            Toggle(isOn: Binding(
+                                                get: { settings.isHalfSBS },
+                                                set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
+                                            )) {
+                                                HStack {
+                                                    Text("stereo_half_sbs")
+                                                        .appSemanticFont(.subheadline, weight: .bold)
+                                                        .foregroundColor(.primary)
+                                                }
+                                            }
+                                            .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                                            .padding(.vertical, 4)
                                         }
                                         
                                         Toggle(isOn: $exportSpatialPhoto) {
@@ -1136,7 +1168,17 @@ struct ContentView: View {
                     let timelineHeight: CGFloat = isShowingTimelineBar ? 120 : 0
                     let previewHeight = max(1.0, safeHeight - timelineHeight)
                     
-                    let effectiveRatio = settings.displayMode != 0 ? (currentAspectRatio ?? (16.0 / 9.0)) : (safeWidth / previewHeight)
+                    let effectiveRatio: CGFloat = {
+                        if settings.displayMode != 0 {
+                            return currentAspectRatio ?? (16.0 / 9.0)
+                        } else {
+                            let rawRatio = safeWidth / previewHeight
+                            if settings.stereoMode == 0 && settings.isHalfSBS {
+                                return rawRatio / 2.0
+                            }
+                            return rawRatio
+                        }
+                    }()
                     let exportH: Double = {
                         switch exportResolution {
                         case "720p": return 720
@@ -1990,7 +2032,7 @@ struct ContentView: View {
     }
     
     private var currentAspectRatio: CGFloat? {
-        let baseRatio: CGFloat? = {
+        let baseRatio: CGFloat = {
             switch settings.displayMode {
             case 1: return 16.0 / 9.0
             case 2: return 4.0 / 3.0
@@ -2001,12 +2043,12 @@ struct ContentView: View {
                 let w = max(0.1, settings.customAspectWidth)
                 let h = max(0.1, settings.customAspectHeight)
                 return CGFloat(w / h)
-            default: return nil
+            default: return 16.0 / 9.0
             }
         }()
         
-        if let base = baseRatio, settings.stereoMode == 0 {
-            return base * 2.0
+        if settings.stereoMode == 0 {
+            return settings.isHalfSBS ? baseRatio : baseRatio * 2.0
         }
         return baseRatio
     }
@@ -2229,7 +2271,7 @@ struct ContentView: View {
         } else {
             let baseSuffix: String
             switch settings.stereoMode {
-            case 0: baseSuffix = "_sbs"
+            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
             case 1: baseSuffix = "_lrrl"
             case 2: baseSuffix = "_ana_dubois"
             case 3: baseSuffix = "_ana_color"
@@ -2367,7 +2409,7 @@ struct ContentView: View {
         } else {
             let baseSuffix: String
             switch settings.stereoMode {
-            case 0: baseSuffix = "_sbs"
+            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
             case 1: baseSuffix = "_lrrl"
             case 2: baseSuffix = "_ana_dubois"
             case 3: baseSuffix = "_ana_color"

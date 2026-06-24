@@ -1,3 +1,15 @@
+SplatStereo v1.6.5 リリースノート / Release Notes (2026.06.24)
+
+【v1.6.5 新機能・改善点】
+- 立体視方式「Side-by-Side (SBS)」における「Half SBS (HSBS)」表示および書き出し機能を追加：
+  アスペクト比を1/2に水平圧縮して格納する「Half SBS」表示・書き出しに対応しました。これにより、一部のVRヘッドセットやプロジェクターなど、Half SBSフォーマットを必要とする再生機器への対応を可能にしました。プレビュー画面のアスペクト比が適切に補正され、書き出し時のファイル名には「_hsbs」サフィックスが自動で付加されます。
+
+[v1.6.5 New Features & Improvements]
+- Added Half SBS (HSBS) Display & Export Support:
+  Introduced a "Half SBS" option for Side-by-Side (SBS) stereoscopic mode, which compresses and renders the horizontal aspect ratio to 1/2. This improves compatibility with external playback devices, such as VR headsets and projectors, that require Half SBS formatting. Previews will correctly scale the aspect ratio, and exported files will automatically append the "_hsbs" suffix.
+
+--------------------------------------------------
+
 SplatStereo v1.6.4 リリースノート / Release Notes (2026.06.18)
 
 【v1.6.4 新機能・改善点】

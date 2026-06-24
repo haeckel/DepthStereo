@@ -33,6 +33,7 @@
 "stereo_color_anaglyph" = "Color";
 "stereo_gray_anaglyph" = "Gray";
 "stereo_interlaced" = "Polarized";
+"stereo_half_sbs" = "Half SBS";
 "viewer_focus" = "Stereo Window";
 "viewer_depth" = "Stereo Base";
 "viewer_zoom" = "Zoom";
