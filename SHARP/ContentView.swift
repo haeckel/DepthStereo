@@ -407,6 +407,7 @@ struct ContentView: View {
     @State fileprivate var captureBookmarkSignal: Int = 0 // Added
     @State fileprivate var shouldBypassDebounce: Bool = false
     @State fileprivate var autofocusSignal: Int = 0 // Added
+    @State fileprivate var autoViewMatchSignal: Int = 0 // Auto View Match signal
     @State fileprivate var isAutofocusActive = false
     @State fileprivate var zoomInSignal = false // Added
     @State fileprivate var zoomOutSignal = false // Added
@@ -2912,6 +2913,14 @@ struct AIGenerationSheet: View {
     @State private var errorMessage: String?
     @State private var inferenceTask: Task<Void, Never>? = nil
     
+    // 2D 周辺拡張プレビュー状態
+    @State private var outpaintPreviewResult: OutpaintedImageResult? = nil
+    @State private var outpaintPreviewImage: NSImage? = nil
+    @State private var isGeneratingOutpaintPreview: Bool = false
+    @State private var previewModeTab: Int = 1 // 1: 周辺拡張後2D, 0: 元画像
+    @State private var showOutpaintFrameGuide: Bool = true
+    @State private var outpaintPreviewTask: Task<Void, Never>? = nil
+    
     // Callback to return the generated PLY URL
     var onCompletion: (URL) -> Void
     
@@ -2927,37 +2936,55 @@ struct AIGenerationSheet: View {
             
             Divider()
             
-            ScrollView {
-                VStack(spacing: 32) {
-                    descriptionSection
-                    
-                    modelWarningSection
-                    
-                    imageSelectionSection
-                    
-                    modelSettingsSection
-                    
-                    if let error = errorMessage {
-                        Text(error)
-                            .font(.system(.caption, design: .rounded).bold())
-                            .padding(12)
-                            .background(Color.red.opacity(0.1))
-                            .cornerRadius(8)
-                    }
-                }
-                .padding(32)
+            HStack(spacing: 0) {
+                leftPreviewSection
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+                
+                Divider()
+                
+                rightSettingsSection
             }
-            
-            Divider()
-            
-            footerSection
         }
-        .frame(width: 580)
-        .frame(minHeight: 400, maxHeight: 680)
+        .frame(minWidth: 800, idealWidth: 820, maxWidth: 840, minHeight: 560, idealHeight: 570, maxHeight: 600)
         .background(Color(NSColor.windowBackgroundColor))
         .onAppear {
+            settings.outpaintMode = 0
             if !runner.isModelLoaded && !settings.isAIModelInstalled {
                 loadModel()
+            }
+            refreshOutpaintPreview()
+        }
+        .onDisappear {
+            outpaintPreviewTask?.cancel()
+        }
+        .onChange(of: inputImageURL) { _, _ in
+            refreshOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintMode) { _, newMode in
+            if newMode != 0 {
+                previewModeTab = 1
+            }
+            refreshOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintMargin) { _, _ in
+            refreshOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintDirection) { _, _ in
+            refreshOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintAspectTarget) { _, _ in
+            refreshOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintCustomWidth) { _, _ in
+            if settings.outpaintAspectTarget == 5 {
+                refreshOutpaintPreview()
+            }
+        }
+        .onChange(of: settings.outpaintCustomHeight) { _, _ in
+            if settings.outpaintAspectTarget == 5 {
+                refreshOutpaintPreview()
             }
         }
     }
@@ -2966,10 +2993,10 @@ struct AIGenerationSheet: View {
     
     private var headerSection: some View {
         HStack {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: "sparkles.rectangle.stack.fill")
                     .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.6, green: 0.4, blue: 0.9)], startPoint: .top, endPoint: .bottom))
-                    .font(.title2)
+                    .font(.title3)
                 
                 Text("generate_button")
                     .font(.system(.headline, design: .rounded))
@@ -2980,220 +3007,582 @@ struct AIGenerationSheet: View {
             if !runner.isProcessing {
                 Button(action: { dismiss() }) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.secondary)
-                        .padding(8)
+                        .padding(6)
                         .background(Circle().fill(Color.secondary.opacity(0.15)))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.escape, modifiers: [])
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 24)
-        .padding(.bottom, 20)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
     }
     
-    private var descriptionSection: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "wand.and.stars")
-                .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
-                .font(.title3)
-            
-            Text("AIGeneration_description")
-                .font(.system(size: 15, design: .rounded))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .background(Color.blue.opacity(0.05))
-        .cornerRadius(12)
-    }
+    // MARK: - Left Pane: Image Preview
     
-    private var imageSelectionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("input_files_label", systemImage: "photo.on.rectangle")
-                .font(.system(.subheadline, design: .rounded).bold())
-                .foregroundColor(.primary)
+    private var leftPreviewSection: some View {
+        VStack(spacing: 12) {
+            // 上部情報バー（解像度バッジ）
+            HStack(spacing: 10) {
+                Label("input_files_label", systemImage: "photo.on.rectangle")
+                    .font(.system(.subheadline, design: .rounded).bold())
+                    .foregroundColor(.primary)
+                
+                Spacer()
+                
+                if settings.outpaintMode != 0, let res = outpaintPreviewResult {
+                    Text("\(res.originalWidth)×\(res.originalHeight) ➔ \(res.expandedWidth)×\(res.expandedHeight)")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.blue.opacity(0.12)))
+                }
+            }
             
-            Group {
-                if let imageURL = inputImageURL, let image = NSImage(contentsOf: imageURL) {
-                    VStack(spacing: 12) {
-                        ZStack(alignment: .topTrailing) {
-                            Image(nsImage: image)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(maxHeight: 220)
-                                .cornerRadius(12)
-                                .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.1), lineWidth: 1))
-                            
-                            Button(action: { inputImageURL = nil }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .symbolRenderingMode(.hierarchical)
-                                    .foregroundColor(.white)
-                                    .font(.title2)
-                                    .shadow(radius: 2)
+            if let imageURL = inputImageURL, let origImage = NSImage(contentsOf: imageURL) {
+                VStack(spacing: 10) {
+                    if settings.outpaintMode != 0 {
+                        HStack(spacing: 10) {
+                            Picker("", selection: $previewModeTab) {
+                                Text("outpaint_preview_tab_expanded").tag(1)
+                                Text("outpaint_preview_tab_original").tag(0)
                             }
-                            .buttonStyle(.plain)
-                            .padding(12)
+                            .pickerStyle(.segmented)
+                            .frame(width: 210)
+                            
+                            if previewModeTab == 1 {
+                                Toggle("outpaint_guide_toggle", isOn: $showOutpaintFrameGuide)
+                                    .toggleStyle(.checkbox)
+                                    .font(.system(size: 11, design: .rounded))
+                                    .foregroundColor(.secondary)
+                            }
+                            
+                            Spacer()
+                            
+                            if outpaintPreviewResult != nil {
+                                Button(action: saveOutpainted2DImage) {
+                                    Label("outpaint_save_2d_btn", systemImage: "square.and.arrow.down")
+                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
                         }
-                        .frame(maxWidth: .infinity)
+                    }
+                    
+                    // プレビュー画像本体
+                    ZStack(alignment: .topTrailing) {
+                        let displayedImage: NSImage = {
+                            if settings.outpaintMode != 0 && previewModeTab == 1, let expImg = outpaintPreviewImage {
+                                return expImg
+                            }
+                            return origImage
+                        }()
+                        
+                        Image(nsImage: displayedImage)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(maxWidth: .infinity, maxHeight: 330)
+                            .overlay {
+                                if settings.outpaintMode != 0 && previewModeTab == 1 && showOutpaintFrameGuide,
+                                   let res = outpaintPreviewResult, res.expandedWidth > 0 && res.expandedHeight > 0 {
+                                    GeometryReader { geo in
+                                        let expW = CGFloat(res.expandedWidth)
+                                        let expH = CGFloat(res.expandedHeight)
+                                        let containerW = geo.size.width
+                                        let containerH = geo.size.height
+                                        
+                                        // contentMode: .fit における実際の画像描画矩形を正確に算出
+                                        let imgRatio = expW / expH
+                                        let containerRatio = containerW / max(1, containerH)
+                                        
+                                        let actualW = (imgRatio > containerRatio) ? containerW : (containerH * imgRatio)
+                                        let actualH = (imgRatio > containerRatio) ? (containerW / imgRatio) : containerH
+                                        
+                                        let offsetX = (containerW - actualW) * 0.5
+                                        let offsetY = (containerH - actualH) * 0.5
+                                        
+                                        let rw = CGFloat(res.originalWidth) / expW
+                                        let rh = CGFloat(res.originalHeight) / expH
+                                        let rx = CGFloat(res.padX) / expW
+                                        let ry = CGFloat(res.padY) / expH
+                                        
+                                        let guideW = actualW * rw
+                                        let guideH = actualH * rh
+                                        let guideCenterX = offsetX + actualW * (rx + rw * 0.5)
+                                        let guideCenterY = offsetY + actualH * (ry + rh * 0.5)
+                                        
+                                        ZStack(alignment: .topLeading) {
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .strokeBorder(
+                                                    Color.cyan.opacity(0.9),
+                                                    style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
+                                                )
+                                                .frame(width: guideW, height: guideH)
+                                                .position(x: guideCenterX, y: guideCenterY)
+                                        }
+                                    }
+                                }
+                            }
+                            .cornerRadius(12)
+                            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                        
+                        if isGeneratingOutpaintPreview {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.black.opacity(0.45))
+                                VStack(spacing: 8) {
+                                    ProgressView()
+                                        .controlSize(.regular)
+                                        .tint(.white)
+                                    Text("outpaint_generating_preview")
+                                        .font(.system(.caption, design: .rounded).bold())
+                                        .foregroundColor(.white)
+                                }
+                                .padding(14)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.6)))
+                            }
+                        }
+                        
+                        Button(action: {
+                            inputImageURL = nil
+                            outpaintPreviewResult = nil
+                            outpaintPreviewImage = nil
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundColor(.white)
+                                .font(.title3)
+                                .shadow(radius: 2)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(10)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    
+                    // 下部：ステータスバッジ ＆ 画像変更ボタン
+                    HStack {
+                        if settings.outpaintMode != 0 && outpaintPreviewResult != nil && !isGeneratingOutpaintPreview {
+                            HStack(spacing: 6) {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .foregroundColor(.blue)
+                                Text("outpaint_ready_badge")
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .foregroundColor(.blue)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Color.blue.opacity(0.1)))
+                        }
+                        
+                        Spacer()
                         
                         Button(action: selectImage) {
                             Label("change_image_button", systemImage: "arrow.triangle.2.circlepath")
-                                .font(.system(.subheadline, design: .rounded).bold())
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
                         }
                         .buttonStyle(.bordered)
                         .tint(.blue)
-                    }
-                } else {
-                    Button(action: selectImage) {
-                        VStack(spacing: 16) {
-                            Image(systemName: "arrow.down.doc.fill")
-                                .font(.system(size: 44))
-                                .foregroundStyle(LinearGradient(colors: [.blue.opacity(0.6), .blue], startPoint: .top, endPoint: .bottom))
-                            
-                            Text("drop_message_image_only")
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 40)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 180)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color.blue.opacity(0.03))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .strokeBorder(Color.blue.opacity(0.2), style: StrokeStyle(lineWidth: 2, dash: [8]))
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .dropDestination(for: URL.self) { items, location in
-                if let url = items.first {
-                    let ext = url.pathExtension.lowercased()
-                    if ["png", "jpg", "jpeg", "heic", "webp"].contains(ext) {
-                        self.inputImageURL = url
-                        return true
+                        .controlSize(.small)
                     }
                 }
-                return false
+            } else {
+                Button(action: selectImage) {
+                    VStack(spacing: 16) {
+                        Image(systemName: "arrow.down.doc.fill")
+                            .font(.system(size: 44))
+                            .foregroundStyle(LinearGradient(colors: [.blue.opacity(0.6), .blue], startPoint: .top, endPoint: .bottom))
+                        
+                        Text("drop_message_image_only")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(Color.blue.opacity(0.03))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(Color.blue.opacity(0.2), style: StrokeStyle(lineWidth: 2, dash: [8]))
+                    )
+                }
+                .buttonStyle(.plain)
             }
         }
+        .dropDestination(for: URL.self) { items, location in
+            if let url = items.first {
+                let ext = url.pathExtension.lowercased()
+                if ["png", "jpg", "jpeg", "heic", "webp"].contains(ext) {
+                    self.inputImageURL = url
+                    return true
+                }
+            }
+            return false
+        }
+    }
+    
+    // MARK: - Right Pane: Settings & Generation Action
+    
+    private var rightSettingsSection: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    // 概要説明
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "wand.and.stars")
+                            .foregroundColor(.blue)
+                            .font(.subheadline)
+                            .padding(.top, 2)
+                        
+                        Text("AIGeneration_description")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(Color.blue.opacity(0.06))
+                    .cornerRadius(10)
+                    
+                    modelWarningSection
+                    
+                    // 周辺拡張 (Outpainting) 設定
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("outpaint_mode_label", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .font(.system(.caption, design: .rounded).bold())
+                                .foregroundColor(.primary)
+                            
+                            Spacer()
+                            
+                            let badgeText: String = {
+                                guard settings.outpaintMode != 0 else { return "OFF" }
+                                switch settings.outpaintAspectTarget {
+                                case 1: return "16:9"
+                                case 2: return "4:3"
+                                case 3: return "1:1"
+                                case 4: return "5:6"
+                                case 6: return "9:16"
+                                case 5: return String(format: "%.0f:%.0f", settings.outpaintCustomWidth, settings.outpaintCustomHeight)
+                                default:
+                                    let pct = String(format: "+%.0f%%", settings.outpaintMargin * 100)
+                                    switch settings.outpaintDirection {
+                                    case 1: return "\(String(localized: "outpaint_dir_h_short")) \(pct)"
+                                    case 2: return "\(String(localized: "outpaint_dir_v_short")) \(pct)"
+                                    default: return pct
+                                    }
+                                }
+                            }()
+                            
+                            Text(badgeText)
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundColor(settings.outpaintMode == 0 ? .secondary : .blue)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(settings.outpaintMode == 0 ? Color.secondary.opacity(0.1) : Color.blue.opacity(0.1)))
+                        }
+                        
+                        Picker("", selection: Binding<Int>(
+                            get: { settings.outpaintMode == 0 ? 0 : 1 },
+                            set: { settings.outpaintMode = $0 }
+                        )) {
+                            Text("outpaint_mode_off").tag(0)
+                            Text("outpaint_mode_sd").tag(1)
+                        }
+                        .pickerStyle(.segmented)
+                        
+                        if settings.outpaintMode != 0 && !settings.isSDInpaintModelInstalled {
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundColor(.orange)
+                                    .font(.caption2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("msg_sd_model_required")
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.secondary)
+                                    Button(String(localized: "open_settings_to_download")) {
+                                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                                    }
+                                    .buttonStyle(.link)
+                                    .font(.system(size: 10, weight: .bold))
+                                }
+                            }
+                            .padding(8)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.orange.opacity(0.08)))
+                        }
+                        
+                        if settings.outpaintMode != 0 {
+                            // アスペクト比選択グリッド
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("aspect_ratio")
+                                    .font(.system(size: 11, design: .rounded).bold())
+                                    .foregroundColor(.secondary)
+                                
+                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                                    InspectorGridButton(
+                                        titleKey: "outpaint_aspect_original",
+                                        iconName: nil,
+                                        ratio: 0,
+                                        isSelected: settings.outpaintAspectTarget == 0,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 0
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_16_9",
+                                        iconName: nil,
+                                        ratio: 16.0/9.0,
+                                        isSelected: settings.outpaintAspectTarget == 1,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 1
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_4_3",
+                                        iconName: nil,
+                                        ratio: 4.0/3.0,
+                                        isSelected: settings.outpaintAspectTarget == 2,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 2
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_1_1",
+                                        iconName: nil,
+                                        ratio: 1.0,
+                                        isSelected: settings.outpaintAspectTarget == 3,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 3
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_5_6",
+                                        iconName: nil,
+                                        ratio: 5.0/6.0,
+                                        isSelected: settings.outpaintAspectTarget == 4,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 4
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_9_16",
+                                        iconName: nil,
+                                        ratio: 9.0/16.0,
+                                        isSelected: settings.outpaintAspectTarget == 6,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 6
+                                    }
+                                    InspectorGridButton(
+                                        titleKey: "aspect_custom",
+                                        iconName: nil,
+                                        ratio: -1,
+                                        isSelected: settings.outpaintAspectTarget == 5,
+                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        shadowColor: Color.brightBlue,
+                                        strokeColor: Color.brightBlue
+                                    ) {
+                                        settings.outpaintAspectTarget = 5
+                                    }
+                                }
+                                
+                                if settings.outpaintAspectTarget == 5 {
+                                    HStack(spacing: 8) {
+                                        Text("W:")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(.secondary)
+                                        TextField("", value: $settings.outpaintCustomWidth, format: .number)
+                                            .textFieldStyle(.roundedBorder)
+                                            .frame(width: 50)
+                                            .font(.system(size: 11))
+                                        
+                                        Text("H:")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(.secondary)
+                                        TextField("", value: $settings.outpaintCustomHeight, format: .number)
+                                            .textFieldStyle(.roundedBorder)
+                                            .frame(width: 50)
+                                            .font(.system(size: 11))
+                                        
+                                        Spacer()
+                                    }
+                                    .padding(.top, 2)
+                                }
+                            }
+                            
+                            // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ）とマージンスライダーを表示
+                            if settings.outpaintAspectTarget == 0 {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("outpaint_direction_label")
+                                        .font(.system(size: 11, design: .rounded).bold())
+                                        .foregroundColor(.secondary)
+                                    
+                                    Picker("", selection: $settings.outpaintDirection) {
+                                        Text("outpaint_direction_both").tag(0)
+                                        Text("outpaint_direction_horizontal").tag(1)
+                                        Text("outpaint_direction_vertical").tag(2)
+                                    }
+                                    .pickerStyle(.segmented)
+                                }
+                                
+                                HStack(spacing: 8) {
+                                    Text("outpaint_margin_label")
+                                        .font(.system(size: 11, design: .rounded).bold())
+                                        .foregroundColor(.secondary)
+                                    Slider(
+                                        value: $settings.outpaintMargin,
+                                        in: 0.10...0.30,
+                                        step: 0.05
+                                    )
+                                    .tint(.blue)
+                                    
+                                    Text(String(format: "+%.0f%%", settings.outpaintMargin * 100))
+                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                        .foregroundColor(.secondary)
+                                        .frame(width: 34, alignment: .trailing)
+                                }
+                            }
+                        }
+                        
+                        Text("outpaint_mode_desc")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.04)))
+                    
+                    // 暗部復元モード設定
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("high_precision_mode", systemImage: "sparkles")
+                                .font(.system(.caption, design: .rounded).bold())
+                                .foregroundColor(.primary)
+                            
+                            Spacer()
+                            
+                            Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundColor(.blue)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.blue.opacity(0.1)))
+                        }
+                        
+                        Slider(value: $settings.blackPoint, in: -0.03...0.0, step: 0.01)
+                            .tint(.blue)
+                        
+                        Text("high_precision_desc")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.04)))
+                    
+                    if let error = errorMessage {
+                        Text(error)
+                            .font(.system(.caption, design: .rounded).bold())
+                            .foregroundColor(.red)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.1))
+                            .cornerRadius(8)
+                    }
+                }
+                .padding(12)
+            }
+            
+            Divider()
+            
+            // 下部生成アクション
+            footerSection
+        }
+        .frame(width: 300)
+        .background(Color(NSColor.windowBackgroundColor))
     }
     
     private var modelWarningSection: some View {
         Group {
             if !settings.isAIModelInstalled {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.orange)
                         Text("model_not_installed")
-                            .font(.system(.subheadline, design: .rounded).bold())
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundColor(.primary)
                     }
                     
                     Text("model_description")
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundColor(.secondary)
-                    
-                    Label("model_install_instruction", systemImage: "info.circle")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .padding(.top, 4)
                 }
-                .padding(16)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.2), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.2), lineWidth: 1))
             }
-        }
-    }
-    
-    private var modelSettingsSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label("high_precision_mode", systemImage: "sparkles")
-                        .font(.system(.subheadline, design: .rounded).bold())
-                        .foregroundColor(.primary)
-                    
-                    Spacer()
-                    
-                    Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
-                        .font(.system(.subheadline, design: .monospaced).bold())
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.blue.opacity(0.1)))
-                }
-                
-                Slider(value: $settings.blackPoint, in: -0.03...0.0, step: 0.01)
-                    .tint(.blue)
-                
-                Text("high_precision_desc")
-                    .font(.system(size: 14, design: .rounded))
-                    .foregroundColor(.secondary)
-            }
-            .padding(.vertical, 4)
         }
     }
     
     private var footerSection: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 10) {
             if runner.isProcessing {
-                VStack(spacing: 10) {
+                VStack(spacing: 6) {
                     ProgressView(value: 0.5)
                         .progressViewStyle(.linear)
                         .tint(.blue)
                     
                     Text(runner.progressMessage)
-                        .font(.system(.caption, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundColor(.blue)
                         .italic()
+                        .lineLimit(1)
                     
                     if !runner.isModelLoaded {
                         Text("msg_first_time_notice")
-                            .font(.system(.caption2, design: .rounded))
+                            .font(.system(size: 10, design: .rounded))
                             .foregroundColor(.orange)
                             .multilineTextAlignment(.center)
-                            .padding(.top, 2)
                     }
                     
-                    // 生成中止ボタン
                     Button(action: cancelInference) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 4) {
                             Image(systemName: "xmark.circle.fill")
                             Text("cancel_button")
                         }
-                        .font(.system(.subheadline, design: .rounded).bold())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundColor(.red)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color.red.opacity(0.1))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color.red.opacity(0.2), lineWidth: 1)
-                        )
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 8)
+                    .padding(.top, 2)
                 }
-                .padding(.horizontal, 32)
             }
+            
+            let isButtonDisabled = runner.isProcessing || isGeneratingOutpaintPreview || inputImageURL == nil || settings.modelPath.isEmpty
             
             Button(action: runInference) {
                 ZStack {
-                    if !runner.isProcessing && inputImageURL != nil && !settings.modelPath.isEmpty {
+                    if !isButtonDisabled {
                         LinearGradient(
                             colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
                             startPoint: .topLeading,
@@ -3203,31 +3592,103 @@ struct AIGenerationSheet: View {
                         Color.secondary.opacity(0.2)
                     }
                     
-                    HStack(spacing: 12) {
-                        if runner.isProcessing {
+                    HStack(spacing: 8) {
+                        if runner.isProcessing || isGeneratingOutpaintPreview {
                             ProgressView().controlSize(.small).brightness(1.0)
                         }
                         
                         Text(runner.isProcessing ? "processing" : "generate_button")
-                            .font(.system(.headline, design: .rounded).bold())
-                            .foregroundColor(
-                                (runner.isProcessing || inputImageURL == nil || settings.modelPath.isEmpty)
-                                ? .secondary 
-                                : .white
-                            )
+                            .font(.system(.subheadline, design: .rounded).bold())
+                            .foregroundColor(isButtonDisabled ? .secondary : .white)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .cornerRadius(12)
-                .shadow(color: (runner.isProcessing || inputImageURL == nil || settings.modelPath.isEmpty) ? .clear : Color.blue.opacity(0.3), radius: 8, x: 0, y: 4)
+                .frame(height: 44)
+                .cornerRadius(10)
+                .shadow(color: isButtonDisabled ? .clear : Color.blue.opacity(0.3), radius: 6, x: 0, y: 3)
             }
             .buttonStyle(.plain)
-            .disabled(runner.isProcessing || inputImageURL == nil || settings.modelPath.isEmpty)
-            .padding(.horizontal, 32)
-            .padding(.bottom, 32)
+            .disabled(isButtonDisabled)
         }
-        .padding(.top, 20)
+        .padding(12)
+    }
+    
+    // MARK: - 2D Outpaint Preview Generation & Export
+    
+    private func refreshOutpaintPreview() {
+        outpaintPreviewTask?.cancel()
+        
+        guard let imageURL = inputImageURL else {
+            outpaintPreviewResult = nil
+            outpaintPreviewImage = nil
+            isGeneratingOutpaintPreview = false
+            return
+        }
+        
+        let mode = OutpaintEngineMode(rawValue: settings.outpaintMode) ?? .off
+        let direction = OutpaintDirection(rawValue: settings.outpaintDirection) ?? .both
+        let aspectTarget = settings.outpaintAspectTarget
+        let customW = settings.outpaintCustomWidth
+        let customH = settings.outpaintCustomHeight
+        let margin = Float(settings.outpaintMargin)
+        let lamaPath = settings.lamaModelPath
+        let gemmaPath = settings.embeddingGemmaModelPath
+        
+        guard mode != .off && (margin > 0.001 || aspectTarget != 0) else {
+            outpaintPreviewResult = nil
+            outpaintPreviewImage = nil
+            isGeneratingOutpaintPreview = false
+            return
+        }
+        
+        isGeneratingOutpaintPreview = true
+        outpaintPreviewTask = Task.detached(priority: .userInitiated) {
+            do {
+                let result = try await OutpaintRunner.shared.generateOutpaintedImage2D(
+                    sourceImageURL: imageURL,
+                    mode: mode,
+                    direction: direction,
+                    aspectTarget: aspectTarget,
+                    customAspectWidth: customW,
+                    customAspectHeight: customH,
+                    marginRatio: margin,
+                    lamaModelPath: lamaPath,
+                    embeddingGemmaPath: gemmaPath
+                )
+                try Task.checkCancellation()
+                let nsImg = NSImage(cgImage: result.cgImage, size: NSSize(width: result.expandedWidth, height: result.expandedHeight))
+                await MainActor.run {
+                    self.outpaintPreviewResult = result
+                    self.outpaintPreviewImage = nsImg
+                    self.isGeneratingOutpaintPreview = false
+                }
+            } catch {
+                if !(error is CancellationError) {
+                    await MainActor.run {
+                        self.isGeneratingOutpaintPreview = false
+                    }
+                }
+            }
+        }
+    }
+    
+    private func saveOutpainted2DImage() {
+        guard let res = outpaintPreviewResult, let srcURL = inputImageURL else { return }
+        let savePanel = NSSavePanel()
+        savePanel.allowedContentTypes = [.png]
+        savePanel.nameFieldStringValue = srcURL.deletingPathExtension().lastPathComponent + "_outpainted.png"
+        
+        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let destURL = savePanel.url else { return }
+            try? OutpaintRunner.shared.saveCGImageAsPNG(res.cgImage, to: destURL)
+        }
+        
+        if let window = parentWindow {
+            savePanel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            savePanel.begin(completionHandler: completion)
+        }
     }
     
     private func selectImage() {
@@ -3295,6 +3756,9 @@ struct AIGenerationSheet: View {
         savePanel.allowedContentTypes = [UTType(filenameExtension: "ply")!]
         savePanel.nameFieldStringValue = imageURL.deletingPathExtension().lastPathComponent + ".ply"
         
+        // プレビューで確認済みの2D周辺拡張画像URL（周辺拡張ON時）
+        let confirmedOutpaintURL: URL? = (settings.outpaintMode != 0) ? outpaintPreviewResult?.tempFileURL : nil
+        
         let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
         
         let completion: (NSApplication.ModalResponse) -> Void = { response in
@@ -3307,14 +3771,19 @@ struct AIGenerationSheet: View {
             // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
             self.inferenceTask = Task {
                 do {
-                    // (A) モデルのロード＆コンパイルは通常の非同期で実行（Neural Engine/GPUをフル稼働させて10秒で最速ロード）
+                    // (A) モデルのロード＆コンパイルは通常の非同期で実行
                     try await self.runner.loadModel(at: modelURL)
                     
-                    // (B) 同期推論とPLY保存を伴う「実際の重い変換処理」のみ、Task.detached で完全にメインスレッドから切り離して裏で実行（ハング防止）
+                    // (B) プレビュー確認済みの2D周辺拡張画像（confirmedOutpaintURL）をそのまま元画像として SHARP 推論＆PLY保存を実行
                     let blackPoint = self.settings.blackPoint
                     let detachedTask = Task.detached(priority: .userInitiated) { [weak runner = self.runner] in
                         guard let runner = runner else { return }
-                        try await runner.process(imageURL: imageURL, outputPath: outputURL, blackPoint: blackPoint)
+                        try await runner.process(
+                            imageURL: imageURL,
+                            outputPath: outputURL,
+                            precomputedOutpaintURL: confirmedOutpaintURL,
+                            blackPoint: blackPoint
+                        )
                     }
                     
                     // 親タスクがキャンセルされたら、バックグラウンドの detachedTask も追随して安全にキャンセルする
@@ -3333,7 +3802,6 @@ struct AIGenerationSheet: View {
                     await MainActor.run {
                         self.runner.isProcessing = false
                         self.inferenceTask = nil
-                        // ユーザーの意思によるキャンセル（CancellationError）の場合はエラー文を表示せず静かに終了する
                         if !(error is CancellationError) {
                             self.errorMessage = error.localizedDescription
                         }
@@ -3348,8 +3816,6 @@ struct AIGenerationSheet: View {
             savePanel.begin(completionHandler: completion)
         }
     }
-    
-
 }
 
 // MARK: - Camera Guide Grid
@@ -4507,6 +4973,40 @@ extension ContentView {
                         
                         // Stereo specific controls (Focus & Depth) are disabled in 2D mode
                         Group {
+                            // Auto View Match button
+                            Button(action: {
+                                settings.modelOffset = 0.0
+                                settings.modelOffsetX = 0.0
+                                settings.modelOffsetY = 0.0
+                                settings.modelScale = 1.0
+                                settings.roll = 0.0
+                                cameraTheta = 0.0
+                                cameraPhi = 0.0
+                                syncSelectedKeyframeFromGlobalSettings()
+                                autoViewMatchSignal += 1
+                            }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "camera.viewfinder")
+                                        .font(.system(size: 11, weight: .bold))
+                                    Text("Auto View Match")
+                                        .font(.system(size: 11, weight: .bold))
+                                }
+                                .foregroundColor(.orange)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(Color.orange.opacity(0.1))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .stroke(Color.orange.opacity(0.4), lineWidth: 1)
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .help("ML-Sharp の元画像に近いカメラビューを自動設定します")
+                            .padding(.bottom, 4)
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text("viewer_focus")
@@ -4517,11 +5017,11 @@ extension ContentView {
                                         settings.focus = 0.0
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                    NumericInput(value: $settings.focus, range: -200...100, format: "%.0f") {
+                                    NumericInput(value: $settings.focus, range: -300...300, format: "%.0f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
-                                Slider(value: $settings.focus, in: -200...100, step: 1, onEditingChanged: { editing in
+                                Slider(value: $settings.focus, in: -300...300, step: 1, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "focus", value: settings.focus) }
                                     else { 
                                         endSliderUndo(for: "focus", property: \.focus)
@@ -6476,6 +6976,7 @@ extension ContentView {
             prepareSignal: $exportPrepareSignal,
             captureBookmarkSignal: $captureBookmarkSignal,
             autofocusSignal: $autofocusSignal,
+            autoViewMatchSignal: $autoViewMatchSignal,
             hasAutoCapturedInitial: $hasAutoCapturedInitial,
             isWaitingForInitialCapture: $isWaitingForInitialCapture,
             autoSaveEnabled: $autoSaveEnabled,

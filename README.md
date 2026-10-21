@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-1.6.5-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-1.7.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -12,13 +12,16 @@ By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to r
 
 ## 🚀 Key Features
 
-### 🧠 SHARP AI Generation
+### 🧠 SHARP AI Generation & Outpainting (v1.7.0)
 - **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
+- **AI Peripheral Outpainting**: Expand margins using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
+- **Auto View Match**: Automatically aligns camera positioning and FOV to match the source image perspective seamlessly.
 - **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
 - **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).
 
 ### 🕶️ Advanced Stereo Vision
-- **Multiple Viewing Modes**: Side-by-Side (SBS), LRRL, Dubois Anaglyph, Color/Gray Anaglyph, and Interlaced.
+- **Multiple Viewing Modes**: Side-by-Side (SBS, Half SBS), LRRL, Dubois Anaglyph, Color/Gray Anaglyph, and Interlaced.
+- **Expanded Stereo Window**: Dynamic stereo convergence adjustment extended to [-300, +300] for extreme pop-out and push-back effects.
 - **Interactive Controls**: Fine-tune focus distance and parallax depth in real-time.
 - **Stereo Realist Homage**: A refined UI/UX inspired by the classic 1950s Stereo Realist camera.
 

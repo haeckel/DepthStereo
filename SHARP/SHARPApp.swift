@@ -434,13 +434,13 @@ struct SplatStereoApp: App {
                 
                 CommandMenu(String(localized: "menu_controls")) {
                     Button("menu_increase_focus") {
-                        AppSettings.shared.focus = min(100.0, AppSettings.shared.focus + 0.1)
+                        AppSettings.shared.focus = min(300.0, AppSettings.shared.focus + 0.1)
                     }
                     .keyboardShortcut("]", modifiers: .command)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                     
                     Button("menu_decrease_focus") {
-                        AppSettings.shared.focus = max(-200.0, AppSettings.shared.focus - 0.1)
+                        AppSettings.shared.focus = max(-300.0, AppSettings.shared.focus - 0.1)
                     }
                     .keyboardShortcut("[", modifiers: .command)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
@@ -584,80 +584,77 @@ struct SplatStereoApp: App {
 struct AppSettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var downloader = ModelDownloader()
+    @StateObject private var sdDownloader = SDInpaintModelDownloader()
     @State private var isLicenseAgreed: Bool = false
     
     var body: some View {
         TabView {
             // General Tab
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Toggle("表示文字サイズを拡大", isOn: $settings.useLargeTextMode)
-                            .font(.system(.headline, design: .rounded))
-                            .tint(.palestineGreen)
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("表示文字サイズを拡大", isOn: $settings.useLargeTextMode)
+                        .font(.system(.headline, design: .rounded))
+                        .tint(.palestineGreen)
+                    
+                    Text("老眼や視覚サポートが必要な方向けに、インスペクターを含むUI全体の文字サイズを拡大します。")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
                         
-                        Text("老眼や視覚サポートが必要な方向けに、インスペクターを含むUI全体の文字サイズを拡大します。")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            
-                        Divider()
-                            .padding(.vertical, 4)
+                    Divider()
+                        .padding(.vertical, 4)
 
-                        Text("zoom_sensitivity_label \(settings.zoomSensitivity, specifier: "%.1f")")
-                            .font(.system(.headline, design: .rounded))
+                    Text("zoom_sensitivity_label \(settings.zoomSensitivity, specifier: "%.1f")")
+                        .font(.system(.headline, design: .rounded))
+                    
+                    Slider(value: $settings.zoomSensitivity, in: 0.1...2.0, step: 0.1)
+                        .tint(.palestineGreen)
+                    
+                    Text("zoom_sensitivity_description")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
                         
-                        Slider(value: $settings.zoomSensitivity, in: 0.1...2.0, step: 0.1)
-                            .tint(.palestineGreen)
+                    Divider()
+                        .padding(.vertical, 4)
                         
-                        Text("zoom_sensitivity_description")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            
-                        Divider()
-                            .padding(.vertical, 4)
-                            
-                        Toggle(String(localized: "show_fps_label"), isOn: $settings.showFPS)
+                    Toggle(String(localized: "show_fps_label"), isOn: $settings.showFPS)
+                        .font(.system(.headline, design: .rounded))
+                        .tint(.palestineGreen)
+                        
+                    Text("show_fps_description")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+                        
+                    Divider()
+                        .padding(.vertical, 4)
+                        
+                    VStack(alignment: .leading, spacing: 8) {
+                        (Text("preview_resolution_label") + Text(": (\(settings.previewResolutionScale * 100, specifier: "%.0f")%)"))
                             .font(.system(.headline, design: .rounded))
-                            .tint(.palestineGreen)
                             
-                        Text("show_fps_description")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            
-                        Divider()
-                            .padding(.vertical, 4)
-                            
-                        VStack(alignment: .leading, spacing: 8) {
-                            (Text("preview_resolution_label") + Text(": (\(settings.previewResolutionScale * 100, specifier: "%.0f")%)"))
-                                .font(.system(.headline, design: .rounded))
-                                
-                            Picker("", selection: $settings.previewResolutionScale) {
-                                Text("preview_res_high").tag(1.0)
-                                Text("preview_res_medium").tag(0.75)
-                                Text("preview_res_low").tag(0.5)
-                                Text("preview_res_vlow").tag(0.25)
-                            }
-                            .pickerStyle(.segmented)
-                            
-                            Text("preview_resolution_description")
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        Picker("", selection: $settings.previewResolutionScale) {
+                            Text("preview_res_high").tag(1.0)
+                            Text("preview_res_medium").tag(0.75)
+                            Text("preview_res_low").tag(0.5)
+                            Text("preview_res_vlow").tag(0.25)
                         }
+                        .pickerStyle(.segmented)
+                        
+                        Text("preview_resolution_description")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.vertical, 8)
                 }
+                .padding(20)
             }
             .tabItem {
                 Label("settings_general", systemImage: "gearshape")
             }
-            .padding(24)
             
             // AI Model Tab
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(spacing: 12) {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
                             Image(systemName: "cpu")
                                 .font(.title2)
                                 .foregroundColor(.palestineGreen)
@@ -814,19 +811,174 @@ struct AppSettingsView: View {
                                 .background(Color.palestineRed.opacity(0.1))
                                 .cornerRadius(6)
                         }
+                        
+                        Divider()
+                            .padding(.vertical, 4)
+                        
+                        // MARK: - Peripheral Outpaint Model Section (Stable Diffusion 1.5)
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "photo.badge.plus")
+                                    .font(.title2)
+                                    .foregroundColor(.indigo)
+                                    .frame(width: 32)
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("settings_sd_model_title")
+                                        .font(.headline)
+                                    
+                                    let sdModelExists = settings.isSDInpaintModelInstalled
+                                    Text(sdModelExists ? "sd_model_installed" : "sd_model_not_installed")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(sdModelExists ? .palestineGreen : .palestineRed)
+                                }
+                            }
+                            
+                            Text("settings_sd_model_desc")
+                                .font(.system(.subheadline, design: .rounded))
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            
+                            // Manual Path Selection
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label("model_path", systemImage: "folder.fill")
+                                    .font(.system(.subheadline, design: .rounded).bold())
+                                
+                                HStack(spacing: 12) {
+                                    HStack {
+                                        Image(systemName: "folder.badge.gearshape")
+                                            .foregroundColor(.blue.opacity(0.7))
+                                        
+                                        let displayPath = settings.sdInpaintModelPath.isEmpty ? CoreMLSDInpaintRunner.defaultModelsDirectory.path : settings.sdInpaintModelPath
+                                        Text(URL(fileURLWithPath: displayPath).lastPathComponent)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                            .font(.system(.subheadline, design: .rounded))
+                                            .foregroundColor(.blue)
+                                            .fontWeight(.medium)
+                                        
+                                        Spacer()
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 38)
+                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.05), lineWidth: 1))
+                                    
+                                    Button(action: { selectSDModel() }) {
+                                        Text("select_button")
+                                            .font(.system(.subheadline, design: .rounded).bold())
+                                            .padding(.horizontal, 12)
+                                            .frame(height: 38)
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                                
+                                let effectivePath = settings.sdInpaintModelPath.isEmpty ? CoreMLSDInpaintRunner.defaultModelsDirectory.path : settings.sdInpaintModelPath
+                                if FileManager.default.fileExists(atPath: effectivePath) {
+                                    Button(action: {
+                                        let url = URL(fileURLWithPath: effectivePath)
+                                        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.deletingLastPathComponent().path)
+                                    }) {
+                                        Label("reveal_in_finder", systemImage: "magnifyingglass")
+                                            .font(.system(.subheadline, design: .rounded))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .foregroundColor(.secondary)
+                                    .padding(.leading, 4)
+                                }
+                            }
+                            .padding(14)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
+                            
+                            // Download Section for SD 1.5
+                            if sdDownloader.isDownloading {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        Text(sdDownloader.statusMessage)
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text(String(format: "%.1f%%", sdDownloader.progress * 100))
+                                            .font(.subheadline.monospacedDigit().bold())
+                                            .foregroundColor(.indigo)
+                                    }
+                                    
+                                    ProgressView(value: sdDownloader.progress)
+                                        .progressViewStyle(.linear)
+                                        .tint(.indigo)
+                                }
+                            } else {
+                                let sdModelExists = settings.isSDInpaintModelInstalled
+                                if sdModelExists {
+                                    Button(action: {
+                                        sdDownloader.downloadModel { path in
+                                            settings.sdInpaintModelPath = path
+                                        }
+                                    }) {
+                                        Label("reinstall_sd_model_btn", systemImage: "arrow.clockwise.circle")
+                                            .font(.system(.subheadline, design: .rounded).bold())
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 38)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .tint(.secondary)
+                                    .disabled(sdDownloader.isDownloading)
+                                } else {
+                                    Button(action: {
+                                        sdDownloader.downloadModel { path in
+                                            settings.sdInpaintModelPath = path
+                                        }
+                                    }) {
+                                        Label("download_sd_model_btn", systemImage: "arrow.down.circle")
+                                            .font(.system(.subheadline, design: .rounded).bold())
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 38)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.indigo)
+                                    .disabled(sdDownloader.isDownloading)
+                                }
+                            }
+                            
+                            if let error = sdDownloader.errorMessage {
+                                Text(error)
+                                    .font(.caption)
+                                    .foregroundColor(.palestineRed)
+                                    .padding(8)
+                                    .background(Color.palestineRed.opacity(0.1))
+                                    .cornerRadius(6)
+                            }
+                        }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.04)))
                     }
-                    .padding(.vertical, 8)
+                    .padding(20)
+                    .padding(.bottom, 24)
                 }
-            }
-            .tabItem {
+                .tabItem {
                 Label("settings_model", systemImage: "sparkles.rectangle.stack")
             }
-            .padding(24)
         }
-        .frame(width: 500, height: 540) // Increased height to accommodate license agreement notice
+        .frame(minWidth: 540, idealWidth: 550, maxWidth: 620, minHeight: 660, idealHeight: 760, maxHeight: 920)
     }
     
     private func selectModel() {
+        selectOptionalModel { settings.modelPath = $0 }
+    }
+    
+    private func selectSDModel() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = String(localized: "select_button")
+        
+        if panel.runModal() == .OK, let url = panel.url {
+            settings.sdInpaintModelPath = url.path
+        }
+    }
+    
+    private func selectOptionalModel(onSelect: (String) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
@@ -836,10 +988,8 @@ struct AppSettingsView: View {
             UTType(filenameExtension: "mlmodel")!
         ]
         
-        if panel.runModal() == .OK {
-            if let url = panel.url {
-                settings.modelPath = url.path
-            }
+        if panel.runModal() == .OK, let url = panel.url {
+            onSelect(url.path)
         }
     }
 }
@@ -984,7 +1134,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.6.5 (1.6.5)")
+                    Text("Version 1.7.0 (1.7.0)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

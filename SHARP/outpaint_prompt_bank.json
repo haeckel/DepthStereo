@@ -1,0 +1,74 @@
+[
+  {
+    "id": "nature_forest_day",
+    "category": "nature",
+    "query": "lush green forest trees natural sunlight foliage outdoor woods",
+    "keywords": ["forest", "tree", "foliage", "plant", "wood", "jungle", "leaf", "nature", "park"],
+    "sd_prompt": "natural forest background continuation, lush green trees and soft foliage, realistic dappled sunlight, high detail nature photography, seamless outpaint",
+    "negative_prompt": "frame, border, picture frame, watermark, text, deformed, blurry, sharp edge"
+  },
+  {
+    "id": "nature_sky_clouds",
+    "category": "sky",
+    "query": "blue sky white clouds horizon outdoor landscape daylight",
+    "keywords": ["sky", "cloud", "horizon", "outdoor", "daylight", "mountain", "hill", "meadow", "field"],
+    "sd_prompt": "seamless natural sky and horizon continuation, soft realistic clouds, atmospheric perspective, natural outdoor daylight photography",
+    "negative_prompt": "frame, border, vignette, text, buildings, indoor, cutoff"
+  },
+  {
+    "id": "nature_ocean_beach",
+    "category": "water",
+    "query": "ocean sea waves coastal beach sand water horizon",
+    "keywords": ["ocean", "sea", "beach", "water", "wave", "coast", "lake", "river", "shore", "sand"],
+    "sd_prompt": "seamless coastal ocean and beach background, natural water ripples and horizon, realistic outdoor lighting, high resolution photography",
+    "negative_prompt": "frame, border, text, watermark, indoor, distorted horizon"
+  },
+  {
+    "id": "nature_sunset_golden",
+    "category": "sunset",
+    "query": "sunset sunrise golden hour warm orange sky dusk twilight",
+    "keywords": ["sunset", "sunrise", "dusk", "twilight", "golden", "evening", "dawn"],
+    "sd_prompt": "warm golden hour sunset lighting continuation, soft glowing sky and ambient shadows, cinematic natural photography, seamless background",
+    "negative_prompt": "frame, border, harsh flash, text, watermark"
+  },
+  {
+    "id": "indoor_living_room",
+    "category": "indoor",
+    "query": "modern indoor room interior wall wooden floor furniture warm ambient lighting",
+    "keywords": ["indoor", "room", "interior", "wall", "floor", "furniture", "table", "chair", "sofa", "home", "house", "wood"],
+    "sd_prompt": "clean indoor room interior continuation, natural wall and floor perspective, soft warm ambient indoor lighting, realistic architectural photography",
+    "negative_prompt": "frame, border, human limbs, text, cluttered mess, broken perspective"
+  },
+  {
+    "id": "urban_street_architecture",
+    "category": "urban",
+    "query": "city street building architecture pavement urban outdoor facade",
+    "keywords": ["building", "street", "city", "urban", "architecture", "road", "sidewalk", "town", "facade", "bridge", "car"],
+    "sd_prompt": "realistic urban architecture and street background continuation, natural perspective lines, authentic daylight shadows, street photography",
+    "negative_prompt": "frame, border, text, signboards, warped lines, blurry"
+  },
+  {
+    "id": "portrait_soft_bokeh",
+    "category": "portrait",
+    "query": "person portrait human face upper body shallow depth of field soft bokeh background",
+    "keywords": ["person", "portrait", "face", "people", "human", "man", "woman", "child", "selfie"],
+    "sd_prompt": "smooth out-of-focus bokeh background continuation, shallow depth of field f/1.8, natural ambient lighting matching subject, clean portrait backdrop",
+    "negative_prompt": "extra person, extra limbs, face, hands, frame, border, text, sharp distracting objects"
+  },
+  {
+    "id": "product_studio_tabletop",
+    "category": "studio",
+    "query": "macro close-up object tabletop studio lighting clean surface product",
+    "keywords": ["food", "dish", "cup", "toy", "flower", "vase", "object", "still life", "desk", "macro"],
+    "sd_prompt": "clean tabletop surface and soft studio backdrop continuation, gentle gradient lighting, realistic contact shadows, macro photography",
+    "negative_prompt": "frame, border, text, watermark, messy background, extra objects"
+  },
+  {
+    "id": "night_city_lights",
+    "category": "night",
+    "query": "night scene dark sky neon city lights bokeh illumination evening",
+    "keywords": ["night", "dark", "neon", "illumination", "evening", "star", "streetlamp"],
+    "sd_prompt": "seamless night atmosphere continuation, subtle dark ambient shadows and soft distant light bokeh, natural low-light photography",
+    "negative_prompt": "bright white border, frame, daylight, text, watermark"
+  }
+]

@@ -71,22 +71,68 @@ class SHARPModelRunner: ObservableObject {
 
     /// メイン処理エントリポイント。
     /// - Parameters:
-      ///   - decimation:  間引き率 0–1（1.0 = 全点保持）
+    ///   - imageURL: 元画像URL（または周辺拡張済み2D画像URL）
+    ///   - precomputedOutpaintURL: UIプレビューで事前生成・確認済みの周辺拡張2D画像URL（指定時は再生成せずそのまま使用）
+    ///   - decimation: 間引き率 0–1（1.0 = 全点保持）
     ///   - blackPoint: ブラックポイント調整値（負の値で黒を持ち上げる）
-    func process(imageURL: URL, outputPath: URL, focalLength: Float? = nil, decimation: Float = 1.0, blackPoint: Double = 0.0) async throws {
+    func process(
+        imageURL: URL,
+        outputPath: URL,
+        precomputedOutpaintURL: URL? = nil,
+        focalLength: Float? = nil,
+        decimation: Float = 1.0,
+        blackPoint: Double = 0.0,
+        outpaintMode: OutpaintEngineMode? = nil,
+        outpaintMargin: Double? = nil
+    ) async throws {
         await MainActor.run { self.isProcessing = true; self.progressMessage = String(localized: "msg_processing") }
         defer { DispatchQueue.main.async { self.isProcessing = false } }
         guard let model = self.model else { return }
- 
-        // ① 前処理: 元画像を 1536×1536 に強制リサイズ（Python と同じ）
+
+        let resolvedMode = outpaintMode ?? (OutpaintEngineMode(rawValue: AppSettings.shared.outpaintMode) ?? .off)
+        let resolvedMargin = Float(outpaintMargin ?? AppSettings.shared.outpaintMargin)
+        let lamaPath = AppSettings.shared.lamaModelPath
+        let gemmaPath = AppSettings.shared.embeddingGemmaModelPath
+
+        // ⓪ 周辺拡張2D画像の決定:
+        //    - UIプレビューで確認済みの2D拡張画像 (precomputedOutpaintURL) が渡されている場合はそれをそのまま元画像として使用
+        //    - バッチ処理等で未生成かつ周辺拡張ONの場合はここで2D拡張画像を生成して使用
+        var effectiveImageURL = imageURL
+        if let precomputed = precomputedOutpaintURL, FileManager.default.fileExists(atPath: precomputed.path) {
+            effectiveImageURL = precomputed
+        } else if resolvedMode != .off && (resolvedMargin > 0.001 || AppSettings.shared.outpaintAspectTarget != 0) {
+            try Task.checkCancellation()
+            let direction = OutpaintDirection(rawValue: AppSettings.shared.outpaintDirection) ?? .both
+            let outpaintRes = try await OutpaintRunner.shared.generateOutpaintedImage2D(
+                sourceImageURL: imageURL,
+                mode: resolvedMode,
+                direction: direction,
+                aspectTarget: AppSettings.shared.outpaintAspectTarget,
+                customAspectWidth: AppSettings.shared.outpaintCustomWidth,
+                customAspectHeight: AppSettings.shared.outpaintCustomHeight,
+                marginRatio: resolvedMargin,
+                lamaModelPath: lamaPath,
+                embeddingGemmaPath: gemmaPath
+            ) { [weak self] msg in
+                Task { @MainActor in
+                    self?.progressMessage = msg
+                }
+            }
+            effectiveImageURL = outpaintRes.tempFileURL
+        }
+
+        // ① 前処理: 入力画像（または周辺拡張済みの2D画像）を通常の1枚の元画像として 1536×1536 にリサイズ
         try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_preprocessing_image") }
-        let (imageArray, originalWidth, originalHeight) = try preprocessImage(at: imageURL, blackPoint: blackPoint)
+        let (imageArray, originalWidth, originalHeight) = try preprocessImage(
+            at: effectiveImageURL,
+            blackPoint: blackPoint
+        )
 
-        // ② 焦点距離を解決
+        // ② 焦点距離を解決（常に effectiveImageURL の幅を基準として disparity_factor = 1.0 を厳守）
         try Task.checkCancellation()
-        let focalLengthPx: Float = Float(originalWidth)
-        print("originalWidth=\(originalWidth), focalLengthPx=\(focalLengthPx)")
+        let focalLengthPx: Float = focalLength ?? Float(originalWidth)
+        print("originalWidth=\(originalWidth), originalHeight=\(originalHeight), focalLengthPx=\(focalLengthPx)")
         
         // ③ 推論: NDC 空間のガウスを取得
         try Task.checkCancellation()
@@ -108,7 +154,7 @@ class SHARPModelRunner: ObservableObject {
             originalHeight: originalHeight
         )
 
-        // ⑤ PLY 保存: 元画像サイズの intrinsics で保存（Python save_ply と同一）
+        // ⑤ PLY 保存: 入力画像サイズの intrinsics で保存
         try Task.checkCancellation()
         await MainActor.run { self.progressMessage = String(localized: "msg_saving_ply") }
         try savePLY(
@@ -489,8 +535,8 @@ class SHARPModelRunner: ObservableObject {
         // Color space（sRGB = 1）
         apB(1)
 
-        // Version（1.6.5）
-        apB(1); apB(6); apB(5)
+        // Version（1.7.0）
+        apB(1); apB(7); apB(0)
 
         try d.write(to: url)
     }

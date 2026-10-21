@@ -429,3 +429,39 @@
 "msg_generating_camera_path" = "Generating camera path...";
 "download_llm_title" = "Download AI Director Model";
 "download_llm_desc" = "To generate camera paths, you need to download a natural language AI model.";
+
+/* Outpainting & Stable Diffusion */
+"outpaint_mode_label" = "Peripheral Outpaint (Prevent Edge Clipping)";
+"outpaint_mode_off" = "OFF";
+"outpaint_mode_sd" = "Generative AI (SD)";
+"outpaint_direction_label" = "Direction:";
+"outpaint_direction_both" = "All";
+"outpaint_direction_horizontal" = "Horizontal";
+"outpaint_direction_vertical" = "Vertical";
+"outpaint_dir_h_short" = "H";
+"outpaint_dir_v_short" = "V";
+"outpaint_margin_label" = "Margin:";
+"outpaint_extra_margin_label" = "Extra Margin:";
+"outpaint_aspect_original" = "Original";
+"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (Stable Diffusion 1.5). Review the expanded preview before generating the 3DGS (.ply).";
+"msg_outpaint_analyzing_gemma" = "Analyzing scene with EmbeddingGemma 2...";
+"msg_outpaint_generating" = "Expanding image periphery...";
+"settings_outpaint_models_title" = "Optional Outpaint AI Models";
+"settings_outpaint_models_desc" = "Works out-of-the-box with the built-in seamless engine. You can optionally select CoreML (.mlpackage) models for neural outpainting.";
+"settings_sd_model_title" = "Outpainting AI Model (Stable Diffusion 1.5 Inpainting)";
+"settings_sd_model_desc" = "AI model used to realistically expand canvas margins when generating wide-angle 3D spaces (~2.1GB).";
+"sd_model_installed" = "Installed";
+"sd_model_not_installed" = "Not Installed";
+"download_sd_model_btn" = "Download Outpainting Model (~2.1GB)";
+"reinstall_sd_model_btn" = "Re-download Outpainting Model";
+"msg_sd_model_required" = "* Generative AI requires downloading the model (~2.1GB).";
+"open_settings_to_download" = "Open Settings to Download";
+"outpaint_builtin_fallback" = "Built-in Engine (Default)";
+"outpaint_preview_tab_expanded" = "Outpainted 2D";
+"outpaint_preview_tab_original" = "Original";
+"outpaint_guide_toggle" = "Frame Guide";
+"outpaint_save_2d_btn" = "Save 2D Image...";
+"outpaint_generating_preview" = "Generating 2D outpaint preview...";
+"outpaint_ready_badge" = "3DGS (.ply) will be generated from this expanded 2D image";
+
+

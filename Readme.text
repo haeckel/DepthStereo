@@ -1,3 +1,45 @@
+SplatStereo v1.7.0 リリースノート / Release Notes (2026.10.21)
+
+【v1.7.0 新機能・改善点】
+- AI周辺拡張（Outpainting / スイング端切れ防止）機能の実装：
+  元画像の外周を高精細AI（Stable Diffusion 1.5 Inpainting CoreML）またはシームレス補完エンジンにより自動拡張し、カメラを大きくスイング・パンさせた際にも画面端の黒い端切れ（余白）が視界に入らないように事前補完して3DGS (.ply) を生成する機能を追加しました。
+  ・AI生成シートに左右分割プレビューUIを導入：拡張前後の2Dプレビュー、元枠ガイド表示、拡張後2D画像保存（PNG/JPEG）、および拡張画像からの直接3DGS生成ワークフローに対応。
+  ・バッチ変換（一括変換）シートにも周辺拡張設定（全体/横のみ/縦のみ、マージン幅指定）を追加。
+  ・環境設定（Settings）から Stable Diffusion 1.5 Inpainting CoreML モデル（約2.1GB）のワンクリックダウンロードおよび再インストールが可能。
+- Auto View Match（元画像ビュー自動一致）機能：
+  3DGSモデル読み込み時およびインスペクターの「Auto View Match」ボタンにより、ML-Sharp 生成時の元画像の構図・サイズ感に最も近いカメラ位置と最適FOVを自動算出・適用する機能を追加しました。
+- ステレオウィンドウ（Stereo Window）調整範囲の大幅拡張：
+  ステレオウィンドウの調整範囲を従来の [-200, +100] から [-300, +300] に大幅拡張しました。大きなモデルオフセット（Z方向）使用時のウィンドウ違反を柔軟に回避でき、よりダイナミックな飛び出し・奥行き表現が可能です。スライダー、数値入力、キーボードショートカット（⌘[ / ⌘]）、および自動ステレオウィンドウ調整（AF）すべてに反映されています。
+- バッチ変換UI（BatchConversionSheet）のスクロール対応とレイアウト最適化：
+  モーダルウィンドウのレイアウトを最適化し、設定エリアを ScrollView 化することで、コンパクトなディスプレイ環境でもすべての設定に快適にアクセスできるようになりました。
+
+[v1.7.0 New Features & Improvements]
+- AI Peripheral Outpainting (Edge Clipping Prevention):
+  Added outpainting capabilities to expand canvas margins using Stable Diffusion 1.5 Inpainting CoreML or seamless edge synthesis. This prevents black edge clipping and void gaps when executing wide-angle camera swings or orbital animations in 3D space.
+  - Split-screen preview UI in AI Generation Sheet: provides side-by-side 2D outpaint preview, source frame overlay guide, 2D expanded image export (PNG/JPEG), and direct 3DGS (.ply) generation from the outpainted image.
+  - Batch Conversion Sheet now supports peripheral outpainting settings (All, Horizontal only, Vertical only, and margin adjustments).
+  - One-click download and re-installation of the Stable Diffusion 1.5 Inpainting CoreML model (~2.1GB) via Preferences.
+- Auto View Match:
+  Introduced an Auto View Match feature that automatically calculates and aligns the camera position and optimal FOV to recreate the source image perspective upon loading or via the inspector button.
+- Expanded Stereo Window Adjustment Range to [-300, +300]:
+  Stereo Window range has been significantly expanded to [-300, +300]. This facilitates avoiding stereo window violations when using large model offsets (Z-axis), enabling more dramatic pop-out and push-back stereo depth. Supported across slider, numeric inputs, shortcuts (⌘[ / ⌘]), and Auto Stereo Window Adjustment (AF).
+- Batch Conversion UI Layout Optimization:
+  Refined Batch Conversion Sheet layout and embedded a dedicated ScrollView for settings, ensuring all controls are fully accessible on displays of any resolution.
+
+--------------------------------------------------
+
+SplatStereo v1.6.6 リリースノート / Release Notes (2026.08.02)
+
+【v1.6.6 新機能・改善点】
+- ステレオウィンドウ（Stereo Window）調整範囲の大幅拡張：
+  ステレオウィンドウの調整範囲を従来の [-200, +100] から [-300, +300] に大幅に拡張しました。大きなモデルオフセット（Z方向）を使用してパースペクティブを再現する際など、小さなステレオベースでもウィンドウが画面奥に引っ込みすぎてしまうケースにおいて、ウィンドウ違反（Window Violation）をより柔軟に回避できるようになりました。スライダー、数値入力、キーボードショートカット（⌘[ / ⌘]）、およびオートフォーカス（自動ステレオウィンドウ調整）のすべてに反映されています。
+
+[v1.6.6 New Features & Improvements]
+- Expanded Stereo Window Adjustment Range to [-300, +300]:
+  The Stereo Window range has been significantly expanded from [-200, +100] to [-300, +300]. This allows more flexible avoidance of stereo window violations, especially when using large Model Offsets (Z-axis) to recreate specific perspectives where even small stereo bases cause the window to be placed too far back. The expanded range applies to the slider, numeric input, keyboard shortcuts (⌘[ / ⌘]), and Auto Stereo Window Adjustment.
+
+--------------------------------------------------
+
 SplatStereo v1.6.5 リリースノート / Release Notes (2026.06.24)
 
 【v1.6.5 新機能・改善点】

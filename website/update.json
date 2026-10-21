@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.6.5",
-  "release_date": "2026/06/24",
+  "latest_version": "1.7.0",
+  "release_date": "2026/10/21",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.6.5 アップデート】\n・立体視方式「Side-by-Side (SBS)」における「Half SBS (HSBS)」表示および書き出し機能を追加しました。VRヘッドセットやプロジェクターなど、Half SBSを必要とする再生環境への対応が容易になりました。",
-    "en": "[SplatStereo 1.6.5 Update]\n- Added support for \"Half SBS (HSBS)\" display and export in Side-by-Side (SBS) stereoscopic mode. This improves compatibility with playback devices requiring Half SBS format, such as VR headsets and projectors."
+    "ja": "【SplatStereo 1.7.0 アップデート】\n・AI周辺拡張（Outpainting / スイング端切れ防止）機能を追加しました。Stable Diffusion 1.5 Inpainting CoreML による事前拡張で、カメラを大きくスイングさせた際の黒い端切れを完全に解消します。\n・左右分割プレビューUI、元枠ガイド表示、拡張後2D画像の単体書き出しに対応しました。\n・モデル読み込み時およびインスペクターから元画像の構図・FOVに瞬時に合わせる「Auto View Match」機能を追加しました。\n・ステレオウィンドウの調整範囲を [-300, +300] に拡張し、よりダイナミックな奥行き表現に対応しました。\n・一括生成（バッチ変換）シートのレイアウトを最適化し、スクロールに対応しました。",
+    "en": "[SplatStereo 1.7.0 Update]\n- Added AI Peripheral Outpainting (Prevent Edge Clipping) powered by Stable Diffusion 1.5 Inpainting CoreML, eliminating black border artifacts during wide camera swings.\n- Introduced split-view 2D preview, frame guide overlay, and 2D outpainted image export in AI Generation Sheet.\n- Added Auto View Match to instantly align camera position and optimal FOV to source image perspective.\n- Expanded Stereo Window range to [-300, +300] for enhanced pop-out and push-back stereo depth.\n- Optimized Batch Conversion Sheet layout with scroll support."
   },
   "minimum_supported_version": "1.0.0"
 }

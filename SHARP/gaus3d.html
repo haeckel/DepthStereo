@@ -222,14 +222,24 @@
                     isLightingApplied = false; // CRITICAL: Reset lighting flag to ensure custom shaders are applied to the new mesh!
                     if (typeof setstereomode === 'function') setstereomode();
                     
-                    // Reset Camera to ensure the model is visible
+                    // Auto View Match: ML-Sharp 元画像ビューに近いカメラ位置を自動設定
+                    // spmesh のバウンディングボックスが利用可能になるまで遅延実行
                     if (camera && controls) {
+                        // まず安全なデフォルト位置に配置（バウンディングボックス計算前のフォールバック）
                         camera.position.set(0, 0.1, -3);
                         controls.target.set(0, 0, 0);
                         camera.up.set(0, -1, 0);
                         camera.lookAt(0, 0, 0);
                         controls.update();
-                        debugLog("Camera reset for new model.");
+                        debugLog("Camera initial fallback set for new model.");
+                        
+                        // spmesh の GPU 転送・バウンディングボックス計算完了後に自動ビューマッチを実行
+                        setTimeout(function() {
+                            if (typeof AutoMatchSourceView === 'function') {
+                                const result = AutoMatchSourceView();
+                                debugLog("Auto View Match on load: " + (result ? "success" : "fallback"));
+                            }
+                        }, 800);
                     }
                     
                     isProcessingMesh = false;
@@ -530,7 +540,7 @@
             
             // ズーム倍率連動型アンカー基準比例公式
             const rawOptimalFocus = -scaleFactor * (displayZ - 3.0) * magnification + (dpt - 30.0) * 1.2;
-            clampedFocus = Math.max(-200, Math.min(100, Math.round(rawOptimalFocus)));
+            clampedFocus = Math.max(-300, Math.min(300, Math.round(rawOptimalFocus)));
             
             const msg = "Geo-AF Proportional Math - distance: " + defaultDistance + ", displayZ: " + displayZ + ", fov: " + fov + ", magnification: " + magnification + " -> Suggested Focus: " + clampedFocus + " (raw: " + rawOptimalFocus + ")";
             debugLog("[JS] " + msg);
@@ -540,7 +550,7 @@
             
             // フォールバック
             const rawOptimalFocus = -20.0 * (displayZ - 3.0) + (currentDepth - 30.0) * 1.2;
-            clampedFocus = Math.max(-200, Math.min(100, Math.round(rawOptimalFocus)));
+            clampedFocus = Math.max(-300, Math.min(300, Math.round(rawOptimalFocus)));
         }
         
         // 3. Swiftへのパラメータ書き戻し
@@ -558,7 +568,141 @@
     }
     window.CalculateCenterAutoFocus = CalculateCenterAutoFocus;
 
-    export {SetFocusFromNative, CalculateCenterAutoFocus};
+    // ========================================================================
+    // Auto View Match: ML-Sharp の元画像ビューに近いカメラ位置を自動計算
+    // ========================================================================
+    // ML-Sharp の座標系:
+    //   - カメラは原点 (0,0,0)、Z+方向を注視
+    //   - シーン中心は (0, 0, +z_center) に配置
+    //   - OpenCV座標系 (X:右, Y:下, Z:前方)
+    // Three.js (SplatStereo) の座標系:
+    //   - camera.up = (0, -1, 0) により Y反転
+    //   - カメラは Z- 方向からシーン(原点付近)を注視
+    //   - SplatMesh は座標変換なしでそのまま配置されている
+    // ========================================================================
+    function AutoMatchSourceView() {
+        const activeCamera = window.camera;
+        const activeControls = window.controls;
+        
+        debugLog("[JS] AutoMatchSourceView triggered");
+        
+        if (!activeControls || !activeCamera) {
+            debugLog("[JS] AutoMatchSourceView aborted: camera or controls missing");
+            return false;
+        }
+        
+            // 1. モデルのオフセットとスケールを原点にリセット
+            if (spmesh) {
+                spmesh.position.set(0, 0, 0);
+                spmesh.scale.set(1.0, 1.0, 1.0);
+                spmesh.quaternion.set(0, 0, 0, 1);
+                if (spmesh.updateMatrixWorld) spmesh.updateMatrixWorld(true);
+            }
+        
+        try {
+            // 1. SplatMesh のバウンディングボックスを取得
+            let bbox = null;
+            if (typeof spmesh.getBoundingBox === 'function') {
+                const originalBbox = spmesh.getBoundingBox();
+                if (originalBbox) bbox = originalBbox.clone();
+            } else if (spmesh.geometry && spmesh.geometry.boundingBox) {
+                bbox = spmesh.geometry.boundingBox.clone();
+            } else if (spmesh.boundingBox) {
+                bbox = spmesh.boundingBox.clone();
+            }
+            
+            if (!bbox) {
+                debugLog("[JS] AutoMatchSourceView: No bounding box found, using default position");
+                // フォールバック: デフォルト位置
+                activeCamera.position.set(0, 0.1, -3);
+                activeControls.target.set(0, 0, 0);
+                activeCamera.up.set(0, -1, 0);
+                activeCamera.lookAt(0, 0, 0);
+                activeControls.update();
+                return false;
+            }
+            
+            // ワールド座標に変換
+            bbox.applyMatrix4(spmesh.matrixWorld);
+            
+            const center = new THREE.Vector3();
+            const size = new THREE.Vector3();
+            bbox.getCenter(center);
+            bbox.getSize(size);
+            
+            debugLog("[JS] AutoMatchSourceView bbox - center: " + JSON.stringify(center) + ", size: " + JSON.stringify(size));
+            debugLog("[JS] AutoMatchSourceView bbox - min: " + JSON.stringify(bbox.min) + ", max: " + JSON.stringify(bbox.max));
+            
+            // 2. ステレオ立体視と2D構図の両立（安定した基準スタンドオフ距離の採用）
+            // カメラを原点 (0, 0, 0) に置くと、左右の目の視差移動によって境界ガウシアンの側面（伸びた影・ゴミ）が
+            // 右目・左目に黒い巨大な板として突き刺さる破綻が発生します。
+            // そのため、カメラを基準距離 Z = -3.0 に配置し、FOV ズームによって元画像と同じ構図・サイズ感を実現します。
+            
+            const aspect = activeCamera.aspect || (window.innerWidth / window.innerHeight) || 1.0;
+            // 画面アスペクト比に応じた適切な FOV（横長画面で約 36度、縦長画面で約 50〜60度）
+            const baseFov = 45.0;
+            const optimalFov = aspect > 1.2 ? Math.round(baseFov / (aspect * 0.75)) : baseFov;
+            const clampedFov = Math.max(25.0, Math.min(75.0, optimalFov));
+            
+            // カメラの FOV を更新
+            activeCamera.fov = clampedFov;
+            activeCamera.updateProjectionMatrix();
+            if (activeControls) activeControls.targetFov = clampedFov;
+            
+            // 3. カメラとターゲットを設定（基準配置: カメラ Z = -3.0, ターゲット Z = 0）
+            activeCamera.position.set(0, 0, -3.0);
+            activeControls.target.set(0, 0, 0);
+            activeCamera.up.set(0, -1, 0);
+            activeCamera.lookAt(activeControls.target);
+            activeControls.update();
+            
+            // ベース状態を確定（AFおよびスイング操作の基準距離 = 3.0）
+            window.baseDistance = 3.0;
+            if (!window.trueModelTarget) window.trueModelTarget = new THREE.Vector3();
+            window.trueModelTarget.set(0, 0, 0);
+            if (typeof RestoreTrueTarget === 'function') {
+                RestoreTrueTarget();
+            }
+            
+            debugLog("[JS] AutoMatchSourceView - Camera set to: pos=(0, 0, -3.0), target=(0, 0, 0), fov=" + clampedFov + " (aspect: " + aspect.toFixed(2) + ")");
+            
+            // 4. Swift へカメラパラメータと最適化FOVを書き戻す
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
+                window.webkit.messageHandlers.paramUpdate.postMessage({
+                    cameraPosition: [0, 0, -3.0],
+                    cameraTarget: [0, 0, 0],
+                    cameraUp: [0, -1, 0],
+                    cameraTheta: 0,
+                    cameraPhi: 0,
+                    fov: clampedFov,
+                    autoViewMatch: true
+                });
+            }
+            
+            // 5. オートフォーカスも自動実行
+            setTimeout(function() {
+                CalculateCenterAutoFocus();
+            }, 100);
+            
+            stopTimer = 100;
+            requestUpdate();
+            
+            debugLog("[JS] AutoMatchSourceView completed successfully");
+            return true;
+        } catch (e) {
+            debugLog("[JS] AutoMatchSourceView error: " + e);
+            // フォールバック
+            activeCamera.position.set(0, 0.1, -3);
+            activeControls.target.set(0, 0, 0);
+            activeCamera.up.set(0, -1, 0);
+            activeCamera.lookAt(0, 0, 0);
+            activeControls.update();
+            return false;
+        }
+    }
+    window.AutoMatchSourceView = AutoMatchSourceView;
+
+    export {SetFocusFromNative, CalculateCenterAutoFocus, AutoMatchSourceView};
 
     var isPlaybackActive = false;
     var playbackStartTime = 0;

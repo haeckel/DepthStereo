@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.6.5)</title>
+    <title>SplatStereo Help - Official Manual (v1.7.0)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1136,7 +1136,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.6.5)</div>
+                <div class="lang-switch-info">English Manual (v1.7.0)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1211,7 +1211,7 @@ footer {
                     <h4>4.4 Spatial Parameters</h4>
                     <p>Adjust spatial coordinates and viewing geometries inside the "Keyframe Settings" section in the inspector (when a keyframe is selected). Each slider and text input is equipped with a <strong>Parameter Reset Button</strong> (counter-clockwise arrow icon) to instantly restore that single parameter to its default value.</p>
                     <ul class="feature-list">
-                        <li><strong>Stereo Window:</strong> Adjusts the screen depth where the 3D scene sits in relation to your display. In v1.5.4, the adjustment range has been expanded from [-100, +100] to <strong>[-200, +100]</strong> for more dramatic pop-out effects.</li>
+                        <li><strong>Stereo Window:</strong> Adjusts the screen depth where the 3D scene sits in relation to your display. In v1.5.4, the adjustment range has been expanded to <strong>[-300, +300]</strong> for more dramatic pop-out and push-back effects.</li>
                         <li><strong>Auto Stereo Window Adjustment:</strong> Formulates the optimum stereo window position automatically using SplatMesh bounding boxes (AABB) to detect the exact nearest depth of primary subject elements, feeding parameters into an anchor-scaling ratio formula calculated instantly against active FOV and zoom rates. Resolves double-image ghosting dynamically under any camera path, base settings, or zooming actions.</li>
                         <li><strong>Stereo Base:</strong> Controls the spacing between cameras to intensify or soften the depth effect.</li>
                         <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>). Stereoscopic windows are preserved perfectly under active zoom behaviors by propagating camera.zoom factors natively to stereo view size buffers.</li>

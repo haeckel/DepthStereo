@@ -271,6 +271,7 @@ struct WebViewPreview: NSViewRepresentable {
     @Binding var prepareSignal: Int
     @Binding var captureBookmarkSignal: Int
     @Binding var autofocusSignal: Int
+    @Binding var autoViewMatchSignal: Int
     @Binding var hasAutoCapturedInitial: Bool
     @Binding var isWaitingForInitialCapture: Bool
     @Binding var autoSaveEnabled: Bool
@@ -302,7 +303,7 @@ struct WebViewPreview: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
 
-    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, customExportImageLongSide: Binding<Double>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isFullScreenPreview: Binding<Bool>, isAutoCapturingInitialKeyframe: Binding<Bool>, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
+    init(url: URL?, stereoMode: Binding<Int>, focus: Binding<Double>, fov: Binding<Double>, depth: Binding<Double>, isSwapped: Binding<Bool>, reloadSignal: Binding<Bool>, nstSignal: Binding<Bool>, saveImageSignal: Binding<Int>, exportSpatialPhoto: Binding<Bool>, exportPortraitPhoto: Binding<Bool>, imageExportResolution: Binding<String>, customExportImageLongSide: Binding<Double>, isSharpMode: Bool, roll: Binding<Double>, zoomSensitivity: Binding<Double>, backgroundColor: Binding<String>, isInteracting: Binding<Bool>, modelOffset: Binding<Double>, modelOffsetX: Binding<Double>, modelOffsetY: Binding<Double>, modelScale: Binding<Double>, shouldBypassDebounce: Binding<Bool>, restoreBlackPoint: Binding<Double>, brightness: Binding<Double>, contrast: Binding<Double>, backgroundColorBottom: Binding<String>, bgMode: Binding<Int>, isIndividualExportMode: Binding<Bool>, selectedBookmarkIds: Binding<Set<UUID>>, isExportingVideo: Binding<Bool>, prepareSignal: Binding<Int>, captureBookmarkSignal: Binding<Int>, autofocusSignal: Binding<Int>, autoViewMatchSignal: Binding<Int>, hasAutoCapturedInitial: Binding<Bool>, isWaitingForInitialCapture: Binding<Bool>, autoSaveEnabled: Binding<Bool>, bookmarks: Binding<[Bookmark]>, selectedBookmarkId: Binding<UUID?>, jumpToBookmark: Binding<Bookmark?>, isPreviewing: Binding<Bool>, zoomInSignal: Binding<Bool>, zoomOutSignal: Binding<Bool>, exportFrameSignal: Binding<Int>, exportProgress: Binding<Double>, cameraX: Binding<Double>, cameraY: Binding<Double>, cameraZ: Binding<Double>, cameraTheta: Binding<Double>, cameraPhi: Binding<Double>, config: WebViewPreviewConfig, isFullScreenPreview: Binding<Bool>, isAutoCapturingInitialKeyframe: Binding<Bool>, isActive: Bool = true, gpuReleaseSignal: Int = 0, isDropEnabled: Bool = true, onFrameCaptured: ((NSImage) -> Void)? = nil, onBookmarkCaptured: ((Bookmark) -> Void)? = nil, onURLDropped: ((URL) -> Void)? = nil, onAutoSaveTriggered: (() -> Void)? = nil) {
         self.url = url
         self._stereoMode = stereoMode
         self._focus = focus
@@ -337,6 +338,7 @@ struct WebViewPreview: NSViewRepresentable {
         self._prepareSignal = prepareSignal
         self._captureBookmarkSignal = captureBookmarkSignal
         self._autofocusSignal = autofocusSignal
+        self._autoViewMatchSignal = autoViewMatchSignal
         self._hasAutoCapturedInitial = hasAutoCapturedInitial
         self._isWaitingForInitialCapture = isWaitingForInitialCapture
         self._autoSaveEnabled = autoSaveEnabled
@@ -840,6 +842,19 @@ struct WebViewPreview: NSViewRepresentable {
             coord.lastProcessedAutofocusID = autofocusSignal
         }
 
+        // Auto View Match signal
+        if autoViewMatchSignal > coord.lastProcessedAutoViewMatchID && isActive {
+            print("[Swift] Triggering AutoMatchSourceView JS call (signal: \(autoViewMatchSignal), last: \(coord.lastProcessedAutoViewMatchID))")
+            nsView.evaluateJavaScript("if (typeof window.AutoMatchSourceView === 'function') { window.AutoMatchSourceView() } else { 'window.AutoMatchSourceView is not a function'; }") { (result, error) in
+                if let error = error {
+                    print("[Swift] JS Execution Error in AutoViewMatch: \(error.localizedDescription)")
+                } else {
+                    print("[Swift] JS Execution Success in AutoViewMatch: \(String(describing: result))")
+                }
+            }
+            coord.lastProcessedAutoViewMatchID = autoViewMatchSignal
+        }
+
             let bookmarksToSync: [Bookmark]
             if isIndividualExportMode {
                 let selected = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
@@ -1023,6 +1038,7 @@ struct WebViewPreview: NSViewRepresentable {
         var lastProcessedPrepareID: Int = 0
         var lastProcessedCaptureID: Int = 0
         var lastProcessedAutofocusID: Int = 0
+        var lastProcessedAutoViewMatchID: Int = 0
         var lastProcessedSaveImageID: Int = 0
         var captureDebounceDeadline: Date = .distantPast  // Prevents rapid-fire cascades from slider re-renders
         var lastProcessedGPUReleaseID: Int = 0  // Tracks GPU flush signal
@@ -1169,6 +1185,7 @@ struct WebViewPreview: NSViewRepresentable {
             // view recreations).
             self.lastProcessedCaptureID = parent.captureBookmarkSignal
             self.lastProcessedAutofocusID = parent.autofocusSignal
+            self.lastProcessedAutoViewMatchID = parent.autoViewMatchSignal
             self.lastProcessedExportFrameID = parent.config.exportFrameSignal
             self.lastProcessedPrepareID = parent.prepareSignal
             self.lastProcessedSaveImageID = parent.saveImageSignal

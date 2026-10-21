@@ -429,3 +429,39 @@
 "msg_generating_camera_path" = "カメラパスを生成中...";
 "download_llm_title" = "AIディレクター用モデルのダウンロード";
 "download_llm_desc" = "カメラワークを生成するには、自然言語処理用のAIモデルをダウンロードする必要があります。";
+
+/* Outpainting & Stable Diffusion */
+"outpaint_mode_label" = "周辺拡張 (スイング端切れ防止)";
+"outpaint_mode_off" = "OFF";
+"outpaint_mode_sd" = "高精細AI (SD)";
+"outpaint_direction_label" = "拡張方向:";
+"outpaint_direction_both" = "全体";
+"outpaint_direction_horizontal" = "横のみ";
+"outpaint_direction_vertical" = "縦のみ";
+"outpaint_dir_h_short" = "横";
+"outpaint_dir_v_short" = "縦";
+"outpaint_margin_label" = "拡張幅:";
+"outpaint_extra_margin_label" = "追加マージン:";
+"outpaint_aspect_original" = "元比率";
+"outpaint_mode_desc" = "元画像の周囲を高精細AI（Stable Diffusion 1.5）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま3DGS (.ply) を生成できます。";
+"msg_outpaint_analyzing_gemma" = "EmbeddingGemma 2 でシーン・背景を解析中...";
+"msg_outpaint_generating" = "画像の周囲を拡張補完中...";
+"settings_outpaint_models_title" = "周辺拡張オプションモデル (任意)";
+"settings_outpaint_models_desc" = "未選択時も内蔵シームレスエンジンで動作します。CoreMLモデル(.mlpackage)を指定するとさらに高精度な周辺補完が可能です。";
+"settings_sd_model_title" = "周辺拡張 AIモデル (Stable Diffusion 1.5 Inpainting)";
+"settings_sd_model_desc" = "広角・引きの3D空間を生成する際に、構図の外側を高精細に生成・補完するためのモデルです（約2.1GB）。";
+"sd_model_installed" = "インストール済み";
+"sd_model_not_installed" = "未インストール";
+"download_sd_model_btn" = "周辺拡張モデルをダウンロード (約2.1GB)";
+"reinstall_sd_model_btn" = "周辺拡張モデルを再ダウンロード";
+"msg_sd_model_required" = "※高精細AIを利用するには、モデルのダウンロード（約2.1GB）が必要です。";
+"open_settings_to_download" = "設定からダウンロード";
+"outpaint_builtin_fallback" = "内蔵エンジン (標準)";
+"outpaint_preview_tab_expanded" = "周辺拡張後 2D";
+"outpaint_preview_tab_original" = "元画像";
+"outpaint_guide_toggle" = "元枠ガイド";
+"outpaint_save_2d_btn" = "拡張2D画像を保存...";
+"outpaint_generating_preview" = "周辺拡張2D画像を生成中...";
+"outpaint_ready_badge" = "この周辺拡張2D画像を元画像として3DGS(.ply)を生成します";
+
+

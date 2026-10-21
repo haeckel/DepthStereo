@@ -13,44 +13,24 @@ struct BatchConversionSheet: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            HStack {
-                HStack(spacing: 12) {
-                    Image(systemName: "square.stack.3d.up.fill")
-                        .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.4, green: 0.8, blue: 1.0)], startPoint: .top, endPoint: .bottom))
-                        .appSemanticFont(.title2)
-                    
-                    Text("batch_conversion_title")
-                        .appSemanticFont(.headline, weight: .bold)
-                }
-                
-                Spacer()
-                
-                if batchProcessor.state != .processing {
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "xmark")
-                            .appSystemFont(size: 14, weight: .bold)
-                            .foregroundColor(.secondary)
-                            .padding(8)
-                            .background(Circle().fill(Color.secondary.opacity(0.15)))
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.escape, modifiers: [])
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 24) // Increased top padding
-            .padding(.bottom, 20)
+            headerView
             
             Divider()
             
             if batchProcessor.state == .processing || batchProcessor.state == .completed || batchProcessor.state == .cancelled {
                 processingView
             } else {
-                settingsView
+                ScrollView {
+                    settingsContentView
+                }
+                
+                Divider()
+                
+                footerView
             }
         }
-        .frame(width: 580, height: 620) // Increased height to 620
+        .frame(width: 580)
+        .frame(minHeight: 560, idealHeight: 640, maxHeight: 720)
         .background(Color(NSColor.windowBackgroundColor))
         .alert("batch_collision_title", isPresented: $showConflictAlert) {
             Button("batch_overwrite", role: .destructive) {
@@ -75,26 +55,55 @@ struct BatchConversionSheet: View {
     
     // MARK: - Subviews
     
-    private var settingsView: some View {
-        VStack(alignment: .leading, spacing: 24) { // Slightly reduced spacing
+    private var headerView: some View {
+        HStack {
+            HStack(spacing: 12) {
+                Image(systemName: "square.stack.3d.up.fill")
+                    .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.4, green: 0.8, blue: 1.0)], startPoint: .top, endPoint: .bottom))
+                    .appSemanticFont(.title2)
+                
+                Text("batch_conversion_title")
+                    .appSemanticFont(.headline, weight: .bold)
+            }
+            
+            Spacer()
+            
+            if batchProcessor.state != .processing {
+                Button(action: { dismiss() }) {
+                    Image(systemName: "xmark")
+                        .appSystemFont(size: 13, weight: .bold)
+                        .foregroundColor(.secondary)
+                        .padding(7)
+                        .background(Circle().fill(Color.secondary.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.escape, modifiers: [])
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+    }
+    
+    private var settingsContentView: some View {
+        VStack(alignment: .leading, spacing: 20) {
             // Description Card
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 Image(systemName: "info.circle.fill")
-                    .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
+                    .foregroundColor(Color(red: 0.5, green: 0.75, blue: 1.0))
                     .appSemanticFont(.title3)
                 
                 Text("batch_description")
-                    .appSystemFont(size: 15)
+                    .appSystemFont(size: 13)
                     .foregroundColor(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
-            .background(Color.blue.opacity(0.05))
-            .cornerRadius(12)
+            .padding(14)
+            .background(Color.blue.opacity(0.06))
+            .cornerRadius(10)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.blue.opacity(0.1), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.blue.opacity(0.12), lineWidth: 1)
             )
             
             VStack(alignment: .leading, spacing: 18) { // Refined spacing
@@ -187,64 +196,283 @@ struct BatchConversionSheet: View {
                     .tint(.blue)
                 
                 Text("high_precision_desc")
-                    .appSystemFont(size: 14)
+                    .appSystemFont(size: 12)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 4)
 
-            Spacer(minLength: 20)
-            
-            // Interaction Zone
-            VStack(spacing: 16) {
-                
-                Button(action: {
-                    if !runner.isModelLoaded {
-                        loadModel()
-                        return
-                    }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("outpaint_mode_label", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.primary)
                     
-                    if batchProcessor.checkConflicts() {
-                        showConflictAlert = true
-                    } else {
-                        batchProcessor.startProcessing(runner: runner, collisionOption: .overwrite)
+                    Spacer()
+                    
+                    let badgeText: String = {
+                        guard settings.outpaintMode != 0 else { return "OFF" }
+                        switch settings.outpaintAspectTarget {
+                        case 1: return "16:9"
+                        case 2: return "4:3"
+                        case 3: return "1:1"
+                        case 4: return "5:6"
+                        case 6: return "9:16"
+                        case 5: return String(format: "%.0f:%.0f", settings.outpaintCustomWidth, settings.outpaintCustomHeight)
+                        default:
+                            let pct = String(format: "+%.0f%%", settings.outpaintMargin * 100)
+                            switch settings.outpaintDirection {
+                            case 1: return "\(String(localized: "outpaint_dir_h_short")) \(pct)"
+                            case 2: return "\(String(localized: "outpaint_dir_v_short")) \(pct)"
+                            default: return pct
+                            }
+                        }
+                    }()
+                    
+                    Text(badgeText)
+                        .appSystemFont(size: 11, weight: .bold, design: .monospaced)
+                        .foregroundColor(settings.outpaintMode == 0 ? .secondary : .blue)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(settings.outpaintMode == 0 ? Color.secondary.opacity(0.1) : Color.blue.opacity(0.1)))
+                }
+                
+                Picker("", selection: Binding<Int>(
+                    get: { settings.outpaintMode == 0 ? 0 : 1 },
+                    set: { settings.outpaintMode = $0 }
+                )) {
+                    Text("outpaint_mode_off").tag(0)
+                    Text("outpaint_mode_sd").tag(1)
+                }
+                .pickerStyle(.segmented)
+                
+                if settings.outpaintMode != 0 && !settings.isSDInpaintModelInstalled {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                            .font(.caption2)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("msg_sd_model_required")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
+                            Button(String(localized: "open_settings_to_download")) {
+                                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                            }
+                            .buttonStyle(.link)
+                            .font(.system(size: 10, weight: .bold))
+                        }
                     }
-                }) {
-                    ZStack {
-                        if batchProcessor.totalFiles > 0 && batchProcessor.outputDirectory != nil {
-                            LinearGradient(
-                                colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        } else {
-                            Color.secondary.opacity(0.2)
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.orange.opacity(0.08)))
+                }
+                
+                if settings.outpaintMode != 0 {
+                    // アスペクト比選択グリッド
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("aspect_ratio")
+                            .appSystemFont(size: 12, weight: .bold)
+                            .foregroundColor(.secondary)
+                        
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                            InspectorGridButton(
+                                titleKey: "outpaint_aspect_original",
+                                iconName: nil,
+                                ratio: 0,
+                                isSelected: settings.outpaintAspectTarget == 0,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 0
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_16_9",
+                                iconName: nil,
+                                ratio: 16.0/9.0,
+                                isSelected: settings.outpaintAspectTarget == 1,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 1
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_4_3",
+                                iconName: nil,
+                                ratio: 4.0/3.0,
+                                isSelected: settings.outpaintAspectTarget == 2,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 2
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_1_1",
+                                iconName: nil,
+                                ratio: 1.0,
+                                isSelected: settings.outpaintAspectTarget == 3,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 3
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_5_6",
+                                iconName: nil,
+                                ratio: 5.0/6.0,
+                                isSelected: settings.outpaintAspectTarget == 4,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 4
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_9_16",
+                                iconName: nil,
+                                ratio: 9.0/16.0,
+                                isSelected: settings.outpaintAspectTarget == 6,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 6
+                            }
+                            InspectorGridButton(
+                                titleKey: "aspect_custom",
+                                iconName: nil,
+                                ratio: -1,
+                                isSelected: settings.outpaintAspectTarget == 5,
+                                colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                shadowColor: Color.brightBlue,
+                                strokeColor: Color.brightBlue
+                            ) {
+                                settings.outpaintAspectTarget = 5
+                            }
                         }
                         
-                        Text("batch_start_btn")
-                            .appSemanticFont(.headline, weight: .bold)
-                            .foregroundColor(
-                                (batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil) 
-                                ? .secondary 
-                                : .white
-                            )
+                        if settings.outpaintAspectTarget == 5 {
+                            HStack(spacing: 8) {
+                                Text("W:")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                                TextField("", value: $settings.outpaintCustomWidth, format: .number)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 50)
+                                    .font(.system(size: 11))
+                                
+                                Text("H:")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                                TextField("", value: $settings.outpaintCustomHeight, format: .number)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 50)
+                                    .font(.system(size: 11))
+                                
+                                Spacer()
+                            }
+                            .padding(.top, 2)
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .cornerRadius(12)
-                    .shadow(color: (batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil) ? .clear : Color.blue.opacity(0.3), radius: 8, x: 0, y: 4)
+                    
+                    // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ）とマージンスライダーを表示
+                    if settings.outpaintAspectTarget == 0 {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("outpaint_direction_label")
+                                .appSystemFont(size: 12, weight: .bold)
+                                .foregroundColor(.secondary)
+                            
+                            Picker("", selection: $settings.outpaintDirection) {
+                                Text("outpaint_direction_both").tag(0)
+                                Text("outpaint_direction_horizontal").tag(1)
+                                Text("outpaint_direction_vertical").tag(2)
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                        
+                        HStack(spacing: 12) {
+                            Text("outpaint_margin_label")
+                                .appSystemFont(size: 12, weight: .bold)
+                                .foregroundColor(.secondary)
+                            Slider(
+                                value: $settings.outpaintMargin,
+                                in: 0.10...0.30,
+                                step: 0.05
+                            )
+                            .tint(.blue)
+                            
+                            Text(String(format: "+%.0f%%", settings.outpaintMargin * 100))
+                                .appSystemFont(size: 11, weight: .bold, design: .monospaced)
+                                .foregroundColor(.secondary)
+                                .frame(width: 38, alignment: .trailing)
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil)
             }
+            .padding(.vertical, 2)
         }
-        .padding(.horizontal, 32)
-        .padding(.bottom, 24)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
         .onAppear {
+            settings.outpaintMode = 0
             if !runner.isModelLoaded && settings.isAIModelInstalled {
                 loadModel()
             }
         }
+    }
+    
+    private var footerView: some View {
+        VStack(spacing: 0) {
+            Button(action: {
+                if !runner.isModelLoaded {
+                    loadModel()
+                    return
+                }
+                
+                if batchProcessor.checkConflicts() {
+                    showConflictAlert = true
+                } else {
+                    batchProcessor.startProcessing(runner: runner, collisionOption: .overwrite)
+                }
+            }) {
+                ZStack {
+                    if batchProcessor.totalFiles > 0 && batchProcessor.outputDirectory != nil {
+                        LinearGradient(
+                            colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    } else {
+                        Color.secondary.opacity(0.2)
+                    }
+                    
+                    Text("batch_start_btn")
+                        .appSemanticFont(.headline, weight: .bold)
+                        .foregroundColor(
+                            (batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil) 
+                            ? .secondary 
+                            : .white
+                        )
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .cornerRadius(10)
+                .shadow(
+                    color: (batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil) 
+                    ? .clear 
+                    : Color.blue.opacity(0.3), 
+                    radius: 6, 
+                    x: 0, 
+                    y: 3
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(batchProcessor.totalFiles == 0 || batchProcessor.outputDirectory == nil)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
     }
     
     private func loadModel() {

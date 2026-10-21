@@ -58,6 +58,17 @@ class AppSettings: ObservableObject {
     @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
     
+    // Outpainting Settings (デフォルトは常にOFF)
+    @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
+    @AppStorage("outpaintDirection") var outpaintDirection: Int = 0 // 0: Both (全体), 1: Horizontal (横のみ), 2: Vertical (縦のみ)
+    @AppStorage("outpaintAspectTarget") var outpaintAspectTarget: Int = 0 // 0: 元比率, 1: 16:9, 2: 4:3, 3: 1:1, 4: 5:6, 5: 数値入力, 6: 9:16
+    @AppStorage("outpaintCustomWidth") var outpaintCustomWidth: Double = 16.0
+    @AppStorage("outpaintCustomHeight") var outpaintCustomHeight: Double = 9.0
+    @AppStorage("outpaintMargin") var outpaintMargin: Double = 0.15 // 0.00 ~ 0.30
+    @AppStorage("sdInpaintModelPath") var sdInpaintModelPath: String = ""
+    @AppStorage("lamaModelPath") var lamaModelPath: String = ""
+    @AppStorage("embeddingGemmaModelPath") var embeddingGemmaModelPath: String = ""
+    
     @Published var useLargeTextMode: Bool = UserDefaults.standard.bool(forKey: "useLargeTextMode") {
         didSet { UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode") }
     }
@@ -87,6 +98,10 @@ class AppSettings: ObservableObject {
         let ext = URL(fileURLWithPath: modelPath).pathExtension.lowercased()
         let validExtensions = ["mlpackage", "mlmodel", "mlmodelc"]
         return validExtensions.contains(ext) && FileManager.default.fileExists(atPath: modelPath)
+    }
+    
+    var isSDInpaintModelInstalled: Bool {
+        CoreMLSDInpaintRunner.isModelAvailable(customPath: sdInpaintModelPath.isEmpty ? nil : sdInpaintModelPath)
     }
     
     init() {
