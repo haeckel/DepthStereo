@@ -58,20 +58,31 @@
                 <li><a href="#export-ja">6. 動画・画像書き出し (Export)</a></li>
                 <li><a href="#manage-ja">7. プロジェクト管理とアプリ設定</a></li>
                 <li><a href="#keys-ja">8. ショートカットキー・リファレンス</a></li>
+                <li><a href="#license-ja">9. サードパーティ・ライセンス通知</a></li>
             </ul>
         </aside>
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v1.7.0)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.0)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
                     <h2>1. イントロダクション</h2>
-                    <p>SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。</p>
+                    <p>SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」および Apple Silicon Native Metal レンダリング技術を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。</p>
                     <div class="highlight-box">
                         <strong>■ SHARP テクノロジー</strong>
-                        <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築し、100 FPSを超える速度でリアルタイム・レンダリングを行います。</p>
+                        <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Apple Silicon Native Metal レンダラー [v2.0.0 新機能]</strong>
+                        <p>従来の WebKit / WebGL 2.0 に依存しない、完全ネイティブの <strong>MetalKit + カスタム Metal シェーダーパイプライン</strong> を標準レンダリングエンジンとして新規搭載しました。</p>
+                        <p>・<strong>高精細・超高速ラスタライゼーション</strong>: Apple Silicon GPU を直接駆動し、60/120fps ProMotion による極めて滑らかなリアルタイム立体視プレビューを実現。<br>
+                        ・<strong>リアルタイム Half-Lambert ライティング</strong>: スプラット法線を自動算出し、光源の向き（方位角・仰角）、光度、環境光、影コントラストによる立体的な陰影を高速再現。<br>
+                        ・<strong>背景色合成（単色 / 上下グラデーション）</strong>: Metal コンピュートシェーダーによるリアルタイム背景ブレンド。<br>
+                        ・<strong>偏光表示の強化</strong>: 全画面表示時の走査線位相同期および左右スワップに完全対応。<br>
+                        ・<strong>完全ネイティブエクスポート</strong>: 静止画、動画、空間写真、空間ビデオのすべてを Metal オフラインパイプラインから直接書き出し。<br>
+                        ・<strong>設定ウインドウ統合</strong>: メニュー「設定... (⌘,)」の一般タブからワンクリックで Metal / WebGL の切り替えが可能（標準で Metal 有効）。</p>
                     </div>
                 </section>
 
@@ -304,6 +315,47 @@
                         <tr><td>フルスクリーン</td><td><kbd>F</kbd> (または <kbd>⌃ ⌘ F</kbd>)</td></tr>
                         <tr><td>設定を開く</td><td><kbd>⌘ ,</kbd></td></tr>
                     </table>
+                </section>
+
+                <!-- 9. サードパーティ・ライセンス通知 -->
+                <section id="license-ja">
+                    <h2>9. サードパーティ・ライセンス通知</h2>
+                    <p>SplatStereo は以下のオープンソースソフトウェアおよびコンポーネントを使用しています。</p>
+                    
+                    <div class="highlight-box">
+                        <strong>■ MetalSplatter (MIT License)</strong>
+                        <p>本アプリの Apple Silicon ネイティブ Metal ラスタライザー、PLY/Splat ファイルパーサー、および GPU パイプラインは <strong>MetalSplatter</strong> をベースとしています。<br>
+                        Copyright (c) 2026 Sean Cier<br>
+                        Licensed under the MIT License.</p>
+                        <pre style="background: rgba(0,0,0,0.4); padding: 10px; border-radius: 6px; font-size: 11px; overflow-x: auto; color: #bbb;">Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+                    </div>
+
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Three.js (MIT License)</strong>
+                        <p>従来の WebGL 2.0 レンダリングフォールバックおよび数学演算に使用されています。<br>
+                        Copyright © 2010-2026 three.js authors. Licensed under the MIT License.</p>
+                    </div>
+
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Stable Diffusion 1.5 Inpainting CoreML</strong>
+                        <p>AI 周辺拡張機能に使用されています。CreativeML Open RAIL-M License に基づいて提供されます。</p>
+                    </div>
                 </section>
             </div>
         </main>

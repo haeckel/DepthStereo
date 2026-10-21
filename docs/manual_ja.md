@@ -1,6 +1,6 @@
-# SplatStereo (SHARP) ユーザーマニュアル v1.7.0
+# SplatStereo (SHARP) ユーザーマニュアル v2.0.0
 
-SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。
+SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」および Apple Silicon Native Metal レンダリング技術を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。
 
 ---
 
@@ -9,7 +9,16 @@ SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」を活
 SplatStereoは、従来の3D再構成とは一線を画す「3D Gaussian Splatting (3DGS)」を採用しています。これにより、点群でもメッシュでもない、光の粒子が舞うような写実的で滑らかな空間表現が可能になります。
 
 ### 1.1 SHARP テクノロジー
-Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築し、100 FPSを超える速度でリアルタイム・レンダリングを行います。
+Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。
+
+### 1.2 Apple Silicon Native Metal レンダラー [v2.0.0 新機能]
+従来の WebKit / WebGL 2.0 に依存しない、完全ネイティブの **MetalKit + カスタム Metal シェーダーパイプライン** を標準レンダリングエンジンとして新規搭載しました。
+- **高精細・超高速ラスタライゼーション**: Apple Silicon GPU のユニファイドメモリとコンピュート/頂点シェーダーをフル活用し、超低遅延・高フレームレート（60/120fps ProMotion対応）の圧倒的に滑らかな3Dプレビューを実現。
+- **リアルタイム Half-Lambert ライティング**: 各スプラットの扁平主軸から法線ベクトルを自動算出し、光源の向き（方位角・仰角）、光源強度、環境光、影コントラストによるリアルタイム陰影を Metal 頂点シェーダーで美しく再現。
+- **背景色合成（単色 / 上下グラデーション）**: 背景色の単色設定およびリニアグラデーションを Metal コンピュートシェーダーでリアルタイム合成。
+- **完全なステレオ合成パイプライン**: 2D、Side-by-Side (SBS / Half SBS)、LR/RL、偏光インターレース（3D立体視ディスプレイ向け）、各種アナグリフ（赤青・カラー・Dubois）の全表示モードを Metal ネイティブで高速処理。
+- **静止画・動画・空間メディアのオフライン Metal 書き出し**: 静止画（PNG / JPEG / HEIC / TIFF）、空間写真（Spatial Photo）、空間ビデオ（Spatial Video）、MP4動画のすべてをオフライン Metal レンダラーから直接高品質エンコード。
+- **メニュー「設定... (⌘,)」での切り替え**: 設定ウインドウの一般タブから「Metal レンダラーを使用 (高画質ネイティブ)」をいつでも切り替え可能（標準で有効化）。
 
 ---
 
@@ -70,15 +79,20 @@ macOS Sonoma以降のサンドボックス環境で発生しやすいドラッ�
 - **回転 (Rotate)**: 左クリック + ドラッグ
 - **平行移動 (Pan)**: 右クリック + ドラッグ
 - **ズーム (Zoom)**: スクロールホイール または トラックパッドのピンチ操作
-- **左右スワップ (Swap)（v1.4.9 改善）**: 左右の視差を入れ替えます（`X` キー、またはインスペクターの「左右スワップ」トグルスイッチ）。本バージョンより、起動時やモデル切り替え時のデフォルトのステレオモード初期値が「4」（Side-by-Side）に最適化されました。また、左右画像表示が必要なステレオモード以外（アナグリフや2Dなど）が選択された場合は、左右スワップ機能が自動的に無効（false）になり、不要な表示崩れや意図しない表示状態になるのを防止します。
+- **左右スワップ (Swap)（v1.4.9 改善・v2.0.0 偏光対応）**: 左右の視差を入れ替えます（`X` キー、またはインスペクターの「左右スワップ」トグルスイッチ）。Side-by-Side (SBS)、LR/RL に加え、v2.0.0 より **偏光インターレース表示時にも左右スワップに完全対応** しました。また、全画面表示時に発生しやすい偶数・奇数ラインの走査線ズレによる立体感反転を解消する位相同期処理を実装しました。
 
 ### 4.2 立体視方式 (Stereo Modes)
-- **2D**: 標準的な平面表示。立体視方式を「2D」に設定した際、画像表示が左右にずれてレンダリングされてしまう不具合は完全に解消されています。
-- **Side-by-Side (SBS) / LR-RL**: VRヘッドセットや裸眼立体視用（左右並び・左右反転）。**v1.6.5 より、アスペクト比を1/2に水平圧縮して格納する「Half SBS (HSBS)」表示および書き出し機能を追加しました。VRヘッドセットやプロジェクターなど、Half SBSを必要とする再生機器への対応を可能にしました。**
+- **2D**: 標準的な平面表示。
+- **Side-by-Side (SBS) / LR-RL**: VRヘッドセットや裸眼立体視用（左右並び・左右反転）。アスペクト比を1/2に水平圧縮して格納する「Half SBS (HSBS)」モードにも対応。
 - **Anaglyph (Dubois / Color / Gray)**: 赤青3Dメガネ用。
-- **Interlaced**: インターレース方式の3Dディスプレイ用。
+- **Interlaced**: 偏光インターレース方式の3Dディスプレイ用（v2.0.0にて全画面時およびスワップ時の表示安定性を強化）。
 
-### 4.3 アスペクト比とカスタム数値入力
+### 4.3 リアルタイム・ライティングと陰影表現 [v2.0.0]
+スプラットの扁平主軸から法線ベクトルを自動算出し、Half-Lambert モデルと影コントラスト累乗による立体的な陰影をリアルタイムに計算します。
+- **光源の向き (Azimuth / Elevation)**: 方位角（0°〜360°）と仰角（0°〜90°）を調整して、自然な陰影効果を作り出します（Shift + 左ドラッグでの直感操作にも対応）。
+- **光度・環境光・影コントラスト**: 主光源の強さ、全体の環境光レベル、陰影の引き締まり度合いを自在に微調整できます。キーフレーム間の補間再生および書き出しにも完全対応。
+
+### 4.4 アスペクト比とカスタム数値入力
 プレビューおよび書き出し映像のアスペクト比を設定します。標準の「Native」「16:9」「4:3」「1:1」「5:6」「9:16」に加えて、「カスタム」オプションを搭載。
 - **カスタムアスペクト比**: 「カスタム」を選択すると、任意の「幅」と「高さ」の数値を直接入力して、自由な画面比率で3DGS空間をトリミング・プレビュー・出力することができます。
 
@@ -232,6 +246,45 @@ WebView内でCommandキー（⌘）を含んだキー入力が行われた際に
 | セクションすべて閉じる | `⌥ ⌘ 0` |
 | フルスクリーン | `F` (または `⌃ ⌘ F`) |
 | 設定を開く | `⌘ ,` |
+
+---
+
+## 9. サードパーティ・ライセンス通知 (Third-Party Notices)
+
+SplatStereo は以下のオープンソースソフトウェアおよびコンポーネントを使用しています。
+
+### 9.1 MetalSplatter
+本アプリの Apple Silicon ネイティブ Metal ラスタライザー、PLY/Splat ファイルパーサー、および GPU パイプラインは **MetalSplatter** をベースとしています。
+- **著作権**: Copyright (c) 2026 Sean Cier
+- **ライセンス**: MIT License
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### 9.2 Three.js
+従来の WebGL 2.0 レンダリングフォールバックおよび数学ユーティリティに使用されています。
+- **著作権**: Copyright © 2010-2026 three.js authors
+- **ライセンス**: MIT License
+
+### 9.3 Stable Diffusion 1.5 Inpainting CoreML
+AI 周辺拡張機能に使用されています。
+- **ライセンス**: CreativeML Open RAIL-M License
 
 ---
 © 2026 SplatStereo Project. All rights reserved.

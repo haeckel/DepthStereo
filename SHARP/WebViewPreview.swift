@@ -1678,9 +1678,13 @@ struct WebViewPreview: NSViewRepresentable {
             }
 
             if message.name == "playbackProgress", let body = message.body as? [String: Any] {
-                if let t = toDouble(body["t"]) {
-                    DispatchQueue.main.async {
-                        self.parent.exportProgress = t
+                // プレビュー再生中の SwiftUI 再描画ストーム（メインスレッドスタック/FPS低下）を防ぐため、
+                // ビデオ書き出し時のみ exportProgress をメインスレッドに反映する
+                if self.parent.isExportingVideo {
+                    if let t = toDouble(body["t"]) {
+                        DispatchQueue.main.async {
+                            self.parent.exportProgress = t
+                        }
                     }
                 }
             }

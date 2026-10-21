@@ -1,18 +1,29 @@
-# SplatStereo (SHARP) ソフトウェア製品仕様書 (v1.7.0)
+# SplatStereo (SHARP) ソフトウェア製品仕様書 (v2.0.0)
 
 ---
 
 ## 1. 概要 (Introduction)
 
-**SplatStereo** (内部開発コード: **SHARP**) は、3D Gaussian Splatting (3DGS) 技術をコアに据えた、macOS 向けのプロフェッショナル向け 3D ビジュアライゼーションおよびステレオ（立体視）アニメーション作成アプリケーションです。
+**SplatStereo** (内部開発コード: **SHARP**) は、3D Gaussian Splatting (3DGS) 技術および Apple Silicon Native Metal レンダリング技術をコアに据えた、macOS 向けのプロフェッショナル向け 3D ビジュアライゼーションおよびステレオ（立体視）アニメーション作成アプリケーションです。
 
-単一の静止画から深度情報および 3D 空間を高精度に再構成し、高度なカメラ制御によるキーフレームアニメーションの作成、多様なステレオ表示方式による立体視プレビュー、および AVFoundation を用いた高品質な動画・画像エクスポートを提供します。
+単一の静止画から深度情報および 3D 空間を高精度に再構成し、高度なカメラ制御によるキーフレームアニメーションの作成、多様なステレオ表示方式による立体視プレビュー、および AVFoundation / Metal を用いた高品質な動画・画像エクスポートを提供します。
 
-Apple Silicon (Mシリーズ) および Intel プロセッサを搭載した macOS 環境に最適化されており、SwiftUI によるネイティブで洗練された UI と、WebGL (Three.js) を用いたリアルタイム・レンダリングブリッジにより、滑らかでレスポンシブな操作体験（WOW体験）を実現しています。
+Apple Silicon (Mシリーズ) に最適化されており、SwiftUI によるネイティブで洗練された UI と、新世代の **MetalKit Native レンダリングエンジン [v2.0.0]** により、完全ネイティブかつ超高速・超低遅延なリアルタイム描画を実現しています（従来の WebGL レンダラーへのフォールバック機能も設定ウインドウにて提供）。
 
 ---
 
 ## 2. 機能仕様 (Functional Specifications)
+
+### 2.0 レンダリングエンジン (Rendering Engine) [v2.0.0]
+- **Apple Silicon Native Metal レンダラー (標準)**:
+  - Apple Silicon GPU のユニファイドメモリアーキテクチャに最適化された MetalKit (`MTKView`) + カスタム Metal シェーダーパイプライン。
+  - **リアルタイム Half-Lambert ライティング**: スプラット法線を自動算出し、方位角（0°〜360°）、仰角（0°〜90°）、主光源強度、環境光強度、影コントラストによるリアルタイム陰影を頂点シェーダーで高速計算。
+  - **背景色合成**: 単色および上下リニアグラデーション背景をコンピュートシェーダーでリアルタイムブレンド。
+  - **超高速ステレオコンピュート合成**: 2D, SBS, LR/RL, 偏光インターレース, 各種アナグリフ（赤青・カラー・Dubois）を Metal コンピュートシェーダーで並列処理。
+  - **偏光表示 (Interlaced) の強化**: 全画面表示時の偶数・奇数走査線位相同期、および左右スワップ（Swap Eyes）に完全対応。
+  - **オフライン Metal エクスポート**: 静止画、動画、空間写真、空間ビデオのすべてのレンダリングを Metal ネイティブパイプラインから直接高画質出力。
+- **設定統合**:
+  - メニュー「設定... (⌘,)」の一般タブ内に「Metal レンダラーを使用 (高画質ネイティブ)」チェックボックスを配置し、標準で Metal を有効化。
 
 ### 2.1 3DGS 生成・管理
 - **単一画像からの 3DGS 生成**:
@@ -333,7 +344,7 @@ SplatStereo プロジェクトは、人間が読める JSON 形式で保存さ�
 ├── background.png                   # ビルド用背景画像
 │
 ├── /docs                            # 開発ドキュメントおよび技術調査レポート
-│   ├── specification.md             # 本製品仕様書 (v1.7.0)
+│   ├── specification.md             # 本製品仕様書 (v2.0.0)
 │   ├── manual_ja.md                 # アプリケーション操作マニュアル（日本語）
 │   └── ...                          # 各種調査技術レポート等
 │
@@ -342,20 +353,25 @@ SplatStereo プロジェクトは、人間が読める JSON 形式で保存さ�
 │   └── fix_effects_interface.py     # WebGLエフェクトクラスメソッド自動修復スクリプト
 │
 └── /SHARP                           # アプリケーションソースコードのメインディレクトリ
-    ├── SHARPApp.swift               # アプリの起動、メニューコマンド、アップデート通知遷移の管理
-    ├── ContentView.swift            # 300KBを超えるメインUI、インスペクター、状態監視、オートセーブ
-    ├── AppSettings.swift            # グローバル設定、UI大文字モード用のカスタムフォント定義
+    ├── SHARPApp.swift               # アプリの起動、メニューコマンド、設定管理
+    ├── ContentView.swift            # メインUI、インスペクター、状態監視、オートセーブ
+    ├── AppSettings.swift            # グローバル設定、レンダラー設定、UI大文字モード
     ├── SHARPModelRunner.swift       # CoreMLを用いた 3DGS 推論・生成・キャンセル制御
-    ├── WebViewPreview.swift         # SwiftUI と WebGL (WKWebView) を繋ぐメッセージブリッジ
-    ├── VideoExporter.swift          # WebGL描画フレームをキャプチャし動画へエンコードする処理
+    │
+    ├── /MetalRender                 # Apple Silicon Native Metal 3DGS レンダリングエンジン [v2.0.0]
+    │   ├── /MetalSplatter           # MetalKit ラスタライザー、GPU 頂点/コンピュートシェーダー
+    │   ├── /PLYIO                   # PLY/Splat バイナリ非同期ストリーミングパーサー
+    │   └── /Scene                   # MetalSceneRenderer、ステレオ合成、キーフレーム補間エンジン
+    │
+    ├── WebViewPreview.swift         # WebGL (WKWebView) レンダリングブリッジ (フォールバック)
+    ├── VideoExporter.swift          # 動画へエンコードする処理
     ├── PortraitPhotoExporter.swift  # 深度データ付き HEIC 縦位置ボケ写真をエクスポートする処理
     ├── SpatialPhotoExporter.swift   # Vision Pro対応の空間写真エクスポート処理
-    ├── UpdateManager.swift          # アプリのアップデート検知・通知シートのロジックカプセル化
+    ├── UpdateManager.swift          # アプリのアップデート検知・通知シート
     ├── BatchProcessor.swift         # 複数画像の一括 3DGS 自動生成バッチ処理
     │
-    ├── gaus3d.html                  # WebGL/Three.js を用いた 3DGS レンダラー本体、カスタムシェーダー
-    ├── OrbitControls3d.js           # 3DGS ビワー用に最適化されたカメラ軌道コントロール
     ├── help_ja.html                 # アプリ内ヘルプ（日本語、FAQアコーディオン内蔵）
+    ├── help_en.html                 # アプリ内ヘルプ（英語）
     └── portrait_template.heic       # ポートレート写真書き出し用メタデータ内蔵HEICテンプレート
 ```
 

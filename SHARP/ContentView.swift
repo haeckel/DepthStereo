@@ -778,8 +778,8 @@ struct ContentView: View {
                                 }
                                 .toggleStyle(.switch)
                                 .tint(.darkBlue)
-                                .disabled(settings.stereoMode != 0 && settings.stereoMode != 1)
-                                .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 ? 0.5 : 1.0)
+                                .disabled(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5)
+                                .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5 ? 0.5 : 1.0)
                                 .customTooltip(String(localized: "swap_lr") + " (X)", offsetY: 32)
                                 
                                 Divider()
@@ -1968,9 +1968,9 @@ struct ContentView: View {
         let oldValue = s[keyPath: property]
         if oldValue == newValue { return }
         
-        // 特殊対応: stereoModeが0 or 1以外になる場合、isSwappedをfalseにする
+        // 特殊対応: stereoModeが0, 1, 5 (SBS, LR/RL, 偏光) 以外になる場合、isSwappedをfalseにする
         var isSwappedOldValue: Bool? = nil
-        if property == \.stereoMode, let newStereoMode = newValue as? Int, newStereoMode != 0, newStereoMode != 1 {
+        if property == \.stereoMode, let newStereoMode = newValue as? Int, newStereoMode != 0, newStereoMode != 1, newStereoMode != 5 {
             if s.isSwapped {
                 isSwappedOldValue = s.isSwapped
             }
@@ -6938,107 +6938,182 @@ struct SidebarZone<Content: View>: View {
 
 // MARK: - WebView Layer
 extension ContentView {
+    private func handleCapturedBookmark(_ bookmark: Bookmark) {
+        if let updateId = updatingBookmarkId {
+            updateBookmark(id: updateId, with: bookmark)
+            selectedBookmarkId = updateId
+            lastJumpedBookmarkId = updateId
+            updatingBookmarkId = nil
+            withAnimation(.easeOut(duration: 0.1)) {
+                flashBookmarkId = updateId
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                withAnimation {
+                    if flashBookmarkId == updateId {
+                        flashBookmarkId = nil
+                    }
+                }
+            }
+        } else {
+            let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
+            let shouldRegister = !isAutoCapturingInitialKeyframe
+            addBookmark(bookmark, after: idx, registerUndo: shouldRegister)
+            if isAutoCapturingInitialKeyframe {
+                isAutoCapturingInitialKeyframe = false
+            }
+            selectBookmark(bookmark)
+        }
+    }
+
     private func webViewLayer(config: WebViewPreviewConfig) -> some View {
         let isAnySheetPresented = isShowingGenerationSheet || isShowingBatchSheet || isShowingVideoExportSheet
         
-        return WebViewPreview(
-            url: outputPLYURL,
-            stereoMode: $settings.stereoMode,
-            focus: $settings.focus,
-            fov: $settings.fov,
-            depth: $settings.depth,
-            isSwapped: $settings.isSwapped,
-            reloadSignal: $reloadSignal,
-            nstSignal: $nstSignal,
-            saveImageSignal: $saveImageSignal,
-            exportSpatialPhoto: $exportSpatialPhoto,
-            exportPortraitPhoto: $exportPortraitPhoto,
-            imageExportResolution: $imageExportResolution,
-            customExportImageLongSide: $customExportImageLongSide,
-            isSharpMode: settings.isSharpMode,
-            roll: $settings.roll,
-            zoomSensitivity: $settings.zoomSensitivity,
-            backgroundColor: $settings.backgroundColor,
-            isInteracting: $isInteractingWithPreview,
-            modelOffset: $settings.modelOffset,
-            modelOffsetX: $settings.modelOffsetX,
-            modelOffsetY: $settings.modelOffsetY,
-            modelScale: $settings.modelScale,
-            shouldBypassDebounce: $shouldBypassDebounce,
-            restoreBlackPoint: $settings.restoreBlackPoint,
-            brightness: $settings.brightness,
-            contrast: $settings.contrast,
-            backgroundColorBottom: $settings.backgroundColorBottom,
-            bgMode: $settings.bgMode,
-            isIndividualExportMode: $isIndividualExportMode,
-            selectedBookmarkIds: $selectedBookmarkIds,
-            isExportingVideo: $isExportingVideo,
-            prepareSignal: $exportPrepareSignal,
-            captureBookmarkSignal: $captureBookmarkSignal,
-            autofocusSignal: $autofocusSignal,
-            autoViewMatchSignal: $autoViewMatchSignal,
-            hasAutoCapturedInitial: $hasAutoCapturedInitial,
-            isWaitingForInitialCapture: $isWaitingForInitialCapture,
-            autoSaveEnabled: $autoSaveEnabled,
-            bookmarks: $bookmarks,
-            selectedBookmarkId: $selectedBookmarkId,
-            jumpToBookmark: $jumpToBookmark,
-            isPreviewing: $isPreviewing,
-            zoomInSignal: $zoomInSignal,
-            zoomOutSignal: $zoomOutSignal,
-            exportFrameSignal: $exportFrameSignal,
-            exportProgress: $exportProgress,
-            cameraX: $cameraX,
-            cameraY: $cameraY,
-            cameraZ: $cameraZ,
-            cameraTheta: $cameraTheta,
-            cameraPhi: $cameraPhi,
-            config: config,
-            isFullScreenPreview: $isFullScreenPreview,
-            isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
-            isActive: true,
-            gpuReleaseSignal: gpuReleaseSignal,
-            isDropEnabled: !isAnySheetPresented
-        ) { image in
-            NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: image)
-        } onBookmarkCaptured: { bookmark in
-            if let updateId = updatingBookmarkId {
-                updateBookmark(id: updateId, with: bookmark)
-                selectedBookmarkId = updateId
-                lastJumpedBookmarkId = updateId
-                updatingBookmarkId = nil
-                withAnimation(.easeOut(duration: 0.1)) {
-                    flashBookmarkId = updateId
+        let bookmarksForMetal: [Bookmark] = {
+            if isIndividualExportMode {
+                let selected = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
+                if selected.count > 1 {
+                    return selected
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    withAnimation {
-                        if flashBookmarkId == updateId {
-                            flashBookmarkId = nil
-                        }
+            }
+            return bookmarks
+        }()
+
+        return Group {
+            if settings.useMetalRenderer {
+                MetalSceneContainerView(
+                    modelURL: outputPLYURL,
+                    stereoMode: settings.stereoMode,
+                    focus: settings.focus,
+                    fov: settings.fov,
+                    depth: settings.depth,
+                    isSwapped: settings.isSwapped,
+                    roll: settings.roll,
+                    modelOffsetX: settings.modelOffsetX,
+                    modelOffsetY: settings.modelOffsetY,
+                    modelOffsetZ: settings.modelOffset,
+                    modelScale: settings.modelScale,
+                    stereoBorderSize: settings.stereoBorderSize,
+                    stereoBorderColor: settings.stereoBorderColor,
+                    backgroundColor: settings.backgroundColor,
+                    backgroundColorBottom: settings.backgroundColorBottom,
+                    bgMode: settings.bgMode,
+                    brightness: settings.brightness,
+                    contrast: settings.contrast,
+                    restoreBlackPoint: settings.restoreBlackPoint,
+                    lightingEnabled: settings.lightingEnabled,
+                    lightAzimuth: settings.lightAzimuth,
+                    lightElevation: settings.lightElevation,
+                    lightIntensity: settings.lightIntensity,
+                    ambientIntensity: settings.ambientIntensity,
+                    shadowContrast: settings.shadowContrast,
+                    bookmarks: bookmarksForMetal,
+                    jumpToBookmark: $jumpToBookmark,
+                    isPlaying: isPreviewing,
+                    playbackSpeed: playbackSpeed,
+                    selectedBookmarkId: selectedBookmarkId,
+                    captureBookmarkSignal: captureBookmarkSignal,
+                    saveImageSignal: saveImageSignal,
+                    exportSpatialPhoto: exportSpatialPhoto,
+                    exportPortraitPhoto: exportPortraitPhoto,
+                    imageExportResolution: imageExportResolution,
+                    customExportImageLongSide: customExportImageLongSide,
+                    isExportingVideo: isExportingVideo,
+                    exportFrameSignal: exportFrameSignal,
+                    exportProgress: exportProgress,
+                    exportPreset: config.exportPreset,
+                    exportFPS: exportFPS,
+                    exportWidth: config.exportWidth,
+                    exportHeight: config.exportHeight,
+                    isSpatialVideo: config.isSpatialVideo,
+                    isLoopSequence: config.isLoopSequence,
+                    totalSequenceDuration: config.totalSequenceDuration,
+                    exportRepeats: Int(config.repeats),
+                    onBookmarkCaptured: { bookmark in
+                        handleCapturedBookmark(bookmark)
+                    },
+                    onURLDropped: { url in
+                        guard !self.settings.isModelLoaded else { return }
+                        processDroppedURL(url, shouldReset: true)
+                    }
+                )
+            } else {
+                WebViewPreview(
+                    url: outputPLYURL,
+                    stereoMode: $settings.stereoMode,
+                    focus: $settings.focus,
+                    fov: $settings.fov,
+                    depth: $settings.depth,
+                    isSwapped: $settings.isSwapped,
+                    reloadSignal: $reloadSignal,
+                    nstSignal: $nstSignal,
+                    saveImageSignal: $saveImageSignal,
+                    exportSpatialPhoto: $exportSpatialPhoto,
+                    exportPortraitPhoto: $exportPortraitPhoto,
+                    imageExportResolution: $imageExportResolution,
+                    customExportImageLongSide: $customExportImageLongSide,
+                    isSharpMode: settings.isSharpMode,
+                    roll: $settings.roll,
+                    zoomSensitivity: $settings.zoomSensitivity,
+                    backgroundColor: $settings.backgroundColor,
+                    isInteracting: $isInteractingWithPreview,
+                    modelOffset: $settings.modelOffset,
+                    modelOffsetX: $settings.modelOffsetX,
+                    modelOffsetY: $settings.modelOffsetY,
+                    modelScale: $settings.modelScale,
+                    shouldBypassDebounce: $shouldBypassDebounce,
+                    restoreBlackPoint: $settings.restoreBlackPoint,
+                    brightness: $settings.brightness,
+                    contrast: $settings.contrast,
+                    backgroundColorBottom: $settings.backgroundColorBottom,
+                    bgMode: $settings.bgMode,
+                    isIndividualExportMode: $isIndividualExportMode,
+                    selectedBookmarkIds: $selectedBookmarkIds,
+                    isExportingVideo: $isExportingVideo,
+                    prepareSignal: $exportPrepareSignal,
+                    captureBookmarkSignal: $captureBookmarkSignal,
+                    autofocusSignal: $autofocusSignal,
+                    autoViewMatchSignal: $autoViewMatchSignal,
+                    hasAutoCapturedInitial: $hasAutoCapturedInitial,
+                    isWaitingForInitialCapture: $isWaitingForInitialCapture,
+                    autoSaveEnabled: $autoSaveEnabled,
+                    bookmarks: $bookmarks,
+                    selectedBookmarkId: $selectedBookmarkId,
+                    jumpToBookmark: $jumpToBookmark,
+                    isPreviewing: $isPreviewing,
+                    zoomInSignal: $zoomInSignal,
+                    zoomOutSignal: $zoomOutSignal,
+                    exportFrameSignal: $exportFrameSignal,
+                    exportProgress: $exportProgress,
+                    cameraX: $cameraX,
+                    cameraY: $cameraY,
+                    cameraZ: $cameraZ,
+                    cameraTheta: $cameraTheta,
+                    cameraPhi: $cameraPhi,
+                    config: config,
+                    isFullScreenPreview: $isFullScreenPreview,
+                    isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
+                    isActive: true,
+                    gpuReleaseSignal: gpuReleaseSignal,
+                    isDropEnabled: !isAnySheetPresented
+                ) { image in
+                    NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: image)
+                } onBookmarkCaptured: { bookmark in
+                    handleCapturedBookmark(bookmark)
+                } onURLDropped: { url in
+                    // 3DGSモデルが読み込まれている状態ではドロップを禁止
+                    guard !self.settings.isModelLoaded else { return }
+                    processDroppedURL(url, shouldReset: true)
+                } onAutoSaveTriggered: {
+                    guard self.settings.isModelLoaded else { return }
+                    guard !isPreviewing && !isExportingVideo else { return }
+                    guard autoSaveEnabled else { return }
+                    
+                    if let id = selectedBookmarkId {
+                        updatingBookmarkId = id
+                        lastJumpedBookmarkId = id
+                        captureBookmarkSignal += 1
                     }
                 }
-            } else {
-                let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
-                let shouldRegister = !isAutoCapturingInitialKeyframe
-                addBookmark(bookmark, after: idx, registerUndo: shouldRegister)
-                if isAutoCapturingInitialKeyframe {
-                    isAutoCapturingInitialKeyframe = false
-                }
-                selectBookmark(bookmark)
-            }
-        } onURLDropped: { url in
-            // 3DGSモデルが読み込まれている状態ではドロップを禁止
-            guard !self.settings.isModelLoaded else { return }
-            processDroppedURL(url, shouldReset: true)
-        } onAutoSaveTriggered: {
-            guard self.settings.isModelLoaded else { return }
-            guard !isPreviewing && !isExportingVideo else { return }
-            guard autoSaveEnabled else { return }
-            
-            if let id = selectedBookmarkId {
-                updatingBookmarkId = id
-                lastJumpedBookmarkId = id
-                captureBookmarkSignal += 1
             }
         }
         .allowsHitTesting(!isAnySheetPresented)

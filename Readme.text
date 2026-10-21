@@ -1,3 +1,41 @@
+SplatStereo v2.0.0 リリースノート / Release Notes (2026.10.22)
+
+【v2.0.0 新機能・改善点】
+- Apple Silicon Native Metal 3DGS レンダラーの新規実装（Apple Silicon GPU 最適化）：
+  従来の WebKit / WebGL 2.0 に依存しない、完全ネイティブの MetalKit + カスタム Metal シェーダーパイプラインを標準レンダリングエンジンとして実装しました。Apple Silicon のユニファイドメモリと GPU を直接活用し、圧倒的に滑らかな 60/120fps の超高速・超低遅延リアルタイムプレビューを実現。
+- リアルタイム Half-Lambert ライティングの Metal 化：
+  各スプラットの扁平主軸から法線ベクトルを自動算出し、光源の向き（方位角・仰角）、光源強度、環境光、影コントラストによる立体的なリアルタイム陰影を Metal 頂点シェーダーで完全再現。キーフレーム間の補間再生や動画書き出しにも完全対応。
+- 背景色合成（単色 / 上下グラデーション）の Metal 化：
+  背景色の単色設定およびリニアグラデーションを Metal コンピュートシェーダーでリアルタイム合成。
+- 全ステレオ立体視モードの Metal コンピュートシェーダー最適化：
+  2D、Side-by-Side (SBS / Half SBS)、LR/RL、偏光インターレース（3Dディスプレイ向け）、各種アナグリフ（赤青・カラー・Dubois）の全表示モードを Metal ネイティブで高速処理。
+- 偏光インターレース表示の強化：
+  全画面表示時の偶数・奇数ラインの走査線ズレによる立体感反転を解消する位相同期処理を実装し、偏光表示時でも左右スワップ（Xキー）に完全対応。
+- ネイティブ・オフライン Metal エクスポート：
+  静止画（PNG / JPEG / HEIC / TIFF）、空間写真（Spatial Photo）、空間ビデオ（Spatial Video）、MP4動画のすべてを Metal レンダラーから直接高品質にオフライン書き出し。
+- レンダリングエンジン設定の統合：
+  メニューバーの表示メニューを整理し、メニュー「設定... (⌘,)」の一般タブ内に「Metal レンダラーを使用 (高画質ネイティブ)」チェックボックスを集約・統合（標準で Metal を有効化）。
+- サードパーティ・ライセンス通知（MetalSplatter MIT License）の追加。
+
+[v2.0.0 New Features & Improvements]
+- Apple Silicon Native Metal 3DGS Rendering Engine:
+  Engineered a fully native MetalKit + custom Metal shader rendering pipeline independent of WebKit / WebGL 2.0 as the default engine. Leverages Apple Silicon unified memory and GPU compute/vertex shaders for ultra-low latency, high frame-rate (60/120fps) previews.
+- Real-Time Half-Lambert Lighting on Metal:
+  Automatically derives normal vectors from splat covariance axes and calculates real-time shading (light direction azimuth/elevation, light intensity, ambient light, and shadow contrast) directly in Metal vertex shaders. Fully interpolated across keyframe animations.
+- Background Color Synthesis (Solid & Vertical Gradient):
+  Real-time background blending for solid colors and two-color vertical gradients powered by Metal compute shaders.
+- Full Stereoscopic Mode Pipeline Optimization:
+  Accelerated all stereo modes (2D, SBS, Half SBS, LR/RL, Interlaced for 3D displays, and Dubois/Color/Gray Anaglyph) with dedicated Metal compute kernels.
+- Polarized Interlaced Display Enhancements:
+  Added rasterization phase alignment for full-screen mode to eliminate odd/even line inversion, and full Swap Eyes support for polarized 3D viewing.
+- Native Offline Metal Export:
+  High-fidelity offline exporting for Still Images (PNG/JPEG/HEIC/TIFF), Spatial Photos, Spatial Videos, and MP4 Videos directly from the Metal pipeline.
+- Settings & UI Consolidation:
+  Moved renderer toggle to Preferences (⌘,) under the General tab as a unified checkbox, enabling Metal native rendering by default.
+- Added Third-Party Notices for MetalSplatter (MIT License).
+
+--------------------------------------------------
+
 SplatStereo v1.7.0 リリースノート / Release Notes (2026.10.21)
 
 【v1.7.0 新機能・改善点】

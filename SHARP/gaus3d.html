@@ -420,7 +420,7 @@
     }
 
     function SetFocusFromNative(nFoc,nDiv) {
-        visibleLog("Received Focus/Depth: " + nFoc + "/" + nDiv);
+        if (!isPlaybackActive) visibleLog("Received Focus/Depth: " + nFoc + "/" + nDiv);
         if (nFoc === 999.0) {
             CalculateCenterAutoFocus();
             return;
@@ -3390,8 +3390,8 @@
                       animationManager.applyFrame(t, playbackPreset, playbackOrbitAngle, playbackOrbitDirection, playbackMoveAmount, playbackShakeAmount, playbackRepeats, playbackMoveAxis, playbackSwingPivot, playbackShakeSpeed, playbackUseShake);
                   }
                   
-                  // Report progress to Swift UI (Throttle to ~20fps for better IPC stability)
-                  if (now - lastProgressReportTime > 50) {
+                  // Report progress to Swift UI only during video export to eliminate IPC/main-thread stalls in preview
+                  if (isExportingMode && (now - lastProgressReportTime > 50)) {
                       if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.playbackProgress) {
                           window.webkit.messageHandlers.playbackProgress.postMessage({t: t});
                       }
@@ -3874,7 +3874,8 @@ function StereoEffect2( renderer , stType) {
         var _material = new THREE.ShaderMaterial({
             uniforms: {
                 'mapLeft': { value: _renderTargetL.texture },
-                'mapRight': { value: _renderTargetR.texture }
+                'mapRight': { value: _renderTargetR.texture },
+                'uScreenYOffset': { value: 0.0 }
             },
             vertexShader: [
                 "varying vec2 vUv;",
@@ -3886,13 +3887,11 @@ function StereoEffect2( renderer , stType) {
             fragmentShader: [
                    "uniform sampler2D mapLeft;",
                    "uniform sampler2D mapRight;",
-                   "uniform float stereoType;",
+                   "uniform float uScreenYOffset;",
                    "varying vec2 vUv;",
                    "void main() {",
                    "    vec2 uv = vUv;",
-                   "    bool isSwapped = (stereoType > 0.5);",
-                   "    bool isLeft = mod(floor(gl_FragCoord.y), 2.0) < 1.0;",
-                   "    if (isSwapped) isLeft = !isLeft;",
+                   "    bool isLeft = mod(floor(gl_FragCoord.y + uScreenYOffset), 2.0) < 1.0;",
                    "    if ( isLeft ) {",
                    "        gl_FragColor = texture2D(mapLeft, uv);",
                    "    } else {",
@@ -3909,15 +3908,31 @@ function StereoEffect2( renderer , stType) {
             _renderTargetL.setSize(width * pixelRatio, height * pixelRatio);
             _renderTargetR.setSize(width * pixelRatio, height * pixelRatio);
         };
-        this.render = function (scene, camera) {
+        this.render = function (scene, camera, bSwap) {
+            if (renderer && renderer.domElement) {
+                var rect = renderer.domElement.getBoundingClientRect();
+                var winTop = (window.screenTop !== undefined) ? window.screenTop : window.screenY;
+                var pixelRatio = window.devicePixelRatio || 1.0;
+                var totalTop = ((winTop || 0) + (rect.top || 0)) * pixelRatio;
+                _material.uniforms.uScreenYOffset.value = Math.round(totalTop);
+            }
             var _stereo = new StereoCamera2();
             _stereo.update(camera, 1);
-            renderer.setRenderTarget(_renderTargetL);
-            renderer.clear();
-            renderer.render(scene, _stereo.cameraL);
-            renderer.setRenderTarget(_renderTargetR);
-            renderer.clear();
-            renderer.render(scene, _stereo.cameraR);
+            if (bSwap) {
+                renderer.setRenderTarget(_renderTargetL);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraR);
+                renderer.setRenderTarget(_renderTargetR);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraL);
+            } else {
+                renderer.setRenderTarget(_renderTargetL);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraL);
+                renderer.setRenderTarget(_renderTargetR);
+                renderer.clear();
+                renderer.render(scene, _stereo.cameraR);
+            }
             renderer.setRenderTarget(null);
             renderer.render(_scene, _camera);
         };

@@ -1,10 +1,10 @@
 {
-  "latest_version": "1.7.0",
-  "release_date": "2026/10/21",
+  "latest_version": "2.0.0",
+  "release_date": "2026/10/22",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 1.7.0 アップデート】\n・AI周辺拡張（Outpainting / スイング端切れ防止）機能を追加しました。Stable Diffusion 1.5 Inpainting CoreML による事前拡張で、カメラを大きくスイングさせた際の黒い端切れを完全に解消します。\n・左右分割プレビューUI、元枠ガイド表示、拡張後2D画像の単体書き出しに対応しました。\n・モデル読み込み時およびインスペクターから元画像の構図・FOVに瞬時に合わせる「Auto View Match」機能を追加しました。\n・ステレオウィンドウの調整範囲を [-300, +300] に拡張し、よりダイナミックな奥行き表現に対応しました。\n・一括生成（バッチ変換）シートのレイアウトを最適化し、スクロールに対応しました。",
-    "en": "[SplatStereo 1.7.0 Update]\n- Added AI Peripheral Outpainting (Prevent Edge Clipping) powered by Stable Diffusion 1.5 Inpainting CoreML, eliminating black border artifacts during wide camera swings.\n- Introduced split-view 2D preview, frame guide overlay, and 2D outpainted image export in AI Generation Sheet.\n- Added Auto View Match to instantly align camera position and optimal FOV to source image perspective.\n- Expanded Stereo Window range to [-300, +300] for enhanced pop-out and push-back stereo depth.\n- Optimized Batch Conversion Sheet layout with scroll support."
+    "ja": "【SplatStereo 2.0.0 メジャーアップデート】\n・Apple Silicon Native Metal レンダリングエンジンを標準搭載。従来の WebKit / WebGL 2.0 に依存せず、MetalKit + カスタムシェーダーにより 60/120fps ProMotion の極めて滑らかで高精細な立体視表示を実現しました。\n・リアルタイム Half-Lambert ライティングに対応。スプラット法線を自動計算し、光源方位・仰角・光度・環境光・影コントラストによる立体的な陰影を高速再現。\n・背景色合成（単色 / 上下グラデーション）を Metal レンダラーに対応。\n・偏光方式 3D 表示（フルスクリーン時の走査線位相同期および左右スワップ）に対応。\n・静止画・動画・空間写真・空間ビデオのすべてを Metal オフラインパイプラインから完全ネイティブ書き出し。\n・メニュー「設定... (⌘,)」から Metal / WebGL の切り替えが可能（標準で Metal 有効）。\n・サードパーティライセンス（MetalSplatter MIT License等）をマニュアル等に正式反映。",
+    "en": "[SplatStereo 2.0.0 Major Update]\n- Introduced Apple Silicon Native Metal Rendering Engine as default. Powered by MetalKit and custom shaders, delivering silky-smooth 60/120fps ProMotion stereoscopic display without WebKit / WebGL dependencies.\n- Added Real-Time Half-Lambert Lighting with automatic splat normal computation, supporting adjustable light azimuth, elevation, intensity, ambient fill, and shadow contrast.\n- Added real-time background blending (solid colors and top-bottom gradients) to the Metal renderer.\n- Enhanced Polarized 3D display with fullscreen scanline phase synchronization and Left/Right eye swapping.\n- Fully native offline rendering pipeline for snapshots, videos, Spatial Photos, and Spatial Videos.\n- Preferences (Cmd+,) integration for toggling between Metal and WebGL rendering engines (Metal enabled by default).\n- Added third-party license notices (MetalSplatter MIT License, etc.) to documentation."
   },
   "minimum_supported_version": "1.0.0"
 }

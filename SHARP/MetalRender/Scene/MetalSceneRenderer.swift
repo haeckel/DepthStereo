@@ -1,0 +1,1385 @@
+import Foundation
+import Metal
+import MetalKit
+import os
+import simd
+import SwiftUI
+
+@MainActor
+public class MetalSceneRenderer: NSObject, MTKViewDelegate {
+    private static let log =
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "SplatStereo",
+               category: "MetalSceneRenderer")
+
+    enum RendererError: Error {
+        case anaglyphShaderNotFound
+    }
+
+    public let metalKitView: MTKView
+    public let device: MTLDevice
+    public let commandQueue: MTLCommandQueue
+
+    public var model: URL?
+    public var splatRenderer: SplatRenderer?
+
+    private let inFlightSemaphore = DispatchSemaphore(value: MetalSceneConstants.maxSimultaneousRenders)
+
+    public var lastRotationUpdateTimestamp: Date? = nil
+    public var autoRotateEnabled = false
+    public var yaw: Angle = .zero
+    public var pitch: Angle = .zero
+    public var distance: Float = -MetalSceneConstants.modelCenterZ
+    public var fovy: Angle = MetalSceneConstants.fovy
+    public var panX: Float = 0
+    public var panY: Float = 0
+
+    // External camera tracking (synchronized from Three.js / animation engine)
+    public var customCameraPosition: SIMD3<Float>?
+    public var customCameraTarget: SIMD3<Float>?
+    public var customCameraUp: SIMD3<Float>?
+
+    // Model transforms (from SplatStereo settings)
+    public var modelOffsetX: Float = 0
+    public var modelOffsetY: Float = 0
+    public var modelOffsetZ: Float = 0
+    public var modelScale: Float = 1.0
+
+    // Background color settings (Solid or Gradient)
+    public var backgroundColor: String = "#000000FF"
+    public var backgroundColorBottom: String = "#333333FF"
+    public var bgMode: Int = 0
+
+    private var backgroundParams: BackgroundParams {
+        BackgroundParams(
+            topColor: parseColorHex(backgroundColor),
+            bottomColor: parseColorHex(backgroundColorBottom),
+            bgMode: UInt32(bgMode)
+        )
+    }
+
+    // Real-time lighting settings
+    public var lightingEnabled: Bool = false
+    public var lightAzimuth: Double = 45.0
+    public var lightElevation: Double = 50.0
+    public var lightIntensity: Double = 2.10
+    public var ambientIntensity: Double = 2.20
+    public var shadowContrast: Double = 2.0
+
+    private var lightingParameters: SplatRenderer.LightingParameters {
+        let phi = (90.0 - lightElevation) * .pi / 180.0
+        let theta = lightAzimuth * .pi / 180.0
+        let x = Float(sin(phi) * sin(theta))
+        let y = Float(cos(phi))
+        let z = Float(sin(phi) * cos(theta))
+        let len = sqrt(x*x + y*y + z*z)
+        let worldDir = len > 0.0001 ? SIMD3<Float>(x/len, y/len, z/len) : SIMD3<Float>(0, 1, 0)
+
+        return SplatRenderer.LightingParameters(
+            enabled: lightingEnabled,
+            lightDirection: worldDir,
+            lightIntensity: Float(lightIntensity),
+            ambientIntensity: Float(ambientIntensity),
+            shadowContrast: Float(shadowContrast)
+        )
+    }
+
+    // Native bookmark animation
+    var bookmarks: [Bookmark] = []
+    public var selectedBookmarkId: UUID? = nil
+    public var isPlaying: Bool = false {
+        didSet {
+            if isPlaying != oldValue {
+                lastFrameTimestamp = nil
+                metalKitView.isPaused = !isPlaying
+                metalKitView.enableSetNeedsDisplay = !isPlaying
+                if isPlaying {
+                    currentPlaybackTime = computePlaybackStartOffset()
+                    applyCurrentFrame()
+                    metalKitView.needsDisplay = true
+                } else {
+                    currentPlaybackTime = computePlaybackStartOffset()
+                    resetToSelectedOrFirstKeyframe()
+                    metalKitView.needsDisplay = true
+                }
+            }
+        }
+    }
+    public var playbackSpeed: Double = 1.0
+    public var currentPlaybackTime: Double = 0.0
+    private var lastFrameTimestamp: Date? = nil
+
+    public func computePlaybackStartOffset() -> Double {
+        guard let selId = selectedBookmarkId else { return 0.0 }
+        var offset = 0.0
+        for b in bookmarks {
+            if b.id == selId {
+                return offset
+            }
+            offset += max(0.0, b.waitTime) + max(0.001, b.duration)
+        }
+        return 0.0
+    }
+
+    public func applyCurrentFrame() {
+        guard !bookmarks.isEmpty else { return }
+        let state = BookmarkAnimationEngine.evaluate(
+            at: currentPlaybackTime,
+            bookmarks: bookmarks,
+            isLoop: true
+        )
+        customCameraPosition = state.position
+        customCameraTarget = state.target
+        customCameraUp = state.up
+        fovy = Angle(degrees: Double(state.fov))
+        focus = state.focus
+        depth = state.depth
+        brightness = state.brightness
+        contrast = state.contrast
+        restoreBlackPoint = state.restoreBlackPoint
+        lightingEnabled = state.lightingEnabled
+        lightAzimuth = state.lightAzimuth
+        lightElevation = state.lightElevation
+        lightIntensity = state.lightIntensity
+        ambientIntensity = state.ambientIntensity
+        shadowContrast = state.shadowContrast
+    }
+
+    public func resetToSelectedOrFirstKeyframe() {
+        if let selId = selectedBookmarkId, let selected = bookmarks.first(where: { $0.id == selId }) {
+            applyBookmark(selected)
+        } else if let first = bookmarks.first {
+            applyBookmark(first)
+        } else if !bookmarks.isEmpty {
+            let state = BookmarkAnimationEngine.evaluate(
+                at: 0.0,
+                bookmarks: bookmarks,
+                isLoop: true
+            )
+            customCameraPosition = state.position
+            customCameraTarget = state.target
+            customCameraUp = state.up
+            fovy = Angle(degrees: Double(state.fov))
+            focus = state.focus
+            depth = state.depth
+            brightness = state.brightness
+            contrast = state.contrast
+            restoreBlackPoint = state.restoreBlackPoint
+            lightingEnabled = state.lightingEnabled
+            lightAzimuth = state.lightAzimuth
+            lightElevation = state.lightElevation
+            lightIntensity = state.lightIntensity
+            ambientIntensity = state.ambientIntensity
+            shadowContrast = state.shadowContrast
+            metalKitView.needsDisplay = true
+        }
+    }
+
+    // SplatStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
+    public var focus: Float = 0.0     // ステレオウインドウ (-300.0 ~ 300.0)
+    public var depth: Float = 30.0    // ステレオベース (0.0 ~ 200.0)
+    /// Swaps which eye's image is used for left/right half or channel.
+    public var swapEyes: Bool = false
+    public var displayMode: MetalDisplayMode = .sbs
+    public var stereoBorderSize: Float = 2.0
+    public var stereoBorderColor: String = "#000000FF"
+
+    // SplatStereo color grading controls (synchronized with WebGL)
+    public var brightness: Float = 0.0
+    public var contrast: Float = 0.0
+    public var restoreBlackPoint: Float = 0.0
+
+    // Polarized / Interlaced physical screen scanline synchronization
+    public var screenYOffset: UInt32 = 0
+
+    // FPS tracking
+    public var onFPSUpdate: ((Int) -> Void)?
+    private var fpsFrameCount: Int = 0
+    private var lastFPSComputeTime: Date = Date()
+
+    public var drawableSize: CGSize = .zero
+
+    // Offscreen render targets for anaglyph & LR/RL & interlaced
+    private var offscreenTextureSize: CGSize = .zero
+    private var leftEyeColorTexture: MTLTexture?
+    private var rightEyeColorTexture: MTLTexture?
+    private var leftEyeDepthTexture: MTLTexture?
+    private var rightEyeDepthTexture: MTLTexture?
+    private var anaglyphComputePipelineState: MTLComputePipelineState?
+    private var lrrlComputePipelineState: MTLComputePipelineState?
+    private var interlacedComputePipelineState: MTLComputePipelineState?
+    private var copyComputePipelineState: MTLComputePipelineState?
+
+    public init?(_ metalKitView: MTKView) {
+        self.device = metalKitView.device!
+        guard let queue = self.device.makeCommandQueue() else { return nil }
+        self.commandQueue = queue
+        self.metalKitView = metalKitView
+        metalKitView.colorPixelFormat = MTLPixelFormat.bgra8Unorm_srgb
+        metalKitView.depthStencilPixelFormat = MTLPixelFormat.depth32Float
+        metalKitView.sampleCount = 1
+        metalKitView.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        metalKitView.preferredFramesPerSecond = 60
+        metalKitView.framebufferOnly = false
+        metalKitView.isPaused = true
+        metalKitView.enableSetNeedsDisplay = true
+        super.init()
+    }
+
+    func applyCameraPose(_ pose: CameraPose) {
+        customCameraPosition = pose.position
+        customCameraTarget = pose.target
+        customCameraUp = pose.up
+        fovy = Angle(degrees: Double(pose.fov))
+        focus = pose.focus
+        depth = pose.depth
+        metalKitView.needsDisplay = true
+    }
+
+    public func load(_ model: URL?) async throws {
+        guard model != self.model else { return }
+        self.model = model
+
+        splatRenderer = nil
+        guard let model else { return }
+
+        let splat = try SplatRenderer(device: device,
+                                      colorFormat: metalKitView.colorPixelFormat,
+                                      depthFormat: metalKitView.depthStencilPixelFormat,
+                                      sampleCount: metalKitView.sampleCount,
+                                      maxViewCount: 2,
+                                      maxSimultaneousRenders: MetalSceneConstants.maxSimultaneousRenders)
+        let reader = try AutodetectSceneReader(model)
+        let points = try await reader.readAll()
+        let chunk = try SplatChunk(device: device, from: points)
+        
+        // Morton locality sort optimization for improved L1/L2 GPU cache performance
+        splat.optimize(chunk)
+
+        let view = metalKitView
+        let remainingRedraws = OSAllocatedUnfairLock(initialState: 4)
+        splat.onSortComplete = { _ in
+            guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
+            DispatchQueue.main.async { view.needsDisplay = true }
+        }
+        await splat.addChunk(chunk)
+        splatRenderer = splat
+        metalKitView.needsDisplay = true
+    }
+
+    /// Rotation that turns SHARP model axes upright (flip Y and Z by rotating 180 deg around X).
+    private var sharpUpCalibration: matrix_float4x4 {
+        matrix4x4_rotation(radians: .pi, axis: SIMD3<Float>(1, 0, 0))
+    }
+
+    private var modelMatrix: matrix_float4x4 {
+        let t = matrix4x4_translation(modelOffsetX, modelOffsetY, modelOffsetZ)
+        let s = matrix4x4_scale(modelScale, modelScale, modelScale)
+        return t * s
+    }
+
+    private var baseCameraVectors: (eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
+        if let pos = customCameraPosition, let tgt = customCameraTarget, let up = customCameraUp {
+            let forward = tgt - pos
+            let fwdNorm = length(forward) > 0.0001 ? normalize(forward) : SIMD3<Float>(0, 0, 1)
+            let upNorm = length(up) > 0.0001 ? normalize(up) : SIMD3<Float>(0, -1, 0)
+            var right = cross(fwdNorm, upNorm)
+            if length(right) < 0.0001 {
+                right = SIMD3<Float>(1, 0, 0)
+            } else {
+                right = normalize(right)
+            }
+            let realUp = normalize(cross(right, fwdNorm))
+            return (pos, tgt, realUp, right, fwdNorm)
+        } else {
+            let eye = SIMD3<Float>(panX, panY, -distance)
+            let tgt = SIMD3<Float>(panX, panY, 0)
+            let up = SIMD3<Float>(0, -1, 0)
+            let forward = SIMD3<Float>(0, 0, 1)
+            let right = SIMD3<Float>(1, 0, 0)
+            return (eye, tgt, up, right, forward)
+        }
+    }
+
+    private struct SplatStereoCameraPair {
+        let leftView: matrix_float4x4
+        let rightView: matrix_float4x4
+        let leftProj: matrix_float4x4
+        let rightProj: matrix_float4x4
+    }
+
+    /// Computes left and right eye cameras using SplatStereo's exact WebGL/Three.js StereoCamera2 algorithm.
+    private func computeSplatStereoCameras(aspectRatio: Float) -> SplatStereoCameraPair {
+        let (eye, tgt, up, right, _) = baseCameraVectors
+        let distance: Float = max(0.1, length(tgt - eye))
+        let radFov: Float = Float(fovy.radians)
+        let size: Float = 2.0 * distance * tanf(0.5 * radFov)
+
+        // SplatStereo standard parallax formula (gaus3d.html 411-420)
+        let dltx: Float = 60.0 + focus + (depth - 30.0) * (16.0 / 8.0)
+        let dpt: Float = 100.0 + (depth - 30.0) * (10.0 / 3.0)
+        let eyeShift: Float = dltx * 0.001
+
+        // Looking Glass multi-view angle sampling (viewCone = 40 deg, numViews = 12) (gaus3d.html 3546-3591)
+        let numViews: Float = 12.0
+        let startDeg: Float = -20.0
+        let endDeg: Float = 20.0
+
+        let fracL: Float = (numViews * 0.5 - dpt / 200.0) / (numViews - 1.0)
+        let degL: Float = startDeg + (endDeg - startDeg) * fracL
+        let radL: Float = degL * (.pi / 180.0)
+        let offsetXL: Float = distance * tanf(radL)
+
+        let fracR: Float = (numViews * 0.5 + dpt / 200.0) / (numViews - 1.0)
+        let degR: Float = startDeg + (endDeg - startDeg) * fracR
+        let radR: Float = degR * (.pi / 180.0)
+        let offsetXR: Float = distance * tanf(radR)
+
+        // Eye view matrices
+        let rawLeftView: matrix_float4x4
+        let rawRightView: matrix_float4x4
+        if customCameraPosition != nil {
+            let leftEyePos = eye + right * offsetXL
+            let leftEyeTarget = tgt + right * offsetXL
+            rawLeftView = matrix_look_at(eye: leftEyePos, target: leftEyeTarget, up: up) * modelMatrix
+
+            let rightEyePos = eye + right * offsetXR
+            let rightEyeTarget = tgt + right * offsetXR
+            rawRightView = matrix_look_at(eye: rightEyePos, target: rightEyeTarget, up: up) * modelMatrix
+        } else {
+            let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+            rawLeftView = matrix4x4_translation(panX + offsetXL, panY, -distance) * rotationMatrix * sharpUpCalibration * modelMatrix
+            rawRightView = matrix4x4_translation(panX + offsetXR, panY, -distance) * rotationMatrix * sharpUpCalibration * modelMatrix
+        }
+
+        // Asymmetric frustum off-axis shear elements[8]
+        let frustumWidth: Float = size * aspectRatio
+        let shearXL: Float = -2.0 * (offsetXL + eyeShift) / max(0.0001, frustumWidth)
+        let shearXR: Float = -2.0 * (offsetXR - eyeShift) / max(0.0001, frustumWidth)
+
+        let rawLeftProj = matrix_perspective_right_hand(fovyRadians: radFov, aspectRatio: aspectRatio,
+                                                        nearZ: 0.1, farZ: MetalSceneConstants.farZ,
+                                                        shearX: shearXL)
+        let rawRightProj = matrix_perspective_right_hand(fovyRadians: radFov, aspectRatio: aspectRatio,
+                                                         nearZ: 0.1, farZ: MetalSceneConstants.farZ,
+                                                         shearX: shearXR)
+
+        // Handle left/right swap
+        let leftView = swapEyes ? rawRightView : rawLeftView
+        let rightView = swapEyes ? rawLeftView : rawRightView
+        let leftProj = swapEyes ? rawRightProj : rawLeftProj
+        let rightProj = swapEyes ? rawLeftProj : rawRightProj
+
+        return SplatStereoCameraPair(leftView: leftView, rightView: rightView, leftProj: leftProj, rightProj: rightProj)
+    }
+
+    private var centerViewport: SplatRenderer.ViewportDescriptor {
+        let (eye, tgt, up, _, _) = baseCameraVectors
+        let viewMatrix: matrix_float4x4
+        if customCameraPosition != nil {
+            viewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+        } else {
+            let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+            let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+            viewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+        }
+        let projectionMatrix = matrix_perspective_right_hand(fovyRadians: Float(fovy.radians),
+                                                             aspectRatio: Float(drawableSize.width / max(1, drawableSize.height)),
+                                                             nearZ: 0.1,
+                                                             farZ: MetalSceneConstants.farZ,
+                                                             shearX: 0)
+        let viewport = MTLViewport(originX: 0, originY: 0, width: drawableSize.width, height: drawableSize.height, znear: 0, zfar: 1)
+        return SplatRenderer.ViewportDescriptor(viewport: viewport,
+                                                projectionMatrix: projectionMatrix,
+                                                viewMatrix: viewMatrix,
+                                                screenSize: SIMD2(x: Int(drawableSize.width), y: Int(drawableSize.height)))
+    }
+
+    private var sideBySideViewports: [SplatRenderer.ViewportDescriptor] {
+        let halfWidth = drawableSize.width / 2.0
+        let singleEyeAspect = Float(halfWidth / max(1.0, drawableSize.height))
+        let pair = computeSplatStereoCameras(aspectRatio: singleEyeAspect)
+        let screenSize = SIMD2(x: Int(halfWidth), y: Int(drawableSize.height))
+        let leftViewport = MTLViewport(originX: 0, originY: 0, width: halfWidth, height: drawableSize.height, znear: 0, zfar: 1)
+        let rightViewport = MTLViewport(originX: halfWidth, originY: 0, width: halfWidth, height: drawableSize.height, znear: 0, zfar: 1)
+
+        return [
+            SplatRenderer.ViewportDescriptor(viewport: leftViewport, projectionMatrix: pair.leftProj, viewMatrix: pair.leftView, screenSize: screenSize),
+            SplatRenderer.ViewportDescriptor(viewport: rightViewport, projectionMatrix: pair.rightProj, viewMatrix: pair.rightView, screenSize: screenSize),
+        ]
+    }
+
+    private var fullSizeEyeViewports: (left: SplatRenderer.ViewportDescriptor, right: SplatRenderer.ViewportDescriptor) {
+        let fullAspect = Float(drawableSize.width / max(1.0, drawableSize.height))
+        let pair = computeSplatStereoCameras(aspectRatio: fullAspect)
+        let screenSize = SIMD2(x: Int(drawableSize.width), y: Int(drawableSize.height))
+        let viewport = MTLViewport(originX: 0, originY: 0, width: drawableSize.width, height: drawableSize.height, znear: 0, zfar: 1)
+        return (
+            SplatRenderer.ViewportDescriptor(viewport: viewport, projectionMatrix: pair.leftProj, viewMatrix: pair.leftView, screenSize: screenSize),
+            SplatRenderer.ViewportDescriptor(viewport: viewport, projectionMatrix: pair.rightProj, viewMatrix: pair.rightView, screenSize: screenSize)
+        )
+    }
+
+    public func orbit(deltaX: Float, deltaY: Float) {
+        if let pos = customCameraPosition, let tgt = customCameraTarget {
+            let radX = deltaX * Float(MetalSceneConstants.orbitPanSensitivity)
+            let radY = deltaY * Float(MetalSceneConstants.orbitPanSensitivity)
+            let upAxis = customCameraUp ?? SIMD3<Float>(0, -1, 0)
+            var rel = pos - tgt
+            let rotH = matrix4x4_rotation(radians: radX, axis: upAxis)
+            let vH = rotH * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
+            rel = SIMD3<Float>(vH.x, vH.y, vH.z)
+            let fwd = length(rel) > 0.0001 ? normalize(rel) : SIMD3<Float>(0, 0, 1)
+            var right = cross(fwd, upAxis)
+            if length(right) < 0.0001 { right = SIMD3<Float>(1, 0, 0) } else { right = normalize(right) }
+            let rotV = matrix4x4_rotation(radians: radY, axis: right)
+            let vV = rotV * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
+            rel = SIMD3<Float>(vV.x, vV.y, vV.z)
+            customCameraPosition = tgt + rel
+            metalKitView.needsDisplay = true
+            return
+        }
+        yaw += Angle(radians: Double(deltaX * MetalSceneConstants.orbitPanSensitivity))
+        pitch = Angle(radians: min(max(pitch.radians + Double(deltaY * MetalSceneConstants.orbitPanSensitivity),
+                                       -MetalSceneConstants.orbitPitchLimit.radians),
+                                   MetalSceneConstants.orbitPitchLimit.radians))
+        metalKitView.needsDisplay = true
+    }
+
+    public func pan(deltaX: Float, deltaY: Float) {
+        if let pos = customCameraPosition, let tgt = customCameraTarget {
+            let (eye, target, up, right, _) = baseCameraVectors
+            let currentDist = max(0.5, length(target - eye))
+            let factor = currentDist * 0.001
+            let shift = right * (-deltaX * factor) + up * (-deltaY * factor)
+            customCameraPosition = pos + shift
+            customCameraTarget = tgt + shift
+            metalKitView.needsDisplay = true
+            return
+        }
+        let factor = distance * 0.001
+        panX += deltaX * factor
+        panY += deltaY * factor
+        metalKitView.needsDisplay = true
+    }
+
+    public func adjustDistance(byFactor factor: Float) {
+        if let pos = customCameraPosition, let tgt = customCameraTarget {
+            let rel = pos - tgt
+            let newRel = rel * factor
+            customCameraPosition = tgt + newRel
+            metalKitView.needsDisplay = true
+            return
+        }
+        distance = min(max(distance * factor, MetalSceneConstants.minOrbitDistance), MetalSceneConstants.maxOrbitDistance)
+        metalKitView.needsDisplay = true
+    }
+
+    func applyBookmark(_ b: Bookmark) {
+        if b.position.count >= 3 {
+            customCameraPosition = SIMD3<Float>(Float(b.position[0]), Float(b.position[1]), Float(b.position[2]))
+        }
+        if b.target.count >= 3 {
+            customCameraTarget = SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2]))
+        }
+        if b.up.count >= 3 {
+            customCameraUp = SIMD3<Float>(Float(b.up[0]), Float(b.up[1]), Float(b.up[2]))
+        }
+        fovy = Angle(degrees: b.fov)
+        focus = Float(b.focus)
+        depth = Float(b.depth)
+        brightness = Float(b.brightness ?? 0.0)
+        contrast = Float(b.contrast ?? 0.0)
+        restoreBlackPoint = Float(b.restoreBlackPoint ?? 0.0)
+        if let le = b.lightingEnabled { lightingEnabled = le }
+        if let la = b.lightAzimuth { lightAzimuth = la }
+        if let lelv = b.lightElevation { lightElevation = lelv }
+        if let li = b.lightIntensity { lightIntensity = li }
+        if let ai = b.ambientIntensity { ambientIntensity = ai }
+        if let sc = b.shadowContrast { shadowContrast = sc }
+        metalKitView.needsDisplay = true
+    }
+
+    func captureCurrentBookmark() -> Bookmark {
+        let (pos, tgt, up, _, _) = baseCameraVectors
+        let posArr: [Double] = [Double(pos.x), Double(pos.y), Double(pos.z)]
+        let tgtArr: [Double] = [Double(tgt.x), Double(tgt.y), Double(tgt.z)]
+        let upArr: [Double] = [Double(up.x), Double(up.y), Double(up.z)]
+        let fovVal: Double = fovy.degrees
+        
+        var b = Bookmark(
+            id: UUID(),
+            thumbnail: nil,
+            position: posArr,
+            target: tgtArr,
+            up: upArr,
+            fov: fovVal,
+            roll: 0.0,
+            focus: Double(focus),
+            depth: Double(depth),
+            lightingEnabled: lightingEnabled,
+            lightAzimuth: lightAzimuth,
+            lightElevation: lightElevation,
+            lightIntensity: lightIntensity,
+            ambientIntensity: ambientIntensity,
+            shadowContrast: shadowContrast
+        )
+        b.modelOffsetX = Double(modelOffsetX)
+        b.modelOffsetY = Double(modelOffsetY)
+        b.modelOffset = Double(modelOffsetZ)
+        b.modelScale = Double(modelScale)
+        b.brightness = Double(brightness)
+        b.contrast = Double(contrast)
+        b.restoreBlackPoint = Double(restoreBlackPoint)
+        b.fps = 60
+        return b
+    }
+
+    // MARK: - MTKViewDelegate
+
+    public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        drawableSize = size
+    }
+
+    public func draw(in view: MTKView) {
+        // Track FPS
+        fpsFrameCount += 1
+        let now = Date()
+        let elapsed = now.timeIntervalSince(lastFPSComputeTime)
+        if elapsed >= 1.0 {
+            let computedFPS = Int(round(Double(fpsFrameCount) / elapsed))
+            fpsFrameCount = 0
+            lastFPSComputeTime = now
+            DispatchQueue.main.async { [weak self] in
+                self?.onFPSUpdate?(computedFPS)
+            }
+        }
+
+        // Synchronize physical screen vertical offset for interlaced polarized 3D display parity
+        if let window = view.window, let screen = window.screen {
+            let scale = window.backingScaleFactor
+            let viewFrameInWindow = view.convert(view.bounds, to: nil)
+            let viewGlobalTop = window.frame.origin.y + viewFrameInWindow.origin.y + viewFrameInWindow.height
+            let screenTop = screen.frame.origin.y + screen.frame.height
+            let topOffsetInPoints = screenTop - viewGlobalTop
+            let pixelOffset = Int(round(topOffsetInPoints * scale))
+            self.screenYOffset = UInt32(max(0, pixelOffset))
+        }
+
+        // Native bookmark animation evaluation at display refresh rate (60/120fps)
+        if isPlaying && !bookmarks.isEmpty {
+            let dt = lastFrameTimestamp.map { now.timeIntervalSince($0) } ?? (1.0 / 60.0)
+            lastFrameTimestamp = now
+            currentPlaybackTime += dt * playbackSpeed
+
+            let state = BookmarkAnimationEngine.evaluate(
+                at: currentPlaybackTime,
+                bookmarks: bookmarks,
+                isLoop: true
+            )
+            customCameraPosition = state.position
+            customCameraTarget = state.target
+            customCameraUp = state.up
+            fovy = Angle(degrees: Double(state.fov))
+            focus = state.focus
+            depth = state.depth
+            brightness = state.brightness
+            contrast = state.contrast
+            restoreBlackPoint = state.restoreBlackPoint
+            lightingEnabled = state.lightingEnabled
+            lightAzimuth = state.lightAzimuth
+            lightElevation = state.lightElevation
+            lightIntensity = state.lightIntensity
+            ambientIntensity = state.ambientIntensity
+            shadowContrast = state.shadowContrast
+
+            if view.isPaused {
+                DispatchQueue.main.async { view.needsDisplay = true }
+            }
+        }
+
+        guard let splatRenderer, splatRenderer.isReadyToRender else { return }
+        guard let drawable = view.currentDrawable else { return }
+
+        guard inFlightSemaphore.wait(timeout: .now()) == .success else {
+            DispatchQueue.main.async { view.needsDisplay = true }
+            return
+        }
+
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            inFlightSemaphore.signal()
+            return
+        }
+
+        let semaphore = inFlightSemaphore
+        commandBuffer.addCompletedHandler { _ in
+            semaphore.signal()
+        }
+
+        let didRender: Bool
+        do {
+            switch displayMode {
+            case .twoD:
+                didRender = try render2D(splatRenderer: splatRenderer,
+                                         view: view,
+                                         drawableTexture: drawable.texture,
+                                         to: commandBuffer)
+            case .sbs:
+                didRender = try renderSBS(splatRenderer: splatRenderer,
+                                          view: view,
+                                          drawableTexture: drawable.texture,
+                                          to: commandBuffer)
+            case .lrrl:
+                didRender = try renderLRRL(splatRenderer: splatRenderer,
+                                           view: view,
+                                           drawableTexture: drawable.texture,
+                                           to: commandBuffer)
+            case .interlaced:
+                didRender = try renderInterlaced(splatRenderer: splatRenderer,
+                                                 view: view,
+                                                 drawableTexture: drawable.texture,
+                                                 to: commandBuffer)
+            case .grayAnaglyph, .colorAnaglyph, .duboisAnaglyph:
+                didRender = try renderAnaglyph(splatRenderer: splatRenderer,
+                                               view: view,
+                                               drawableTexture: drawable.texture,
+                                               to: commandBuffer)
+            }
+        } catch {
+            Self.log.error("Unable to render scene: \(error.localizedDescription)")
+            didRender = false
+        }
+
+        if didRender {
+            commandBuffer.present(drawable)
+        }
+
+        commandBuffer.commit()
+    }
+
+    private func render2D(splatRenderer: SplatRenderer,
+                          view: MTKView,
+                          drawableTexture: MTLTexture,
+                          to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let leftEyeDepthTexture else { return false }
+
+        let (leftViewport, _) = fullSizeEyeViewports
+        let rendered = try splatRenderer.render(viewports: [leftViewport],
+                                                colorTexture: leftEyeColorTexture,
+                                                colorStoreAction: .store,
+                                                depthTexture: leftEyeDepthTexture,
+                                                rasterizationRateMap: nil,
+                                                renderTargetArrayLength: 0,
+                                                lighting: lightingParameters,
+                                                to: commandBuffer)
+        guard rendered else { return false }
+
+        let pipelineState = try copyPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "2D Color Grading Composite"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(drawableTexture, index: 1)
+
+        var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+        computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+        var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    private func renderSBS(splatRenderer: SplatRenderer,
+                           view: MTKView,
+                           drawableTexture: MTLTexture,
+                           to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let leftEyeDepthTexture else { return false }
+
+        let rendered = try splatRenderer.render(viewports: sideBySideViewports,
+                                                colorTexture: leftEyeColorTexture,
+                                                colorStoreAction: .store,
+                                                depthTexture: leftEyeDepthTexture,
+                                                rasterizationRateMap: nil,
+                                                renderTargetArrayLength: 0,
+                                                lighting: lightingParameters,
+                                                to: commandBuffer)
+        guard rendered else { return false }
+
+        let pipelineState = try copyPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "SBS Color Grading Composite"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(drawableTexture, index: 1)
+
+        var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+        computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+        var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    private func renderAnaglyph(splatRenderer: SplatRenderer,
+                                view: MTKView,
+                                drawableTexture: MTLTexture,
+                                to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let rightEyeColorTexture,
+              let leftEyeDepthTexture, let rightEyeDepthTexture else { return false }
+
+        let (leftViewport, rightViewport) = fullSizeEyeViewports
+
+        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+                                                    colorTexture: leftEyeColorTexture,
+                                                    colorStoreAction: .store,
+                                                    depthTexture: leftEyeDepthTexture,
+                                                    rasterizationRateMap: nil,
+                                                    renderTargetArrayLength: 0,
+                                                    sortReferenceViewports: [leftViewport, rightViewport],
+                                                    lighting: lightingParameters,
+                                                    to: commandBuffer)
+        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+                                                     colorTexture: rightEyeColorTexture,
+                                                     colorStoreAction: .store,
+                                                     depthTexture: rightEyeDepthTexture,
+                                                     rasterizationRateMap: nil,
+                                                     renderTargetArrayLength: 0,
+                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                     lighting: lightingParameters,
+                                                     to: commandBuffer)
+        guard renderedLeft, renderedRight else { return false }
+
+        let pipelineState = try anaglyphPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "Anaglyph Composite"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(rightEyeColorTexture, index: 1)
+        computeEncoder.setTexture(drawableTexture, index: 2)
+
+        var mode = displayMode.anaglyphModeIndex
+        computeEncoder.setBytes(&mode, length: MemoryLayout<UInt32>.stride, index: 0)
+
+        var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+        computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 1)
+        var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    private func ensureOffscreenTextures(colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat) {
+        guard drawableSize.width > 0, drawableSize.height > 0 else { return }
+        if offscreenTextureSize == drawableSize, leftEyeColorTexture != nil { return }
+
+        offscreenTextureSize = drawableSize
+        let width = Int(drawableSize.width)
+        let height = Int(drawableSize.height)
+
+        let colorDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: colorFormat,
+                                                                       width: width, height: height,
+                                                                       mipmapped: false)
+        colorDescriptor.usage = [.renderTarget, .shaderRead]
+        colorDescriptor.storageMode = .private
+        leftEyeColorTexture = device.makeTexture(descriptor: colorDescriptor)
+        rightEyeColorTexture = device.makeTexture(descriptor: colorDescriptor)
+
+        if depthFormat != .invalid {
+            let depthDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: depthFormat,
+                                                                           width: width, height: height,
+                                                                           mipmapped: false)
+            depthDescriptor.usage = [.renderTarget]
+            depthDescriptor.storageMode = .private
+            leftEyeDepthTexture = device.makeTexture(descriptor: depthDescriptor)
+            rightEyeDepthTexture = device.makeTexture(descriptor: depthDescriptor)
+        }
+    }
+
+    private func copyPipelineState() throws -> MTLComputePipelineState {
+        if let existing = copyComputePipelineState { return existing }
+        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+              let function = library.makeFunction(name: "copyComposite") else {
+            throw RendererError.anaglyphShaderNotFound
+        }
+        let state = try device.makeComputePipelineState(function: function)
+        copyComputePipelineState = state
+        return state
+    }
+
+    private func anaglyphPipelineState() throws -> MTLComputePipelineState {
+        if let existing = anaglyphComputePipelineState { return existing }
+        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+              let function = library.makeFunction(name: "anaglyphComposite") else {
+            throw RendererError.anaglyphShaderNotFound
+        }
+        let state = try device.makeComputePipelineState(function: function)
+        anaglyphComputePipelineState = state
+        return state
+    }
+
+    private func lrrlPipelineState() throws -> MTLComputePipelineState {
+        if let existing = lrrlComputePipelineState { return existing }
+        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+              let function = library.makeFunction(name: "lrrlComposite") else {
+            throw RendererError.anaglyphShaderNotFound
+        }
+        let state = try device.makeComputePipelineState(function: function)
+        lrrlComputePipelineState = state
+        return state
+    }
+
+    private func renderLRRL(splatRenderer: SplatRenderer,
+                            view: MTKView,
+                            drawableTexture: MTLTexture,
+                            to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let rightEyeColorTexture,
+              let leftEyeDepthTexture, let rightEyeDepthTexture else { return false }
+
+        let (leftViewport, rightViewport) = fullSizeEyeViewports
+
+        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+                                                    colorTexture: leftEyeColorTexture,
+                                                    colorStoreAction: .store,
+                                                    depthTexture: leftEyeDepthTexture,
+                                                    rasterizationRateMap: nil,
+                                                    renderTargetArrayLength: 0,
+                                                    sortReferenceViewports: [leftViewport, rightViewport],
+                                                    lighting: lightingParameters,
+                                                    to: commandBuffer)
+        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+                                                     colorTexture: rightEyeColorTexture,
+                                                     colorStoreAction: .store,
+                                                     depthTexture: rightEyeDepthTexture,
+                                                     rasterizationRateMap: nil,
+                                                     renderTargetArrayLength: 0,
+                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                     lighting: lightingParameters,
+                                                     to: commandBuffer)
+        guard renderedLeft, renderedRight else { return false }
+
+        let pipelineState = try lrrlPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "LR/RL Composite"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(rightEyeColorTexture, index: 1)
+        computeEncoder.setTexture(drawableTexture, index: 2)
+
+        var uniforms = LRRLUniforms(
+            borderColor: parseColorHex(stereoBorderColor),
+            borderSize: stereoBorderSize,
+            isSwapped: swapEyes ? 1 : 0,
+            brightness: brightness,
+            contrast: contrast,
+            restoreBlackPoint: restoreBlackPoint
+        )
+        computeEncoder.setBytes(&uniforms, length: MemoryLayout<LRRLUniforms>.stride, index: 0)
+        var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    private func parseColorHex(_ hex: String) -> SIMD4<Float> {
+        var cleanHex = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if cleanHex.hasPrefix("#") { cleanHex.removeFirst() }
+        var rgbValue: UInt64 = 0
+        guard Scanner(string: cleanHex).scanHexInt64(&rgbValue) else {
+            return SIMD4<Float>(0, 0, 0, 1)
+        }
+        if cleanHex.count == 6 {
+            return SIMD4<Float>(
+                Float((rgbValue & 0xFF0000) >> 16) / 255.0,
+                Float((rgbValue & 0x00FF00) >> 8) / 255.0,
+                Float(rgbValue & 0x0000FF) / 255.0,
+                1.0
+            )
+        } else if cleanHex.count == 8 {
+            return SIMD4<Float>(
+                Float((rgbValue & 0xFF000000) >> 24) / 255.0,
+                Float((rgbValue & 0x00FF0000) >> 16) / 255.0,
+                Float((rgbValue & 0x0000FF00) >> 8) / 255.0,
+                Float(rgbValue & 0x000000FF) / 255.0
+            )
+        }
+        return SIMD4<Float>(0, 0, 0, 1)
+    }
+
+    private func interlacedPipelineState() throws -> MTLComputePipelineState {
+        if let existing = interlacedComputePipelineState { return existing }
+        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+              let function = library.makeFunction(name: "interlacedComposite") else {
+            throw RendererError.anaglyphShaderNotFound
+        }
+        let state = try device.makeComputePipelineState(function: function)
+        interlacedComputePipelineState = state
+        return state
+    }
+
+    private func renderInterlaced(splatRenderer: SplatRenderer,
+                                  view: MTKView,
+                                  drawableTexture: MTLTexture,
+                                  to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let rightEyeColorTexture,
+              let leftEyeDepthTexture, let rightEyeDepthTexture else { return false }
+
+        let (leftViewport, rightViewport) = fullSizeEyeViewports
+
+        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+                                                    colorTexture: leftEyeColorTexture,
+                                                    colorStoreAction: .store,
+                                                    depthTexture: leftEyeDepthTexture,
+                                                    rasterizationRateMap: nil,
+                                                    renderTargetArrayLength: 0,
+                                                    sortReferenceViewports: [leftViewport, rightViewport],
+                                                    lighting: lightingParameters,
+                                                    to: commandBuffer)
+        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+                                                     colorTexture: rightEyeColorTexture,
+                                                     colorStoreAction: .store,
+                                                     depthTexture: rightEyeDepthTexture,
+                                                     rasterizationRateMap: nil,
+                                                     renderTargetArrayLength: 0,
+                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                     lighting: lightingParameters,
+                                                     to: commandBuffer)
+        guard renderedLeft, renderedRight else { return false }
+
+        let pipelineState = try interlacedPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "Interlaced Composite"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(rightEyeColorTexture, index: 1)
+        computeEncoder.setTexture(drawableTexture, index: 2)
+
+        var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+        computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+
+        var yOffset = screenYOffset
+        computeEncoder.setBytes(&yOffset, length: MemoryLayout<UInt32>.stride, index: 1)
+
+        var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    // MARK: - Snapshot & Offline Export Rendering
+
+    private var exportTextureSize: CGSize = .zero
+    private var exportOutputTexture: MTLTexture?
+    private var exportLeftColorTexture: MTLTexture?
+    private var exportRightColorTexture: MTLTexture?
+    private var exportLeftDepthTexture: MTLTexture?
+    private var exportRightDepthTexture: MTLTexture?
+    private var exportLeftGradedTexture: MTLTexture?
+    private var exportRightGradedTexture: MTLTexture?
+
+    private func ensureExportTextures(width: Int, height: Int, colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat) {
+        let size = CGSize(width: width, height: height)
+        if exportTextureSize == size, exportOutputTexture != nil { return }
+        exportTextureSize = size
+
+        let colorDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: colorFormat, width: width, height: height, mipmapped: false)
+        colorDesc.usage = [.renderTarget, .shaderRead, .shaderWrite]
+        colorDesc.storageMode = .shared
+        exportOutputTexture = device.makeTexture(descriptor: colorDesc)
+
+        let offscreenDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: colorFormat, width: width, height: height, mipmapped: false)
+        offscreenDesc.usage = [.renderTarget, .shaderRead]
+        offscreenDesc.storageMode = .shared
+        exportLeftColorTexture = device.makeTexture(descriptor: offscreenDesc)
+        exportRightColorTexture = device.makeTexture(descriptor: offscreenDesc)
+
+        let gradedDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: colorFormat, width: width, height: height, mipmapped: false)
+        gradedDesc.usage = [.shaderRead, .shaderWrite]
+        gradedDesc.storageMode = .shared
+        exportLeftGradedTexture = device.makeTexture(descriptor: gradedDesc)
+        exportRightGradedTexture = device.makeTexture(descriptor: gradedDesc)
+
+        if depthFormat != .invalid {
+            let depthDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: depthFormat, width: width, height: height, mipmapped: false)
+            depthDesc.usage = [.renderTarget]
+            depthDesc.storageMode = .private
+            exportLeftDepthTexture = device.makeTexture(descriptor: depthDesc)
+            exportRightDepthTexture = device.makeTexture(descriptor: depthDesc)
+        }
+    }
+
+    public func renderSnapshot(targetSize: CGSize? = nil, isSpatial: Bool = false) -> (image: NSImage?, leftEye: NSImage?, rightEye: NSImage?) {
+        guard let splatRenderer, splatRenderer.isReadyToRender else { return (nil, nil, nil) }
+        let size = targetSize ?? (drawableSize.width > 0 ? drawableSize : CGSize(width: 1920, height: 1080))
+        let width = Int(size.width)
+        let height = Int(size.height)
+        guard width > 0, height > 0 else { return (nil, nil, nil) }
+
+        ensureExportTextures(width: width, height: height,
+                             colorFormat: metalKitView.colorPixelFormat,
+                             depthFormat: metalKitView.depthStencilPixelFormat)
+        guard let outTex = exportOutputTexture,
+              let leftTex = exportLeftColorTexture,
+              let rightTex = exportRightColorTexture,
+              let leftDepth = exportLeftDepthTexture,
+              let rightDepth = exportRightDepthTexture else { return (nil, nil, nil) }
+
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else { return (nil, nil, nil) }
+
+        let aspect = Float(size.width / max(1.0, size.height))
+        let halfAspect = Float((size.width / 2.0) / max(1.0, size.height))
+        let pairSBS = computeSplatStereoCameras(aspectRatio: halfAspect)
+        let pairFull = computeSplatStereoCameras(aspectRatio: aspect)
+
+        do {
+            if isSpatial {
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let rightViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.rightProj,
+                    viewMatrix: pairFull.rightView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport],
+                                             colorTexture: leftTex,
+                                             colorStoreAction: .store,
+                                             depthTexture: leftDepth,
+                                             rasterizationRateMap: nil,
+                                             renderTargetArrayLength: 0,
+                                             sortReferenceViewports: [leftViewport, rightViewport],
+                                             lighting: lightingParameters,
+                                             to: commandBuffer)
+                _ = try splatRenderer.render(viewports: [rightViewport],
+                                             colorTexture: rightTex,
+                                             colorStoreAction: .store,
+                                             depthTexture: rightDepth,
+                                             rasterizationRateMap: nil,
+                                             renderTargetArrayLength: 0,
+                                             sortReferenceViewports: [leftViewport, rightViewport],
+                                             lighting: lightingParameters,
+                                             to: commandBuffer)
+
+                let copyState = try copyPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(copyState)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    var bg = backgroundParams
+                    let w = copyState.threadExecutionWidth
+                    let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+
+                    if let leftGraded = exportLeftGradedTexture {
+                        enc.setTexture(leftTex, index: 0)
+                        enc.setTexture(leftGraded, index: 1)
+                        enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                        enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    }
+
+                    if let rightGraded = exportRightGradedTexture {
+                        enc.setTexture(rightTex, index: 0)
+                        enc.setTexture(rightGraded, index: 1)
+                        enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                        enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    }
+                    enc.endEncoding()
+                }
+
+                commandBuffer.commit()
+                commandBuffer.waitUntilCompleted()
+
+                let lImg = exportLeftGradedTexture?.makeNSImage() ?? leftTex.makeNSImage()
+                let rImg = exportRightGradedTexture?.makeNSImage() ?? rightTex.makeNSImage()
+                return (lImg, lImg, rImg)
+            }
+
+            switch displayMode {
+            case .twoD:
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport],
+                                             colorTexture: leftTex,
+                                             colorStoreAction: .store,
+                                             depthTexture: leftDepth,
+                                             rasterizationRateMap: nil,
+                                             renderTargetArrayLength: 0,
+                                             lighting: lightingParameters,
+                                             to: commandBuffer)
+                let copyState = try copyPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(copyState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(outTex, index: 1)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    let w = copyState.threadExecutionWidth
+                    let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
+            case .sbs:
+                let halfW = size.width / 2.0
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: halfW, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairSBS.leftProj,
+                    viewMatrix: pairSBS.leftView,
+                    screenSize: SIMD2(x: Int(halfW), y: height)
+                )
+                let rightViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: halfW, originY: 0, width: halfW, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairSBS.rightProj,
+                    viewMatrix: pairSBS.rightView,
+                    screenSize: SIMD2(x: Int(halfW), y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport, rightViewport],
+                                             colorTexture: leftTex,
+                                             colorStoreAction: .store,
+                                             depthTexture: leftDepth,
+                                             rasterizationRateMap: nil,
+                                             renderTargetArrayLength: 0,
+                                             lighting: lightingParameters,
+                                             to: commandBuffer)
+                let copyState = try copyPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(copyState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(outTex, index: 1)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    let w = copyState.threadExecutionWidth
+                    let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
+            case .lrrl:
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let rightViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.rightProj,
+                    viewMatrix: pairFull.rightView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                let lrrlState = try lrrlPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(lrrlState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(rightTex, index: 1)
+                    enc.setTexture(outTex, index: 2)
+                    var unif = LRRLUniforms(borderColor: parseColorHex(stereoBorderColor), borderSize: stereoBorderSize, isSwapped: swapEyes ? 1 : 0, brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&unif, length: MemoryLayout<LRRLUniforms>.stride, index: 0)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    let w = lrrlState.threadExecutionWidth
+                    let h = max(1, lrrlState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
+            case .interlaced:
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let rightViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.rightProj,
+                    viewMatrix: pairFull.rightView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                let intlState = try interlacedPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(intlState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(rightTex, index: 1)
+                    enc.setTexture(outTex, index: 2)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                    var yOff: UInt32 = 0 // In offline export file, top line is line 0
+                    enc.setBytes(&yOff, length: MemoryLayout<UInt32>.stride, index: 1)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                    let w = intlState.threadExecutionWidth
+                    let h = max(1, intlState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
+            case .grayAnaglyph, .colorAnaglyph, .duboisAnaglyph:
+                let leftViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let rightViewport = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.rightProj,
+                    viewMatrix: pairFull.rightView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                let anaState = try anaglyphPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(anaState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(rightTex, index: 1)
+                    enc.setTexture(outTex, index: 2)
+                    var mode = displayMode.anaglyphModeIndex
+                    enc.setBytes(&mode, length: MemoryLayout<UInt32>.stride, index: 0)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 1)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                    let w = anaState.threadExecutionWidth
+                    let h = max(1, anaState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+            }
+        } catch {
+            print("[MetalSceneRenderer] Snapshot render error: \(error)")
+            return (nil, nil, nil)
+        }
+
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        let mainImg = outTex.makeNSImage()
+        let lImg = leftTex.makeNSImage()
+        let rImg = rightTex.makeNSImage()
+        return (mainImg, lImg, rImg)
+    }
+}
+
+extension MTLTexture {
+    func makeCGImage() -> CGImage? {
+        let w = self.width
+        let h = self.height
+        let rowBytes = w * 4
+        let totalBytes = rowBytes * h
+        var rawBytes = [UInt8](repeating: 0, count: totalBytes)
+        let region = MTLRegionMake2D(0, 0, w, h)
+        self.getBytes(&rawBytes, bytesPerRow: rowBytes, from: region, mipmapLevel: 0)
+
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: &rawBytes,
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bytesPerRow: rowBytes,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+              ) else {
+            return nil
+        }
+        return context.makeImage()
+    }
+
+    func makeNSImage() -> NSImage? {
+        guard let cg = makeCGImage() else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: width, height: height))
+    }
+}
+
+private struct ColorGradingParams {
+    var brightness: Float
+    var contrast: Float
+    var restoreBlackPoint: Float
+    var padding: Float = 0.0
+}
+
+private struct BackgroundParams {
+    var topColor: SIMD4<Float>
+    var bottomColor: SIMD4<Float>
+    var bgMode: UInt32 // 0 = Solid, 1 = Gradient
+    var pad0: Float = 0
+    var pad1: Float = 0
+    var pad2: Float = 0
+}
+
+private struct LRRLUniforms {
+    var borderColor: SIMD4<Float>
+    var borderSize: Float
+    var isSwapped: UInt32
+    var brightness: Float
+    var contrast: Float
+    var restoreBlackPoint: Float
+    var pad0: Float = 0
+    var pad1: Float = 0
+    var pad2: Float = 0
+}

@@ -37,6 +37,53 @@
 		B20000062A00000100000001 /* help_ja.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000062A00000100000001 /* help_ja.html */; };
 		B20000072A00000100000001 /* portrait_template.heic in Resources */ = {isa = PBXBuildFile; fileRef = F20000072A00000100000001 /* portrait_template.heic */; };
 		B20000102A00000100000001 /* outpaint_prompt_bank.json in Resources */ = {isa = PBXBuildFile; fileRef = F20000102A00000100000001 /* outpaint_prompt_bank.json */; };
+		B30001012A00000100000001 /* AutodetectSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30001012A00000100000001 /* AutodetectSceneReader.swift */; };
+		B30002012A00000100000001 /* Comparable+clamped.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30002012A00000100000001 /* Comparable+clamped.swift */; };
+		B30003012A00000100000001 /* DotSplatEncodedPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30003012A00000100000001 /* DotSplatEncodedPoint.swift */; };
+		B30004012A00000100000001 /* DotSplatSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30004012A00000100000001 /* DotSplatSceneReader.swift */; };
+		B30005012A00000100000001 /* SplatFileFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30005012A00000100000001 /* SplatFileFormat.swift */; };
+		B30006012A00000100000001 /* SplatMemoryBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30006012A00000100000001 /* SplatMemoryBuffer.swift */; };
+		B30007012A00000100000001 /* SplatPLYConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30007012A00000100000001 /* SplatPLYConstants.swift */; };
+		B30008012A00000100000001 /* SplatPLYSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30008012A00000100000001 /* SplatPLYSceneReader.swift */; };
+		B30009012A00000100000001 /* SplatPoint+CustomStringConvertible.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30009012A00000100000001 /* SplatPoint+CustomStringConvertible.swift */; };
+		B3000A012A00000100000001 /* SplatPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3000A012A00000100000001 /* SplatPoint.swift */; };
+		B3000B012A00000100000001 /* SplatSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3000B012A00000100000001 /* SplatSceneReader.swift */; };
+		B3000C012A00000100000001 /* MatrixMathUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3000C012A00000100000001 /* MatrixMathUtil.swift */; };
+		B3000D012A00000100000001 /* AnaglyphComposite.metal in Resources */ = {isa = PBXBuildFile; fileRef = F3000D012A00000100000001 /* AnaglyphComposite.metal */; };
+		B3000E012A00000100000001 /* LookingGlassComposite.metal in Resources */ = {isa = PBXBuildFile; fileRef = F3000E012A00000100000001 /* LookingGlassComposite.metal */; };
+		B3000F012A00000100000001 /* MultiStageRenderPath.metal in Resources */ = {isa = PBXBuildFile; fileRef = F3000F012A00000100000001 /* MultiStageRenderPath.metal */; };
+		B30011012A00000100000001 /* SingleStageRenderPath.metal in Resources */ = {isa = PBXBuildFile; fileRef = F30011012A00000100000001 /* SingleStageRenderPath.metal */; };
+		B30013012A00000100000001 /* SplatProcessing.metal in Resources */ = {isa = PBXBuildFile; fileRef = F30013012A00000100000001 /* SplatProcessing.metal */; };
+		B30014012A00000100000001 /* EncodedSplatPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30014012A00000100000001 /* EncodedSplatPoint.swift */; };
+		B30015012A00000100000001 /* MTLBufferPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30015012A00000100000001 /* MTLBufferPool.swift */; };
+		B30016012A00000100000001 /* MetalBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30016012A00000100000001 /* MetalBuffer.swift */; };
+		B30017012A00000100000001 /* SplatChunk+sortByLocality.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30017012A00000100000001 /* SplatChunk+sortByLocality.swift */; };
+		B30018012A00000100000001 /* SplatChunk.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30018012A00000100000001 /* SplatChunk.swift */; };
+		B30019012A00000100000001 /* SplatRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30019012A00000100000001 /* SplatRenderer.swift */; };
+		B3001A012A00000100000001 /* SplatSorter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001A012A00000100000001 /* SplatSorter.swift */; };
+		B3001B012A00000100000001 /* AsyncBufferingInputStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001B012A00000100000001 /* AsyncBufferingInputStream.swift */; };
+		B3001C012A00000100000001 /* BitPatternConvertible.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001C012A00000100000001 /* BitPatternConvertible.swift */; };
+		B3001D012A00000100000001 /* ByteWidthProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001D012A00000100000001 /* ByteWidthProviding.swift */; };
+		B3001E012A00000100000001 /* DataConvertible.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001E012A00000100000001 /* DataConvertible.swift */; };
+		B3001F012A00000100000001 /* PLYElement+ascii.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3001F012A00000100000001 /* PLYElement+ascii.swift */; };
+		B30020012A00000100000001 /* PLYElement+binary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30020012A00000100000001 /* PLYElement+binary.swift */; };
+		B30021012A00000100000001 /* PLYElement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30021012A00000100000001 /* PLYElement.swift */; };
+		B30022012A00000100000001 /* PLYHeader+ascii.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30022012A00000100000001 /* PLYHeader+ascii.swift */; };
+		B30023012A00000100000001 /* PLYHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30023012A00000100000001 /* PLYHeader.swift */; };
+		B30024012A00000100000001 /* PLYReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30024012A00000100000001 /* PLYReader.swift */; };
+		B30025012A00000100000001 /* ReaderSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30025012A00000100000001 /* ReaderSource.swift */; };
+		B30026012A00000100000001 /* UnsafeRawPointerConvertible.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30026012A00000100000001 /* UnsafeRawPointerConvertible.swift */; };
+		B30027012A00000100000001 /* MetalDisplayMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30027012A00000100000001 /* MetalDisplayMode.swift */; };
+		B30028012A00000100000001 /* MetalSceneConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30028012A00000100000001 /* MetalSceneConstants.swift */; };
+		B30029012A00000100000001 /* MetalSceneRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30029012A00000100000001 /* MetalSceneRenderer.swift */; };
+		B30029052A00000100000001 /* CameraPose.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30029052A00000100000001 /* CameraPose.swift */; };
+		B30029062A00000100000001 /* BookmarkAnimationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30029062A00000100000001 /* BookmarkAnimationEngine.swift */; };
+		B3002A012A00000100000001 /* MetalSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3002A012A00000100000001 /* MetalSceneView.swift */; };
+		B30010012A00000100000001 /* ShaderCommon.h in Resources */ = {isa = PBXBuildFile; fileRef = F30010012A00000100000001 /* ShaderCommon.h */; };
+		B30012012A00000100000001 /* SplatProcessing.h in Resources */ = {isa = PBXBuildFile; fileRef = F30012012A00000100000001 /* SplatProcessing.h */; };
+		B30010012A00000100000001 /* ShaderCommon.h in Resources */ = {isa = PBXBuildFile; fileRef = F30010012A00000100000001 /* ShaderCommon.h */; };
+		B30012012A00000100000001 /* SplatProcessing.h in Resources */ = {isa = PBXBuildFile; fileRef = F30012012A00000100000001 /* SplatProcessing.h */; };
+		B30099012A00000100000001 /* CompatMutex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30099012A00000100000001 /* CompatMutex.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -88,6 +135,51 @@
 		F20000062A00000100000001 /* help_ja.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = help_ja.html; sourceTree = "<group>"; };
 		F20000072A00000100000001 /* portrait_template.heic */ = {isa = PBXFileReference; lastKnownFileType = image.heic; path = portrait_template.heic; sourceTree = "<group>"; };
 		F20000102A00000100000001 /* outpaint_prompt_bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = outpaint_prompt_bank.json; sourceTree = "<group>"; };
+		F30001012A00000100000001 /* AutodetectSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/AutodetectSceneReader.swift"; sourceTree = "<group>"; };
+		F30002012A00000100000001 /* Comparable+clamped.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/Comparable+clamped.swift"; sourceTree = "<group>"; };
+		F30003012A00000100000001 /* DotSplatEncodedPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/DotSplatEncodedPoint.swift"; sourceTree = "<group>"; };
+		F30004012A00000100000001 /* DotSplatSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/DotSplatSceneReader.swift"; sourceTree = "<group>"; };
+		F30005012A00000100000001 /* SplatFileFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatFileFormat.swift"; sourceTree = "<group>"; };
+		F30006012A00000100000001 /* SplatMemoryBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatMemoryBuffer.swift"; sourceTree = "<group>"; };
+		F30007012A00000100000001 /* SplatPLYConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatPLYConstants.swift"; sourceTree = "<group>"; };
+		F30008012A00000100000001 /* SplatPLYSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatPLYSceneReader.swift"; sourceTree = "<group>"; };
+		F30009012A00000100000001 /* SplatPoint+CustomStringConvertible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatPoint+CustomStringConvertible.swift"; sourceTree = "<group>"; };
+		F3000A012A00000100000001 /* SplatPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatPoint.swift"; sourceTree = "<group>"; };
+		F3000B012A00000100000001 /* SplatSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/SplatSceneReader.swift"; sourceTree = "<group>"; };
+		F3000C012A00000100000001 /* MatrixMathUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Util/MatrixMathUtil.swift"; sourceTree = "<group>"; };
+		F3000D012A00000100000001 /* AnaglyphComposite.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MetalRender/MetalSplatter/Resources/AnaglyphComposite.metal"; sourceTree = "<group>"; };
+		F3000E012A00000100000001 /* LookingGlassComposite.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MetalRender/MetalSplatter/Resources/LookingGlassComposite.metal"; sourceTree = "<group>"; };
+		F3000F012A00000100000001 /* MultiStageRenderPath.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MetalRender/MetalSplatter/Resources/MultiStageRenderPath.metal"; sourceTree = "<group>"; };
+		F30010012A00000100000001 /* ShaderCommon.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MetalRender/MetalSplatter/Resources/ShaderCommon.h"; sourceTree = "<group>"; };
+		F30011012A00000100000001 /* SingleStageRenderPath.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MetalRender/MetalSplatter/Resources/SingleStageRenderPath.metal"; sourceTree = "<group>"; };
+		F30012012A00000100000001 /* SplatProcessing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MetalRender/MetalSplatter/Resources/SplatProcessing.h"; sourceTree = "<group>"; };
+		F30013012A00000100000001 /* SplatProcessing.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MetalRender/MetalSplatter/Resources/SplatProcessing.metal"; sourceTree = "<group>"; };
+		F30014012A00000100000001 /* EncodedSplatPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/EncodedSplatPoint.swift"; sourceTree = "<group>"; };
+		F30015012A00000100000001 /* MTLBufferPool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/MTLBufferPool.swift"; sourceTree = "<group>"; };
+		F30016012A00000100000001 /* MetalBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/MetalBuffer.swift"; sourceTree = "<group>"; };
+		F30017012A00000100000001 /* SplatChunk+sortByLocality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/SplatChunk+sortByLocality.swift"; sourceTree = "<group>"; };
+		F30018012A00000100000001 /* SplatChunk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/SplatChunk.swift"; sourceTree = "<group>"; };
+		F30019012A00000100000001 /* SplatRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/SplatRenderer.swift"; sourceTree = "<group>"; };
+		F3001A012A00000100000001 /* SplatSorter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/MetalSplatter/Sources/SplatSorter.swift"; sourceTree = "<group>"; };
+		F3001B012A00000100000001 /* AsyncBufferingInputStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/AsyncBufferingInputStream.swift"; sourceTree = "<group>"; };
+		F3001C012A00000100000001 /* BitPatternConvertible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/BitPatternConvertible.swift"; sourceTree = "<group>"; };
+		F3001D012A00000100000001 /* ByteWidthProviding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/ByteWidthProviding.swift"; sourceTree = "<group>"; };
+		F3001E012A00000100000001 /* DataConvertible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/DataConvertible.swift"; sourceTree = "<group>"; };
+		F3001F012A00000100000001 /* PLYElement+ascii.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYElement+ascii.swift"; sourceTree = "<group>"; };
+		F30020012A00000100000001 /* PLYElement+binary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYElement+binary.swift"; sourceTree = "<group>"; };
+		F30021012A00000100000001 /* PLYElement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYElement.swift"; sourceTree = "<group>"; };
+		F30022012A00000100000001 /* PLYHeader+ascii.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYHeader+ascii.swift"; sourceTree = "<group>"; };
+		F30023012A00000100000001 /* PLYHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYHeader.swift"; sourceTree = "<group>"; };
+		F30024012A00000100000001 /* PLYReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/PLYReader.swift"; sourceTree = "<group>"; };
+		F30025012A00000100000001 /* ReaderSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/ReaderSource.swift"; sourceTree = "<group>"; };
+		F30026012A00000100000001 /* UnsafeRawPointerConvertible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/PLYIO/UnsafeRawPointerConvertible.swift"; sourceTree = "<group>"; };
+		F30027012A00000100000001 /* MetalDisplayMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/MetalDisplayMode.swift"; sourceTree = "<group>"; };
+		F30028012A00000100000001 /* MetalSceneConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/MetalSceneConstants.swift"; sourceTree = "<group>"; };
+		F30029012A00000100000001 /* MetalSceneRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/MetalSceneRenderer.swift"; sourceTree = "<group>"; };
+		F30029052A00000100000001 /* CameraPose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/CameraPose.swift"; sourceTree = "<group>"; };
+		F30029062A00000100000001 /* BookmarkAnimationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/BookmarkAnimationEngine.swift"; sourceTree = "<group>"; };
+		F3002A012A00000100000001 /* MetalSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Scene/MetalSceneView.swift"; sourceTree = "<group>"; };
+		F30099012A00000100000001 /* CompatMutex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/Util/CompatMutex.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -121,6 +213,51 @@
 		G10000022A00000100000001 /* SHARP */ = {
 			isa = PBXGroup;
 			children = (
+				F30099012A00000100000001 /* CompatMutex.swift */,
+				F30001012A00000100000001 /* AutodetectSceneReader.swift */,
+				F30002012A00000100000001 /* Comparable+clamped.swift */,
+				F30003012A00000100000001 /* DotSplatEncodedPoint.swift */,
+				F30004012A00000100000001 /* DotSplatSceneReader.swift */,
+				F30005012A00000100000001 /* SplatFileFormat.swift */,
+				F30006012A00000100000001 /* SplatMemoryBuffer.swift */,
+				F30007012A00000100000001 /* SplatPLYConstants.swift */,
+				F30008012A00000100000001 /* SplatPLYSceneReader.swift */,
+				F30009012A00000100000001 /* SplatPoint+CustomStringConvertible.swift */,
+				F3000A012A00000100000001 /* SplatPoint.swift */,
+				F3000B012A00000100000001 /* SplatSceneReader.swift */,
+				F3000C012A00000100000001 /* MatrixMathUtil.swift */,
+				F3000D012A00000100000001 /* AnaglyphComposite.metal */,
+				F3000E012A00000100000001 /* LookingGlassComposite.metal */,
+				F3000F012A00000100000001 /* MultiStageRenderPath.metal */,
+				F30010012A00000100000001 /* ShaderCommon.h */,
+				F30011012A00000100000001 /* SingleStageRenderPath.metal */,
+				F30012012A00000100000001 /* SplatProcessing.h */,
+				F30013012A00000100000001 /* SplatProcessing.metal */,
+				F30014012A00000100000001 /* EncodedSplatPoint.swift */,
+				F30015012A00000100000001 /* MTLBufferPool.swift */,
+				F30016012A00000100000001 /* MetalBuffer.swift */,
+				F30017012A00000100000001 /* SplatChunk+sortByLocality.swift */,
+				F30018012A00000100000001 /* SplatChunk.swift */,
+				F30019012A00000100000001 /* SplatRenderer.swift */,
+				F3001A012A00000100000001 /* SplatSorter.swift */,
+				F3001B012A00000100000001 /* AsyncBufferingInputStream.swift */,
+				F3001C012A00000100000001 /* BitPatternConvertible.swift */,
+				F3001D012A00000100000001 /* ByteWidthProviding.swift */,
+				F3001E012A00000100000001 /* DataConvertible.swift */,
+				F3001F012A00000100000001 /* PLYElement+ascii.swift */,
+				F30020012A00000100000001 /* PLYElement+binary.swift */,
+				F30021012A00000100000001 /* PLYElement.swift */,
+				F30022012A00000100000001 /* PLYHeader+ascii.swift */,
+				F30023012A00000100000001 /* PLYHeader.swift */,
+				F30024012A00000100000001 /* PLYReader.swift */,
+				F30025012A00000100000001 /* ReaderSource.swift */,
+				F30026012A00000100000001 /* UnsafeRawPointerConvertible.swift */,
+				F30027012A00000100000001 /* MetalDisplayMode.swift */,
+				F30028012A00000100000001 /* MetalSceneConstants.swift */,
+				F30029012A00000100000001 /* MetalSceneRenderer.swift */,
+				F30029052A00000100000001 /* CameraPose.swift */,
+				F30029062A00000100000001 /* BookmarkAnimationEngine.swift */,
+				F3002A012A00000100000001 /* MetalSceneView.swift */,
 				1E66986E2F87C13A005944B1 /* Assets.xcassets */,
 				1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */,
 				1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */,
@@ -231,7 +368,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B20000012A00000100000001 /* gaus3d.html in Resources */,
+B20000012A00000100000001 /* gaus3d.html in Resources */,
 				B20000072A00000100000001 /* portrait_template.heic in Resources */,
 				B20000052A00000100000001 /* help_en.html in Resources */,
 				B20000062A00000100000001 /* help_ja.html in Resources */,
@@ -242,6 +379,13 @@
 				B20000032A00000100000001 /* spark.module.js in Resources */,
 				B20000042A00000100000001 /* OrbitControls3d.js in Resources */,
 				B20000102A00000100000001 /* outpaint_prompt_bank.json in Resources */,
+				B30010012A00000100000001 /* ShaderCommon.h in Resources */,
+				B30012012A00000100000001 /* SplatProcessing.h in Resources */,
+				B3000D012A00000100000001 /* AnaglyphComposite.metal in Resources */,
+				B3000E012A00000100000001 /* LookingGlassComposite.metal in Resources */,
+				B3000F012A00000100000001 /* MultiStageRenderPath.metal in Resources */,
+				B30011012A00000100000001 /* SingleStageRenderPath.metal in Resources */,
+				B30013012A00000100000001 /* SplatProcessing.metal in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -260,6 +404,44 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B30099012A00000100000001 /* CompatMutex.swift in Sources */,
+				B30001012A00000100000001 /* AutodetectSceneReader.swift in Sources */,
+				B30002012A00000100000001 /* Comparable+clamped.swift in Sources */,
+				B30003012A00000100000001 /* DotSplatEncodedPoint.swift in Sources */,
+				B30004012A00000100000001 /* DotSplatSceneReader.swift in Sources */,
+				B30005012A00000100000001 /* SplatFileFormat.swift in Sources */,
+				B30006012A00000100000001 /* SplatMemoryBuffer.swift in Sources */,
+				B30007012A00000100000001 /* SplatPLYConstants.swift in Sources */,
+				B30008012A00000100000001 /* SplatPLYSceneReader.swift in Sources */,
+				B30009012A00000100000001 /* SplatPoint+CustomStringConvertible.swift in Sources */,
+				B3000A012A00000100000001 /* SplatPoint.swift in Sources */,
+				B3000B012A00000100000001 /* SplatSceneReader.swift in Sources */,
+				B3000C012A00000100000001 /* MatrixMathUtil.swift in Sources */,
+				B30014012A00000100000001 /* EncodedSplatPoint.swift in Sources */,
+				B30015012A00000100000001 /* MTLBufferPool.swift in Sources */,
+				B30016012A00000100000001 /* MetalBuffer.swift in Sources */,
+				B30017012A00000100000001 /* SplatChunk+sortByLocality.swift in Sources */,
+				B30018012A00000100000001 /* SplatChunk.swift in Sources */,
+				B30019012A00000100000001 /* SplatRenderer.swift in Sources */,
+				B3001A012A00000100000001 /* SplatSorter.swift in Sources */,
+				B3001B012A00000100000001 /* AsyncBufferingInputStream.swift in Sources */,
+				B3001C012A00000100000001 /* BitPatternConvertible.swift in Sources */,
+				B3001D012A00000100000001 /* ByteWidthProviding.swift in Sources */,
+				B3001E012A00000100000001 /* DataConvertible.swift in Sources */,
+				B3001F012A00000100000001 /* PLYElement+ascii.swift in Sources */,
+				B30020012A00000100000001 /* PLYElement+binary.swift in Sources */,
+				B30021012A00000100000001 /* PLYElement.swift in Sources */,
+				B30022012A00000100000001 /* PLYHeader+ascii.swift in Sources */,
+				B30023012A00000100000001 /* PLYHeader.swift in Sources */,
+				B30024012A00000100000001 /* PLYReader.swift in Sources */,
+				B30025012A00000100000001 /* ReaderSource.swift in Sources */,
+				B30026012A00000100000001 /* UnsafeRawPointerConvertible.swift in Sources */,
+				B30027012A00000100000001 /* MetalDisplayMode.swift in Sources */,
+				B30028012A00000100000001 /* MetalSceneConstants.swift in Sources */,
+				B30029012A00000100000001 /* MetalSceneRenderer.swift in Sources */,
+				B30029052A00000100000001 /* CameraPose.swift in Sources */,
+				B30029062A00000100000001 /* BookmarkAnimationEngine.swift in Sources */,
+				B3002A012A00000100000001 /* MetalSceneView.swift in Sources */,
 				B10000032A00000100000001 /* SHARPApp.swift in Sources */,
 				1E6698722F87D000005944B1 /* HelpView.swift in Sources */,
 				B10000022A00000100000001 /* ContentView.swift in Sources */,
@@ -301,7 +483,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.7.0;
+				CURRENT_PROJECT_VERSION = 2.0.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -311,7 +493,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -324,7 +506,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.7.0;
+				CURRENT_PROJECT_VERSION = 2.0.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -334,7 +516,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -476,7 +658,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.7.0;
+				CURRENT_PROJECT_VERSION = 2.0.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -486,7 +668,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -504,7 +686,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.7.0;
+				CURRENT_PROJECT_VERSION = 2.0.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -514,7 +696,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";

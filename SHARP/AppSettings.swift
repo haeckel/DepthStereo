@@ -7,7 +7,7 @@ class AppSettings: ObservableObject {
     @Published var stereoMode: Int = UserDefaults.standard.object(forKey: "stereoMode") as? Int ?? 4 {
         didSet {
             UserDefaults.standard.set(stereoMode, forKey: "stereoMode")
-            if stereoMode != 0 && stereoMode != 1 {
+            if stereoMode != 0 && stereoMode != 1 && stereoMode != 5 {
                 isSwapped = false
             }
         }
@@ -57,6 +57,9 @@ class AppSettings: ObservableObject {
     
     @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
+    
+    // Rendering Engine: false = WebGL (Standard), true = Metal (High-Fidelity Native)
+    @AppStorage("useMetalRenderer") var useMetalRenderer: Bool = true
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)

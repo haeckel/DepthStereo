@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v1.7.0)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.0)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1131,20 +1131,31 @@ footer {
                 <li><a href="#export-en">6. Video & Image Export</a></li>
                 <li><a href="#manage-en">7. Project & App Settings</a></li>
                 <li><a href="#keys-en">8. Keyboard Shortcuts</a></li>
+                <li><a href="#license-en">9. Third-Party Notices & Licenses</a></li>
             </ul>
         </aside>
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v1.7.0)</div>
+                <div class="lang-switch-info">English Manual (v2.0.0)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
                     <h2>1. Introduction</h2>
-                    <p>Welcome to SplatStereo. This application leverages Apple's latest AI technology, "SHARP," to let you generate, edit, and export high-definition 3D Gaussian Splatting (3DGS) scenes from a single static image.</p>
+                    <p>Welcome to SplatStereo. This application leverages Apple's latest AI technology "SHARP" and Apple Silicon Native Metal rendering to let you generate, edit, and export high-definition 3D Gaussian Splatting (3DGS) scenes from a single static image.</p>
                     <div class="highlight-box">
                         <strong>■ SHARP Technology</strong>
-                        <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs, rendering in real-time at over 100 FPS.</p>
+                        <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Apple Silicon Native Metal Renderer [v2.0.0 New Feature]</strong>
+                        <p>A completely native <strong>MetalKit + custom Metal shader pipeline</strong> is now integrated as the default rendering engine, replacing reliance on WebKit / WebGL 2.0.</p>
+                        <p>・<strong>High-Precision & Ultra-Fast Rasterization</strong>: Drives Apple Silicon GPUs directly, providing silky-smooth 60/120fps ProMotion stereoscopic preview.<br>
+                        ・<strong>Real-Time Half-Lambert Lighting</strong>: Automatically computes splat normals and reproduces three-dimensional shading with adjustable light directions (azimuth/elevation), intensity, ambient fill, and shadow contrast.<br>
+                        ・<strong>Background Blending (Solid / Top-Bottom Gradient)</strong>: Real-time background composite blending powered by Metal compute shaders.<br>
+                        ・<strong>Enhanced Polarized 3D Display</strong>: Full support for fullscreen interlaced scanline phase synchronization and Left/Right eye swapping.<br>
+                        ・<strong>Fully Native Offline Export</strong>: High-speed, crystal-clear offline rendering for snapshots, animations, Spatial Photos, and Spatial Videos.<br>
+                        ・<strong>Integrated Preferences</strong>: Toggle between Metal and WebGL rendering engines with a single click in <code>Preferences (⌘,) > General</code> (Metal is enabled by default).</p>
                     </div>
                 </section>
 
@@ -1376,6 +1387,47 @@ footer {
                         <tr><td>Toggle Full Screen</td><td><kbd>F</kbd> (or <kbd>⌃ ⌘ F</kbd>)</td></tr>
                         <tr><td>Preferences (Settings)</td><td><kbd>⌘ ,</kbd></td></tr>
                     </table>
+                </section>
+
+                <!-- 9. Third-Party Notices & Licenses -->
+                <section id="license-en">
+                    <h2>9. Third-Party Notices & Licenses</h2>
+                    <p>SplatStereo incorporates open-source software and components under the following licenses:</p>
+                    
+                    <div class="highlight-box">
+                        <strong>■ MetalSplatter (MIT License)</strong>
+                        <p>The Apple Silicon native Metal rasterizer, PLY/Splat file parsers, and GPU pipelines in SplatStereo are based on <strong>MetalSplatter</strong>.<br>
+                        Copyright (c) 2026 Sean Cier<br>
+                        Licensed under the MIT License.</p>
+                        <pre style="background: rgba(0,0,0,0.4); padding: 10px; border-radius: 6px; font-size: 11px; overflow-x: auto; color: #bbb;">Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+                    </div>
+
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Three.js (MIT License)</strong>
+                        <p>Used for legacy WebGL 2.0 fallback rendering and mathematical utility operations.<br>
+                        Copyright © 2010-2026 three.js authors. Licensed under the MIT License.</p>
+                    </div>
+
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Stable Diffusion 1.5 Inpainting CoreML</strong>
+                        <p>Used for optional AI Outpainting / background expansion features under the CreativeML Open RAIL-M License.</p>
+                    </div>
                 </section>
             </div>
         </main>

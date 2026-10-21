@@ -1,18 +1,25 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-1.7.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
-[![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
+[![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
 **MotionSplat (SplatStereo)** is a professional macOS application for generating, visualizing, and animating **3D Gaussian Splatting (3DGS)** environments from a single static image. 
 
-By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
+By leveraging Apple's cutting-edge **SHARP** technology and a completely native **Apple Silicon Metal** graphics engine, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
 
 ---
 
 ## 🚀 Key Features
 
-### 🧠 SHARP AI Generation & Outpainting (v1.7.0)
+### ⚡ Apple Silicon Native Metal Engine (v2.0.0)
+- **Direct GPU Rasterization**: Native MetalKit pipeline delivering silky-smooth 60/120fps ProMotion stereoscopic preview without browser or WebKit overhead.
+- **Real-Time Half-Lambert Shading**: Automatic normal estimation with adjustable light azimuth, elevation, intensity, ambient fill, and shadow contrast.
+- **Metal Background Blending**: Real-time solid color and gradient background rendering via compute shaders.
+- **Polarized 3D Enhancements**: Fullscreen scanline phase synchronization and Left/Right eye swapping.
+- **Native Offline Exporter**: High-speed, crystal-clear offline rendering for images, animations, Spatial Photos, and Spatial Videos.
+
+### 🧠 SHARP AI Generation & Outpainting
 - **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
 - **AI Peripheral Outpainting**: Expand margins using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
 - **Auto View Match**: Automatically aligns camera positioning and FOV to match the source image perspective seamlessly.
@@ -39,8 +46,9 @@ By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to r
 | Component | Technology |
 | :--- | :--- |
 | **Framework** | SwiftUI (App Logic & UI) |
-| **Rendering** | WebGL 2.0 / Three.js (via WKWebView) |
-| **AI Inference** | CoreML (SHARP Model) |
+| **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders / MetalSplatter) |
+| **Fallback Rendering**| WebGL 2.0 / Three.js (via WKWebView) |
+| **AI Inference** | CoreML (SHARP Model & Stable Diffusion 1.5) |
 | **Video Engine** | AVFoundation |
 | **OS Support** | macOS 13.0+ (Apple Silicon Recommended) |
 
@@ -59,6 +67,7 @@ By leveraging Apple's cutting-edge **SHARP** technology, it allows creators to r
 
 - [**User Manual (日本語)**](docs/manual_ja.md): Detailed usage guide and shortcuts.
 - [**Technical Specification**](docs/specification.md): Architectural details and technical roadmap.
+- [**Third-Party Notices**](THIRD_PARTY_NOTICES.md): Open-source licenses (MetalSplatter MIT License, Three.js, etc.).
 
 ---
 

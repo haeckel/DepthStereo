@@ -421,7 +421,7 @@ struct SplatStereoApp: App {
                     set: { AppSettings.shared.isSwapped = $0 }
                 ))
                 .keyboardShortcut("x", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1))
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1 && menuModel.stereoMode != 5))
                 
                 Button("menu_cycle_stereo_mode") {
                     let current = AppSettings.shared.stereoMode
@@ -623,6 +623,18 @@ struct AppSettingsView: View {
                     Text("show_fps_description")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundColor(.secondary)
+                        
+                    Divider()
+                        .padding(.vertical, 4)
+                        
+                    Toggle("Metal レンダラーを使用 (高画質ネイティブ)", isOn: $settings.useMetalRenderer)
+                        .font(.system(.headline, design: .rounded))
+                        .tint(.palestineGreen)
+                    
+                    Text("Apple Silicon GPU で直接ラスタライズを行う Metal ネイティブ描画を使用します。オフにすると従来の WebGL 2.0 レンダラーを使用します。")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         
                     Divider()
                         .padding(.vertical, 4)
@@ -1134,7 +1146,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 1.7.0 (1.7.0)")
+                    Text("Version 2.0.0 (2.0.0)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
