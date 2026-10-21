@@ -3,6 +3,78 @@ import CoreML
 import CoreGraphics
 import AppKit
 
+// MARK: - Architecture-safe 16-bit Float Compatibility for CoreML MLMultiArray
+#if arch(arm64)
+typealias SDInpaintFP16 = Float16
+#else
+// x86_64 fallback: Swift standard library Float16 is marked unavailable on macOS x86_64.
+// This struct provides a binary-compatible 16-bit IEEE 754 half-precision representation.
+struct SDInpaintFP16: ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral, CustomStringConvertible, Equatable {
+    var rawBits: UInt16
+
+    init(_ value: Float) {
+        let x = value.bitPattern
+        let sign = UInt16((x >> 16) & 0x8000)
+        var mantissa = x & 0x007FFFFF
+        let exp = Int((x >> 23) & 0xFF) - 127 + 15
+        
+        if exp >= 31 {
+            self.rawBits = sign | 0x7C00
+        } else if exp <= 0 {
+            if exp < -10 {
+                self.rawBits = sign
+            } else {
+                mantissa = (mantissa | 0x00800000) >> (1 - exp)
+                self.rawBits = sign | UInt16((mantissa + 0x0FFF) >> 13)
+            }
+        } else {
+            self.rawBits = sign | UInt16(UInt32(exp) << 10) | UInt16((mantissa + 0x0FFF) >> 13)
+        }
+    }
+
+    init(_ value: Double) {
+        self.init(Float(value))
+    }
+
+    init(_ value: Int) {
+        self.init(Float(value))
+    }
+
+    init(floatLiteral value: Double) {
+        self.init(value)
+    }
+
+    init(integerLiteral value: Int) {
+        self.init(value)
+    }
+
+    var asFloat: Float {
+        let sign = UInt32(rawBits & 0x8000) << 16
+        let exp = (rawBits >> 10) & 0x1F
+        let mantissa = UInt32(rawBits & 0x03FF)
+        
+        if exp == 0 {
+            if mantissa == 0 { return Float(bitPattern: sign) }
+            var m = mantissa
+            var e = 1
+            while (m & 0x0400) == 0 { m <<= 1; e += 1 }
+            let newExp = UInt32(127 - 15 - e + 1) << 23
+            let newMantissa = (m & 0x03FF) << 13
+            return Float(bitPattern: sign | newExp | newMantissa)
+        } else if exp == 31 {
+            return Float(bitPattern: sign | 0x7F800000 | (mantissa << 13))
+        }
+        let newExp = UInt32(Int(exp) - 15 + 127) << 23
+        let newMantissa = mantissa << 13
+        return Float(bitPattern: sign | newExp | newMantissa)
+    }
+
+    var description: String {
+        return "\(asFloat)"
+    }
+}
+#endif
+
 // MARK: - Self-contained BPE Tokenizer for CLIP
 
 public struct BPETokenizer {
@@ -195,7 +267,7 @@ final class CoreMLSDInpaintRunner {
         let uncondIDs = tokenizer.tokenize(input: negativePrompt)
         
         let textEmbArray = try MLMultiArray(shape: [2, 768, 1, 77], dataType: .float16)
-        let textEmbPtr = textEmbArray.dataPointer.assumingMemoryBound(to: Float16.self)
+        let textEmbPtr = textEmbArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
         
         for (batchIdx, tokenIDs) in [uncondIDs, condIDs].enumerated() {
             let inputIDs = try MLMultiArray(shape: [1, 77], dataType: .float32)
@@ -210,7 +282,7 @@ final class CoreMLSDInpaintRunner {
                 for seq in 0..<77 {
                     let srcIdx = seq * 768 + c
                     let dstIdx = batchIdx * (768 * 77) + c * 77 + seq
-                    textEmbPtr[dstIdx] = Float16(hPtr[srcIdx])
+                    textEmbPtr[dstIdx] = SDInpaintFP16(hPtr[srcIdx])
                 }
             }
         }
@@ -222,10 +294,10 @@ final class CoreMLSDInpaintRunner {
         let latentOut = vaePred.featureValue(for: "latent")!.multiArrayValue!
         let latentOutPtr = latentOut.dataPointer.assumingMemoryBound(to: Float.self)
         
-        var maskedLatents = [Float16](repeating: 0, count: 4 * 64 * 64)
+        var maskedLatents = [SDInpaintFP16](repeating: SDInpaintFP16(0), count: 4 * 64 * 64)
         for c in 0..<4 {
             for yx in 0..<(64 * 64) {
-                maskedLatents[c * 64 * 64 + yx] = Float16(latentOutPtr[c * 64 * 64 + yx] * 0.18215)
+                maskedLatents[c * 64 * 64 + yx] = SDInpaintFP16(latentOutPtr[c * 64 * 64 + yx] * 0.18215)
             }
         }
         
@@ -251,9 +323,9 @@ final class CoreMLSDInpaintRunner {
         
         // 4. UNet Denoising Loop
         let sampleArray = try MLMultiArray(shape: [2, 9, 64, 64], dataType: .float16)
-        let samplePtr = sampleArray.dataPointer.assumingMemoryBound(to: Float16.self)
+        let samplePtr = sampleArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
         let timeArray = try MLMultiArray(shape: [2], dataType: .float16)
-        let timePtr = timeArray.dataPointer.assumingMemoryBound(to: Float16.self)
+        let timePtr = timeArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
         
         for stepIdx in 0..<steps {
             let pct = 0.30 + (Double(stepIdx) / Double(steps)) * 0.60
@@ -269,7 +341,7 @@ final class CoreMLSDInpaintRunner {
                 for c in 0..<4 {
                     let dst = bOffset + c * 64 * 64
                     let src = c * 64 * 64
-                    for i in 0..<(64 * 64) { samplePtr[dst + i] = Float16(latents[src + i]) }
+                    for i in 0..<(64 * 64) { samplePtr[dst + i] = SDInpaintFP16(latents[src + i]) }
                 }
                 let maskDst = bOffset + 4 * 64 * 64
                 for i in 0..<(64 * 64) { samplePtr[maskDst + i] = mask64[i] }
@@ -279,8 +351,8 @@ final class CoreMLSDInpaintRunner {
                     for i in 0..<(64 * 64) { samplePtr[dst + i] = maskedLatents[src + i] }
                 }
             }
-            timePtr[0] = Float16(t)
-            timePtr[1] = Float16(t)
+            timePtr[0] = SDInpaintFP16(Float(t))
+            timePtr[1] = SDInpaintFP16(Float(t))
             
             let unetPred = try unet.prediction(from: MLDictionaryFeatureProvider(dictionary: [
                 "sample": sampleArray,
@@ -309,8 +381,8 @@ final class CoreMLSDInpaintRunner {
         // 5. VAE Decode -> [1, 3, 512, 512]
         progressHandler?(0.92, "高精細RGB画像をデコード中...")
         let zArray = try MLMultiArray(shape: [1, 4, 64, 64], dataType: .float16)
-        let zPtr = zArray.dataPointer.assumingMemoryBound(to: Float16.self)
-        for i in 0..<(4 * 64 * 64) { zPtr[i] = Float16(latents[i] / 0.18215) }
+        let zPtr = zArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        for i in 0..<(4 * 64 * 64) { zPtr[i] = SDInpaintFP16(latents[i] / 0.18215) }
         
         let decPred = try vaeDecoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["z": zArray]))
         let imgOut = decPred.featureValue(for: "image")!.multiArrayValue!
@@ -337,7 +409,7 @@ final class CoreMLSDInpaintRunner {
         return ctx.makeImage()!
     }
     
-    private func prepareVAEInputs(initImage: CGImage, maskImage: CGImage) throws -> (MLMultiArray, [Float16]) {
+    private func prepareVAEInputs(initImage: CGImage, maskImage: CGImage) throws -> (MLMultiArray, [SDInpaintFP16]) {
         let cs = CGColorSpaceCreateDeviceRGB()
         var imgPixels = [UInt8](repeating: 0, count: 512 * 512 * 4)
         let imgCtx = CGContext(data: &imgPixels, width: 512, height: 512, bitsPerComponent: 8, bytesPerRow: 512 * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -350,7 +422,7 @@ final class CoreMLSDInpaintRunner {
         maskCtx.draw(maskImage, in: CGRect(x: 0, y: 0, width: 512, height: 512))
         
         let maskedImgArray = try MLMultiArray(shape: [1, 3, 512, 512], dataType: .float16)
-        let mPtr = maskedImgArray.dataPointer.assumingMemoryBound(to: Float16.self)
+        let mPtr = maskedImgArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
         
         for y in 0..<512 {
             for x in 0..<512 {
@@ -362,19 +434,19 @@ final class CoreMLSDInpaintRunner {
                 let g = isMasked ? 0.0 : ((Float(imgPixels[idx * 4 + 1]) / 127.5) - 1.0)
                 let b = isMasked ? 0.0 : ((Float(imgPixels[idx * 4 + 2]) / 127.5) - 1.0)
                 
-                mPtr[0 * 512 * 512 + idx] = Float16(r)
-                mPtr[1 * 512 * 512 + idx] = Float16(g)
-                mPtr[2 * 512 * 512 + idx] = Float16(b)
+                mPtr[0 * 512 * 512 + idx] = SDInpaintFP16(r)
+                mPtr[1 * 512 * 512 + idx] = SDInpaintFP16(g)
+                mPtr[2 * 512 * 512 + idx] = SDInpaintFP16(b)
             }
         }
         
-        var mask64 = [Float16](repeating: 0, count: 64 * 64)
+        var mask64 = [SDInpaintFP16](repeating: SDInpaintFP16(0), count: 64 * 64)
         for y in 0..<64 {
             for x in 0..<64 {
                 let srcY = (y * 512) / 64
                 let srcX = (x * 512) / 64
                 let mVal = Float(maskPixels[(srcY * 512 + srcX) * 4]) / 255.0
-                mask64[y * 64 + x] = (mVal > 0.3) ? 1.0 : 0.0
+                mask64[y * 64 + x] = (mVal > 0.3) ? SDInpaintFP16(1.0) : SDInpaintFP16(0.0)
             }
         }
         
