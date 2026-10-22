@@ -72,6 +72,12 @@ typedef struct
     float lightIntensity;
     float ambientIntensity;
     float shadowContrast;
+
+    // Depth rendering mode (for Portrait Photo export)
+    uint depthMode;
+    float depthNear;
+    float depthFar;
+    float _depthPadding;
 } Uniforms;
 
 typedef struct

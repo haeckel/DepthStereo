@@ -1520,6 +1520,116 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let rImg = rightTex.makeNSImage()
         return (mainImg, lImg, rImg)
     }
+
+    /// Renders a single-eye color image and matching normalized grayscale depth map for Portrait Photo (HEIC) export.
+    /// Uses a pure center camera (shearX = 0, no stereo eye offset) matching WebGL gaus3d.html GetPortraitImageDataURLs behavior.
+    public func renderPortraitSnapshot(targetSize: CGSize? = nil) -> (color: NSImage?, depth: NSImage?) {
+        guard let splatRenderer else { return (nil, nil) }
+        let size = targetSize ?? CGSize(width: 4032, height: 3024)
+        let width = Int(size.width)
+        let height = Int(size.height)
+        guard width > 0, height > 0 else { return (nil, nil) }
+
+        ensureExportTextures(width: width, height: height,
+                             colorFormat: metalKitView.colorPixelFormat,
+                             depthFormat: metalKitView.depthStencilPixelFormat)
+        guard let leftTex = exportLeftColorTexture,
+              let rightTex = exportRightColorTexture,
+              let leftDepth = exportLeftDepthTexture,
+              let rightDepth = exportRightDepthTexture,
+              let gradedTex = exportLeftGradedTexture else { return (nil, nil) }
+
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else { return (nil, nil) }
+
+        let aspect = Float(size.width / max(1.0, size.height))
+
+        // Pure center view and symmetric projection matrix (shearX = 0) matching WebGL activeCamera
+        let (eye, tgt, up, _, _) = baseCameraVectors
+        let viewMatrix: matrix_float4x4
+        if customCameraPosition != nil {
+            viewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+        } else {
+            let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+            let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+            viewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+        }
+
+        let projectionMatrix = matrix_perspective_right_hand(
+            fovyRadians: Float(fovy.radians),
+            aspectRatio: aspect,
+            nearZ: 0.1,
+            farZ: MetalSceneConstants.farZ,
+            shearX: 0
+        )
+
+        let dist = max(0.1, length(tgt - eye))
+        let depthRange = max(1.0, dist * 0.8)
+        let depthNear = max(0.1, dist - depthRange)
+        let depthFar = dist + depthRange
+
+        let viewport = SplatRenderer.ViewportDescriptor(
+            viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+            projectionMatrix: projectionMatrix,
+            viewMatrix: viewMatrix,
+            screenSize: SIMD2(x: width, y: height)
+        )
+
+        do {
+            // 1. Color pass with lighting
+            _ = try splatRenderer.render(viewports: [viewport],
+                                         colorTexture: leftTex,
+                                         colorStoreAction: .store,
+                                         depthTexture: leftDepth,
+                                         rasterizationRateMap: nil,
+                                         renderTargetArrayLength: 0,
+                                         accessTimeout: 1.0,
+                                         sortTimeout: 1.0,
+                                         lighting: lightingParameters,
+                                         depthParameters: nil,
+                                         to: commandBuffer)
+
+            // Apply color grading to color pass
+            let copyState = try copyPipelineState()
+            if let enc = commandBuffer.makeComputeCommandEncoder() {
+                enc.setComputePipelineState(copyState)
+                enc.setTexture(leftTex, index: 0)
+                enc.setTexture(gradedTex, index: 1)
+                var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                var bg = backgroundParams
+                enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                let w = copyState.threadExecutionWidth
+                let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                enc.endEncoding()
+            }
+
+            // 2. Depth pass (grayscale normalized disparity [1.0 near, 0.0 far], clear color black)
+            _ = try splatRenderer.render(viewports: [viewport],
+                                         colorTexture: rightTex,
+                                         colorStoreAction: .store,
+                                         depthTexture: rightDepth,
+                                         rasterizationRateMap: nil,
+                                         renderTargetArrayLength: 0,
+                                         accessTimeout: 1.0,
+                                         sortTimeout: 1.0,
+                                         lighting: nil,
+                                         depthParameters: SplatRenderer.DepthModeParameters(near: depthNear, far: depthFar),
+                                         to: commandBuffer)
+        } catch {
+            print("[MetalSceneRenderer] Portrait Snapshot render error: \(error)")
+            return (nil, nil)
+        }
+
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        let colorImg = gradedTex.makeNSImage() ?? leftTex.makeNSImage()
+        let depthImg = rightTex.makeNSImage()
+        return (colorImg, depthImg)
+    }
 }
 
 extension MTLTexture {

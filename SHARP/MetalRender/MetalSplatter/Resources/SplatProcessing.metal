@@ -164,29 +164,36 @@ FragmentIn splatVertex(Splat splat,
     }
 
     half3 srgbColor;
-    if (shDegree == SHDegree0) {
-        // Fast path for SH0
-        srgbColor = half3(max(SH_C0 * float3(splat.color.rgb) + 0.5f, 0.0f));
+    if (uniforms.depthMode != 0) {
+        // [depthNear, depthFar] を [1.0, 0.0] に線形マップ（近い所が白、遠い所が黒: WebGL版 uDepthMode と完全一致）
+        float d = (-viewPosition3.z - uniforms.depthNear) / max(0.0001f, uniforms.depthFar - uniforms.depthNear);
+        d = clamp(1.0f - d, 0.0f, 1.0f);
+        srgbColor = half3(half(d));
     } else {
-        float3 worldPosition = float3(splat.position);
-        float3 viewDir = normalize(worldPosition - float3(uniforms.cameraPosition));
-        srgbColor = evaluateSH(viewDir, splat.color.rgb, shCoefficients, shDegree, splatIndex);
-    }
+        if (shDegree == SHDegree0) {
+            // Fast path for SH0
+            srgbColor = half3(max(SH_C0 * float3(splat.color.rgb) + 0.5f, 0.0f));
+        } else {
+            float3 worldPosition = float3(splat.position);
+            float3 viewDir = normalize(worldPosition - float3(uniforms.cameraPosition));
+            srgbColor = evaluateSH(viewDir, splat.color.rgb, shCoefficients, shDegree, splatIndex);
+        }
 
-    if (uniforms.lightingEnabled != 0) {
-        float3 worldNormal = float3(splat.normal);
-        float3 vNormal = (uniforms.viewMatrix * float4(worldNormal, 0.0f)).xyz;
-        float normalLen = length(vNormal);
-        if (normalLen > 0.0001f) {
-            vNormal /= normalLen;
-            if (vNormal.z < 0.0f) {
-                vNormal = -vNormal;
+        if (uniforms.lightingEnabled != 0) {
+            float3 worldNormal = float3(splat.normal);
+            float3 vNormal = (uniforms.viewMatrix * float4(worldNormal, 0.0f)).xyz;
+            float normalLen = length(vNormal);
+            if (normalLen > 0.0001f) {
+                vNormal /= normalLen;
+                if (vNormal.z < 0.0f) {
+                    vNormal = -vNormal;
+                }
+                float3 vLightDir = normalize(float3(uniforms.lightDirection));
+                float halfLambert = dot(vNormal, vLightDir) * 0.5f + 0.5f;
+                float lightFactor = pow(max(halfLambert, 0.0f), uniforms.shadowContrast);
+                half3 lightEffect = half3((0.4f * uniforms.ambientIntensity) + (0.8f * uniforms.lightIntensity * lightFactor));
+                srgbColor *= lightEffect;
             }
-            float3 vLightDir = normalize(float3(uniforms.lightDirection));
-            float halfLambert = dot(vNormal, vLightDir) * 0.5f + 0.5f;
-            float lightFactor = pow(max(halfLambert, 0.0f), uniforms.shadowContrast);
-            half3 lightEffect = half3((0.4f * uniforms.ambientIntensity) + (0.8f * uniforms.lightIntensity * lightFactor));
-            srgbColor *= lightEffect;
         }
     }
 

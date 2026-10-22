@@ -64,6 +64,16 @@ public final class SplatRenderer: @unchecked Sendable {
         }
     }
 
+    public struct DepthModeParameters {
+        public var near: Float
+        public var far: Float
+
+        public init(near: Float, far: Float) {
+            self.near = near
+            self.far = far
+        }
+    }
+
     // Keep in sync with Shaders.metal : BufferIndex
     enum BufferIndex: NSInteger {
         case uniforms    = 0
@@ -96,6 +106,12 @@ public final class SplatRenderer: @unchecked Sendable {
         var lightIntensity: Float = 2.10
         var ambientIntensity: Float = 2.20
         var shadowContrast: Float = 2.0
+
+        // Depth rendering mode (for Portrait Photo export)
+        var depthMode: UInt32 = 0
+        var depthNear: Float = 0.1
+        var depthFar: Float = 100.0
+        var _depthPadding: Float = 0.0
     }
 
     // Keep in sync with Shaders.metal : UniformsArray
@@ -683,7 +699,8 @@ public final class SplatRenderer: @unchecked Sendable {
                                 chunkCount: UInt32,
                                 splatCount: UInt32,
                                 indexedSplatCount: UInt32,
-                                lighting: LightingParameters? = nil) {
+                                lighting: LightingParameters? = nil,
+                                depthParameters: DepthModeParameters? = nil) {
         // Compute average camera position from all viewports
         let cameraPos = viewports.map { Self.cameraWorldPosition(forViewMatrix: $0.viewMatrix) }.mean ?? .zero
 
@@ -722,7 +739,11 @@ public final class SplatRenderer: @unchecked Sendable {
                                     lightDirection: MTLPackedFloat3Make(vLightDir.x, vLightDir.y, vLightDir.z),
                                     lightIntensity: lighting?.lightIntensity ?? 2.10,
                                     ambientIntensity: lighting?.ambientIntensity ?? 2.20,
-                                    shadowContrast: lighting?.shadowContrast ?? 2.0)
+                                    shadowContrast: lighting?.shadowContrast ?? 2.0,
+                                    depthMode: (depthParameters != nil) ? 1 : 0,
+                                    depthNear: depthParameters?.near ?? 0.1,
+                                    depthFar: depthParameters?.far ?? 100.0,
+                                    _depthPadding: 0.0)
             renderState.uniforms.pointee.setUniforms(index: i, uniforms)
         }
     }
@@ -783,12 +804,13 @@ public final class SplatRenderer: @unchecked Sendable {
                        depthTexture: MTLTexture?,
                        rasterizationRateMap: MTLRasterizationRateMap?,
                        renderTargetArrayLength: Int,
+                       overrideClearColor: MTLClearColor? = nil,
                        for commandBuffer: MTLCommandBuffer) -> MTLRenderCommandEncoder {
         let renderPassDescriptor = MTLRenderPassDescriptor()
         renderPassDescriptor.colorAttachments[0].texture = colorTexture
         renderPassDescriptor.colorAttachments[0].loadAction = .clear
         renderPassDescriptor.colorAttachments[0].storeAction = colorStoreAction
-        renderPassDescriptor.colorAttachments[0].clearColor = clearColor
+        renderPassDescriptor.colorAttachments[0].clearColor = overrideClearColor ?? clearColor
         if let depthTexture {
             renderPassDescriptor.depthAttachment.texture = depthTexture
             renderPassDescriptor.depthAttachment.loadAction = .clear
@@ -853,6 +875,7 @@ public final class SplatRenderer: @unchecked Sendable {
                        sortTimeout: TimeInterval = 0.1,
                        sortReferenceViewports: [ViewportDescriptor]? = nil,
                        lighting: LightingParameters? = nil,
+                       depthParameters: DepthModeParameters? = nil,
                        to commandBuffer: MTLCommandBuffer) throws -> Bool {
         // Try to acquire render access, respecting exclusive access, serial render, and maxSimultaneousRenders
         let deadline = Date().addingTimeInterval(accessTimeout)
@@ -935,7 +958,8 @@ public final class SplatRenderer: @unchecked Sendable {
                        chunkCount: UInt32(allChunks.count),
                        splatCount: UInt32(splatCount),
                        indexedSplatCount: UInt32(indexedSplatCount),
-                       lighting: lighting)
+                       lighting: lighting,
+                       depthParameters: depthParameters)
 
         // Build chunks buffer (from pool if available) — includes all chunks with enabled flag
         guard let chunksBuffer = buildChunksBuffer(allChunks: allChunks) else {
@@ -954,6 +978,7 @@ public final class SplatRenderer: @unchecked Sendable {
             try buildSingleStagePipelineStatesIfNeeded()
         }
 
+        let clearOverride: MTLClearColor? = (depthParameters != nil) ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1) : nil
         let renderEncoder = renderEncoder(multiStage: multiStage,
                                           viewports: viewports,
                                           colorTexture: colorTexture,
@@ -961,6 +986,7 @@ public final class SplatRenderer: @unchecked Sendable {
                                           depthTexture: depthTexture,
                                           rasterizationRateMap: rasterizationRateMap,
                                           renderTargetArrayLength: renderTargetArrayLength,
+                                          overrideClearColor: clearOverride,
                                           for: commandBuffer)
 
         let triangleVertexCount = indexedSplatCount * 6

@@ -631,10 +631,15 @@ struct MetalSceneView: NSViewRepresentable {
                         }
                     } else if formatIndex == 5 {
                         // Portrait Photo (HEIC with depth)
-                        let snapshot = renderer.renderSnapshot(targetSize: CGSize(width: finalTargetWidth, height: finalTargetHeight), isSpatial: true)
-                        if let colorCG = snapshot.leftEye?.cgImage(forProposedRect: nil, context: nil, hints: nil) ?? snapshot.image?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                        // Apple Portrait Photo の標準規格（4:3 アスペクト比：4032x3024）で直接レンダリング。
+                        // これにより、ウィンドウ比率の相違による上下クロップ（頭の見切れや下部の黒帯）を完全防止する。
+                        let portraitW = 4032
+                        let portraitH = 3024
+
+                        let snapshot = renderer.renderPortraitSnapshot(targetSize: CGSize(width: portraitW, height: portraitH))
+                        if let colorCG = snapshot.color?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                           let depthCG = snapshot.depth?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                             DispatchQueue.global(qos: .userInitiated).async {
-                                let depthCG = snapshot.rightEye?.cgImage(forProposedRect: nil, context: nil, hints: nil) ?? colorCG
                                 let success = PortraitPhotoExporter.export(
                                     colorImage: colorCG,
                                     depthImage: depthCG,
@@ -642,6 +647,8 @@ struct MetalSceneView: NSViewRepresentable {
                                 )
                                 print("[Metal-Save] Portrait photo export \(success ? "succeeded" : "failed"): \(fileUrl.path)")
                             }
+                        } else {
+                            print("[Metal-Save] ❌ Failed to get portrait color/depth images")
                         }
                     } else {
                         // Standard image (PNG / JPEG / HEIC / TIFF)
