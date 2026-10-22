@@ -26,10 +26,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
         }
 
-        // Reset useMetalRenderer to false by default until WebGL specification is fully inherited
-        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultFalse_v1") {
-            UserDefaults.standard.set(false, forKey: "useMetalRenderer")
-            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultFalse_v1")
+        // Set useMetalRenderer to true by default
+        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultTrue_v2") {
+            UserDefaults.standard.set(true, forKey: "useMetalRenderer")
+            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultTrue_v2")
         }
     }
     
@@ -633,11 +633,11 @@ struct AppSettingsView: View {
                     Divider()
                         .padding(.vertical, 4)
                         
-                    Toggle("Metal レンダラーを使用 (高画質ネイティブ)", isOn: $settings.useMetalRenderer)
+                    Toggle("Metal レンダラーを使用 (推奨・高画質ネイティブ)", isOn: $settings.useMetalRenderer)
                         .font(.system(.headline, design: .rounded))
                         .tint(.palestineGreen)
                     
-                    Text("Apple Silicon GPU で直接ラスタライズを行う Metal ネイティブ描画を使用します。オフにすると従来の WebGL 2.0 レンダラーを使用します。")
+                    Text("Apple Silicon GPU で直接ラスタライズを行う高速・低負荷な Metal ネイティブ描画をデフォルトで使用します。オフにすると従来の WebGL 2.0 レンダラーに切り替わります。")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
