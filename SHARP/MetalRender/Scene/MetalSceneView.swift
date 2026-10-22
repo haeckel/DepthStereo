@@ -408,7 +408,7 @@ struct MetalSceneView: NSViewRepresentable {
                 let deltaX = Float(translation.x)
                 let deltaY = Float(translation.y)
                 let newX = max(-10.0, min(10.0, parent.modelOffsetX + Double(deltaX) * 0.01))
-                let newY = max(-10.0, min(10.0, parent.modelOffsetY + Double(deltaY) * 0.01))
+                let newY = max(-10.0, min(10.0, parent.modelOffsetY - Double(deltaY) * 0.01))
                 
                 renderer.modelOffsetX = Float(newX)
                 renderer.modelOffsetY = Float(newY)

@@ -577,7 +577,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         var rel = pos - pivotTarget
 
         // Horizontal rotation around upAxis
-        let rotH = matrix4x4_rotation(radians: -angleX, axis: upAxis)
+        let rotH = matrix4x4_rotation(radians: angleX, axis: upAxis)
         let vH = rotH * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
         rel = SIMD3<Float>(vH.x, vH.y, vH.z)
 
@@ -585,7 +585,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let fwd = length(rel) > 0.0001 ? normalize(rel) : SIMD3<Float>(0, 0, 1)
         var right = cross(fwd, upAxis)
         if length(right) < 0.0001 { right = SIMD3<Float>(1, 0, 0) } else { right = normalize(right) }
-        let rotV = matrix4x4_rotation(radians: -angleY, axis: right)
+        let rotV = matrix4x4_rotation(radians: angleY, axis: right)
         let vV = rotV * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
         rel = SIMD3<Float>(vV.x, vV.y, vV.z)
 
