@@ -48,5 +48,8 @@ vertex FragmentIn singleStageSplatVertexShader(uint vertexID [[vertex_id]],
 
 fragment half4 singleStageSplatFragmentShader(FragmentIn in [[stage_in]]) {
     half alpha = splatFragmentAlpha(in.relativePosition, in.color.a);
+    if (alpha <= 0.001h) {
+        discard_fragment();
+    }
     return half4(alpha * in.color.rgb, alpha);
 }

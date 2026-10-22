@@ -182,7 +182,7 @@ FragmentIn splatVertex(Splat splat,
             if (vNormal.z < 0.0f) {
                 vNormal = -vNormal;
             }
-            float3 vLightDir = normalize(float3(uniforms.lightDirection));
+            float3 vLightDir = normalize((uniforms.viewMatrix * float4(float3(uniforms.lightDirection), 0.0f)).xyz);
             float halfLambert = dot(vNormal, vLightDir) * 0.5f + 0.5f;
             float lightFactor = pow(max(halfLambert, 0.0f), uniforms.shadowContrast);
             half3 lightEffect = half3((0.4f * uniforms.ambientIntensity) + (0.8f * uniforms.lightIntensity * lightFactor));

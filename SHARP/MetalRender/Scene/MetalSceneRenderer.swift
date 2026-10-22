@@ -36,15 +36,16 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var panY: Float = 0
 
     // External camera tracking (synchronized from Three.js / animation engine)
-    public var customCameraPosition: SIMD3<Float>?
-    public var customCameraTarget: SIMD3<Float>?
-    public var customCameraUp: SIMD3<Float>?
+    public var customCameraPosition: SIMD3<Float>? = SIMD3<Float>(0, 0.1, -3.0)
+    public var customCameraTarget: SIMD3<Float>? = SIMD3<Float>(0, 0, 0)
+    public var customCameraUp: SIMD3<Float>? = SIMD3<Float>(0, -1, 0)
 
     // Model transforms (from SplatStereo settings)
     public var modelOffsetX: Float = 0
     public var modelOffsetY: Float = 0
     public var modelOffsetZ: Float = 0
     public var modelScale: Float = 1.0
+    public var swingPivot: Float = 0.0
 
     // Background color settings (Solid or Gradient)
     public var backgroundColor: String = "#000000FF"
@@ -432,47 +433,98 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         )
     }
 
-    public func orbit(deltaX: Float, deltaY: Float) {
-        if let pos = customCameraPosition, let tgt = customCameraTarget {
-            let radX = deltaX * Float(MetalSceneConstants.orbitPanSensitivity)
-            let radY = deltaY * Float(MetalSceneConstants.orbitPanSensitivity)
-            let upAxis = customCameraUp ?? SIMD3<Float>(0, -1, 0)
-            var rel = pos - tgt
-            let rotH = matrix4x4_rotation(radians: radX, axis: upAxis)
-            let vH = rotH * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
-            rel = SIMD3<Float>(vH.x, vH.y, vH.z)
-            let fwd = length(rel) > 0.0001 ? normalize(rel) : SIMD3<Float>(0, 0, 1)
-            var right = cross(fwd, upAxis)
-            if length(right) < 0.0001 { right = SIMD3<Float>(1, 0, 0) } else { right = normalize(right) }
-            let rotV = matrix4x4_rotation(radians: radY, axis: right)
-            let vV = rotV * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
-            rel = SIMD3<Float>(vV.x, vV.y, vV.z)
-            customCameraPosition = tgt + rel
-            metalKitView.needsDisplay = true
-            return
+    public func orbit(deltaX: Float, deltaY: Float, viewHeight: Float = 600.0, swingPivot: Float = 0.0) {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return }
+        let vHeight = max(100.0, viewHeight)
+        let s = swingPivot
+        var pivotDist: Float = 0
+        var originalTarget: SIMD3<Float>? = nil
+        var distance: Float = 0
+
+        let currentDir = tgt - pos
+        distance = length(currentDir)
+        let dirNorm = distance > 0.0001 ? currentDir / distance : SIMD3<Float>(0, 0, 1)
+
+        let pivotTarget: SIMD3<Float>
+        if abs(s) > 0.001 {
+            if s >= 0.0 {
+                pivotDist = powf(s, 1.5) * distance * 20.0
+            } else {
+                pivotDist = max(-0.98, s) * distance
+            }
+            originalTarget = tgt
+            pivotTarget = tgt + dirNorm * pivotDist
+        } else {
+            pivotTarget = tgt
         }
-        yaw += Angle(radians: Double(deltaX * MetalSceneConstants.orbitPanSensitivity))
-        pitch = Angle(radians: min(max(pitch.radians + Double(deltaY * MetalSceneConstants.orbitPanSensitivity),
-                                       -MetalSceneConstants.orbitPitchLimit.radians),
-                                   MetalSceneConstants.orbitPitchLimit.radians))
+
+        // Exact Three.js OrbitControls angle step: 2 * PI * delta / clientHeight
+        let angleX = 2.0 * Float.pi * deltaX / vHeight
+        let angleY = 2.0 * Float.pi * deltaY / vHeight
+
+        let upAxis = customCameraUp ?? SIMD3<Float>(0, -1, 0)
+        var rel = pos - pivotTarget
+
+        // Horizontal rotation around upAxis
+        let rotH = matrix4x4_rotation(radians: -angleX, axis: upAxis)
+        let vH = rotH * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
+        rel = SIMD3<Float>(vH.x, vH.y, vH.z)
+
+        // Vertical rotation around right axis
+        let fwd = length(rel) > 0.0001 ? normalize(rel) : SIMD3<Float>(0, 0, 1)
+        var right = cross(fwd, upAxis)
+        if length(right) < 0.0001 { right = SIMD3<Float>(1, 0, 0) } else { right = normalize(right) }
+        let rotV = matrix4x4_rotation(radians: -angleY, axis: right)
+        let vV = rotV * SIMD4<Float>(rel.x, rel.y, rel.z, 0)
+        rel = SIMD3<Float>(vV.x, vV.y, vV.z)
+
+        let newPos = pivotTarget + rel
+
+        // Swing Pivot Restoration: restore target so that distance from new camera position is preserved
+        if abs(s) > 0.001, originalTarget != nil {
+            let newDir = length(pivotTarget - newPos) > 0.0001 ? normalize(pivotTarget - newPos) : dirNorm
+            customCameraPosition = newPos
+            customCameraTarget = newPos + newDir * distance
+        } else {
+            customCameraPosition = newPos
+            customCameraTarget = pivotTarget
+        }
+
         metalKitView.needsDisplay = true
     }
 
-    public func pan(deltaX: Float, deltaY: Float) {
-        if let pos = customCameraPosition, let tgt = customCameraTarget {
-            let (eye, target, up, right, _) = baseCameraVectors
-            let currentDist = max(0.5, length(target - eye))
-            let factor = currentDist * 0.001
-            let shift = right * (-deltaX * factor) + up * (-deltaY * factor)
-            customCameraPosition = pos + shift
-            customCameraTarget = tgt + shift
-            metalKitView.needsDisplay = true
-            return
-        }
-        let factor = distance * 0.001
-        panX += deltaX * factor
-        panY += deltaY * factor
+    public func pan(deltaX: Float, deltaY: Float, viewHeight: Float = 600.0) {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return }
+        let (eye, target, up, right, _) = baseCameraVectors
+        let currentDist = max(0.1, length(target - eye))
+        let targetDistance = currentDist * tanf(Float(fovy.radians) * 0.5)
+        let vHeight = max(100.0, viewHeight)
+
+        // Exact match with OrbitControls3d.js _pan(): 2 * delta * targetDistance / clientHeight
+        let panXAmount = 2.0 * deltaX * targetDistance / vHeight
+        let panYAmount = 2.0 * deltaY * targetDistance / vHeight
+
+        let shift = right * (-panXAmount) + up * panYAmount
+        customCameraPosition = pos + shift
+        customCameraTarget = tgt + shift
         metalKitView.needsDisplay = true
+    }
+
+    public var currentCameraState: (theta: Double, phi: Double, x: Double, y: Double, z: Double) {
+        let pos = customCameraPosition ?? SIMD3<Float>(0, 0.1, -3.0)
+        let tgt = customCameraTarget ?? SIMD3<Float>(0, 0, 0)
+        let rel = pos - tgt
+        let radius = max(0.001, length(rel))
+        var thetaRad = atan2(Double(rel.x), Double(rel.z))
+        if thetaRad < 0 { thetaRad += 2 * .pi }
+        let phiRad = acos(max(-1.0, min(1.0, Double(rel.y) / Double(radius))))
+        return (
+            theta: thetaRad * 180.0 / .pi,
+            phi: phiRad * 180.0 / .pi,
+            x: Double(pos.x),
+            y: Double(pos.y),
+            z: Double(pos.z)
+        )
     }
 
     public func adjustDistance(byFactor factor: Float) {

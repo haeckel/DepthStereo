@@ -80,6 +80,7 @@ private class CustomScrollableMTKView: MTKView {
     var onScrollWheel: ((NSEvent) -> Void)?
     var onArrowKeyPan: ((Float, Float) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+    var isTimelineVisible: Bool = false
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -99,6 +100,13 @@ private class CustomScrollableMTKView: MTKView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        if isTimelineVisible {
+            let pt = convert(event.locationInWindow, from: nil)
+            if pt.y <= 110 {
+                super.scrollWheel(with: event)
+                return
+            }
+        }
         onScrollWheel?(event)
     }
 
@@ -146,13 +154,18 @@ struct MetalSceneView: NSViewRepresentable {
     var depth: Double
     var isSwapped: Bool
     var roll: Double
+    @Binding var cameraX: Double
+    @Binding var cameraY: Double
+    @Binding var cameraZ: Double
     @Binding var cameraTheta: Double
     @Binding var cameraPhi: Double
     var zoomSensitivity: Double
-    var modelOffsetX: Double
-    var modelOffsetY: Double
-    var modelOffsetZ: Double
-    var modelScale: Double
+    @Binding var modelOffsetX: Double
+    @Binding var modelOffsetY: Double
+    @Binding var modelOffsetZ: Double
+    @Binding var modelScale: Double
+    var swingPivot: Double
+    var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
     var backgroundColor: String
@@ -206,13 +219,18 @@ struct MetalSceneView: NSViewRepresentable {
          depth: Double,
          isSwapped: Bool,
          roll: Double = 0.0,
+         cameraX: Binding<Double> = .constant(0.0),
+         cameraY: Binding<Double> = .constant(0.1),
+         cameraZ: Binding<Double> = .constant(-3.0),
          cameraTheta: Binding<Double> = .constant(180.0),
          cameraPhi: Binding<Double> = .constant(90.0),
          zoomSensitivity: Double = 1.0,
-         modelOffsetX: Double = 0.0,
-         modelOffsetY: Double = 0.0,
-         modelOffsetZ: Double = 0.0,
-         modelScale: Double = 1.0,
+         modelOffsetX: Binding<Double> = .constant(0.0),
+         modelOffsetY: Binding<Double> = .constant(0.0),
+         modelOffsetZ: Binding<Double> = .constant(0.0),
+         modelScale: Binding<Double> = .constant(1.0),
+         swingPivot: Double = 0.0,
+         isTimelineVisible: Bool = false,
          stereoBorderSize: Double = 2.0,
          stereoBorderColor: String = "#000000FF",
          backgroundColor: String = "#000000FF",
@@ -262,13 +280,18 @@ struct MetalSceneView: NSViewRepresentable {
         self.depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
+        self._cameraX = cameraX
+        self._cameraY = cameraY
+        self._cameraZ = cameraZ
         self._cameraTheta = cameraTheta
         self._cameraPhi = cameraPhi
         self.zoomSensitivity = zoomSensitivity
-        self.modelOffsetX = modelOffsetX
-        self.modelOffsetY = modelOffsetY
-        self.modelOffsetZ = modelOffsetZ
-        self.modelScale = modelScale
+        self._modelOffsetX = modelOffsetX
+        self._modelOffsetY = modelOffsetY
+        self._modelOffsetZ = modelOffsetZ
+        self._modelScale = modelScale
+        self.swingPivot = swingPivot
+        self.isTimelineVisible = isTimelineVisible
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
         self.backgroundColor = backgroundColor
@@ -370,41 +393,43 @@ struct MetalSceneView: NSViewRepresentable {
             guard state == .began || state == .changed else { return }
             let translation = recognizer.translation(in: recognizer.view)
             let modifiers = NSEvent.modifierFlags
-            let panModifierHeld = modifiers.contains(.control) || modifiers.contains(.command) || modifiers.contains(.shift)
-            if panModifierHeld {
-                renderer.pan(deltaX: Float(translation.x), deltaY: Float(translation.y))
-            } else {
+            let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
+
+            if modifiers.contains(.shift) {
+                // Shift + drag: Move model position (X/Y offset), matching WebGL ModelPositionDragFromNative exactly
                 let deltaX = Float(translation.x)
                 let deltaY = Float(translation.y)
-
-                let sensitivity = Float(MetalSceneConstants.orbitPanSensitivity)
-                let deltaYawDeg = Double(deltaX * sensitivity) * 180.0 / .pi
-                let deltaPitchDeg = Double(-deltaY * sensitivity) * 180.0 / .pi
-
-                var newTheta = parent.cameraTheta + deltaYawDeg
-                while newTheta > 360.0 { newTheta -= 360.0 }
-                while newTheta < 0.0 { newTheta += 360.0 }
-
-                let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
-                var newPhi = parent.cameraPhi + deltaPitchDeg
-                newPhi = max(initialPhi - 85.0, min(initialPhi + 85.0, newPhi))
-
-                self.lastSyncedTheta = newTheta
-                self.lastSyncedPhi = newPhi
-
-                updateCameraPositionFromSpherical(renderer: renderer, theta: newTheta, phi: newPhi)
+                let newX = max(-10.0, min(10.0, parent.modelOffsetX + Double(deltaX) * 0.01))
+                let newY = max(-10.0, min(10.0, parent.modelOffsetY + Double(deltaY) * 0.01))
+                
+                renderer.modelOffsetX = Float(newX)
+                renderer.modelOffsetY = Float(newY)
                 renderer.metalKitView.needsDisplay = true
 
                 DispatchQueue.main.async { [weak self] in
-                    self?.parent?.cameraTheta = newTheta
-                    self?.parent?.cameraPhi = newPhi
+                    self?.parent?.modelOffsetX = newX
+                    self?.parent?.modelOffsetY = newY
+                }
+            } else {
+                // Regular drag: Orbit camera with Swing Pivot support, matching Three.js OrbitControls3d exactly
+                renderer.orbit(deltaX: Float(translation.x), deltaY: Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
+                let camState = renderer.currentCameraState
+                self.lastSyncedTheta = camState.theta
+                self.lastSyncedPhi = camState.phi
+
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.cameraTheta = camState.theta
+                    self?.parent?.cameraPhi = camState.phi
+                    self?.parent?.cameraX = camState.x
+                    self?.parent?.cameraY = camState.y
+                    self?.parent?.cameraZ = camState.z
                 }
             }
             recognizer.setTranslation(.zero, in: recognizer.view)
         }
 
         @objc func handleRightPan(_ recognizer: NSPanGestureRecognizer) {
-            guard let parent = self.parent else { return }
+            guard let parent = self.parent, let renderer = self.renderer else { return }
             let state = recognizer.state
             if state == .began {
                 isInteracting = true
@@ -416,7 +441,17 @@ struct MetalSceneView: NSViewRepresentable {
             }
             guard state == .began || state == .changed else { return }
             let translation = recognizer.translation(in: recognizer.view)
-            renderer?.pan(deltaX: Float(translation.x), deltaY: Float(translation.y))
+            let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
+
+            // Pan camera, matching OrbitControls3d _pan() exactly
+            renderer.pan(deltaX: Float(translation.x), deltaY: Float(translation.y), viewHeight: vHeight)
+            let camState = renderer.currentCameraState
+
+            DispatchQueue.main.async { [weak self] in
+                self?.parent?.cameraX = camState.x
+                self?.parent?.cameraY = camState.y
+                self?.parent?.cameraZ = camState.z
+            }
             recognizer.setTranslation(.zero, in: recognizer.view)
         }
 
@@ -728,17 +763,37 @@ struct MetalSceneView: NSViewRepresentable {
 
         metalKitView.onScrollWheel = { [weak coordinator] event in
             guard let coord = coordinator, let parent = coord.parent else { return }
-            let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
-            let step = event.hasPreciseScrollingDeltas ? 0.05 : 0.3
-            let factor = pow(0.98, Double(event.scrollingDeltaY) * sensitivity * step)
-            var newFov = parent.fov * factor
-            newFov = min(100.0, max(1.0, newFov))
+            let delta = -Double(event.deltaY)
+            if event.modifierFlags.contains(.option) {
+                // Option + スクロール: modelScale (WebGLと完全一致: 感度0.01, 範囲0.1...10.0)
+                let newScale = min(10.0, max(0.1, parent.modelScale + delta * 0.01))
+                coord.renderer?.modelScale = Float(newScale)
+                coord.renderer?.metalKitView.needsDisplay = true
+                DispatchQueue.main.async { [weak coord] in
+                    coord?.parent?.modelScale = newScale
+                }
+            } else if event.modifierFlags.contains(.shift) {
+                // Shift + スクロール: modelOffsetZ (WebGLと完全一致: 感度0.02, 範囲-10.0...10.0)
+                let newOffsetZ = min(10.0, max(-10.0, parent.modelOffsetZ + delta * 0.02))
+                coord.renderer?.modelOffsetZ = Float(newOffsetZ)
+                coord.renderer?.metalKitView.needsDisplay = true
+                DispatchQueue.main.async { [weak coord] in
+                    coord?.parent?.modelOffsetZ = newOffsetZ
+                }
+            } else {
+                // 通常スクロール: FOV ズーム (感度連動)
+                let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
+                let step = event.hasPreciseScrollingDeltas ? 0.05 : 0.3
+                let factor = pow(0.98, Double(event.scrollingDeltaY) * sensitivity * step)
+                var newFov = parent.fov * factor
+                newFov = min(100.0, max(1.0, newFov))
 
-            coord.renderer?.fovy = Angle(degrees: newFov)
-            coord.renderer?.metalKitView.needsDisplay = true
+                coord.renderer?.fovy = Angle(degrees: newFov)
+                coord.renderer?.metalKitView.needsDisplay = true
 
-            DispatchQueue.main.async { [weak coord] in
-                coord?.parent?.fov = newFov
+                DispatchQueue.main.async { [weak coord] in
+                    coord?.parent?.fov = newFov
+                }
             }
 
             coord.scrollDebounceTimer?.invalidate()
@@ -758,6 +813,9 @@ struct MetalSceneView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
+        if let customView = view as? CustomScrollableMTKView {
+            customView.isTimelineVisible = isTimelineVisible
+        }
         context.coordinator.parent = self
         guard let renderer = context.coordinator.renderer else { return }
         updateRendererProperties(renderer)
@@ -975,6 +1033,9 @@ struct MetalSceneView: NSViewRepresentable {
             renderer.shadowContrast = shadowContrast
         }
 
+        // Swing Pivot
+        renderer.swingPivot = Float(swingPivot)
+
         // Model offset & scale
         renderer.modelOffsetX = Float(modelOffsetX)
         renderer.modelOffsetY = Float(modelOffsetY)
@@ -1005,13 +1066,18 @@ struct MetalSceneContainerView: View {
     var depth: Double
     var isSwapped: Bool
     var roll: Double
+    @Binding var cameraX: Double
+    @Binding var cameraY: Double
+    @Binding var cameraZ: Double
     @Binding var cameraTheta: Double
     @Binding var cameraPhi: Double
     var zoomSensitivity: Double
-    var modelOffsetX: Double
-    var modelOffsetY: Double
-    var modelOffsetZ: Double
-    var modelScale: Double
+    @Binding var modelOffsetX: Double
+    @Binding var modelOffsetY: Double
+    @Binding var modelOffsetZ: Double
+    @Binding var modelScale: Double
+    var swingPivot: Double
+    var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
     var backgroundColor: String
@@ -1063,13 +1129,18 @@ struct MetalSceneContainerView: View {
          depth: Double,
          isSwapped: Bool,
          roll: Double = 0.0,
+         cameraX: Binding<Double> = .constant(0.0),
+         cameraY: Binding<Double> = .constant(0.1),
+         cameraZ: Binding<Double> = .constant(-3.0),
          cameraTheta: Binding<Double> = .constant(180.0),
          cameraPhi: Binding<Double> = .constant(90.0),
          zoomSensitivity: Double = 1.0,
-         modelOffsetX: Double = 0.0,
-         modelOffsetY: Double = 0.0,
-         modelOffsetZ: Double = 0.0,
-         modelScale: Double = 1.0,
+         modelOffsetX: Binding<Double> = .constant(0.0),
+         modelOffsetY: Binding<Double> = .constant(0.0),
+         modelOffsetZ: Binding<Double> = .constant(0.0),
+         modelScale: Binding<Double> = .constant(1.0),
+         swingPivot: Double = 0.0,
+         isTimelineVisible: Bool = false,
          stereoBorderSize: Double = 2.0,
          stereoBorderColor: String = "#000000FF",
          backgroundColor: String = "#000000FF",
@@ -1117,13 +1188,18 @@ struct MetalSceneContainerView: View {
         self.depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
+        self._cameraX = cameraX
+        self._cameraY = cameraY
+        self._cameraZ = cameraZ
         self._cameraTheta = cameraTheta
         self._cameraPhi = cameraPhi
         self.zoomSensitivity = zoomSensitivity
-        self.modelOffsetX = modelOffsetX
-        self.modelOffsetY = modelOffsetY
-        self.modelOffsetZ = modelOffsetZ
-        self.modelScale = modelScale
+        self._modelOffsetX = modelOffsetX
+        self._modelOffsetY = modelOffsetY
+        self._modelOffsetZ = modelOffsetZ
+        self._modelScale = modelScale
+        self.swingPivot = swingPivot
+        self.isTimelineVisible = isTimelineVisible
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
         self.backgroundColor = backgroundColor
@@ -1176,13 +1252,18 @@ struct MetalSceneContainerView: View {
                 depth: depth,
                 isSwapped: isSwapped,
                 roll: roll,
+                cameraX: $cameraX,
+                cameraY: $cameraY,
+                cameraZ: $cameraZ,
                 cameraTheta: $cameraTheta,
                 cameraPhi: $cameraPhi,
                 zoomSensitivity: zoomSensitivity,
-                modelOffsetX: modelOffsetX,
-                modelOffsetY: modelOffsetY,
-                modelOffsetZ: modelOffsetZ,
-                modelScale: modelScale,
+                modelOffsetX: $modelOffsetX,
+                modelOffsetY: $modelOffsetY,
+                modelOffsetZ: $modelOffsetZ,
+                modelScale: $modelScale,
+                swingPivot: swingPivot,
+                isTimelineVisible: isTimelineVisible,
                 stereoBorderSize: stereoBorderSize,
                 stereoBorderColor: stereoBorderColor,
                 backgroundColor: backgroundColor,
