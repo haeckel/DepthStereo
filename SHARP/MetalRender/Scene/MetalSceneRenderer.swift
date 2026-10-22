@@ -150,6 +150,16 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var currentPlaybackTime: Double = 0.0
     private var lastFrameTimestamp: Date? = nil
 
+    /// Playback adaptive subsampling step (1 = 100% full quality, 2 = 50% splats during playback)
+    public var playbackSplatStep: UInt32 {
+        guard isPlaying else { return 1 }
+        let count = splatRenderer?.splatCount ?? 0
+        if count > 3_000_000 {
+            return 2
+        }
+        return 1
+    }
+
     public func computePlaybackStartOffset() -> Double {
         guard let selId = selectedBookmarkId else { return 0.0 }
         var offset = 0.0
@@ -894,6 +904,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                 depthTexture: leftEyeDepthTexture,
                                                 rasterizationRateMap: nil,
                                                 renderTargetArrayLength: 0,
+                                                updateSortPose: !isPlaying,
+                                                splatStep: playbackSplatStep,
                                                 lighting: lightingParameters,
                                                 to: commandBuffer)
         guard rendered else { return false }
@@ -933,6 +945,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                 depthTexture: leftEyeDepthTexture,
                                                 rasterizationRateMap: nil,
                                                 renderTargetArrayLength: 0,
+                                                updateSortPose: !isPlaying,
+                                                splatStep: playbackSplatStep,
                                                 lighting: lightingParameters,
                                                 to: commandBuffer)
         guard rendered else { return false }
@@ -976,6 +990,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                     rasterizationRateMap: nil,
                                                     renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                    updateSortPose: !isPlaying,
+                                                    splatStep: playbackSplatStep,
                                                     lighting: lightingParameters,
                                                     to: commandBuffer)
         let renderedRight = try splatRenderer.render(viewports: [rightViewport],
@@ -985,6 +1001,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                      rasterizationRateMap: nil,
                                                      renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
+                                                     updateSortPose: !isPlaying,
+                                                     splatStep: playbackSplatStep,
                                                      lighting: lightingParameters,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }
@@ -1092,6 +1110,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                     rasterizationRateMap: nil,
                                                     renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                    updateSortPose: !isPlaying,
+                                                    splatStep: playbackSplatStep,
                                                     lighting: lightingParameters,
                                                     to: commandBuffer)
         let renderedRight = try splatRenderer.render(viewports: [rightViewport],
@@ -1101,6 +1121,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                      rasterizationRateMap: nil,
                                                      renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
+                                                     updateSortPose: !isPlaying,
+                                                     splatStep: playbackSplatStep,
                                                      lighting: lightingParameters,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }
@@ -1188,6 +1210,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                     rasterizationRateMap: nil,
                                                     renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
+                                                    updateSortPose: !isPlaying,
+                                                    splatStep: playbackSplatStep,
                                                     lighting: lightingParameters,
                                                     to: commandBuffer)
         let renderedRight = try splatRenderer.render(viewports: [rightViewport],
@@ -1197,6 +1221,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                                      rasterizationRateMap: nil,
                                                      renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
+                                                     updateSortPose: !isPlaying,
+                                                     splatStep: playbackSplatStep,
                                                      lighting: lightingParameters,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }

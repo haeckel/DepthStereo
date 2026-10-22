@@ -77,7 +77,7 @@ typedef struct
     uint depthMode;
     float depthNear;
     float depthFar;
-    float _depthPadding;
+    uint splatStep;
 } Uniforms;
 
 typedef struct

@@ -8,7 +8,8 @@ vertex FragmentIn singleStageSplatVertexShader(uint vertexID [[vertex_id]],
                                                constant UniformsArray & uniformsArray [[ buffer(BufferIndexUniforms) ]]) {
     Uniforms uniforms = uniformsArray.uniforms[min(int(amplificationID), kMaxViewCount)];
 
-    uint splatID = instanceID * uniforms.indexedSplatCount + (vertexID / 4);
+    uint step = max(1u, uniforms.splatStep);
+    uint splatID = (instanceID * uniforms.indexedSplatCount + (vertexID / 4)) * step;
     if (splatID >= uniforms.splatCount) {
         FragmentIn out;
         out.position = float4(1, 1, 0, 1);

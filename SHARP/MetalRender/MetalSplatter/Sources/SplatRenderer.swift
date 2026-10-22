@@ -111,7 +111,7 @@ public final class SplatRenderer: @unchecked Sendable {
         var depthMode: UInt32 = 0
         var depthNear: Float = 0.1
         var depthFar: Float = 100.0
-        var _depthPadding: Float = 0.0
+        var splatStep: UInt32 = 1
     }
 
     // Keep in sync with Shaders.metal : UniformsArray
@@ -699,6 +699,7 @@ public final class SplatRenderer: @unchecked Sendable {
                                 chunkCount: UInt32,
                                 splatCount: UInt32,
                                 indexedSplatCount: UInt32,
+                                splatStep: UInt32 = 1,
                                 lighting: LightingParameters? = nil,
                                 depthParameters: DepthModeParameters? = nil) {
         // Compute average camera position from all viewports
@@ -743,7 +744,7 @@ public final class SplatRenderer: @unchecked Sendable {
                                     depthMode: (depthParameters != nil) ? 1 : 0,
                                     depthNear: depthParameters?.near ?? 0.1,
                                     depthFar: depthParameters?.far ?? 100.0,
-                                    _depthPadding: 0.0)
+                                    splatStep: splatStep)
             renderState.uniforms.pointee.setUniforms(index: i, uniforms)
         }
     }
@@ -874,6 +875,8 @@ public final class SplatRenderer: @unchecked Sendable {
                        accessTimeout: TimeInterval = 0.1,
                        sortTimeout: TimeInterval = 0.1,
                        sortReferenceViewports: [ViewportDescriptor]? = nil,
+                       updateSortPose: Bool = true,
+                       splatStep: UInt32 = 1,
                        lighting: LightingParameters? = nil,
                        depthParameters: DepthModeParameters? = nil,
                        to commandBuffer: MTLCommandBuffer) throws -> Bool {
@@ -924,8 +927,10 @@ public final class SplatRenderer: @unchecked Sendable {
         assert(allChunks.count == chunkIDToIndex.count)
 
         // Compute camera pose for sorting
-        let cameraPose = Self.cameraWorldPose(forViewports: sortReferenceViewports ?? viewports)
-        sorter.updateCameraPose(position: cameraPose.position, forward: cameraPose.forward)
+        if updateSortPose {
+            let cameraPose = Self.cameraWorldPose(forViewports: sortReferenceViewports ?? viewports)
+            sorter.updateCameraPose(position: cameraPose.position, forward: cameraPose.forward)
+        }
 
         // Try to get sorted indices, optionally waiting up to sortTimeout
         var splatIndexBuffer = sorter.tryObtainSortedIndices()
@@ -950,14 +955,18 @@ public final class SplatRenderer: @unchecked Sendable {
         let splatCount = splatIndexBuffer.count
         guard splatCount != 0 else { return false }
 
-        let indexedSplatCount = min(splatCount, Constants.maxIndexedSplatCount)
-        let instanceCount = (splatCount + indexedSplatCount - 1) / indexedSplatCount
+        let step = max(1, splatStep)
+        let drawSplatCount = (splatCount + Int(step) - 1) / Int(step)
+
+        let indexedSplatCount = min(drawSplatCount, Constants.maxIndexedSplatCount)
+        let instanceCount = (drawSplatCount + indexedSplatCount - 1) / indexedSplatCount
 
         switchToNextDynamicBuffer()
         updateUniforms(forViewports: viewports,
                        chunkCount: UInt32(allChunks.count),
                        splatCount: UInt32(splatCount),
                        indexedSplatCount: UInt32(indexedSplatCount),
+                       splatStep: step,
                        lighting: lighting,
                        depthParameters: depthParameters)
 
