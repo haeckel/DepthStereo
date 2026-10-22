@@ -793,10 +793,12 @@ struct MetalSceneView: NSViewRepresentable {
                     coord?.parent?.modelOffsetZ = newOffsetZ
                 }
             } else {
-                // 通常スクロール: FOV ズーム (感度連動)
+                // 通常スクロール: FOV ズーム (WebGLと完全一致: -event.deltaY 連動)
                 let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
-                let step = event.hasPreciseScrollingDeltas ? 0.05 : 0.3
-                let factor = pow(0.98, Double(event.scrollingDeltaY) * sensitivity * step)
+                let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
+                let delta = -rawDelta
+                // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
+                let factor = pow(0.98, delta * sensitivity)
                 var newFov = parent.fov * factor
                 newFov = min(100.0, max(1.0, newFov))
 
