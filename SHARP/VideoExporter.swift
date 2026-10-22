@@ -145,7 +145,10 @@ class VideoExporter: ObservableObject {
         }
 
         autoreleasepool {
-            guard let assetWriterInput = assetWriterInput, assetWriterInput.isReadyForMoreMediaData else { return }
+            guard let assetWriterInput = assetWriterInput, assetWriterInput.isReadyForMoreMediaData else {
+                print("VideoExporter: assetWriterInput is not ready for more media data at frame \(frameCount)")
+                return
+            }
             guard let pixelBufferAdaptor = pixelBufferAdaptor else { return }
             
             let frameTime = CMTime(value: CMTimeValue(frameCount), timescale: CMTimeScale(fps))
@@ -154,6 +157,10 @@ class VideoExporter: ObservableObject {
                 pixelBufferAdaptor.append(pixelBuffer, withPresentationTime: frameTime)
                 frameCount += 1
                 progress = Double(frameCount) / Double(totalFrames)
+                let pct = Int(progress * 100)
+                if frameCount == 1 || frameCount >= totalFrames || pct % 10 == 0 {
+                    print("[VideoExporter] Appended frame \(frameCount)/\(totalFrames) (\(pct)%)")
+                }
             } else {
                 print("VideoExporter ERROR: Failed to create pixel buffer for frame \(frameCount). Check dimensions: \(size.width)x\(size.height)")
             }
@@ -172,7 +179,10 @@ class VideoExporter: ObservableObject {
         }
 
         autoreleasepool {
-            guard let assetWriterInput = assetWriterInput, assetWriterInput.isReadyForMoreMediaData else { return }
+            guard let assetWriterInput = assetWriterInput, assetWriterInput.isReadyForMoreMediaData else {
+                print("VideoExporter: assetWriterInput is not ready for more spatial media data at frame \(frameCount)")
+                return
+            }
             guard let taggedBufferGroupAdaptor = taggedBufferGroupAdaptor else { return }
             
             let frameTime = CMTime(value: CMTimeValue(frameCount), timescale: CMTimeScale(fps))
@@ -187,6 +197,10 @@ class VideoExporter: ObservableObject {
                 if success {
                     frameCount += 1
                     progress = Double(frameCount) / Double(totalFrames)
+                    let pct = Int(progress * 100)
+                    if frameCount == 1 || frameCount >= totalFrames || pct % 10 == 0 {
+                        print("[VideoExporter] Appended spatial frame \(frameCount)/\(totalFrames) (\(pct)%)")
+                    }
                 } else {
                     print("VideoExporter ERROR: Failed to append tagged buffers at frame \(frameCount)")
                 }

@@ -46,6 +46,16 @@ struct VideoExportSheet: View {
             .padding()
         }
         .frame(width: 350, height: 250)
+        .onAppear {
+            print("[VideoExportSheet] 🎬 Appeared. isExporting=\(exporter.isExporting), progress=\(exportProgress), frameSignal=\(exportFrameSignal)")
+            // Safeguard: If first frame notification was lost during sheet presentation, re-kick after 0.5s
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                if exporter.isExporting && exportProgress == 0.0 {
+                    print("[VideoExportSheet] ⚠️ Re-triggering first frame signal (current: \(exportFrameSignal))")
+                    exportFrameSignal += 1
+                }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FrameCaptured"))) { notification in
             if let image = notification.object as? NSImage {
                 handleFrameCaptured(image: image)
@@ -58,7 +68,7 @@ struct VideoExportSheet: View {
         }
     }
     
-    // This is called when a frame is captured by WebViewPreview
+    // This is called when a frame is captured by WebViewPreview or MetalSceneView
     func handleFrameCaptured(image: NSImage) {
         if exporter.isExporting {
             exporter.appendFrame(image: image)
@@ -79,8 +89,10 @@ struct VideoExportSheet: View {
     
     private func triggerNextFrame() {
         // exportPreset is already set in Sidebar
-        exportProgress = exporter.progress
-        exportFrameSignal += 1
+        DispatchQueue.main.async {
+            self.exportProgress = self.exporter.progress
+            self.exportFrameSignal += 1
+        }
     }
 }
 

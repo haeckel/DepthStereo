@@ -197,8 +197,8 @@ struct MetalSceneView: NSViewRepresentable {
     var imageExportResolution: String
     var customExportImageLongSide: Double
     var isExportingVideo: Bool
-    var exportFrameSignal: Int
-    var exportProgress: Double
+    @Binding var exportFrameSignal: Int
+    @Binding var exportProgress: Double
     var exportPreset: String
     var exportFPS: Int
     var exportWidth: Double
@@ -263,8 +263,8 @@ struct MetalSceneView: NSViewRepresentable {
          imageExportResolution: String = "1080p",
          customExportImageLongSide: Double = 1920.0,
          isExportingVideo: Bool = false,
-         exportFrameSignal: Int = 0,
-         exportProgress: Double = 0.0,
+         exportFrameSignal: Binding<Int> = .constant(0),
+         exportProgress: Binding<Double> = .constant(0.0),
          exportPreset: String = "bookmark",
          exportFPS: Int = 60,
          exportWidth: Double = 1920.0,
@@ -326,8 +326,8 @@ struct MetalSceneView: NSViewRepresentable {
         self.imageExportResolution = imageExportResolution
         self.customExportImageLongSide = customExportImageLongSide
         self.isExportingVideo = isExportingVideo
-        self.exportFrameSignal = exportFrameSignal
-        self.exportProgress = exportProgress
+        self._exportFrameSignal = exportFrameSignal
+        self._exportProgress = exportProgress
         self.exportPreset = exportPreset
         self.exportFPS = exportFPS
         self.exportWidth = exportWidth
@@ -354,6 +354,7 @@ struct MetalSceneView: NSViewRepresentable {
         var lastIsPlaying: Bool = false
         var lastProcessedSaveImageID: Int = 0
         var lastProcessedExportFrameID: Int = 0
+        var wasExportingVideo: Bool = false
         var lastSyncedTheta: Double = -9999.0
         var lastSyncedPhi: Double = -9999.0
         var isInteracting: Bool = false
@@ -691,45 +692,80 @@ struct MetalSceneView: NSViewRepresentable {
         }
 
         func renderVideoFrame(parent: MetalSceneView) {
-            guard let renderer = self.renderer else { return }
+            guard let renderer = self.renderer else {
+                print("[MetalSceneView] ❌ renderVideoFrame failed: renderer is nil")
+                return
+            }
+
+            print("[MetalSceneView] 🎬 renderVideoFrame: signal=\(parent.exportFrameSignal), progress=\(parent.exportProgress), bookmarks=\(parent.bookmarks.count), size=\(parent.exportWidth)x\(parent.exportHeight), isSpatial=\(parent.isSpatialVideo)")
 
             // Evaluate animation at current export progress
-            if !parent.bookmarks.isEmpty {
-                let totalDuration = parent.totalSequenceDuration * (parent.isLoopSequence ? Double(parent.exportRepeats) : 1.0)
-                let progressTime = parent.exportProgress * max(0.001, totalDuration)
-                let state = BookmarkAnimationEngine.evaluate(at: progressTime, bookmarks: parent.bookmarks, isLoop: parent.isLoopSequence)
+            let effectiveBookmarks: [Bookmark] = {
+                if !parent.bookmarks.isEmpty {
+                    return parent.bookmarks
+                }
+                let curPos = renderer.customCameraPosition ?? SIMD3<Float>(renderer.panX, renderer.panY, -renderer.distance)
+                let curTarget = renderer.customCameraTarget ?? SIMD3<Float>(renderer.panX, renderer.panY, 0)
+                let curUp = renderer.customCameraUp ?? SIMD3<Float>(0, -1, 0)
+                return [Bookmark(
+                    id: UUID(),
+                    position: [Double(curPos.x), Double(curPos.y), Double(curPos.z)],
+                    target: [Double(curTarget.x), Double(curTarget.y), Double(curTarget.z)],
+                    up: [Double(curUp.x), Double(curUp.y), Double(curUp.z)],
+                    fov: renderer.fovy.degrees,
+                    roll: Double(renderer.roll),
+                    focus: Double(renderer.focus),
+                    depth: Double(renderer.depth),
+                    duration: parent.totalSequenceDuration,
+                    videoPreset: parent.exportPreset,
+                    swingPivot: parent.swingPivot
+                )]
+            }()
 
-                renderer.customCameraPosition = state.position
-                renderer.customCameraTarget = state.target
-                renderer.customCameraUp = state.up
-                renderer.fovy = Angle(degrees: Double(state.fov))
-                renderer.focus = state.focus
-                renderer.depth = state.depth
-                renderer.brightness = state.brightness
-                renderer.contrast = state.contrast
-                renderer.restoreBlackPoint = state.restoreBlackPoint
-                renderer.lightingEnabled = state.lightingEnabled
-                renderer.lightAzimuth = state.lightAzimuth
-                renderer.lightElevation = state.lightElevation
-                renderer.lightIntensity = state.lightIntensity
-                renderer.ambientIntensity = state.ambientIntensity
-                renderer.shadowContrast = state.shadowContrast
-                renderer.modelOffsetX = state.modelOffsetX
-                renderer.modelOffsetY = state.modelOffsetY
-                renderer.modelOffsetZ = state.modelOffsetZ
-                renderer.modelScale = state.modelScale
-            }
+            let totalDuration = parent.totalSequenceDuration * (parent.isLoopSequence ? Double(parent.exportRepeats) : 1.0)
+            let progressTime = parent.exportProgress * max(0.001, totalDuration)
+            let state = BookmarkAnimationEngine.evaluate(at: progressTime, bookmarks: effectiveBookmarks, isLoop: parent.isLoopSequence)
+
+            renderer.customCameraPosition = state.position
+            renderer.customCameraTarget = state.target
+            renderer.customCameraUp = state.up
+            renderer.fovy = Angle(degrees: Double(state.fov))
+            renderer.focus = state.focus
+            renderer.depth = state.depth
+            renderer.brightness = state.brightness
+            renderer.contrast = state.contrast
+            renderer.restoreBlackPoint = state.restoreBlackPoint
+            renderer.lightingEnabled = state.lightingEnabled
+            renderer.lightAzimuth = state.lightAzimuth
+            renderer.lightElevation = state.lightElevation
+            renderer.lightIntensity = state.lightIntensity
+            renderer.ambientIntensity = state.ambientIntensity
+            renderer.shadowContrast = state.shadowContrast
+            renderer.modelOffsetX = state.modelOffsetX
+            renderer.modelOffsetY = state.modelOffsetY
+            renderer.modelOffsetZ = state.modelOffsetZ
+            renderer.modelScale = state.modelScale
 
             let targetSize = CGSize(width: parent.exportWidth, height: parent.exportHeight)
             let snapshot = renderer.renderSnapshot(targetSize: targetSize, isSpatial: parent.isSpatialVideo)
 
-            if parent.isSpatialVideo {
-                if let left = snapshot.leftEye, let right = snapshot.rightEye {
-                    NotificationCenter.default.post(name: NSNotification.Name("SpatialFrameCaptured"), object: [left, right])
-                }
-            } else {
-                if let img = snapshot.image {
-                    NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: img)
+            // CRITICAL: Post notifications asynchronously on main thread so that
+            // SwiftUI's updateNSView cycle completes cleanly before the sheet modifies state.
+            DispatchQueue.main.async {
+                if parent.isSpatialVideo {
+                    if let left = snapshot.leftEye, let right = snapshot.rightEye {
+                        print("[MetalSceneView] 📸 Notification posted: SpatialFrameCaptured (frameSignal: \(parent.exportFrameSignal))")
+                        NotificationCenter.default.post(name: NSNotification.Name("SpatialFrameCaptured"), object: [left, right])
+                    } else {
+                        print("[MetalSceneView] ❌ Spatial snapshot frames are nil")
+                    }
+                } else {
+                    if let img = snapshot.image {
+                        print("[MetalSceneView] 📸 Notification posted: FrameCaptured (frameSignal: \(parent.exportFrameSignal), size: \(img.size))")
+                        NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: img)
+                    } else {
+                        print("[MetalSceneView] ❌ Snapshot image is nil")
+                    }
                 }
             }
         }
@@ -752,7 +788,7 @@ struct MetalSceneView: NSViewRepresentable {
         context.coordinator.renderer = renderer
         context.coordinator.lastCaptureSignal = captureBookmarkSignal
         context.coordinator.lastProcessedSaveImageID = saveImageSignal
-        context.coordinator.lastProcessedExportFrameID = exportFrameSignal
+        context.coordinator.lastProcessedExportFrameID = -1
         metalKitView.delegate = renderer
 
         let panRecognizer = NSPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
@@ -859,7 +895,17 @@ struct MetalSceneView: NSViewRepresentable {
         }
 
         // Handle video export frame signal
+        if isExportingVideo && !context.coordinator.wasExportingVideo {
+            context.coordinator.wasExportingVideo = true
+            context.coordinator.lastProcessedExportFrameID = -1
+            print("[MetalSceneView] 🎬 Video export started! Reset lastProcessedExportFrameID to -1 (exportFrameSignal=\(exportFrameSignal))")
+        } else if !isExportingVideo && context.coordinator.wasExportingVideo {
+            context.coordinator.wasExportingVideo = false
+            print("[MetalSceneView] ⏹ Video export stopped")
+        }
+
         if exportFrameSignal > context.coordinator.lastProcessedExportFrameID && isExportingVideo {
+            print("[MetalSceneView] 🎬 Processing export frame: signal=\(exportFrameSignal) (prev=\(context.coordinator.lastProcessedExportFrameID))")
             context.coordinator.lastProcessedExportFrameID = exportFrameSignal
             context.coordinator.renderVideoFrame(parent: self)
         }
@@ -1155,8 +1201,8 @@ struct MetalSceneContainerView: View {
     var imageExportResolution: String
     var customExportImageLongSide: Double
     var isExportingVideo: Bool
-    var exportFrameSignal: Int
-    var exportProgress: Double
+    @Binding var exportFrameSignal: Int
+    @Binding var exportProgress: Double
     var exportPreset: String
     var exportFPS: Int
     var exportWidth: Double
@@ -1219,8 +1265,8 @@ struct MetalSceneContainerView: View {
          imageExportResolution: String = "1080p",
          customExportImageLongSide: Double = 1920.0,
          isExportingVideo: Bool = false,
-         exportFrameSignal: Int = 0,
-         exportProgress: Double = 0.0,
+         exportFrameSignal: Binding<Int> = .constant(0),
+         exportProgress: Binding<Double> = .constant(0.0),
          exportPreset: String = "bookmark",
          exportFPS: Int = 60,
          exportWidth: Double = 1920.0,
@@ -1280,8 +1326,8 @@ struct MetalSceneContainerView: View {
         self.imageExportResolution = imageExportResolution
         self.customExportImageLongSide = customExportImageLongSide
         self.isExportingVideo = isExportingVideo
-        self.exportFrameSignal = exportFrameSignal
-        self.exportProgress = exportProgress
+        self._exportFrameSignal = exportFrameSignal
+        self._exportProgress = exportProgress
         self.exportPreset = exportPreset
         self.exportFPS = exportFPS
         self.exportWidth = exportWidth
@@ -1346,8 +1392,8 @@ struct MetalSceneContainerView: View {
                 imageExportResolution: imageExportResolution,
                 customExportImageLongSide: customExportImageLongSide,
                 isExportingVideo: isExportingVideo,
-                exportFrameSignal: exportFrameSignal,
-                exportProgress: exportProgress,
+                exportFrameSignal: $exportFrameSignal,
+                exportProgress: $exportProgress,
                 exportPreset: exportPreset,
                 exportFPS: exportFPS,
                 exportWidth: exportWidth,

@@ -2375,6 +2375,7 @@ struct ContentView: View {
             // Trigger first frame of export
             exportProgress = 0.0
             exportFrameSignal += 1
+            print("[Swift] 🎬 startVideoExport: Triggered first frame (exportFrameSignal=\(exportFrameSignal))")
         }
     }
 
@@ -2486,6 +2487,7 @@ struct ContentView: View {
             // Trigger first frame of export
             exportProgress = 0.0
             exportFrameSignal += 1
+            print("[Swift] 🎬 startSelectedVideoExport: Triggered first frame (exportFrameSignal=\(exportFrameSignal))")
         }
     }
     
@@ -7029,8 +7031,8 @@ extension ContentView {
                     imageExportResolution: imageExportResolution,
                     customExportImageLongSide: customExportImageLongSide,
                     isExportingVideo: isExportingVideo,
-                    exportFrameSignal: exportFrameSignal,
-                    exportProgress: exportProgress,
+                    exportFrameSignal: $exportFrameSignal,
+                    exportProgress: $exportProgress,
                     exportPreset: config.exportPreset,
                     exportFPS: exportFPS,
                     exportWidth: config.exportWidth,
