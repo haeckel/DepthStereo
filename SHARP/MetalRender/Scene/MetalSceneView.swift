@@ -149,7 +149,7 @@ private class CustomScrollableMTKView: MTKView {
 struct MetalSceneView: NSViewRepresentable {
     var modelURL: URL?
     var stereoMode: Int
-    var focus: Double
+    @Binding var focus: Double
     @Binding var fov: Double
     var depth: Double
     var isSwapped: Bool
@@ -187,6 +187,8 @@ struct MetalSceneView: NSViewRepresentable {
     var playbackSpeed: Double
     var selectedBookmarkId: UUID?
     var captureBookmarkSignal: Int
+    var autofocusSignal: Int
+    var autoViewMatchSignal: Int
 
     // Image & Video Export properties
     var saveImageSignal: Int
@@ -214,7 +216,7 @@ struct MetalSceneView: NSViewRepresentable {
 
     init(modelURL: URL?,
          stereoMode: Int,
-         focus: Double,
+         focus: Binding<Double>,
          fov: Binding<Double>,
          depth: Double,
          isSwapped: Bool,
@@ -253,6 +255,8 @@ struct MetalSceneView: NSViewRepresentable {
          playbackSpeed: Double = 1.0,
          selectedBookmarkId: UUID? = nil,
          captureBookmarkSignal: Int = 0,
+         autofocusSignal: Int = 0,
+         autoViewMatchSignal: Int = 0,
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
@@ -275,7 +279,7 @@ struct MetalSceneView: NSViewRepresentable {
          onAutoSaveTriggered: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
-        self.focus = focus
+        self._focus = focus
         self._fov = fov
         self.depth = depth
         self.isSwapped = isSwapped
@@ -314,6 +318,8 @@ struct MetalSceneView: NSViewRepresentable {
         self.playbackSpeed = playbackSpeed
         self.selectedBookmarkId = selectedBookmarkId
         self.captureBookmarkSignal = captureBookmarkSignal
+        self.autofocusSignal = autofocusSignal
+        self.autoViewMatchSignal = autoViewMatchSignal
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
@@ -343,6 +349,8 @@ struct MetalSceneView: NSViewRepresentable {
         var lastJumpedBookmarkId: UUID?
         var lastSelectedBookmarkId: UUID?
         var lastCaptureSignal: Int = 0
+        var lastAutofocusSignal: Int = 0
+        var lastAutoViewMatchSignal: Int = 0
         var lastIsPlaying: Bool = false
         var lastProcessedSaveImageID: Int = 0
         var lastProcessedExportFrameID: Int = 0
@@ -706,6 +714,10 @@ struct MetalSceneView: NSViewRepresentable {
                 renderer.lightIntensity = state.lightIntensity
                 renderer.ambientIntensity = state.ambientIntensity
                 renderer.shadowContrast = state.shadowContrast
+                renderer.modelOffsetX = state.modelOffsetX
+                renderer.modelOffsetY = state.modelOffsetY
+                renderer.modelOffsetZ = state.modelOffsetZ
+                renderer.modelScale = state.modelScale
             }
 
             let targetSize = CGSize(width: parent.exportWidth, height: parent.exportHeight)
@@ -850,6 +862,38 @@ struct MetalSceneView: NSViewRepresentable {
             context.coordinator.renderVideoFrame(parent: self)
         }
 
+        // Handle autofocus signal (Auto Focus)
+        if autofocusSignal > context.coordinator.lastAutofocusSignal {
+            context.coordinator.lastAutofocusSignal = autofocusSignal
+            let newFocus = Double(renderer.calculateCenterAutoFocus())
+            DispatchQueue.main.async {
+                self.focus = newFocus
+            }
+        }
+
+        // Handle auto view match signal (Auto View Match)
+        if autoViewMatchSignal > context.coordinator.lastAutoViewMatchSignal {
+            context.coordinator.lastAutoViewMatchSignal = autoViewMatchSignal
+            let aspect = view.frame.width > 0 && view.frame.height > 0 ? Double(view.frame.width / view.frame.height) : 1.0
+            renderer.autoMatchSourceView(aspect: aspect)
+            let newFov = renderer.fovy.degrees
+            let newFocus = Double(renderer.focus)
+            DispatchQueue.main.async {
+                self.fov = newFov
+                self.focus = newFocus
+                self.modelOffsetX = 0.0
+                self.modelOffsetY = 0.0
+                self.modelOffsetZ = 0.0
+                self.modelScale = 1.0
+                self.cameraTheta = 180.0
+                self.cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                let cam = renderer.currentCameraState
+                self.cameraX = Double(cam.x)
+                self.cameraY = Double(cam.y)
+                self.cameraZ = Double(cam.z)
+            }
+        }
+
         // Handle explicit jumpToBookmark signal
         if let target = jumpToBookmark {
             context.coordinator.lastJumpedBookmarkId = target.id
@@ -963,13 +1007,14 @@ struct MetalSceneView: NSViewRepresentable {
         }
         if bookmarks.isEmpty && !coordinator.hasAutoCapturedInitial {
             coordinator.hasAutoCapturedInitial = true
-            renderer?.customCameraPosition = SIMD3<Float>(0, 0.1, -3)
-            renderer?.customCameraTarget = SIMD3<Float>(0, 0, 0)
-            renderer?.customCameraUp = SIMD3<Float>(0, -1, 0)
-            renderer?.fovy = Angle(degrees: fov)
-            renderer?.roll = Float(roll)
+            let aspect = view.frame.width > 0 && view.frame.height > 0 ? Double(view.frame.width / view.frame.height) : 1.0
+            renderer?.autoMatchSourceView(aspect: aspect)
+            let initialFov = renderer?.fovy.degrees ?? fov
+            let initialFocus = Double(renderer?.focus ?? Float(focus))
             let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
             DispatchQueue.main.async {
+                self.fov = initialFov
+                self.focus = initialFocus
                 self.cameraTheta = 180.0
                 self.cameraPhi = initialPhi
                 view.needsDisplay = true
@@ -1061,7 +1106,7 @@ struct MetalSceneContainerView: View {
 
     var modelURL: URL?
     var stereoMode: Int
-    var focus: Double
+    @Binding var focus: Double
     @Binding var fov: Double
     var depth: Double
     var isSwapped: Bool
@@ -1098,6 +1143,8 @@ struct MetalSceneContainerView: View {
     var playbackSpeed: Double
     var selectedBookmarkId: UUID?
     var captureBookmarkSignal: Int
+    var autofocusSignal: Int
+    var autoViewMatchSignal: Int
 
     // Image & Video Export properties
     var saveImageSignal: Int
@@ -1124,7 +1171,7 @@ struct MetalSceneContainerView: View {
 
     init(modelURL: URL?,
          stereoMode: Int,
-         focus: Double,
+         focus: Binding<Double>,
          fov: Binding<Double>,
          depth: Double,
          isSwapped: Bool,
@@ -1162,6 +1209,8 @@ struct MetalSceneContainerView: View {
          playbackSpeed: Double = 1.0,
          selectedBookmarkId: UUID? = nil,
          captureBookmarkSignal: Int = 0,
+         autofocusSignal: Int = 0,
+         autoViewMatchSignal: Int = 0,
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
@@ -1183,7 +1232,7 @@ struct MetalSceneContainerView: View {
          onAutoSaveTriggered: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
-        self.focus = focus
+        self._focus = focus
         self._fov = fov
         self.depth = depth
         self.isSwapped = isSwapped
@@ -1221,6 +1270,8 @@ struct MetalSceneContainerView: View {
         self.playbackSpeed = playbackSpeed
         self.selectedBookmarkId = selectedBookmarkId
         self.captureBookmarkSignal = captureBookmarkSignal
+        self.autofocusSignal = autofocusSignal
+        self.autoViewMatchSignal = autoViewMatchSignal
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
@@ -1247,7 +1298,7 @@ struct MetalSceneContainerView: View {
             MetalSceneView(
                 modelURL: modelURL,
                 stereoMode: stereoMode,
-                focus: focus,
+                focus: $focus,
                 fov: $fov,
                 depth: depth,
                 isSwapped: isSwapped,
@@ -1285,6 +1336,8 @@ struct MetalSceneContainerView: View {
                 playbackSpeed: playbackSpeed,
                 selectedBookmarkId: selectedBookmarkId,
                 captureBookmarkSignal: captureBookmarkSignal,
+                autofocusSignal: autofocusSignal,
+                autoViewMatchSignal: autoViewMatchSignal,
                 saveImageSignal: saveImageSignal,
                 exportSpatialPhoto: exportSpatialPhoto,
                 exportPortraitPhoto: exportPortraitPhoto,

@@ -7,6 +7,44 @@ import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
 
+public struct MetalBoundingBox: Sendable {
+    public var minPoint: SIMD3<Float>
+    public var maxPoint: SIMD3<Float>
+
+    public init(minPoint: SIMD3<Float> = SIMD3<Float>(repeating: .infinity), maxPoint: SIMD3<Float> = SIMD3<Float>(repeating: -.infinity)) {
+        self.minPoint = minPoint
+        self.maxPoint = maxPoint
+    }
+
+    public mutating func expand(by point: SIMD3<Float>) {
+        minPoint = simd_min(minPoint, point)
+        maxPoint = simd_max(maxPoint, point)
+    }
+
+    public func clamp(_ point: SIMD3<Float>) -> SIMD3<Float> {
+        return simd_clamp(point, minPoint, maxPoint)
+    }
+
+    public func applying(_ matrix: matrix_float4x4) -> MetalBoundingBox {
+        let corners: [SIMD3<Float>] = [
+            SIMD3<Float>(minPoint.x, minPoint.y, minPoint.z),
+            SIMD3<Float>(maxPoint.x, minPoint.y, minPoint.z),
+            SIMD3<Float>(minPoint.x, maxPoint.y, minPoint.z),
+            SIMD3<Float>(maxPoint.x, maxPoint.y, minPoint.z),
+            SIMD3<Float>(minPoint.x, minPoint.y, maxPoint.z),
+            SIMD3<Float>(maxPoint.x, minPoint.y, maxPoint.z),
+            SIMD3<Float>(minPoint.x, maxPoint.y, maxPoint.z),
+            SIMD3<Float>(maxPoint.x, maxPoint.y, maxPoint.z)
+        ]
+        var newBox = MetalBoundingBox()
+        for c in corners {
+            let p4 = matrix * SIMD4<Float>(c.x, c.y, c.z, 1.0)
+            newBox.expand(by: SIMD3<Float>(p4.x, p4.y, p4.z))
+        }
+        return newBox
+    }
+}
+
 @MainActor
 public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private static let log =
@@ -23,6 +61,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     public var model: URL?
     public var splatRenderer: SplatRenderer?
+    public private(set) var modelBoundingBox: MetalBoundingBox? = nil
 
     private let inFlightSemaphore = DispatchSemaphore(value: MetalSceneConstants.maxSimultaneousRenders)
 
@@ -145,6 +184,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         lightIntensity = state.lightIntensity
         ambientIntensity = state.ambientIntensity
         shadowContrast = state.shadowContrast
+        modelOffsetX = state.modelOffsetX
+        modelOffsetY = state.modelOffsetY
+        modelOffsetZ = state.modelOffsetZ
+        modelScale = state.modelScale
     }
 
     public func resetToSelectedOrFirstKeyframe() {
@@ -173,6 +216,14 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             lightIntensity = state.lightIntensity
             ambientIntensity = state.ambientIntensity
             shadowContrast = state.shadowContrast
+            modelOffsetX = state.modelOffsetX
+            modelOffsetY = state.modelOffsetY
+            modelOffsetZ = state.modelOffsetZ
+            modelScale = state.modelScale
+            modelOffsetX = state.modelOffsetX
+            modelOffsetY = state.modelOffsetY
+            modelOffsetZ = state.modelOffsetZ
+            modelScale = state.modelScale
             metalKitView.needsDisplay = true
         }
     }
@@ -244,6 +295,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         self.model = model
 
         splatRenderer = nil
+        modelBoundingBox = nil
         guard let model else { return }
 
         let splat = try SplatRenderer(device: device,
@@ -254,6 +306,14 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                       maxSimultaneousRenders: MetalSceneConstants.maxSimultaneousRenders)
         let reader = try AutodetectSceneReader(model)
         let points = try await reader.readAll()
+
+        // 3DGS モデルのバウンディングボックス (AABB) を正確に計算して保持 (Geo-AF用)
+        var bbox = MetalBoundingBox()
+        for p in points {
+            bbox.expand(by: SIMD3<Float>(p.position.x, p.position.y, p.position.z))
+        }
+        self.modelBoundingBox = bbox
+
         let chunk = try SplatChunk(device: device, from: points)
         
         // Morton locality sort optimization for improved L1/L2 GPU cache performance
@@ -267,6 +327,57 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
         await splat.addChunk(chunk)
         splatRenderer = splat
+        metalKitView.needsDisplay = true
+    }
+
+    /// WebGL版 (CalculateCenterAutoFocus) と完全同一のズーム倍率連動型アンカー基準比例公式による自動フォーカス算出
+    @discardableResult
+    public func calculateCenterAutoFocus() -> Float {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
+        let defaultDistance = simd_distance(pos, tgt)
+        var displayZ = defaultDistance
+
+        // AABB (バウンディングボックス) から最も手前にある被写体までの物理的距離を検出
+        if let baseBBox = modelBoundingBox {
+            let worldBBox = baseBBox.applying(modelMatrix)
+            let closestPoint = worldBBox.clamp(pos)
+            let nearBoundDistance = simd_distance(pos, closestPoint)
+            if nearBoundDistance > 0.2 {
+                displayZ = nearBoundDistance
+            }
+        }
+
+        let fovDegrees = fovy.degrees
+        let magnification = 50.0 / max(0.1, fovDegrees)
+        let scaleFactor: Float = 10.0
+        let dpt = depth
+        let rawOptimalFocus = -scaleFactor * (displayZ - 3.0) * Float(magnification) + (dpt - 30.0) * 1.2
+        let clampedFocus = max(-300.0, min(300.0, round(rawOptimalFocus)))
+        self.focus = clampedFocus
+        metalKitView.needsDisplay = true
+        return clampedFocus
+    }
+
+    /// WebGL版 (AutoMatchSourceView) と完全同一の元画像構図復元
+    public func autoMatchSourceView(aspect: Double) {
+        // モデルオフセット & スケールのリセット
+        modelOffsetX = 0.0
+        modelOffsetY = 0.0
+        modelOffsetZ = 0.0
+        modelScale = 1.0
+
+        // アスペクト比に応じた最適FOV
+        let baseFov = 45.0
+        let optimalFov = aspect > 1.2 ? round(baseFov / (aspect * 0.75)) : baseFov
+        let clampedFov = max(25.0, min(75.0, optimalFov))
+
+        fovy = Angle(degrees: clampedFov)
+        customCameraPosition = SIMD3<Float>(0, 0, -3.0)
+        customCameraTarget = SIMD3<Float>(0, 0, 0)
+        customCameraUp = SIMD3<Float>(0, -1, 0)
+
+        // 基準配置直後にオートフォーカスを実行
+        calculateCenterAutoFocus()
         metalKitView.needsDisplay = true
     }
 
@@ -668,6 +779,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             lightIntensity = state.lightIntensity
             ambientIntensity = state.ambientIntensity
             shadowContrast = state.shadowContrast
+            modelOffsetX = state.modelOffsetX
+            modelOffsetY = state.modelOffsetY
+            modelOffsetZ = state.modelOffsetZ
+            modelScale = state.modelScale
 
             if view.isPaused {
                 DispatchQueue.main.async { view.needsDisplay = true }

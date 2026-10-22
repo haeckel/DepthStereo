@@ -6983,7 +6983,7 @@ extension ContentView {
                 MetalSceneContainerView(
                     modelURL: outputPLYURL,
                     stereoMode: settings.stereoMode,
-                    focus: settings.focus,
+                    focus: $settings.focus,
                     fov: $settings.fov,
                     depth: settings.depth,
                     isSwapped: settings.isSwapped,
@@ -7021,6 +7021,8 @@ extension ContentView {
                     playbackSpeed: playbackSpeed,
                     selectedBookmarkId: selectedBookmarkId,
                     captureBookmarkSignal: captureBookmarkSignal,
+                    autofocusSignal: autofocusSignal,
+                    autoViewMatchSignal: autoViewMatchSignal,
                     saveImageSignal: saveImageSignal,
                     exportSpatialPhoto: exportSpatialPhoto,
                     exportPortraitPhoto: exportPortraitPhoto,

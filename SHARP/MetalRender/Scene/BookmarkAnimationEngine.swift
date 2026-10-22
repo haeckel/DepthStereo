@@ -18,42 +18,119 @@ public struct BookmarkAnimationState {
     public var lightIntensity: Double
     public var ambientIntensity: Double
     public var shadowContrast: Double
+    public var modelOffsetX: Float
+    public var modelOffsetY: Float
+    public var modelOffsetZ: Float
+    public var modelScale: Float
+
+    public init(
+        position: SIMD3<Float> = SIMD3<Float>(0, 0, -3),
+        target: SIMD3<Float> = SIMD3<Float>(0, 0, 0),
+        up: SIMD3<Float> = SIMD3<Float>(0, -1, 0),
+        fov: Float = 25.0,
+        focus: Float = 0.0,
+        depth: Float = 30.0,
+        roll: Float = 0.0,
+        brightness: Float = 0.0,
+        contrast: Float = 0.0,
+        restoreBlackPoint: Float = 0.0,
+        lightingEnabled: Bool = false,
+        lightAzimuth: Double = 45.0,
+        lightElevation: Double = 50.0,
+        lightIntensity: Double = 2.10,
+        ambientIntensity: Double = 2.20,
+        shadowContrast: Double = 2.0,
+        modelOffsetX: Float = 0.0,
+        modelOffsetY: Float = 0.0,
+        modelOffsetZ: Float = 0.0,
+        modelScale: Float = 1.0
+    ) {
+        self.position = position
+        self.target = target
+        self.up = up
+        self.fov = fov
+        self.focus = focus
+        self.depth = depth
+        self.roll = roll
+        self.brightness = brightness
+        self.contrast = contrast
+        self.restoreBlackPoint = restoreBlackPoint
+        self.lightingEnabled = lightingEnabled
+        self.lightAzimuth = lightAzimuth
+        self.lightElevation = lightElevation
+        self.lightIntensity = lightIntensity
+        self.ambientIntensity = ambientIntensity
+        self.shadowContrast = shadowContrast
+        self.modelOffsetX = modelOffsetX
+        self.modelOffsetY = modelOffsetY
+        self.modelOffsetZ = modelOffsetZ
+        self.modelScale = modelScale
+    }
 }
 
 struct BookmarkAnimationEngine {
+
+    /// WebGL版 (AnimationManager) の全9種類イージング関数を忠実に再現
+    static func evaluateEasing(progress: Double, interpolation: String) -> Double {
+        let t = min(1.0, max(0.0, progress))
+        let interp = interpolation.lowercased()
+        switch interp {
+        case "linear":
+            return t
+        case "easein", "ease_in":
+            // Cubic Ease In
+            return pow(t, 3.0)
+        case "easeout", "ease_out":
+            // Cubic Ease Out
+            return 1.0 - pow(1.0 - t, 3.0)
+        case "elastic":
+            // Elastic Out
+            if t == 0 { return 0 }
+            if t == 1 { return 1 }
+            let c4 = (2.0 * Double.pi) / 3.0
+            return pow(2.0, -10.0 * t) * sin((t * 10.0 - 0.75) * c4) + 1.0
+        case "bounce":
+            // Bounce Out
+            let n1 = 7.5625
+            let d1 = 2.75
+            if t < 1.0 / d1 {
+                return n1 * t * t
+            } else if t < 2.0 / d1 {
+                let t2 = t - 1.5 / d1
+                return n1 * t2 * t2 + 0.75
+            } else if t < 2.5 / d1 {
+                let t2 = t - 2.25 / d1
+                return n1 * t2 * t2 + 0.9375
+            } else {
+                let t2 = t - 2.625 / d1
+                return n1 * t2 * t2 + 0.984375
+            }
+        case "step", "constant", "hold":
+            // Step / Constant (中間点で瞬間切り替え)
+            return t >= 0.5 ? 1.0 : 0.0
+        case "bullettime", "bullet_time":
+            // Bullet Time (中央付近で極端にスローになる時間変調)
+            return pow(t - 0.5, 3.0) * 4.0 + 0.5
+        default:
+            // Default / Smooth: Classic cubic smoothstep easing
+            return t * t * (3.0 - 2.0 * t)
+        }
+    }
+
+    /// 指定時刻 progressTime におけるアニメーション状態を評価して返す
     static func evaluate(
         at progressTime: Double,
         bookmarks: [Bookmark],
         isLoop: Bool = true
     ) -> BookmarkAnimationState {
         guard !bookmarks.isEmpty else {
-            return BookmarkAnimationState(
-                position: SIMD3<Float>(0, 0, -3),
-                target: SIMD3<Float>(0, 0, 0),
-                up: SIMD3<Float>(0, -1, 0),
-                fov: 25.0,
-                focus: 0.0,
-                depth: 30.0,
-                roll: 0.0,
-                brightness: 0.0,
-                contrast: 0.0,
-                restoreBlackPoint: 0.0,
-                lightingEnabled: false,
-                lightAzimuth: 45.0,
-                lightElevation: 50.0,
-                lightIntensity: 2.10,
-                ambientIntensity: 2.20,
-                shadowContrast: 2.0
-            )
+            return BookmarkAnimationState()
         }
 
         func stateFromBookmark(_ b: Bookmark) -> BookmarkAnimationState {
             let pos = b.position.count >= 3 ? SIMD3<Float>(Float(b.position[0]), Float(b.position[1]), Float(b.position[2])) : SIMD3<Float>(0, 0, -3)
             let tgt = b.target.count >= 3 ? SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2])) : SIMD3<Float>(0, 0, 0)
             let up = b.up.count >= 3 ? SIMD3<Float>(Float(b.up[0]), Float(b.up[1]), Float(b.up[2])) : SIMD3<Float>(0, -1, 0)
-            let br = Float(b.brightness ?? 0.0)
-            let co = Float(b.contrast ?? 0.0)
-            let bp = Float(b.restoreBlackPoint ?? 0.0)
             return BookmarkAnimationState(
                 position: pos,
                 target: tgt,
@@ -62,20 +139,40 @@ struct BookmarkAnimationEngine {
                 focus: Float(b.focus),
                 depth: Float(b.depth),
                 roll: Float(b.roll),
-                brightness: br,
-                contrast: co,
-                restoreBlackPoint: bp,
+                brightness: Float(b.brightness ?? 0.0),
+                contrast: Float(b.contrast ?? 0.0),
+                restoreBlackPoint: Float(b.restoreBlackPoint ?? 0.0),
                 lightingEnabled: b.lightingEnabled ?? false,
                 lightAzimuth: b.lightAzimuth ?? 45.0,
                 lightElevation: b.lightElevation ?? 50.0,
                 lightIntensity: b.lightIntensity ?? 2.10,
                 ambientIntensity: b.ambientIntensity ?? 2.20,
-                shadowContrast: b.shadowContrast ?? 2.0
+                shadowContrast: b.shadowContrast ?? 2.0,
+                modelOffsetX: Float(b.modelOffsetX),
+                modelOffsetY: Float(b.modelOffsetY),
+                modelOffsetZ: Float(b.modelOffset),
+                modelScale: Float(b.modelScale > 0 ? b.modelScale : 1.0)
             )
         }
 
         if bookmarks.count == 1 {
-            return stateFromBookmark(bookmarks[0])
+            let b1 = bookmarks[0]
+            var state = stateFromBookmark(b1)
+            let dur = max(0.001, (b1.waitTime) + (b1.duration))
+            let t = (progressTime.truncatingRemainder(dividingBy: dur)) / dur
+
+            // 単一キーフレームでのプリセットモーション適用
+            applyPresetMotion(
+                basePos: state.position,
+                baseTarget: state.target,
+                upVector: state.up,
+                bookmark: b1,
+                localT: t,
+                progressTime: progressTime,
+                isSingleBookmark: true,
+                state: &state
+            )
+            return state
         }
 
         let count = bookmarks.count
@@ -118,47 +215,52 @@ struct BookmarkAnimationEngine {
 
         let wait = max(0.0, b1.waitTime)
         let totalSeg = segmentDurations[segIndex]
-        let waitRatio = totalSeg > 0 ? wait / totalSeg : 0
 
+        // フレームレート間引き (Local Frame Dropping)
+        if b1.useFrameDrop && b1.fps > 0 {
+            let steps = totalSeg * Double(b1.fps)
+            if steps > 0 {
+                localProgress = floor(localProgress * steps) / steps
+            }
+        }
+
+        let waitRatio = totalSeg > 0 ? wait / totalSeg : 0
         var moveT = 0.0
         if localProgress > waitRatio {
             let activeFraction = 1.0 - waitRatio
             let rawMoveT = activeFraction > 0.0001 ? (localProgress - waitRatio) / activeFraction : 1.0
-            let interp = b1.interpolation.lowercased()
-            if interp == "linear" {
-                moveT = rawMoveT
-            } else if interp == "easein" || interp == "ease_in" {
-                moveT = pow(rawMoveT, 3.0)
-            } else if interp == "easeout" || interp == "ease_out" {
-                moveT = 1.0 - pow(1.0 - rawMoveT, 3.0)
-            } else {
-                // Classic cubic smoothstep
-                moveT = rawMoveT * rawMoveT * (3.0 - 2.0 * rawMoveT)
-            }
+            moveT = evaluateEasing(progress: rawMoveT, interpolation: b1.interpolation)
         } else {
             moveT = 0.0
         }
 
         let fMoveT = Float(moveT)
 
+        // 基本位置・注視点の線形補間
         let p1 = b1.position.count >= 3 ? SIMD3<Float>(Float(b1.position[0]), Float(b1.position[1]), Float(b1.position[2])) : SIMD3<Float>(0, 0, -3)
         let p2 = b2.position.count >= 3 ? SIMD3<Float>(Float(b2.position[0]), Float(b2.position[1]), Float(b2.position[2])) : p1
-        let pos = simd_mix(p1, p2, SIMD3<Float>(repeating: fMoveT))
+        let basePos = simd_mix(p1, p2, SIMD3<Float>(repeating: fMoveT))
 
         let t1 = b1.target.count >= 3 ? SIMD3<Float>(Float(b1.target[0]), Float(b1.target[1]), Float(b1.target[2])) : SIMD3<Float>(0, 0, 0)
         let t2 = b2.target.count >= 3 ? SIMD3<Float>(Float(b2.target[0]), Float(b2.target[1]), Float(b2.target[2])) : t1
-        let tgt = simd_mix(t1, t2, SIMD3<Float>(repeating: fMoveT))
+        let baseTarget = simd_mix(t1, t2, SIMD3<Float>(repeating: fMoveT))
 
-        let u1 = b1.up.count >= 3 ? SIMD3<Float>(Float(b1.up[0]), Float(b1.up[1]), Float(b1.up[2])) : SIMD3<Float>(0, -1, 0)
-        let u2 = b2.up.count >= 3 ? SIMD3<Float>(Float(b2.up[0]), Float(b2.up[1]), Float(b2.up[2])) : u1
-        let mixedUp = simd_mix(u1, u2, SIMD3<Float>(repeating: fMoveT))
-        let up = length(mixedUp) > 0.0001 ? simd_normalize(mixedUp) : SIMD3<Float>(0, -1, 0)
+        // Roll（傾き）の角度差分考慮補間
+        let r1 = b1.roll
+        let r2 = b2.roll
+        var diffRoll = (r2 - r1).truncatingRemainder(dividingBy: 360)
+        if diffRoll > 180 { diffRoll -= 360 }
+        if diffRoll < -180 { diffRoll += 360 }
+        let finalRoll = r1 + diffRoll * moveT
+        let rad = finalRoll * Double.pi / 180.0
+        let up = SIMD3<Float>(Float(sin(rad)), Float(-cos(rad)), 0.0)
 
+        // FOV, Focus, Depth
         let fov = Float(b1.fov) + Float(b2.fov - b1.fov) * fMoveT
         let focus = Float(b1.focus) + Float(b2.focus - b1.focus) * fMoveT
         let depth = Float(b1.depth) + Float(b2.depth - b1.depth) * fMoveT
-        let roll = Float(b1.roll) + Float(b2.roll - b1.roll) * fMoveT
 
+        // Color grading
         let br1 = Float(b1.brightness ?? 0.0)
         let br2 = Float(b2.brightness ?? 0.0)
         let brightness = br1 + (br2 - br1) * fMoveT
@@ -171,6 +273,7 @@ struct BookmarkAnimationEngine {
         let bp2 = Float(b2.restoreBlackPoint ?? 0.0)
         let restoreBlackPoint = bp1 + (bp2 - bp1) * fMoveT
 
+        // Lighting
         let lEnabled1 = b1.lightingEnabled ?? false
         let lEnabled2 = b2.lightingEnabled ?? lEnabled1
         let lightingEnabled = moveT >= 0.5 ? lEnabled2 : lEnabled1
@@ -199,14 +302,31 @@ struct BookmarkAnimationEngine {
         let sc2 = b2.shadowContrast ?? sc1
         let shadowContrast = sc1 + (sc2 - sc1) * moveT
 
-        return BookmarkAnimationState(
-            position: pos,
-            target: tgt,
+        // Model offset & scale
+        let mOx1 = Float(b1.modelOffsetX)
+        let mOx2 = Float(b2.modelOffsetX)
+        let modelOffsetX = mOx1 + (mOx2 - mOx1) * fMoveT
+
+        let mOy1 = Float(b1.modelOffsetY)
+        let mOy2 = Float(b2.modelOffsetY)
+        let modelOffsetY = mOy1 + (mOy2 - mOy1) * fMoveT
+
+        let mOz1 = Float(b1.modelOffset)
+        let mOz2 = Float(b2.modelOffset)
+        let modelOffsetZ = mOz1 + (mOz2 - mOz1) * fMoveT
+
+        let mScale1 = Float(b1.modelScale > 0 ? b1.modelScale : 1.0)
+        let mScale2 = Float(b2.modelScale > 0 ? b2.modelScale : 1.0)
+        let modelScale = mScale1 + (mScale2 - mScale1) * fMoveT
+
+        var state = BookmarkAnimationState(
+            position: basePos,
+            target: baseTarget,
             up: up,
             fov: fov,
             focus: focus,
             depth: depth,
-            roll: roll,
+            roll: Float(finalRoll),
             brightness: brightness,
             contrast: contrast,
             restoreBlackPoint: restoreBlackPoint,
@@ -215,7 +335,144 @@ struct BookmarkAnimationEngine {
             lightElevation: lightElevation,
             lightIntensity: lightIntensity,
             ambientIntensity: ambientIntensity,
-            shadowContrast: shadowContrast
+            shadowContrast: shadowContrast,
+            modelOffsetX: modelOffsetX,
+            modelOffsetY: modelOffsetY,
+            modelOffsetZ: modelOffsetZ,
+            modelScale: modelScale
         )
+
+        // プリセットモーション効果 (orbit, pan, swing, infinity, circular_swing, pulse) の適用
+        applyPresetMotion(
+            basePos: basePos,
+            baseTarget: baseTarget,
+            upVector: up,
+            bookmark: b1,
+            localT: moveT,
+            progressTime: progressTime,
+            isSingleBookmark: false,
+            state: &state
+        )
+
+        return state
+    }
+
+    /// 各種プリセットモーションおよび手ブレ効果の適用
+    private static func applyPresetMotion(
+        basePos: SIMD3<Float>,
+        baseTarget: SIMD3<Float>,
+        upVector: SIMD3<Float>,
+        bookmark: Bookmark,
+        localT: Double,
+        progressTime: Double,
+        isSingleBookmark: Bool,
+        state: inout BookmarkAnimationState
+    ) {
+        let preset = bookmark.videoPreset.lowercased()
+        let distance = simd_distance(basePos, baseTarget)
+        guard distance > 0.0001 else { return }
+
+        let baseDir = simd_normalize(basePos - baseTarget)
+        let repeats = max(0.1, bookmark.repeats)
+        let moveAmount = Float(bookmark.moveAmount)
+        let orbitDirection = Float(bookmark.orbitDirection)
+
+        if preset != "bookmark" && preset != "handheld" {
+            switch preset {
+            case "orbit":
+                let totalAngle = Float(bookmark.orbitAngle) * orbitDirection * Float(repeats)
+                let angleRad = (totalAngle * Float.pi) / 180.0
+                let currentAngle = Float(localT) * angleRad
+                // 水平回転クォータニオン
+                let rotQuat = simd_quaternion(currentAngle, SIMD3<Float>(0, 1, 0))
+                let rotatedDir = simd_act(rotQuat, baseDir)
+                state.position = baseTarget + rotatedDir * distance
+                state.target = baseTarget
+
+            case "pan":
+                let rightDir = simd_normalize(simd_cross(upVector, baseDir))
+                let upDir = simd_normalize(simd_cross(baseDir, rightDir))
+                let moveDir = bookmark.moveAxis.lowercased() == "vertical" ? upDir : rightDir
+                let panDist = Float(sin(localT * Double.pi * 2.0 * repeats)) * distance * 0.08 * moveAmount
+                state.position = basePos
+                let lookTarget = baseTarget + moveDir * panDist
+                let lookDir = simd_normalize(lookTarget - basePos)
+                state.target = basePos + lookDir * distance
+
+            case "swing":
+                let s = Float(bookmark.swingPivot)
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let R = distance + pDist
+                let bTrans = moveAmount * distance * 0.1
+                let rightDir = simd_normalize(simd_cross(baseDir, upVector))
+                let upDir = simd_normalize(upVector)
+                let moveDir = bookmark.moveAxis.lowercased() == "vertical" ? upDir : rightDir
+                let rotAxis = simd_normalize(simd_cross(baseDir, moveDir))
+                let angle = (Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans) / max(R, distance * 0.2)
+                let pPos = baseTarget + (-baseDir) * pDist
+                let rotQuat = simd_quaternion(angle, rotAxis)
+                let relPos = simd_act(rotQuat, basePos - pPos)
+                let newCamPos = pPos + relPos
+                state.position = newCamPos
+                let nLookDir = simd_normalize(pPos - newCamPos)
+                state.target = newCamPos + nLookDir * distance
+
+            case "infinity":
+                let s = Float(bookmark.swingPivot)
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let bTrans = moveAmount * distance * 0.08
+                let offX = Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans
+                let offY = Float(sin(localT * Double.pi * 4.0 * repeats)) * (bTrans * 0.5)
+                let rightDir = simd_normalize(simd_cross(baseDir, upVector))
+                let upDir = simd_normalize(upVector)
+                let linearCamPos = basePos + rightDir * offX + upDir * offY
+                let pPos = baseTarget + (-baseDir) * pDist
+                let rayToCam = simd_normalize(linearCamPos - pPos)
+                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.2)
+                state.position = newCamPos
+                let nLookDir = simd_normalize(pPos - newCamPos)
+                state.target = newCamPos + nLookDir * distance
+
+            case "pulse":
+                let zoom = 1.0 + Float(sin(localT * Double.pi * 2.0 * repeats)) * 0.16 * moveAmount
+                state.position = baseTarget + baseDir * (distance * zoom)
+                state.target = baseTarget
+
+            case "circular_swing":
+                let s = Float(bookmark.swingPivot)
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let radiusScale = Float(sin(localT * Double.pi * repeats))
+                let radius = moveAmount * distance * radiusScale
+                let angle = Float(localT * Double.pi * 2.0 * repeats) * orbitDirection
+                let rightDir = simd_normalize(simd_cross(baseDir, upVector))
+                let upDir = simd_normalize(upVector)
+                let offX = cos(angle) * radius
+                let offY = sin(angle) * radius
+                let linearCamPos = basePos + rightDir * offX + upDir * offY
+                let pPos = baseTarget + (-baseDir) * pDist
+                let rayToCam = simd_normalize(linearCamPos - pPos)
+                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.2)
+                state.position = newCamPos
+                let nLookDir = simd_normalize(pPos - newCamPos)
+                state.target = newCamPos + nLookDir * distance
+
+            default:
+                break
+            }
+        }
+
+        // 手ブレ効果 (Camera Shake)
+        if bookmark.useCameraShake {
+            let spd = bookmark.shakeSpeed > 0 ? Double(bookmark.shakeSpeed) : 5.0
+            let shakeT = isSingleBookmark ? progressTime : localT
+            let sTime = shakeT * spd
+            let amt = (bookmark.shakeAmount > 0 ? bookmark.shakeAmount : 0.5) * 0.06
+            let sX = (sin(sTime * 1.1) * 0.5 + sin(sTime * 2.3) * 0.3 + cos(sTime * 3.7) * 0.2) * amt
+            let sY = (cos(sTime * 1.2) * 0.5 + sin(sTime * 2.1) * 0.3 + sin(sTime * 3.4) * 0.2) * amt
+            let sZ = (sin(sTime * 1.3) * 0.5 + cos(sTime * 2.2) * 0.3 + cos(sTime * 3.5) * 0.2) * amt
+            let shakeOffset = SIMD3<Float>(Float(sX), Float(sY), Float(sZ))
+            state.position += shakeOffset
+            state.target += shakeOffset * 0.4
+        }
     }
 }
