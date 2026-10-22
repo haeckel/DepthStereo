@@ -38,6 +38,7 @@
 		B20000072A00000100000001 /* portrait_template.heic in Resources */ = {isa = PBXBuildFile; fileRef = F20000072A00000100000001 /* portrait_template.heic */; };
 		B20000102A00000100000001 /* outpaint_prompt_bank.json in Resources */ = {isa = PBXBuildFile; fileRef = F20000102A00000100000001 /* outpaint_prompt_bank.json */; };
 		B30001012A00000100000001 /* AutodetectSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30001012A00000100000001 /* AutodetectSceneReader.swift */; };
+		B30001992A00000100000001 /* FastSplatPLYReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30001992A00000100000001 /* FastSplatPLYReader.swift */; };
 		B30002012A00000100000001 /* Comparable+clamped.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30002012A00000100000001 /* Comparable+clamped.swift */; };
 		B30003012A00000100000001 /* DotSplatEncodedPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30003012A00000100000001 /* DotSplatEncodedPoint.swift */; };
 		B30004012A00000100000001 /* DotSplatSceneReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30004012A00000100000001 /* DotSplatSceneReader.swift */; };
@@ -136,6 +137,7 @@
 		F20000072A00000100000001 /* portrait_template.heic */ = {isa = PBXFileReference; lastKnownFileType = image.heic; path = portrait_template.heic; sourceTree = "<group>"; };
 		F20000102A00000100000001 /* outpaint_prompt_bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = outpaint_prompt_bank.json; sourceTree = "<group>"; };
 		F30001012A00000100000001 /* AutodetectSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/AutodetectSceneReader.swift"; sourceTree = "<group>"; };
+		F30001992A00000100000001 /* FastSplatPLYReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/FastSplatPLYReader.swift"; sourceTree = "<group>"; };
 		F30002012A00000100000001 /* Comparable+clamped.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/Comparable+clamped.swift"; sourceTree = "<group>"; };
 		F30003012A00000100000001 /* DotSplatEncodedPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/DotSplatEncodedPoint.swift"; sourceTree = "<group>"; };
 		F30004012A00000100000001 /* DotSplatSceneReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MetalRender/SplatIO/DotSplatSceneReader.swift"; sourceTree = "<group>"; };
@@ -215,6 +217,7 @@
 			children = (
 				F30099012A00000100000001 /* CompatMutex.swift */,
 				F30001012A00000100000001 /* AutodetectSceneReader.swift */,
+				F30001992A00000100000001 /* FastSplatPLYReader.swift */,
 				F30002012A00000100000001 /* Comparable+clamped.swift */,
 				F30003012A00000100000001 /* DotSplatEncodedPoint.swift */,
 				F30004012A00000100000001 /* DotSplatSceneReader.swift */,
@@ -406,6 +409,7 @@ B20000012A00000100000001 /* gaus3d.html in Resources */,
 			files = (
 				B30099012A00000100000001 /* CompatMutex.swift in Sources */,
 				B30001012A00000100000001 /* AutodetectSceneReader.swift in Sources */,
+				B30001992A00000100000001 /* FastSplatPLYReader.swift in Sources */,
 				B30002012A00000100000001 /* Comparable+clamped.swift in Sources */,
 				B30003012A00000100000001 /* DotSplatEncodedPoint.swift in Sources */,
 				B30004012A00000100000001 /* DotSplatSceneReader.swift in Sources */,

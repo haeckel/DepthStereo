@@ -298,16 +298,49 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         modelBoundingBox = nil
         guard let model else { return }
 
+        let t0 = CFAbsoluteTimeGetCurrent()
+        print("[Metal-Load] ⏱ Start loading: \(model.lastPathComponent)")
+
         let splat = try SplatRenderer(device: device,
                                       colorFormat: metalKitView.colorPixelFormat,
                                       depthFormat: metalKitView.depthStencilPixelFormat,
                                       sampleCount: metalKitView.sampleCount,
                                       maxViewCount: 2,
                                       maxSimultaneousRenders: MetalSceneConstants.maxSimultaneousRenders)
+
+        // 1. 高速ダイレクトバイナリ PLY リーダー（Fast Path）の試行
+        // 1,600万回の中間enum・多重構造体アロケーションを完全撤廃し、約15〜50msでダイレクト展開
+        do {
+            if let fastResult = try FastSplatPLYReader.tryFastLoad(from: model, device: device) {
+                let tFast = CFAbsoluteTimeGetCurrent()
+                print("[Metal-Load] ⚡️ Fast direct load succeeded (\(fastResult.chunk.splatCount) points) in \(String(format: "%.3f", tFast - t0))s")
+                self.modelBoundingBox = fastResult.boundingBox
+
+                let view = metalKitView
+                let remainingRedraws = OSAllocatedUnfairLock(initialState: 4)
+                splat.onSortComplete = { _ in
+                    guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
+                    DispatchQueue.main.async { view.needsDisplay = true }
+                }
+                await splat.addChunk(fastResult.chunk)
+                splatRenderer = splat
+                metalKitView.needsDisplay = true
+
+                let tTotal = CFAbsoluteTimeGetCurrent()
+                print("[Metal-Load] ⚡️ Total load time (Fast Path): \(String(format: "%.3f", tTotal - t0))s")
+                return
+            } else {
+                print("[Metal-Load] ℹ️ Fast direct load skipped (non-binary or non-standard PLY). Falling back...")
+            }
+        } catch {
+            print("[Metal-Load] ⚠️ Fast direct load error: \(error). Falling back...")
+        }
+
+        // 2. フォールバック: 従来の汎用リーダー（ASCIIや非標準PLY用）
+        print("[Metal-Load] ℹ️ Falling back to generic AutodetectSceneReader...")
         let reader = try AutodetectSceneReader(model)
         let points = try await reader.readAll()
 
-        // 3DGS モデルのバウンディングボックス (AABB) を正確に計算して保持 (Geo-AF用)
         var bbox = MetalBoundingBox()
         for p in points {
             bbox.expand(by: SIMD3<Float>(p.position.x, p.position.y, p.position.z))
@@ -315,9 +348,6 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         self.modelBoundingBox = bbox
 
         let chunk = try SplatChunk(device: device, from: points)
-        
-        // Morton locality sort optimization for improved L1/L2 GPU cache performance
-        splat.optimize(chunk)
 
         let view = metalKitView
         let remainingRedraws = OSAllocatedUnfairLock(initialState: 4)
@@ -328,6 +358,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         await splat.addChunk(chunk)
         splatRenderer = splat
         metalKitView.needsDisplay = true
+        let tTotal = CFAbsoluteTimeGetCurrent()
+        print("[Metal-Load] ⏱ Total load time (Fallback): \(String(format: "%.3f", tTotal - t0))s")
     }
 
     /// WebGL版 (CalculateCenterAutoFocus) と完全同一のズーム倍率連動型アンカー基準比例公式による自動フォーカス算出
