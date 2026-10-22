@@ -408,9 +408,15 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         modelOffsetZ = 0.0
         modelScale = 1.0
 
-        // アスペクト比に応じた最適FOV
-        let baseFov = 45.0
-        let optimalFov = aspect > 1.2 ? round(baseFov / (aspect * 0.75)) : baseFov
+        // アスペクト比に応じた最適FOV（GL版と完全一致する基準FOV = 35.0度、ケラレを排除し四隅まで画面を埋める）
+        var optimalFov = 35.0
+        if aspect >= 1.6 {
+            optimalFov = round(45.0 / (aspect * 0.75))
+        } else if aspect >= 0.95 {
+            optimalFov = 35.0
+        } else {
+            optimalFov = round(min(55.0, max(35.0, 35.0 / aspect * 0.85)))
+        }
         let clampedFov = max(25.0, min(75.0, optimalFov))
 
         fovy = Angle(degrees: clampedFov)
@@ -769,6 +775,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     public func draw(in view: MTKView) {
+        // Ensure drawable size stays synchronized with MTKView
+        if drawableSize != view.drawableSize {
+            drawableSize = view.drawableSize
+        }
+
         // Track FPS
         fpsFrameCount += 1
         let now = Date()

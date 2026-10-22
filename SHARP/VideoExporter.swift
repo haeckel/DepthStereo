@@ -25,7 +25,7 @@ class VideoExporter: ObservableObject {
     // FrameCaptured notification arrives while finishWriting is in-flight).
     private var isFinishing: Bool = false
 
-    func startExport(to url: URL, size: CGSize, fps: Int, duration: Double, isSpatial: Bool = false, fov: Double = 45.0, completion: @escaping (URL?) -> Void) {
+    func startExport(to url: URL, size: CGSize, fps: Int, duration: Double, isSpatial: Bool = false, fov: Double = 35.0, completion: @escaping (URL?) -> Void) {
         self.isSpatial = isSpatial
         self.fps = fps
         self.totalFrames = Int(duration * Double(fps))

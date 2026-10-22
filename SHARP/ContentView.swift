@@ -274,7 +274,7 @@ struct ProjectSettings: Codable {
         displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 0
         stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 2.0
         stereoBorderColor = try container.decodeIfPresent(String.self, forKey: .stereoBorderColor) ?? "#000000FF"
-        fov = try container.decodeIfPresent(Double.self, forKey: .fov) ?? 45.0
+        fov = try container.decodeIfPresent(Double.self, forKey: .fov) ?? 35.0
         isSwapped = try container.decodeIfPresent(Bool.self, forKey: .isSwapped) ?? false
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
@@ -2569,7 +2569,7 @@ struct ContentView: View {
         settings.displayMode = 0
         settings.stereoBorderSize = 2.0
         settings.stereoBorderColor = "#000000FF"
-        settings.fov = 45.0
+        settings.fov = 35.0
         settings.modelOffset = 0.0
         settings.modelOffsetX = 0.0
         settings.modelOffsetY = 0.0
@@ -2842,7 +2842,7 @@ struct ContentView: View {
                     self.settings.displayMode = 0
                     self.settings.stereoBorderSize = 2.0
                     self.settings.stereoBorderColor = "#000000FF"
-                    self.settings.fov = 45.0
+                    self.settings.fov = 35.0
                     self.settings.modelOffset = 0.0
                     self.settings.modelOffsetX = 0.0
                     self.settings.modelOffsetY = 0.0
@@ -5106,8 +5106,8 @@ extension ContentView {
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
-                                    ResetButton(isModified: settings.fov != 45.0) {
-                                        settings.fov = 45.0
+                                    ResetButton(isModified: settings.fov != 35.0) {
+                                        settings.fov = 35.0
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                     NumericInput(value: Binding(

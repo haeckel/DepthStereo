@@ -1806,7 +1806,7 @@ struct WebViewPreview: NSViewRepresentable {
                 let position = body["position"] as? [Double] ?? [0,0,0]
                 let target = body["target"] as? [Double] ?? [0,0,0]
                 let up = body["up"] as? [Double] ?? [0,1,0]
-                let fov = toDouble(body["fov"]) ?? 45.0
+                let fov = toDouble(body["fov"]) ?? 35.0
                 let roll = toDouble(body["roll"]) ?? 0.0
                 let focus = toDouble(body["focus"]) ?? 0.0
                 let depth = toDouble(body["depth"]) ?? 30.0

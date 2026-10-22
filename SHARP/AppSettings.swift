@@ -32,7 +32,7 @@ class AppSettings: ObservableObject {
     @AppStorage("backgroundColor") var backgroundColor: String = "#000000FF"
     @AppStorage("backgroundColorBottom") var backgroundColorBottom: String = "#333333FF"
     @AppStorage("bgMode") var bgMode: Int = 0 // 0: Solid, 1: Gradient
-    @AppStorage("fov") var fov: Double = 45.0
+    @AppStorage("fov") var fov: Double = 35.0
     @AppStorage("zoomSensitivity") var zoomSensitivity: Double = 0.5
     @AppStorage("modelOffset") var modelOffset: Double = 0.0
     @AppStorage("modelOffsetX") var modelOffsetX: Double = 0.0

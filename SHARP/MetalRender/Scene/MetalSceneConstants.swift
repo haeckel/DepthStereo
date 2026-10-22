@@ -6,7 +6,7 @@ enum MetalSceneConstants {
     static let maxSimultaneousRenders = 3
     static let rotationPerSecond = Angle(degrees: 7)
     static let rotationAxis = SIMD3<Float>(0, 1, 0)
-    static let fovy = Angle(degrees: 45)
+    static let fovy = Angle(degrees: 35)
     static let modelCenterZ: Float = -3.0
     static let farZ: Float = 1000.0
 
