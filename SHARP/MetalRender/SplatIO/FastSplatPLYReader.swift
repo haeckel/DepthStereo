@@ -23,7 +23,7 @@ public final class FastSplatPLYReader {
 
         let data: Data
         do {
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
+            data = try Data(contentsOf: url, options: .alwaysMapped)
         } catch {
             return nil
         }
@@ -154,15 +154,30 @@ public final class FastSplatPLYReader {
 
         var bbox = MetalBoundingBox()
 
+        // Apple Siliconの全コアを活用するマルチスレッド並列デコード
+        let processorCount = ProcessInfo.processInfo.activeProcessorCount
+        let taskCount = min(max(processorCount * 2, 4), 32)
+        let chunkSize = (vertexCount + taskCount - 1) / taskCount
+
+        var chunkMinPos = [SIMD3<Float>](repeating: SIMD3<Float>(repeating: .infinity), count: taskCount)
+        var chunkMaxPos = [SIMD3<Float>](repeating: SIMD3<Float>(repeating: -.infinity), count: taskCount)
+
         data.withUnsafeBytes { rawData in
             let base = rawData.baseAddress!.advanced(by: headerEndOffset)
             let splatDest = splatBuffer.values
             let shDest = shBuffer?.values
 
-            var minPos = SIMD3<Float>(repeating: .infinity)
-            var maxPos = SIMD3<Float>(repeating: -.infinity)
+            chunkMinPos.withUnsafeMutableBufferPointer { minPtr in
+                chunkMaxPos.withUnsafeMutableBufferPointer { maxPtr in
+                    DispatchQueue.concurrentPerform(iterations: taskCount) { taskIdx in
+                        let start = taskIdx * chunkSize
+                        let end = min(start + chunkSize, vertexCount)
+                        guard start < end else { return }
 
-            for i in 0..<vertexCount {
+                        var localMin = SIMD3<Float>(repeating: .infinity)
+                        var localMax = SIMD3<Float>(repeating: -.infinity)
+
+                        for i in start..<end {
                 let splatPtr = base.advanced(by: i * vertexStride)
 
                 let x = splatPtr.advanced(by: offX).assumingMemoryBound(to: Float.self).pointee
@@ -170,8 +185,8 @@ public final class FastSplatPLYReader {
                 let z = splatPtr.advanced(by: offZ).assumingMemoryBound(to: Float.self).pointee
 
                 let pos = SIMD3<Float>(x, y, z)
-                minPos = min(minPos, pos)
-                maxPos = max(maxPos, pos)
+                localMin = simd_min(localMin, pos)
+                localMax = simd_max(localMax, pos)
 
                 // Color / SH0
                 let cSH0: SIMD3<Float>
@@ -237,8 +252,20 @@ public final class FastSplatPLYReader {
                 }
             }
 
-            bbox.minPoint = minPos
-            bbox.maxPoint = maxPos
+                        minPtr[taskIdx] = localMin
+                        maxPtr[taskIdx] = localMax
+                    }
+                }
+            }
+
+            var globalMin = SIMD3<Float>(repeating: .infinity)
+            var globalMax = SIMD3<Float>(repeating: -.infinity)
+            for idx in 0..<taskCount {
+                globalMin = simd_min(globalMin, chunkMinPos[idx])
+                globalMax = simd_max(globalMax, chunkMaxPos[idx])
+            }
+            bbox.minPoint = globalMin
+            bbox.maxPoint = globalMax
         }
 
         let chunk = SplatChunk(splats: splatBuffer, shCoefficients: shBuffer, shDegree: shDegree)

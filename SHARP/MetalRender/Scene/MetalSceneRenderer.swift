@@ -322,7 +322,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
                     DispatchQueue.main.async { view.needsDisplay = true }
                 }
-                await splat.addChunk(fastResult.chunk)
+                await splat.addChunk(fastResult.chunk, sortByLocality: false)
                 splatRenderer = splat
                 metalKitView.needsDisplay = true
 
@@ -355,7 +355,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
             DispatchQueue.main.async { view.needsDisplay = true }
         }
-        await splat.addChunk(chunk)
+        await splat.addChunk(chunk, sortByLocality: false)
         splatRenderer = splat
         metalKitView.needsDisplay = true
         let tTotal = CFAbsoluteTimeGetCurrent()
