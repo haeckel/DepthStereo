@@ -610,11 +610,18 @@ struct MetalSceneView: NSViewRepresentable {
                             tw = Int(round(maxDimension * singleAspect))
                             th = Int(maxDimension)
                         }
-                        let spatialW = tw - (tw % 2)
-                        let spatialH = th - (th % 2)
+                        // HEVC hardware encoder requires width and height to be multiples of 16 for stability
+                        let spatialW = max(16, tw - (tw % 16))
+                        let spatialH = max(16, th - (th % 16))
 
                         let snapshot = renderer.renderSnapshot(targetSize: CGSize(width: spatialW, height: spatialH), isSpatial: true)
-                        let fovDegrees = CGFloat(renderer.fovy.degrees)
+                        // Calculate Horizontal FOV matching WebGL/Three.js StereoCamera2
+                        let actualAspect = Double(spatialW) / Double(max(1, spatialH))
+                        let fovDegrees = 2.0 * atan(tan(renderer.fovy.radians * 0.5) * actualAspect) * 180.0 / .pi
+                        // Baseline (dltx mapped to approx 65mm) matching WebGL
+                        let dltx = 60.0 + Double(renderer.focus) + Double(renderer.depth - 30.0) * (16.0 / 8.0)
+                        let baselineMM = 65.0 * (dltx / 60.0)
+
                         if let leftCG = snapshot.leftEye?.cgImage(forProposedRect: nil, context: nil, hints: nil),
                            let rightCG = snapshot.rightEye?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                             DispatchQueue.global(qos: .userInitiated).async {
@@ -622,8 +629,8 @@ struct MetalSceneView: NSViewRepresentable {
                                     leftImage: leftCG,
                                     rightImage: rightCG,
                                     to: fileUrl,
-                                    fovHorizontalDegrees: fovDegrees,
-                                    baselineMM: 65.0,
+                                    fovHorizontalDegrees: CGFloat(fovDegrees),
+                                    baselineMM: CGFloat(baselineMM),
                                     disparityAdjustment: 0.0
                                 )
                                 print("[Metal-Save] Spatial photo export \(success ? "succeeded" : "failed"): \(fileUrl.path)")
