@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo ヘルプ - 公式マニュアル (v2.0.0)</title>
+    <title>SplatStereo ヘルプ - 公式マニュアル (v2.0.1)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.0)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.1)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
@@ -1148,14 +1148,17 @@ footer {
                         <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ Apple Silicon Native Metal レンダラー [v2.0.0 新機能]</strong>
+                        <strong>■ Apple Silicon Native Metal レンダラー [v2.0.1 最適化]</strong>
                         <p>従来の WebKit / WebGL 2.0 に依存しない、完全ネイティブの <strong>MetalKit + カスタム Metal シェーダーパイプライン</strong> を標準レンダリングエンジンとして新規搭載しました。</p>
-                        <p>・<strong>高精細・超高速ラスタライゼーション</strong>: Apple Silicon GPU を直接駆動し、60/120fps ProMotion による極めて滑らかなリアルタイム立体視プレビューを実現。<br>
+                        <p>・<strong>超高速バイナリ PLY リーダー (v2.0.1)</strong>: 専用パーサーにより読み込み速度を50〜100倍高速化。1,800万点の大規模モデルも数秒で直接GPU展開。<br>
+                        ・<strong>30+ FPS 高速プレビュー再生 (v2.0.1)</strong>: 再生中のアダプティブ GPU サブサンプリングとソート凍結により、巨大モデルでも極めて滑らかなアニメーション再生を実現。<br>
+                        ・<strong>基準画角 35.0度統一 (v2.0.1)</strong>: 周辺部の円形ケラレ（黒い欠け）を完全解消し、1:1 正方形やアナグリフ等でも四隅いっぱいまで美しく描画。<br>
+                        ・<strong>操作性・アニメーション完全統合 (v2.0.1)</strong>: WebGL準拠のマウス操作、全9種のイージング、カメラシェイク、各種モーションプリセットをネイティブ統合。<br>
                         ・<strong>リアルタイム Half-Lambert ライティング</strong>: スプラット法線を自動算出し、光源の向き（方位角・仰角）、光度、環境光、影コントラストによる立体的な陰影を高速再現。<br>
                         ・<strong>背景色合成（単色 / 上下グラデーション）</strong>: Metal コンピュートシェーダーによるリアルタイム背景ブレンド。<br>
                         ・<strong>偏光表示の強化</strong>: 全画面表示時の走査線位相同期および左右スワップに完全対応。<br>
                         ・<strong>完全ネイティブエクスポート</strong>: 静止画、動画、空間写真、空間ビデオのすべてを Metal オフラインパイプラインから直接書き出し。<br>
-                        ・<strong>設定ウインドウ統合</strong>: メニュー「設定... (⌘,)」の一般タブからワンクリックで Metal / WebGL の切り替えが可能（標準で WebGL 有効、Metal を有効化して試用可能）。</p>
+                        ・<strong>設定ウインドウ統合</strong>: メニュー「設定... (⌘,)」の一般タブからワンクリックで Metal / WebGL の切り替えが可能（標準で Metal 有効）。</p>
                     </div>
                 </section>
 

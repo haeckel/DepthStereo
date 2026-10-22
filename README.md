@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -12,8 +12,11 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 
 ## 🚀 Key Features
 
-### ⚡ Apple Silicon Native Metal Engine (v2.0.0)
+### ⚡ Apple Silicon Native Metal Engine (v2.0.1)
 - **Direct GPU Rasterization**: Native MetalKit pipeline delivering silky-smooth 60/120fps ProMotion stereoscopic preview without browser or WebKit overhead.
+- **Ultra-Fast Binary PLY Loader (v2.0.1)**: Custom `FastSplatPLYReader` delivers 50–100x loading speedup, streaming 18M+ point models directly into GPU buffers in seconds.
+- **High-Performance 30+ FPS Playback (v2.0.1)**: Adaptive GPU subsampling and sort freezing guarantee silky-smooth preview animations even with massive point clouds.
+- **Unified 35.0° FOV & Zero Vignetting (v2.0.1)**: Aligned base FOV across Metal and WebGL, completely eliminating edge cutoffs and circular boundary vignetting in 1:1, square, and anaglyph views.
 - **Real-Time Half-Lambert Shading**: Automatic normal estimation with adjustable light azimuth, elevation, intensity, ambient fill, and shadow contrast.
 - **Metal Background Blending**: Real-time solid color and gradient background rendering via compute shaders.
 - **Polarized 3D Enhancements**: Fullscreen scanline phase synchronization and Left/Right eye swapping.

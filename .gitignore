@@ -47,3 +47,10 @@ docs/*.docx
 docs/*.html
 docs/note_draft.md
 docs/*レポート.md
+
+# Large model and test data files
+*.ply
+*.ssplat
+*.heic
+*.mov
+test_assets/

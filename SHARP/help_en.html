@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.0)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.1)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.0)</div>
+                <div class="lang-switch-info">English Manual (v2.0.1)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1148,14 +1148,17 @@ footer {
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ Apple Silicon Native Metal Renderer [v2.0.0 New Feature]</strong>
+                        <strong>■ Apple Silicon Native Metal Renderer [v2.0.1 Optimized]</strong>
                         <p>A completely native <strong>MetalKit + custom Metal shader pipeline</strong> is now integrated as the default rendering engine, replacing reliance on WebKit / WebGL 2.0.</p>
-                        <p>・<strong>High-Precision & Ultra-Fast Rasterization</strong>: Drives Apple Silicon GPUs directly, providing silky-smooth 60/120fps ProMotion stereoscopic preview.<br>
+                        <p>・<strong>Ultra-Fast Binary PLY Loader (v2.0.1)</strong>: Custom parser speeds up loading by 50–100x, streaming 18M+ point models to GPU memory in seconds.<br>
+                        ・<strong>30+ FPS High-Speed Animation Preview (v2.0.1)</strong>: Adaptive GPU subsampling and sort-freezing enable seamless, silky-smooth playback even on massive point clouds.<br>
+                        ・<strong>Unified 35.0° Base FOV (v2.0.1)</strong>: Completely eliminates circular boundary vignetting in 1:1 square and anaglyph views.<br>
+                        ・<strong>Full Integration with WebGL Navigation (v2.0.1)</strong>: Native support for WebGL-aligned orbit/drag mouse interactions, 9 easing curves, camera shake, and motion presets.<br>
                         ・<strong>Real-Time Half-Lambert Lighting</strong>: Automatically computes splat normals and reproduces three-dimensional shading with adjustable light directions (azimuth/elevation), intensity, ambient fill, and shadow contrast.<br>
                         ・<strong>Background Blending (Solid / Top-Bottom Gradient)</strong>: Real-time background composite blending powered by Metal compute shaders.<br>
                         ・<strong>Enhanced Polarized 3D Display</strong>: Full support for fullscreen interlaced scanline phase synchronization and Left/Right eye swapping.<br>
                         ・<strong>Fully Native Offline Export</strong>: High-speed, crystal-clear offline rendering for snapshots, animations, Spatial Photos, and Spatial Videos.<br>
-                        ・<strong>Integrated Preferences</strong>: Toggle between Metal and WebGL rendering engines with a single click in <code>Preferences (⌘,) > General</code> (WebGL is enabled by default).</p>
+                        ・<strong>Integrated Preferences</strong>: Toggle between Metal and WebGL rendering engines with a single click in <code>Preferences (⌘,) > General</code> (Metal is enabled by default).</p>
                     </div>
                 </section>
 

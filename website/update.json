@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.0.0",
-  "release_date": "2026/10/22",
+  "latest_version": "2.0.1",
+  "release_date": "2026/10/23",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.0.0 メジャーアップデート】\n・Apple Silicon Native Metal レンダリングエンジンを標準搭載。従来の WebKit / WebGL 2.0 に依存せず、MetalKit + カスタムシェーダーにより 60/120fps ProMotion の極めて滑らかで高精細な立体視表示を実現しました。\n・リアルタイム Half-Lambert ライティングに対応。スプラット法線を自動計算し、光源方位・仰角・光度・環境光・影コントラストによる立体的な陰影を高速再現。\n・背景色合成（単色 / 上下グラデーション）を Metal レンダラーに対応。\n・偏光方式 3D 表示（フルスクリーン時の走査線位相同期および左右スワップ）に対応。\n・静止画・動画・空間写真・空間ビデオのすべてを Metal オフラインパイプラインから完全ネイティブ書き出し。\n・メニュー「設定... (⌘,)」から Metal / WebGL の切り替えが可能（標準で Metal 有効）。\n・サードパーティライセンス（MetalSplatter MIT License等）をマニュアル等に正式反映。",
-    "en": "[SplatStereo 2.0.0 Major Update]\n- Introduced Apple Silicon Native Metal Rendering Engine as default. Powered by MetalKit and custom shaders, delivering silky-smooth 60/120fps ProMotion stereoscopic display without WebKit / WebGL dependencies.\n- Added Real-Time Half-Lambert Lighting with automatic splat normal computation, supporting adjustable light azimuth, elevation, intensity, ambient fill, and shadow contrast.\n- Added real-time background blending (solid colors and top-bottom gradients) to the Metal renderer.\n- Enhanced Polarized 3D display with fullscreen scanline phase synchronization and Left/Right eye swapping.\n- Fully native offline rendering pipeline for snapshots, videos, Spatial Photos, and Spatial Videos.\n- Preferences (Cmd+,) integration for toggling between Metal and WebGL rendering engines (Metal enabled by default).\n- Added third-party license notices (MetalSplatter MIT License, etc.) to documentation."
+    "ja": "【SplatStereo 2.0.1 アップデート】\n・超高速バイナリ PLY リーダー（FastSplatPLYReader）を新搭載。1,800万点の大規模モデルでも数秒で高速ロード完了（従来比50〜100倍高速化）。\n・アニメーション再生時の GPU サブサンプリングとソート最適化により、超大規模モデルでも 30+ FPS の極めて滑らかなプレビュー再生を実現。\n・基準画角（FOV）を 35.0度に統一し、周辺部の円形ケラレ（黒い欠け）を完全解消。正方形やアナグリフ表示でも四隅いっぱいまで美しく描画。\n・Metal レンダラーの操作性・座標系・イージング（全9種）・カメラシェイク・モーションプリセットを WebGL 版と完全統合。\n・光源方向の二重ビュー変換修正、sRGB カラーパイプライン統一、ポートレート垂直クリッピング解消、空間写真の計算整合、動画書き出しの安定性向上。",
+    "en": "[SplatStereo 2.0.1 Update]\n- Introduced ultra-fast binary PLY parser (FastSplatPLYReader), loading 18M+ point models in seconds (50-100x speedup).\n- Added adaptive GPU subsampling and sort optimization for silky-smooth 30+ FPS animation playback even on massive point clouds.\n- Unified base FOV to 35.0° across Metal and WebGL, completely eliminating circular edge vignetting in 1:1 square and anaglyph views.\n- Fully aligned Metal interaction, coordinate systems, 9 easing modes, camera shake, and motion presets with WebGL.\n- Fixed double view transform on light direction, unified sRGB pipeline, eliminated portrait photo clipping, aligned Spatial Photo baseline/FOV, and improved video export stability."
   },
   "minimum_supported_version": "1.0.0"
 }

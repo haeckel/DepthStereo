@@ -1,3 +1,35 @@
+SplatStereo v2.0.1 リリースノート / Release Notes (2026.10.23)
+
+【v2.0.1 新機能・改善点】
+- 超高速バイナリ PLY リーダー（FastSplatPLYReader）の搭載：
+  カスタムバイナリパーサーを新設計し、PLYモデルの読み込み速度を従来比 50〜100倍に大幅高速化。1,800万スプラット（1.5GB超）の超大規模モデルでも数秒で直接GPUバッファへ転送・表示可能になりました。
+- アニメーションプレビュー再生の高速化（超滑らか 30+ FPS）：
+  キーフレーム再生中およびモーションプリセット実行中、GPU側での均等サブサンプリング間引き描画と毎フレームのCPUソート凍結を連動させ、超大規模モデルでもフレーム落ちのない快適な 30+ FPS プレビュー再生を実現。一時停止時・静止画表示時は自動的に 100% の最高品質（全点フルソート・全スプラット描画）にシームレス復帰します。
+- 基準画角（FOV）35.0度統一による周辺円形ケラレ（黒い欠け）の完全解消：
+  3DGSモデル外周の未定義領域による周辺の円形黒枠（ケラレ）を解消するため、標準FOVの基準値を 35.0度 に最適化。1:1 正方形やアナグリフ、各種アスペクト比でも被写体が画面四隅いっぱいまで美しく描画されるよう WebGL / Metal 両エンジンで構図アルゴリズムを完全一致させました。
+- Metal レンダラーの操作性・座標系・アニメーションの完全統合：
+  WebGL（Three.js）版と完全に一致するマウス操作（オービット回転方向、スクロールズーム方向、モデルドラッグ、スイングピボット）を実現。全9種類のイージング関数、カメラシェイク、各種モーションプリセット、AutoMatchSourceView（元画像構図復元）、CalculateCenterAutoFocus（中心深度オートフォーカス）をネイティブ統合しました。
+- 描画シェーダーとカラーパイプラインの精度向上：
+  光源方向の二重ビュー変換バグを修正し、sRGB カラーパイプラインを WebGL と完全統一。ポートレート写真の垂直クリッピング解消およびネイティブ深度マップシェーダーの実装、空間写真（Spatial Photo）の水平FOV・ベースライン計算の整合を実施。
+- ビデオ書き出し処理の安定性向上：
+  エクスポートシグナルの非同期分離により、動画書き出し時のスタック・停止問題を解消しました。
+
+[v2.0.1 New Features & Improvements]
+- Ultra-Fast Binary PLY Reader (FastSplatPLYReader):
+  Engineered a custom high-performance binary PLY parser delivering a 50-100x loading speedup. Massive models with over 18 million splats load in just a few seconds directly to GPU memory.
+- High-Performance Animation Preview (Silky-Smooth 30+ FPS):
+  Introduced adaptive GPU subsampling and sort-freezing during animation playback, enabling seamless 30+ FPS preview even for huge point clouds. Automatically returns to 100% full quality (full depth sort & all splats rendered) upon pause.
+- Vignetting Elimination via Unified 35.0° Base FOV:
+  Unified the base FOV across both Metal and WebGL engines to 35.0°, pushing the model's unmodeled boundary outside the view frame and eliminating dark circular edge cutoffs across 1:1, square, and anaglyph views.
+- Complete Integration of Metal Navigation, Coordinate System & Motion:
+  Aligned mouse drag orbit, model drag, zoom scroll direction, and swing pivot with WebGL coordinates. Fully implemented 9 easing curves, camera shake, motion presets, AutoMatchSourceView, and CalculateCenterAutoFocus natively.
+- Shader Shading & Color Pipeline Fidelity Enhancements:
+  Fixed double viewMatrix transform on light direction, unified the sRGB color grading pipeline with WebGL, eliminated portrait orientation clipping with native depth shaders, and aligned Spatial Photo horizontal FOV and stereo baseline calculations.
+- Video Export Stability Improvements:
+  Decoupled export notification pipelines asynchronously to ensure uninterrupted video exporting.
+
+--------------------------------------------------
+
 SplatStereo v2.0.0 リリースノート / Release Notes (2026.10.22)
 
 【v2.0.0 新機能・改善点】
