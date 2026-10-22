@@ -1478,24 +1478,28 @@ struct WebViewPreview: NSViewRepresentable {
                         let lastSent = self.lastParamSentTimes["focus"] ?? .distantPast
                         if now.timeIntervalSince(lastSent) > guardDuration {
                             self.parent.focus = f
+                            self.lastSyncedFocus = f
                         }
                     }
                     if let fov = toDouble(body["fov"]), self.parent.fov != fov {
                         let lastSent = self.lastParamSentTimes["fov"] ?? .distantPast
                         if now.timeIntervalSince(lastSent) > guardDuration {
                             self.parent.fov = fov
+                            self.lastSyncedFov = fov
                         }
                     }
                     if let d = toDouble(body["depth"]), self.parent.depth != d {
                         let lastSent = self.lastParamSentTimes["depth"] ?? .distantPast
                         if now.timeIntervalSince(lastSent) > guardDuration {
                             self.parent.depth = d
+                            self.lastSyncedDepth = d
                         }
                     }
                     if let r = toDouble(body["roll"]), self.parent.roll != r {
                         let lastSent = self.lastParamSentTimes["roll"] ?? .distantPast
                         if now.timeIntervalSince(lastSent) > guardDuration {
                             self.parent.roll = r
+                            self.lastSyncedRoll = r
                         }
                     }
                     if let cx = toDouble(body["cameraX"]), self.parent.cameraX != cx { self.parent.cameraX = cx }

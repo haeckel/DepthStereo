@@ -25,6 +25,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.set(2.20, forKey: "ambientIntensity")
             UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
         }
+
+        // Reset useMetalRenderer to false by default until WebGL specification is fully inherited
+        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultFalse_v1") {
+            UserDefaults.standard.set(false, forKey: "useMetalRenderer")
+            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultFalse_v1")
+        }
     }
     
     func applicationWillFinishLaunching(_ notification: Notification) {}

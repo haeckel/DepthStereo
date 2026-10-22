@@ -4,6 +4,8 @@ import MetalKit
 import os
 import simd
 import SwiftUI
+import ImageIO
+import UniformTypeIdentifiers
 
 @MainActor
 public class MetalSceneRenderer: NSObject, MTKViewDelegate {
@@ -177,6 +179,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     // SplatStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
     public var focus: Float = 0.0     // ステレオウインドウ (-300.0 ~ 300.0)
     public var depth: Float = 30.0    // ステレオベース (0.0 ~ 200.0)
+    public var roll: Float = 0.0      // カメラロール角 (度数法)
     /// Swaps which eye's image is used for left/right half or channel.
     public var swapEyes: Bool = false
     public var displayMode: MetalDisplayMode = .sbs
@@ -278,25 +281,33 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     private var baseCameraVectors: (eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
-        if let pos = customCameraPosition, let tgt = customCameraTarget, let up = customCameraUp {
+        if let pos = customCameraPosition, let tgt = customCameraTarget {
             let forward = tgt - pos
             let fwdNorm = length(forward) > 0.0001 ? normalize(forward) : SIMD3<Float>(0, 0, 1)
-            let upNorm = length(up) > 0.0001 ? normalize(up) : SIMD3<Float>(0, -1, 0)
-            var right = cross(fwdNorm, upNorm)
-            if length(right) < 0.0001 {
-                right = SIMD3<Float>(1, 0, 0)
+            let baseUp = customCameraUp.map { length($0) > 0.0001 ? normalize($0) : SIMD3<Float>(0, -1, 0) } ?? SIMD3<Float>(0, -1, 0)
+            var baseRight = cross(fwdNorm, baseUp)
+            if length(baseRight) < 0.0001 {
+                baseRight = SIMD3<Float>(1, 0, 0)
             } else {
-                right = normalize(right)
+                baseRight = normalize(baseRight)
             }
+            let orthoUp = normalize(cross(baseRight, fwdNorm))
+
+            let radRoll = roll * Float.pi / 180.0
+            let right = normalize(cosf(radRoll) * baseRight - sinf(radRoll) * orthoUp)
             let realUp = normalize(cross(right, fwdNorm))
             return (pos, tgt, realUp, right, fwdNorm)
         } else {
             let eye = SIMD3<Float>(panX, panY, -distance)
             let tgt = SIMD3<Float>(panX, panY, 0)
-            let up = SIMD3<Float>(0, -1, 0)
             let forward = SIMD3<Float>(0, 0, 1)
-            let right = SIMD3<Float>(1, 0, 0)
-            return (eye, tgt, up, right, forward)
+            let baseUp = SIMD3<Float>(0, -1, 0)
+            let baseRight = SIMD3<Float>(1, 0, 0)
+
+            let radRoll = roll * Float.pi / 180.0
+            let right = normalize(cosf(radRoll) * baseRight - sinf(radRoll) * baseUp)
+            let realUp = normalize(cross(right, forward))
+            return (eye, tgt, realUp, right, forward)
         }
     }
 
@@ -489,6 +500,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         fovy = Angle(degrees: b.fov)
         focus = Float(b.focus)
         depth = Float(b.depth)
+        roll = Float(b.roll)
         brightness = Float(b.brightness ?? 0.0)
         contrast = Float(b.contrast ?? 0.0)
         restoreBlackPoint = Float(b.restoreBlackPoint ?? 0.0)
@@ -508,14 +520,23 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let upArr: [Double] = [Double(up.x), Double(up.y), Double(up.z)]
         let fovVal: Double = fovy.degrees
         
+        var thumbData: Data? = nil
+        let snap = renderSnapshot(targetSize: CGSize(width: 240, height: 180), isSpatial: false, force2D: true)
+        if let outTex = exportOutputTexture, let cg = outTex.makeCGImage() {
+            thumbData = cg.jpegData(compressionQuality: 0.8)
+        } else if let img = snap.image ?? snap.leftEye,
+                  let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            thumbData = cg.jpegData(compressionQuality: 0.8)
+        }
+
         var b = Bookmark(
             id: UUID(),
-            thumbnail: nil,
+            thumbnail: thumbData,
             position: posArr,
             target: tgtArr,
             up: upArr,
             fov: fovVal,
-            roll: 0.0,
+            roll: Double(roll),
             focus: Double(focus),
             depth: Double(depth),
             lightingEnabled: lightingEnabled,
@@ -552,7 +573,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             fpsFrameCount = 0
             lastFPSComputeTime = now
             DispatchQueue.main.async { [weak self] in
-                self?.onFPSUpdate?(computedFPS)
+                guard let self else { return }
+                let fpsToReport = (self.metalKitView.isPaused && !self.isPlaying) ? 60 : max(1, computedFPS)
+                self.onFPSUpdate?(fpsToReport)
             }
         }
 
@@ -1048,8 +1071,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    public func renderSnapshot(targetSize: CGSize? = nil, isSpatial: Bool = false) -> (image: NSImage?, leftEye: NSImage?, rightEye: NSImage?) {
-        guard let splatRenderer, splatRenderer.isReadyToRender else { return (nil, nil, nil) }
+    public func renderSnapshot(targetSize: CGSize? = nil, isSpatial: Bool = false, force2D: Bool = false) -> (image: NSImage?, leftEye: NSImage?, rightEye: NSImage?) {
+        guard let splatRenderer else { return (nil, nil, nil) }
         let size = targetSize ?? (drawableSize.width > 0 ? drawableSize : CGSize(width: 1920, height: 1080))
         let width = Int(size.width)
         let height = Int(size.height)
@@ -1091,6 +1114,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                              depthTexture: leftDepth,
                                              rasterizationRateMap: nil,
                                              renderTargetArrayLength: 0,
+                                             accessTimeout: 1.0,
+                                             sortTimeout: 1.0,
                                              sortReferenceViewports: [leftViewport, rightViewport],
                                              lighting: lightingParameters,
                                              to: commandBuffer)
@@ -1100,6 +1125,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                              depthTexture: rightDepth,
                                              rasterizationRateMap: nil,
                                              renderTargetArrayLength: 0,
+                                             accessTimeout: 1.0,
+                                             sortTimeout: 1.0,
                                              sortReferenceViewports: [leftViewport, rightViewport],
                                              lighting: lightingParameters,
                                              to: commandBuffer)
@@ -1140,7 +1167,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 return (lImg, lImg, rImg)
             }
 
-            switch displayMode {
+            let effectiveMode = force2D ? MetalDisplayMode.twoD : displayMode
+            switch effectiveMode {
             case .twoD:
                 let leftViewport = SplatRenderer.ViewportDescriptor(
                     viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
@@ -1154,6 +1182,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                                              depthTexture: leftDepth,
                                              rasterizationRateMap: nil,
                                              renderTargetArrayLength: 0,
+                                             accessTimeout: 1.0,
+                                             sortTimeout: 1.0,
                                              lighting: lightingParameters,
                                              to: commandBuffer)
                 let copyState = try copyPipelineState()
@@ -1331,28 +1361,71 @@ extension MTLTexture {
         let h = self.height
         let rowBytes = w * 4
         let totalBytes = rowBytes * h
-        var rawBytes = [UInt8](repeating: 0, count: totalBytes)
+        let mutableData = NSMutableData(length: totalBytes)!
         let region = MTLRegionMake2D(0, 0, w, h)
-        self.getBytes(&rawBytes, bytesPerRow: rowBytes, from: region, mipmapLevel: 0)
+        self.getBytes(mutableData.mutableBytes, bytesPerRow: rowBytes, from: region, mipmapLevel: 0)
 
-        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                data: &rawBytes,
-                width: w,
-                height: h,
-                bitsPerComponent: 8,
-                bytesPerRow: rowBytes,
-                space: colorSpace,
-                bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
-              ) else {
+        guard let provider = CGDataProvider(data: mutableData as CFData),
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
             return nil
         }
-        return context.makeImage()
+
+        // Try premultipliedFirst (standard for BGRA)
+        let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        if let cgImage = CGImage(
+            width: w,
+            height: h,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: rowBytes,
+            space: colorSpace,
+            bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        ) {
+            return cgImage
+        }
+
+        // Fallback: noneSkipFirst
+        let fallbackInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+        return CGImage(
+            width: w,
+            height: h,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: rowBytes,
+            space: colorSpace,
+            bitmapInfo: CGBitmapInfo(rawValue: fallbackInfo),
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        )
     }
 
     func makeNSImage() -> NSImage? {
         guard let cg = makeCGImage() else { return nil }
         return NSImage(cgImage: cg, size: NSSize(width: width, height: height))
+    }
+}
+
+extension CGImage {
+    func jpegData(compressionQuality: CGFloat = 0.8) -> Data? {
+        let data = NSMutableData()
+        if let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil) {
+            let options: [CFString: Any] = [
+                kCGImageDestinationLossyCompressionQuality: compressionQuality
+            ]
+            CGImageDestinationAddImage(destination, self, options as CFDictionary)
+            if CGImageDestinationFinalize(destination) {
+                return data as Data
+            }
+        }
+        // Fallback using NSBitmapImageRep
+        let rep = NSBitmapImageRep(cgImage: self)
+        return rep.representation(using: .jpeg, properties: [.compressionFactor: compressionQuality])
     }
 }
 

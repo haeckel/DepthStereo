@@ -142,10 +142,13 @@ struct MetalSceneView: NSViewRepresentable {
     var modelURL: URL?
     var stereoMode: Int
     var focus: Double
-    var fov: Double
+    @Binding var fov: Double
     var depth: Double
     var isSwapped: Bool
     var roll: Double
+    @Binding var cameraTheta: Double
+    @Binding var cameraPhi: Double
+    var zoomSensitivity: Double
     var modelOffsetX: Double
     var modelOffsetY: Double
     var modelOffsetZ: Double
@@ -189,18 +192,23 @@ struct MetalSceneView: NSViewRepresentable {
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
+    @Binding var autoSaveEnabled: Bool
 
     var onFPSUpdate: ((Int) -> Void)?
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+    var onAutoSaveTriggered: (() -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
          focus: Double,
-         fov: Double,
+         fov: Binding<Double>,
          depth: Double,
          isSwapped: Bool,
          roll: Double = 0.0,
+         cameraTheta: Binding<Double> = .constant(180.0),
+         cameraPhi: Binding<Double> = .constant(90.0),
+         zoomSensitivity: Double = 1.0,
          modelOffsetX: Double = 0.0,
          modelOffsetY: Double = 0.0,
          modelOffsetZ: Double = 0.0,
@@ -220,6 +228,7 @@ struct MetalSceneView: NSViewRepresentable {
          ambientIntensity: Double = 2.20,
          shadowContrast: Double = 2.0,
          cameraPose: CameraPose? = nil,
+         autoSaveEnabled: Binding<Bool> = .constant(false),
          bookmarks: [Bookmark] = [],
          jumpToBookmark: Binding<Bookmark?> = .constant(nil),
          isPlaying: Bool = false,
@@ -244,14 +253,18 @@ struct MetalSceneView: NSViewRepresentable {
          exportRepeats: Int = 1,
          onFPSUpdate: ((Int) -> Void)? = nil,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
-         onURLDropped: ((URL) -> Void)? = nil) {
+         onURLDropped: ((URL) -> Void)? = nil,
+         onAutoSaveTriggered: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self.focus = focus
-        self.fov = fov
+        self._fov = fov
         self.depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
+        self._cameraTheta = cameraTheta
+        self._cameraPhi = cameraPhi
+        self.zoomSensitivity = zoomSensitivity
         self.modelOffsetX = modelOffsetX
         self.modelOffsetY = modelOffsetY
         self.modelOffsetZ = modelOffsetZ
@@ -271,6 +284,7 @@ struct MetalSceneView: NSViewRepresentable {
         self.ambientIntensity = ambientIntensity
         self.shadowContrast = shadowContrast
         self.cameraPose = cameraPose
+        self._autoSaveEnabled = autoSaveEnabled
         self.bookmarks = bookmarks
         self._jumpToBookmark = jumpToBookmark
         self.isPlaying = isPlaying
@@ -296,45 +310,140 @@ struct MetalSceneView: NSViewRepresentable {
         self.onFPSUpdate = onFPSUpdate
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
+        self.onAutoSaveTriggered = onAutoSaveTriggered
     }
 
     @MainActor
     class Coordinator: NSObject, NSGestureRecognizerDelegate {
+        var parent: MetalSceneView?
         var renderer: MetalSceneRenderer?
         var lastJumpedBookmarkId: UUID?
+        var lastSelectedBookmarkId: UUID?
         var lastCaptureSignal: Int = 0
         var lastIsPlaying: Bool = false
         var lastProcessedSaveImageID: Int = 0
         var lastProcessedExportFrameID: Int = 0
+        var lastSyncedTheta: Double = -9999.0
+        var lastSyncedPhi: Double = -9999.0
+        var isInteracting: Bool = false
+        var loadedModelURL: URL?
+        var isLoadingModel: Bool = false
+        var hasAutoCapturedInitial: Bool = false
+        var scrollDebounceTimer: Timer? = nil
         static var globalIsPromptingForSave: Bool = false
         static var lastPromptTime: TimeInterval = 0
         fileprivate var saveAccessoryController: MetalSaveAccessoryController?
 
+        func updateCameraPositionFromSpherical(renderer: MetalSceneRenderer, theta: Double, phi: Double) {
+            let tgt = renderer.customCameraTarget ?? SIMD3<Float>(renderer.panX, renderer.panY, 0)
+            let pos = renderer.customCameraPosition ?? SIMD3<Float>(renderer.panX, renderer.panY, -renderer.distance)
+            let radius = max(0.1, length(pos - tgt))
+
+            let thetaRad = Float(theta * .pi / 180.0)
+            let phiRad = Float(phi * .pi / 180.0)
+
+            let sinPhi = sinf(phiRad)
+            let relX = radius * sinPhi * sinf(thetaRad)
+            let relY = radius * cosf(phiRad)
+            let relZ = radius * sinPhi * cosf(thetaRad)
+
+            renderer.customCameraPosition = tgt + SIMD3<Float>(relX, relY, relZ)
+            renderer.customCameraTarget = tgt
+            renderer.customCameraUp = SIMD3<Float>(0, -1, 0)
+
+            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+            renderer.yaw = Angle(degrees: theta - 180.0)
+            renderer.pitch = Angle(degrees: phi - initialPhi)
+        }
+
         @objc func handlePan(_ recognizer: NSPanGestureRecognizer) {
-            guard recognizer.state == .began || recognizer.state == .changed else { return }
+            guard let parent = self.parent, let renderer = self.renderer else { return }
+            let state = recognizer.state
+            if state == .began {
+                isInteracting = true
+            } else if state == .ended || state == .cancelled {
+                isInteracting = false
+                if parent.autoSaveEnabled {
+                    parent.onAutoSaveTriggered?()
+                }
+            }
+            guard state == .began || state == .changed else { return }
             let translation = recognizer.translation(in: recognizer.view)
             let modifiers = NSEvent.modifierFlags
             let panModifierHeld = modifiers.contains(.control) || modifiers.contains(.command) || modifiers.contains(.shift)
             if panModifierHeld {
-                renderer?.pan(deltaX: Float(translation.x), deltaY: Float(translation.y))
+                renderer.pan(deltaX: Float(translation.x), deltaY: Float(translation.y))
             } else {
-                // Invert X so the model rotates following the mouse drag
-                renderer?.orbit(deltaX: -Float(translation.x), deltaY: Float(translation.y))
+                let deltaX = Float(translation.x)
+                let deltaY = Float(translation.y)
+
+                let sensitivity = Float(MetalSceneConstants.orbitPanSensitivity)
+                let deltaYawDeg = Double(deltaX * sensitivity) * 180.0 / .pi
+                let deltaPitchDeg = Double(-deltaY * sensitivity) * 180.0 / .pi
+
+                var newTheta = parent.cameraTheta + deltaYawDeg
+                while newTheta > 360.0 { newTheta -= 360.0 }
+                while newTheta < 0.0 { newTheta += 360.0 }
+
+                let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                var newPhi = parent.cameraPhi + deltaPitchDeg
+                newPhi = max(initialPhi - 85.0, min(initialPhi + 85.0, newPhi))
+
+                self.lastSyncedTheta = newTheta
+                self.lastSyncedPhi = newPhi
+
+                updateCameraPositionFromSpherical(renderer: renderer, theta: newTheta, phi: newPhi)
+                renderer.metalKitView.needsDisplay = true
+
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.cameraTheta = newTheta
+                    self?.parent?.cameraPhi = newPhi
+                }
             }
             recognizer.setTranslation(.zero, in: recognizer.view)
         }
 
         @objc func handleRightPan(_ recognizer: NSPanGestureRecognizer) {
-            guard recognizer.state == .began || recognizer.state == .changed else { return }
+            guard let parent = self.parent else { return }
+            let state = recognizer.state
+            if state == .began {
+                isInteracting = true
+            } else if state == .ended || state == .cancelled {
+                isInteracting = false
+                if parent.autoSaveEnabled {
+                    parent.onAutoSaveTriggered?()
+                }
+            }
+            guard state == .began || state == .changed else { return }
             let translation = recognizer.translation(in: recognizer.view)
             renderer?.pan(deltaX: Float(translation.x), deltaY: Float(translation.y))
             recognizer.setTranslation(.zero, in: recognizer.view)
         }
 
         @objc func handleMagnification(_ recognizer: NSMagnificationGestureRecognizer) {
-            guard recognizer.state == .changed else { return }
-            renderer?.adjustDistance(byFactor: 1.0 - Float(recognizer.magnification))
+            guard let parent = self.parent, let renderer = self.renderer else { return }
+            let state = recognizer.state
+            if state == .began {
+                isInteracting = true
+            } else if state == .ended || state == .cancelled {
+                isInteracting = false
+                if parent.autoSaveEnabled {
+                    parent.onAutoSaveTriggered?()
+                }
+            }
+            guard state == .changed else { return }
+            let mag = Double(recognizer.magnification)
+            let factor = 1.0 - mag
+            var newFov = parent.fov * factor
+            newFov = min(100.0, max(1.0, newFov))
+
+            renderer.fovy = Angle(degrees: newFov)
+            renderer.metalKitView.needsDisplay = true
             recognizer.magnification = 0
+
+            DispatchQueue.main.async { [weak self] in
+                self?.parent?.fov = newFov
+            }
         }
 
         func promptForImageSave(parent: MetalSceneView, view: MTKView) {
@@ -461,6 +570,7 @@ struct MetalSceneView: NSViewRepresentable {
                         let spatialH = th - (th % 2)
 
                         let snapshot = renderer.renderSnapshot(targetSize: CGSize(width: spatialW, height: spatialH), isSpatial: true)
+                        let fovDegrees = CGFloat(renderer.fovy.degrees)
                         if let leftCG = snapshot.leftEye?.cgImage(forProposedRect: nil, context: nil, hints: nil),
                            let rightCG = snapshot.rightEye?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                             DispatchQueue.global(qos: .userInitiated).async {
@@ -468,7 +578,7 @@ struct MetalSceneView: NSViewRepresentable {
                                     leftImage: leftCG,
                                     rightImage: rightCG,
                                     to: fileUrl,
-                                    fovHorizontalDegrees: CGFloat(renderer.fovy.degrees),
+                                    fovHorizontalDegrees: fovDegrees,
                                     baselineMM: 65.0,
                                     disparityAdjustment: 0.0
                                 )
@@ -611,8 +721,31 @@ struct MetalSceneView: NSViewRepresentable {
                                                                        action: #selector(Coordinator.handleMagnification(_:)))
         metalKitView.addGestureRecognizer(magnificationRecognizer)
 
-        metalKitView.onScrollWheel = { [weak renderer] event in
-            renderer?.adjustDistance(byFactor: powf(MetalSceneConstants.orbitScrollZoomSensitivity, Float(event.scrollingDeltaY)))
+        let coordinator = context.coordinator
+        context.coordinator.parent = self
+        context.coordinator.lastSyncedTheta = cameraTheta
+        context.coordinator.lastSyncedPhi = cameraPhi
+
+        metalKitView.onScrollWheel = { [weak coordinator] event in
+            guard let coord = coordinator, let parent = coord.parent else { return }
+            let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
+            let step = event.hasPreciseScrollingDeltas ? 0.05 : 0.3
+            let factor = pow(0.98, Double(event.scrollingDeltaY) * sensitivity * step)
+            var newFov = parent.fov * factor
+            newFov = min(100.0, max(1.0, newFov))
+
+            coord.renderer?.fovy = Angle(degrees: newFov)
+            coord.renderer?.metalKitView.needsDisplay = true
+
+            DispatchQueue.main.async { [weak coord] in
+                coord?.parent?.fov = newFov
+            }
+
+            coord.scrollDebounceTimer?.invalidate()
+            coord.scrollDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { [weak coord] _ in
+                guard let coord = coord, let parent = coord.parent, parent.autoSaveEnabled else { return }
+                parent.onAutoSaveTriggered?()
+            }
         }
         metalKitView.onArrowKeyPan = { [weak renderer] deltaX, deltaY in
             renderer?.pan(deltaX: deltaX, deltaY: deltaY)
@@ -621,27 +754,26 @@ struct MetalSceneView: NSViewRepresentable {
             onURLDropped?(url)
         }
 
-        Task {
-            do {
-                try await renderer?.load(modelURL)
-                DispatchQueue.main.async {
-                    setupInitialCameraAndBookmarks(renderer: renderer, view: metalKitView)
-                }
-            } catch {
-                print("[MetalSceneView] Error loading model: \(error.localizedDescription)")
-                DispatchQueue.main.async {
-                    AppSettings.shared.isModelLoading = false
-                }
-            }
-        }
-
         return metalKitView
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
+        context.coordinator.parent = self
         guard let renderer = context.coordinator.renderer else { return }
         updateRendererProperties(renderer)
         renderer.onFPSUpdate = onFPSUpdate
+
+        // Handle external slider changes to camera angles (when user is not mouse-interacting)
+        if !context.coordinator.isInteracting {
+            let thetaDiff = abs(context.coordinator.lastSyncedTheta - cameraTheta)
+            let phiDiff = abs(context.coordinator.lastSyncedPhi - cameraPhi)
+            if thetaDiff > 0.001 || phiDiff > 0.001 {
+                context.coordinator.lastSyncedTheta = cameraTheta
+                context.coordinator.lastSyncedPhi = cameraPhi
+                context.coordinator.updateCameraPositionFromSpherical(renderer: renderer, theta: cameraTheta, phi: cameraPhi)
+                view.needsDisplay = true
+            }
+        }
 
         // Handle image save signal
         if saveImageSignal > context.coordinator.lastProcessedSaveImageID {
@@ -662,10 +794,33 @@ struct MetalSceneView: NSViewRepresentable {
 
         // Handle explicit jumpToBookmark signal
         if let target = jumpToBookmark {
-            renderer.applyBookmark(target)
             context.coordinator.lastJumpedBookmarkId = target.id
-            DispatchQueue.main.async {
-                self.jumpToBookmark = nil
+            context.coordinator.lastSelectedBookmarkId = target.id
+            renderer.applyBookmark(target)
+            if target.position.count >= 3 && target.target.count >= 3 {
+                let relX = target.position[0] - target.target[0]
+                let relY = target.position[1] - target.target[1]
+                let relZ = target.position[2] - target.target[2]
+                let radius = max(0.001, sqrt(relX*relX + relY*relY + relZ*relZ))
+                var thetaRad = atan2(relX, relZ)
+                if thetaRad < 0 { thetaRad += 2 * .pi }
+                let phiRad = acos(max(-1.0, min(1.0, relY / radius)))
+                let newTheta = thetaRad * 180.0 / .pi
+                let newPhi = phiRad * 180.0 / .pi
+                
+                context.coordinator.lastSyncedTheta = newTheta
+                context.coordinator.lastSyncedPhi = newPhi
+
+                DispatchQueue.main.async {
+                    self.cameraTheta = newTheta
+                    self.cameraPhi = newPhi
+                    self.fov = target.fov
+                    self.jumpToBookmark = nil
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.jumpToBookmark = nil
+                }
             }
             view.needsDisplay = true
         }
@@ -687,33 +842,53 @@ struct MetalSceneView: NSViewRepresentable {
         if captureBookmarkSignal != context.coordinator.lastCaptureSignal {
             context.coordinator.lastCaptureSignal = captureBookmarkSignal
             let currentBookmark = renderer.captureCurrentBookmark()
-            onBookmarkCaptured?(currentBookmark)
-        }
-
-        // Handle bookmark selection / jump (when not playing)
-        if !isPlaying, let selId = selectedBookmarkId, selId != context.coordinator.lastJumpedBookmarkId {
-            context.coordinator.lastJumpedBookmarkId = selId
-            if let targetBookmark = bookmarks.first(where: { $0.id == selId }) {
-                renderer.applyBookmark(targetBookmark)
+            DispatchQueue.main.async {
+                self.onBookmarkCaptured?(currentBookmark)
             }
         }
 
-        if renderer.model != modelURL {
-            Task {
-                do {
-                    try await renderer.load(modelURL)
-                    DispatchQueue.main.async {
-                        setupInitialCameraAndBookmarks(renderer: renderer, view: view)
-                    }
-                } catch {
-                    print("[MetalSceneView] Error loading model: \(error.localizedDescription)")
-                    DispatchQueue.main.async {
-                        AppSettings.shared.isModelLoading = false
+        // Handle bookmark selection change (when not playing and jumpToBookmark is not active)
+        if !isPlaying, jumpToBookmark == nil, let selId = selectedBookmarkId, selId != context.coordinator.lastSelectedBookmarkId {
+            context.coordinator.lastSelectedBookmarkId = selId
+            if let targetBookmark = bookmarks.first(where: { $0.id == selId }) {
+                renderer.applyBookmark(targetBookmark)
+                view.needsDisplay = true
+            }
+        }
+
+        let coord = context.coordinator
+        if let targetURL = modelURL, targetURL != coord.loadedModelURL {
+            if !coord.isLoadingModel {
+                coord.isLoadingModel = true
+                coord.hasAutoCapturedInitial = false
+                coord.loadedModelURL = targetURL
+                Task {
+                    do {
+                        try await renderer.load(targetURL)
+                        DispatchQueue.main.async {
+                            coord.isLoadingModel = false
+                            setupInitialCameraAndBookmarks(renderer: renderer, view: view, coordinator: coord)
+                        }
+                    } catch {
+                        print("[MetalSceneView] Error loading model: \(error.localizedDescription)")
+                        DispatchQueue.main.async {
+                            coord.isLoadingModel = false
+                            AppSettings.shared.isModelLoading = false
+                        }
                     }
                 }
             }
+        } else if modelURL == nil && coord.loadedModelURL != nil {
+            coord.loadedModelURL = nil
+            coord.hasAutoCapturedInitial = false
+            DispatchQueue.main.async {
+                self.autoSaveEnabled = false
+            }
+            Task {
+                try? await renderer.load(nil)
+            }
         } else {
-            if AppSettings.shared.isModelLoading {
+            if AppSettings.shared.isModelLoading && !coord.isLoadingModel {
                 DispatchQueue.main.async {
                     AppSettings.shared.isModelLoading = false
                 }
@@ -724,20 +899,51 @@ struct MetalSceneView: NSViewRepresentable {
         }
     }
 
-    private func setupInitialCameraAndBookmarks(renderer: MetalSceneRenderer?, view: MTKView) {
-        AppSettings.shared.isModelLoading = false
-        if bookmarks.isEmpty {
+    private func setupInitialCameraAndBookmarks(renderer: MetalSceneRenderer?, view: MTKView, coordinator: Coordinator) {
+        DispatchQueue.main.async {
+            AppSettings.shared.isModelLoading = false
+        }
+        if bookmarks.isEmpty && !coordinator.hasAutoCapturedInitial {
+            coordinator.hasAutoCapturedInitial = true
             renderer?.customCameraPosition = SIMD3<Float>(0, 0.1, -3)
             renderer?.customCameraTarget = SIMD3<Float>(0, 0, 0)
             renderer?.customCameraUp = SIMD3<Float>(0, -1, 0)
-            renderer?.fovy = Angle(degrees: 25)
-            if let initialBookmark = renderer?.captureCurrentBookmark() {
-                onBookmarkCaptured?(initialBookmark)
+            renderer?.fovy = Angle(degrees: fov)
+            renderer?.roll = Float(roll)
+            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+            DispatchQueue.main.async {
+                self.cameraTheta = 180.0
+                self.cameraPhi = initialPhi
+                view.needsDisplay = true
+            }
+
+            // GPUの初期ソートとレンダリングが安定するまで少し待機して初期キーフレームをキャプチャ
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
+                guard let coordinator, coordinator.loadedModelURL != nil else { return }
+                if let initialBookmark = renderer?.captureCurrentBookmark() {
+                    self.onBookmarkCaptured?(initialBookmark)
+                }
+                // キャプチャ完了後、少し待ってオートセーブを有効化
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak coordinator] in
+                    guard let coordinator, coordinator.loadedModelURL != nil else { return }
+                    self.autoSaveEnabled = true
+                    print("[MetalSceneView] Auto-save enabled.")
+                }
             }
         } else if let selId = selectedBookmarkId, let b = bookmarks.first(where: { $0.id == selId }) {
             renderer?.applyBookmark(b)
+            view.needsDisplay = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
+                guard let coordinator, coordinator.loadedModelURL != nil else { return }
+                self.autoSaveEnabled = true
+            }
         } else if let firstB = bookmarks.first {
             renderer?.applyBookmark(firstB)
+            view.needsDisplay = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
+                guard let coordinator, coordinator.loadedModelURL != nil else { return }
+                self.autoSaveEnabled = true
+            }
         }
         view.needsDisplay = true
     }
@@ -747,6 +953,7 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.displayMode = MetalDisplayMode(rawValue: stereoMode) ?? .sbs
         renderer.swapEyes = isSwapped
         renderer.fovy = Angle(degrees: fov)
+        renderer.roll = Float(roll)
         // SplatStereo parameters directly matching WebGL (Three.js StereoCamera2)
         renderer.focus = Float(focus)
         renderer.depth = Float(depth)
@@ -794,10 +1001,13 @@ struct MetalSceneContainerView: View {
     var modelURL: URL?
     var stereoMode: Int
     var focus: Double
-    var fov: Double
+    @Binding var fov: Double
     var depth: Double
     var isSwapped: Bool
     var roll: Double
+    @Binding var cameraTheta: Double
+    @Binding var cameraPhi: Double
+    var zoomSensitivity: Double
     var modelOffsetX: Double
     var modelOffsetY: Double
     var modelOffsetZ: Double
@@ -840,17 +1050,22 @@ struct MetalSceneContainerView: View {
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
+    @Binding var autoSaveEnabled: Bool
 
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+    var onAutoSaveTriggered: (() -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
          focus: Double,
-         fov: Double,
+         fov: Binding<Double>,
          depth: Double,
          isSwapped: Bool,
          roll: Double = 0.0,
+         cameraTheta: Binding<Double> = .constant(180.0),
+         cameraPhi: Binding<Double> = .constant(90.0),
+         zoomSensitivity: Double = 1.0,
          modelOffsetX: Double = 0.0,
          modelOffsetY: Double = 0.0,
          modelOffsetZ: Double = 0.0,
@@ -869,6 +1084,7 @@ struct MetalSceneContainerView: View {
          lightIntensity: Double = 2.10,
          ambientIntensity: Double = 2.20,
          shadowContrast: Double = 2.0,
+         autoSaveEnabled: Binding<Bool> = .constant(false),
          bookmarks: [Bookmark] = [],
          jumpToBookmark: Binding<Bookmark?> = .constant(nil),
          isPlaying: Bool = false,
@@ -892,14 +1108,18 @@ struct MetalSceneContainerView: View {
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
-         onURLDropped: ((URL) -> Void)? = nil) {
+         onURLDropped: ((URL) -> Void)? = nil,
+         onAutoSaveTriggered: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self.focus = focus
-        self.fov = fov
+        self._fov = fov
         self.depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
+        self._cameraTheta = cameraTheta
+        self._cameraPhi = cameraPhi
+        self.zoomSensitivity = zoomSensitivity
         self.modelOffsetX = modelOffsetX
         self.modelOffsetY = modelOffsetY
         self.modelOffsetZ = modelOffsetZ
@@ -918,6 +1138,7 @@ struct MetalSceneContainerView: View {
         self.lightIntensity = lightIntensity
         self.ambientIntensity = ambientIntensity
         self.shadowContrast = shadowContrast
+        self._autoSaveEnabled = autoSaveEnabled
         self.bookmarks = bookmarks
         self._jumpToBookmark = jumpToBookmark
         self.isPlaying = isPlaying
@@ -942,6 +1163,7 @@ struct MetalSceneContainerView: View {
         self.exportRepeats = exportRepeats
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
+        self.onAutoSaveTriggered = onAutoSaveTriggered
     }
 
     public var body: some View {
@@ -950,10 +1172,13 @@ struct MetalSceneContainerView: View {
                 modelURL: modelURL,
                 stereoMode: stereoMode,
                 focus: focus,
-                fov: fov,
+                fov: $fov,
                 depth: depth,
                 isSwapped: isSwapped,
                 roll: roll,
+                cameraTheta: $cameraTheta,
+                cameraPhi: $cameraPhi,
+                zoomSensitivity: zoomSensitivity,
                 modelOffsetX: modelOffsetX,
                 modelOffsetY: modelOffsetY,
                 modelOffsetZ: modelOffsetZ,
@@ -972,6 +1197,7 @@ struct MetalSceneContainerView: View {
                 lightIntensity: lightIntensity,
                 ambientIntensity: ambientIntensity,
                 shadowContrast: shadowContrast,
+                autoSaveEnabled: $autoSaveEnabled,
                 bookmarks: bookmarks,
                 jumpToBookmark: $jumpToBookmark,
                 isPlaying: isPlaying,
@@ -998,7 +1224,8 @@ struct MetalSceneContainerView: View {
                     currentFPS = fps
                 },
                 onBookmarkCaptured: onBookmarkCaptured,
-                onURLDropped: onURLDropped
+                onURLDropped: onURLDropped,
+                onAutoSaveTriggered: onAutoSaveTriggered
             )
 
             if showFPS {

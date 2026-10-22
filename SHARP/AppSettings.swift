@@ -59,7 +59,7 @@ class AppSettings: ObservableObject {
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
     
     // Rendering Engine: false = WebGL (Standard), true = Metal (High-Fidelity Native)
-    @AppStorage("useMetalRenderer") var useMetalRenderer: Bool = true
+    @AppStorage("useMetalRenderer") var useMetalRenderer: Bool = false
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
@@ -108,6 +108,13 @@ class AppSettings: ObservableObject {
     }
     
     init() {
+        // Reset useMetalRenderer to false by default until WebGL specification is fully inherited
+        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultFalse_v1") {
+            self.useMetalRenderer = false
+            UserDefaults.standard.set(false, forKey: "useMetalRenderer")
+            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultFalse_v1")
+        }
+
         // Reset lighting defaults once for migration to the balanced defaults (v8)
         if !UserDefaults.standard.bool(forKey: "didMigrateLightingBalancedDefaults_v8") {
             self.lightIntensity = 2.10

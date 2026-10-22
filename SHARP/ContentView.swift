@@ -364,8 +364,8 @@ struct ContentView: View {
     @State fileprivate var cameraX: Double = 0.0
     @State fileprivate var cameraY: Double = 0.0
     @State fileprivate var cameraZ: Double = 0.0
-    @State fileprivate var cameraTheta: Double = 0.0
-    @State fileprivate var cameraPhi: Double = 0.0
+    @State fileprivate var cameraTheta: Double = 180.0
+    @State fileprivate var cameraPhi: Double = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
     
     // Sheet States
     @State fileprivate var isShowingGenerationSheet = false
@@ -2555,8 +2555,8 @@ struct ContentView: View {
         cameraX = 0.0
         cameraY = 0.0
         cameraZ = 0.0
-        cameraTheta = 0.0
-        cameraPhi = 0.0
+        cameraTheta = 180.0
+        cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
         
         settings.focus = 0.0
         settings.depth = 30.0
@@ -4980,8 +4980,8 @@ extension ContentView {
                                 settings.modelOffsetY = 0.0
                                 settings.modelScale = 1.0
                                 settings.roll = 0.0
-                                cameraTheta = 0.0
-                                cameraPhi = 0.0
+                                cameraTheta = 180.0
+                                cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
                                 syncSelectedKeyframeFromGlobalSettings()
                                 autoViewMatchSignal += 1
                             }) {
@@ -6984,10 +6984,13 @@ extension ContentView {
                     modelURL: outputPLYURL,
                     stereoMode: settings.stereoMode,
                     focus: settings.focus,
-                    fov: settings.fov,
+                    fov: $settings.fov,
                     depth: settings.depth,
                     isSwapped: settings.isSwapped,
                     roll: settings.roll,
+                    cameraTheta: $cameraTheta,
+                    cameraPhi: $cameraPhi,
+                    zoomSensitivity: settings.zoomSensitivity,
                     modelOffsetX: settings.modelOffsetX,
                     modelOffsetY: settings.modelOffsetY,
                     modelOffsetZ: settings.modelOffset,
@@ -7006,6 +7009,7 @@ extension ContentView {
                     lightIntensity: settings.lightIntensity,
                     ambientIntensity: settings.ambientIntensity,
                     shadowContrast: settings.shadowContrast,
+                    autoSaveEnabled: $autoSaveEnabled,
                     bookmarks: bookmarksForMetal,
                     jumpToBookmark: $jumpToBookmark,
                     isPlaying: isPreviewing,
@@ -7034,6 +7038,17 @@ extension ContentView {
                     onURLDropped: { url in
                         guard !self.settings.isModelLoaded else { return }
                         processDroppedURL(url, shouldReset: true)
+                    },
+                    onAutoSaveTriggered: {
+                        guard self.settings.isModelLoaded else { return }
+                        guard !isPreviewing && !isExportingVideo else { return }
+                        guard autoSaveEnabled else { return }
+                        
+                        if let id = selectedBookmarkId {
+                            updatingBookmarkId = id
+                            lastJumpedBookmarkId = id
+                            captureBookmarkSignal += 1
+                        }
                     }
                 )
             } else {
