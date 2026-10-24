@@ -472,4 +472,9 @@
 "outpaint_generating_preview" = "Generating 2D outpaint preview...";
 "outpaint_ready_badge" = "3DGS (.ply) will be generated from this expanded 2D image";
 
+/* Camera View Controls */
+"btn_reset_source_view" = "Reset to Source View";
+"btn_reset_source_view_help" = "Restores camera position, FOV, and stereo settings to the original source view.";
+
+
 

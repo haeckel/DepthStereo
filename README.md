@@ -32,7 +32,7 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ### 🧠 SHARP AI Generation & Outpainting
 - **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
 - **AI Peripheral Outpainting (v2.0.2)**: Expand image boundaries in 7 distinct directions (All, Horizontal, Vertical, Top Only, Bottom Only, Left Only, Right Only) using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
-- **Auto View Match**: Automatically aligns camera positioning and FOV to match the source image perspective seamlessly.
+- **Reset to Source View (v2.0.3)**: Pixel-perfect geometric framing reconstruction strictly aligned with the camera origin, aspect ratio, and optimal stereo window.
 - **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
 - **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).
 

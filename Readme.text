@@ -1,8 +1,8 @@
 SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
 
 【v2.0.3 新機能・改善点】
-- 元画像構図の完全幾何学的復元 & ステレオウィンドウ自動整合（Auto View Match）：
-  ML-Sharp 生成モデルの真のカメラ原点 (0, 0, 0) を基準に、画面の縦横比に応じて元画像全体が 1 ピクセルもはみ出さずに画面内に美しく収まる画角（FOV）を厳密に自動算出するアルゴリズムを新設計しました。さらに、ステレオ視差計算に基づき、被写体にピタリとステレオウィンドウが合う最適値（focus = -60）を自動適用。PLY 読み込み直後から頭上・足元・左右がはみ出すことなく、完璧なステレオ立体視プレビューが始まります。
+- 元画像構図の完全幾何学的復元 & ステレオウィンドウ自動整合（元画像ビューに戻す / Reset to Source View）：
+  ML-Sharp 生成モデルの真のカメラ原点 (0, 0, 0) を基準に、画面の縦横比に応じて元画像全体が 1 ピクセルもはみ出さずに画面内に美しく収まる画角（FOV）を厳密に自動算出するアルゴリズムを新設計しました。インスペクターのボタン名をより直感的な「元画像ビューに戻す（Reset to Source View）」へと刷新。さらに、ステレオ視差計算に基づき、被写体にピタリとステレオウィンドウが合う最適値（focus = -60）を自動適用。PLY 読み込み直後やカメラ操作後でもワンクリックで、頭上・足元・左右がはみ出すことなく完璧なステレオ立体視プレビューに復元できます。
 - ズーム設定値の上限を 100.0（超望遠）へと大幅拡張：
   スライダー・数値入力・トラックパッドスクロールおよびピンチ操作すべてにおいて、ズーム最大値を従来の 50.0 から 100.0 へと拡張しました。細部の視差や被写体のディテール確認を極限まで拡大して行えます。
 - キーフレーム「選択再生」のスマート統合：
@@ -11,8 +11,8 @@ SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
   カメラ原点 (0, 0, 0) に対応した直感的かつ精密なカメラXYZ座標およびスイング角度（H/V）のリアルタイム表示へと最適化しました。
 
 [v2.0.3 New Features & Improvements]
-- Geometric Source Framing & Auto Stereo Window (Auto View Match):
-  Architected an exact zero-clipping field of view (FOV) solver based on the true ML-Sharp camera origin (0, 0, 0) that perfectly fits any active window aspect ratio. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60) upon PLY import, guaranteeing that heads, feet, and edges are never cropped while delivering immediate, crisp stereoscopic depth.
+- Geometric Source Framing & Auto Stereo Window (Reset to Source View):
+  Architected an exact zero-clipping field of view (FOV) solver based on the true ML-Sharp camera origin (0, 0, 0) that perfectly fits any active window aspect ratio. Refreshed inspector button label to "Reset to Source View" for clear and intuitive operation. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60), guaranteeing that heads, feet, and edges are never cropped while delivering immediate, crisp stereoscopic depth on demand.
 - Extended Zoom Ceiling up to 100.0x:
   Expanded maximum zoom range across sliders, numeric inputs, trackpad pinches, and mouse scrolls from 50.0 to 100.0x, enabling deep telephoto magnification to inspect subtle disparities and intricate model details.
 - Smart Keyframe Selection Playback:

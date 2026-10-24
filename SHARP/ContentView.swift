@@ -5034,7 +5034,7 @@ extension ContentView {
                         
                         // Stereo specific controls (Focus & Depth) are disabled in 2D mode
                         Group {
-                            // Auto View Match button
+                            // Reset to Source View button
                             Button(action: {
                                 settings.modelOffset = 0.0
                                 settings.modelOffsetX = 0.0
@@ -5049,7 +5049,7 @@ extension ContentView {
                                 HStack(spacing: 4) {
                                     Image(systemName: "camera.viewfinder")
                                         .font(.system(size: 11, weight: .bold))
-                                    Text("Auto View Match")
+                                    Text("btn_reset_source_view")
                                         .font(.system(size: 11, weight: .bold))
                                 }
                                 .foregroundColor(.orange)
@@ -5066,7 +5066,7 @@ extension ContentView {
                                 )
                             }
                             .buttonStyle(.plain)
-                            .help("ML-Sharp の元画像に近いカメラビューを自動設定します")
+                            .help(Text("btn_reset_source_view_help"))
                             .padding(.bottom, 4)
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {

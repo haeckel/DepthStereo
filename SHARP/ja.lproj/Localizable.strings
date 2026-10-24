@@ -472,4 +472,9 @@
 "outpaint_generating_preview" = "周辺拡張2D画像を生成中...";
 "outpaint_ready_badge" = "この周辺拡張2D画像を元画像として3DGS(.ply)を生成します";
 
+/* Camera View Controls */
+"btn_reset_source_view" = "元画像ビューに戻す";
+"btn_reset_source_view_help" = "カメラ位置・画角・ステレオ設定を元画像の初期基準ビューに復元します";
+
+
 
