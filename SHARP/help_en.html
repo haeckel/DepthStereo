@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.1)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.3)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.1)</div>
+                <div class="lang-switch-info">English Manual (v2.0.3)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1146,6 +1146,13 @@ footer {
                     <div class="highlight-box">
                         <strong>■ SHARP Technology</strong>
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ v2.0.3 Update Highlights [Latest]</strong>
+                        <p>・<strong>Geometric Source Framing & Auto Stereo Window (Auto View Match)</strong>: Places the camera precisely at the true ML-Sharp camera origin (0, 0, 0) and computes an exact zero-clipping field of view (FOV) tailored to any window aspect ratio. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60), delivering immediate, flawless stereoscopic depth upon PLY import.<br>
+                        ・<strong>Extended Zoom Range up to 100.0x</strong>: Expanded zoom ceiling across sliders, numerical inputs, trackpad pinches, and mouse scrolls up to 100.0x for extreme telephoto inspection of micro-details and disparity.<br>
+                        ・<strong>Smart Keyframe Playback Integration</strong>: Simply selecting two or more keyframes automatically morphs the playback button into a dedicated "Play Selected" loop preview mode (▶⃝).<br>
+                        ・<strong>Streamlined Absolute Coordinates</strong>: Modernized readout coordinates aligned with the true origin (0, 0, 0) and intuitive swing angle tracking.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
                         <strong>■ Apple Silicon Native Metal Renderer [v2.0.1 Optimized]</strong>
@@ -1228,7 +1235,8 @@ footer {
                         <li><strong>Stereo Window:</strong> Adjusts the screen depth where the 3D scene sits in relation to your display. In v1.5.4, the adjustment range has been expanded to <strong>[-300, +300]</strong> for more dramatic pop-out and push-back effects.</li>
                         <li><strong>Auto Stereo Window Adjustment:</strong> Formulates the optimum stereo window position automatically using SplatMesh bounding boxes (AABB) to detect the exact nearest depth of primary subject elements, feeding parameters into an anchor-scaling ratio formula calculated instantly against active FOV and zoom rates. Resolves double-image ghosting dynamically under any camera path, base settings, or zooming actions.</li>
                         <li><strong>Stereo Base:</strong> Controls the spacing between cameras to intensify or soften the depth effect.</li>
-                        <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>). Stereoscopic windows are preserved perfectly under active zoom behaviors by propagating camera.zoom factors natively to stereo view size buffers.</li>
+                        <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. In v2.0.3, the maximum ceiling has been extended up to <strong>100.0x</strong> for extreme telephoto inspection. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>).</li>
+                        <li><strong>Auto View Match:</strong> Mathematically recovers the exact viewpoint, framing, and field of view of the original 2D source image. Positions the camera at (0, 0, 0) and computes a zero-clipping FOV fitting the active window aspect ratio, while locking the zero-parallax stereo window plane directly onto the primary subject (focus = -60).</li>
                         <li><strong>Axes / Swing Pivot:</strong> Specify horizontal/vertical axes or swing pivots during swings.</li>
                         <li><strong>Model Offset:</strong> Offsets the XYZ coordinates of the 3D model itself to realign it within the space.</li>
                         <li><strong>Swing Pivot:</strong> Sets the physical pivot point about which the camera swings. In v1.5.4, the slider range has been optimized to <strong>0.0 to 1.0</strong> (default: 0.5; 0.0 anchors rotation to the foreground, 1.0 to the background) for more intuitive and practical pivot control. Furthermore, in v1.6.1, we introduced dynamic camera rotation center shifting based on the active "Swing Pivot" during 3DGS swing interactions, seamlessly restoring the original target after rotation. This enables smooth and intuitive mouse-dragged 3D rotation even when the swing pivot is adjusted. Also, in v1.6.2, we completely resolved issues where modifying the Swing Pivot caused unintended camera distance offsets or target drift, maintaining consistent spatial trajectories and stereo alignment.</li>
@@ -1251,8 +1259,7 @@ footer {
                     <h4>5.1 Keyframe Workflow</h4>
                     <p>Set up your camera, colors, and lighting, and click to save them onto the timeline. Playback commands are consolidated on the toolbar and menu bar.</p>
                     <ul class="feature-list">
-                        <li><strong>Play / Stop (Space or ⌘P):</strong> Smoothly loops the entire sequence.</li>
-                        <li><strong>Play Selected (⇧⌘P):</strong> Loops the preset motion (e.g. Swing) for the active keyframe only.</li>
+                        <li><strong>Smart Play / Stop (Space or ⌘P):</strong> Smoothly loops all keyframes. When multiple keyframes (2 or more) are selected (Shift/⌘ click), the button automatically transforms into a dedicated "Play Selected" loop mode (▶⃝) (v2.0.3).</li>
                         <li><strong>Add (⌘K) / Update (⇧⌘K):</strong> Commit current coordinates as a new keyframe or overwrite the selected keyframe.</li>
                         <li><strong>Duplicate (⌘D) / Delete:</strong> Duplicate or remove the selected keyframe.</li>
                         <li><strong>Keyframe Lock 🔒:</strong> Click the lock icon on the top left of a thumbnail to protect its settings, preventing accidental changes in the inspector.</li>

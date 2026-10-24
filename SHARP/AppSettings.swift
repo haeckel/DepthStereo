@@ -63,7 +63,7 @@ class AppSettings: ObservableObject {
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
-    @AppStorage("outpaintDirection") var outpaintDirection: Int = 0 // 0: Both (全体), 1: Horizontal (横のみ), 2: Vertical (縦のみ)
+    @AppStorage("outpaintDirection") var outpaintDirection: Int = 0 // 0: Both (全体), 1: Horizontal (横のみ), 2: Vertical (縦のみ), 3: Top (上のみ), 4: Bottom (下のみ), 5: Left (左のみ), 6: Right (右のみ)
     @AppStorage("outpaintAspectTarget") var outpaintAspectTarget: Int = 0 // 0: 元比率, 1: 16:9, 2: 4:3, 3: 1:1, 4: 5:6, 5: 数値入力, 6: 9:16
     @AppStorage("outpaintCustomWidth") var outpaintCustomWidth: Double = 16.0
     @AppStorage("outpaintCustomHeight") var outpaintCustomHeight: Double = 9.0

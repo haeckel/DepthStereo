@@ -141,7 +141,7 @@ class OrbitControls extends Controls {
 
 		this.usefov = false; 	//suto
 
-		this.minFov = 1;		//suto
+		this.minFov = 0.5;		//suto
 		this.maxFov = 100;		//suto
 		this.fovZoomSpeed = 0.5;		//suto
         this.fovChanged = false;

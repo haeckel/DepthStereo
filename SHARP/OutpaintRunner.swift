@@ -22,17 +22,25 @@ enum OutpaintEngineMode: Int, CaseIterable, Identifiable {
     }
 }
 
-/// 周辺拡張の方向（全体、横のみ、縦のみ）
+/// 周辺拡張の方向（全体、横のみ、縦のみ、上のみ、下のみ、左のみ、右のみ）
 public enum OutpaintDirection: Int, Sendable, CaseIterable {
     case both = 0        // 全体（上下左右）
     case horizontal = 1  // 横のみ（左右）
     case vertical = 2    // 縦のみ（上下）
+    case top = 3         // 上のみ
+    case bottom = 4      // 下のみ
+    case left = 5        // 左のみ
+    case right = 6       // 右のみ
     
     public init?(rawValue: Int) {
         switch rawValue {
         case 0: self = .both
         case 1: self = .horizontal
         case 2: self = .vertical
+        case 3: self = .top
+        case 4: self = .bottom
+        case 5: self = .left
+        case 6: self = .right
         default: self = .both
         }
     }
@@ -46,8 +54,12 @@ struct OutpaintedImageResult: Sendable {
     let originalHeight: Int
     let expandedWidth: Int
     let expandedHeight: Int
-    let padX: Int
-    let padY: Int
+    let padLeft: Int
+    let padRight: Int
+    let padTop: Int
+    let padBottom: Int
+    var padX: Int { padLeft }
+    var padY: Int { padTop }
     let sceneDescription: String?
 }
 
@@ -218,8 +230,10 @@ final class OutpaintRunner {
                 originalHeight: origH,
                 expandedWidth: origW,
                 expandedHeight: origH,
-                padX: 0,
-                padY: 0,
+                padLeft: 0,
+                padRight: 0,
+                padTop: 0,
+                padBottom: 0,
                 sceneDescription: nil
             )
         }
@@ -241,8 +255,10 @@ final class OutpaintRunner {
             }
         }()
         
-        let padX: Int
-        let padY: Int
+        let padLeft: Int
+        let padRight: Int
+        let padTop: Int
+        let padBottom: Int
         
         if let tr = targetRatio {
             // 指定アスペクト比にピッタリ合うように、不足している片方の軸（横または縦）のみを拡張
@@ -250,20 +266,28 @@ final class OutpaintRunner {
             
             if tr > origRatio {
                 // ターゲットの方が横長（例: 縦長画像を1:1にする、4:3を16:9にする等）
-                // -> 高さは元画像のまま（padY = 0）、横幅のみを左右均等に拡張
+                // -> 高さは元画像のまま（padTop = padBottom = 0）、横幅のみを左右均等に拡張
                 let targetW = Float(origH) * tr
-                padX = max(0, Int(((targetW - Float(origW)) * 0.5).rounded()))
-                padY = 0
+                let padX = max(0, Int(((targetW - Float(origW)) * 0.5).rounded()))
+                padLeft = padX
+                padRight = padX
+                padTop = 0
+                padBottom = 0
             } else if tr < origRatio {
                 // ターゲットの方が縦長（例: 横長画像を1:1にする、16:9を4:3にする等）
-                // -> 横幅は元画像のまま（padX = 0）、高さのみを上下均等に拡張
+                // -> 横幅は元画像のまま（padLeft = padRight = 0）、高さのみを上下均等に拡張
                 let targetH = Float(origW) / tr
-                padX = 0
-                padY = max(0, Int(((targetH - Float(origH)) * 0.5).rounded()))
+                let padY = max(0, Int(((targetH - Float(origH)) * 0.5).rounded()))
+                padLeft = 0
+                padRight = 0
+                padTop = padY
+                padBottom = padY
             } else {
                 // 既に指定アスペクト比と完全一致している場合
-                padX = 0
-                padY = 0
+                padLeft = 0
+                padRight = 0
+                padTop = 0
+                padBottom = 0
             }
         } else {
             // 元画像比率での拡張
@@ -273,18 +297,46 @@ final class OutpaintRunner {
             
             switch direction {
             case .both:
-                padX = basePadX
-                padY = basePadY
+                padLeft = basePadX
+                padRight = basePadX
+                padTop = basePadY
+                padBottom = basePadY
             case .horizontal:
-                padX = basePadX
-                padY = 0
+                padLeft = basePadX
+                padRight = basePadX
+                padTop = 0
+                padBottom = 0
             case .vertical:
-                padX = 0
-                padY = basePadY
+                padLeft = 0
+                padRight = 0
+                padTop = basePadY
+                padBottom = basePadY
+            case .top:
+                padLeft = 0
+                padRight = 0
+                padTop = basePadY
+                padBottom = 0
+            case .bottom:
+                padLeft = 0
+                padRight = 0
+                padTop = 0
+                padBottom = basePadY
+            case .left:
+                padLeft = basePadX
+                padRight = 0
+                padTop = 0
+                padBottom = 0
+            case .right:
+                padLeft = 0
+                padRight = basePadX
+                padTop = 0
+                padBottom = 0
             }
         }
         
-        guard padX > 0 || padY > 0 else {
+        let totalPadW = padLeft + padRight
+        let totalPadH = padTop + padBottom
+        guard totalPadW > 0 || totalPadH > 0 else {
             return OutpaintedImageResult(
                 cgImage: cgImg,
                 tempFileURL: sourceImageURL,
@@ -292,8 +344,10 @@ final class OutpaintRunner {
                 originalHeight: origH,
                 expandedWidth: origW,
                 expandedHeight: origH,
-                padX: 0,
-                padY: 0,
+                padLeft: 0,
+                padRight: 0,
+                padTop: 0,
+                padBottom: 0,
                 sceneDescription: nil
             )
         }
@@ -317,8 +371,8 @@ final class OutpaintRunner {
         try Task.checkCancellation()
         progressHandler?(String(localized: "msg_outpaint_generating"))
         
-        let expW = origW + padX * 2
-        let expH = origH + padY * 2
+        let expW = origW + totalPadW
+        let expH = origH + totalPadH
         
         // 2. LaMa CoreML モデルの解決
         var activeLaMaModel: MLModel? = nil
@@ -335,8 +389,10 @@ final class OutpaintRunner {
                 cgImg: cgImg,
                 origW: origW,
                 origH: origH,
-                padX: padX,
-                padY: padY,
+                padLeft: padLeft,
+                padRight: padRight,
+                padTop: padTop,
+                padBottom: padBottom,
                 sceneCategory: sceneCategory,
                 progressHandler: progressHandler
             )
@@ -345,8 +401,10 @@ final class OutpaintRunner {
                 cgImg: cgImg,
                 origW: origW,
                 origH: origH,
-                padX: padX,
-                padY: padY,
+                padLeft: padLeft,
+                padRight: padRight,
+                padTop: padTop,
+                padBottom: padBottom,
                 sceneCategory: sceneCategory,
                 mode: mode,
                 lamaModel: activeLaMaModel
@@ -361,7 +419,8 @@ final class OutpaintRunner {
         let baseName = sourceImageURL.deletingPathExtension().lastPathComponent
         let marginPct = Int((marginRatio * 100).rounded())
         let aspectTag = aspectTarget != 0 ? "_a\(aspectTarget)" : ""
-        let tempURL = tempDir.appendingPathComponent("\(baseName)_outpaint_m\(mode.rawValue)\(aspectTag)_p\(marginPct).png")
+        let dirTag = "_d\(direction.rawValue)"
+        let tempURL = tempDir.appendingPathComponent("\(baseName)_outpaint_m\(mode.rawValue)\(aspectTag)\(dirTag)_p\(marginPct).png")
         
         try saveCGImageAsPNG(outputCG, to: tempURL)
         
@@ -372,8 +431,10 @@ final class OutpaintRunner {
             originalHeight: origH,
             expandedWidth: expW,
             expandedHeight: expH,
-            padX: padX,
-            padY: padY,
+            padLeft: padLeft,
+            padRight: padRight,
+            padTop: padTop,
+            padBottom: padBottom,
             sceneDescription: sceneLabel
         )
     }
@@ -384,13 +445,15 @@ final class OutpaintRunner {
         cgImg: CGImage,
         origW W: Int,
         origH H: Int,
-        padX: Int,
-        padY: Int,
+        padLeft: Int,
+        padRight: Int,
+        padTop: Int,
+        padBottom: Int,
         sceneCategory: String,
         progressHandler: (@Sendable (String) -> Void)?
     ) throws -> CGImage {
-        let expW = W + padX * 2
-        let expH = H + padY * 2
+        let expW = W + padLeft + padRight
+        let expH = H + padTop + padBottom
         let cs = CGColorSpaceCreateDeviceRGB()
         
         // 1. Vision による人物検出・下端途切れ判定
@@ -455,7 +518,7 @@ final class OutpaintRunner {
         ) else {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
         }
-        initCtx.draw(cgImg, in: CGRect(x: padX, y: padY, width: W, height: H))
+        initCtx.draw(cgImg, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
         guard let initCG = initCtx.makeImage() else {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
         }
@@ -474,13 +537,15 @@ final class OutpaintRunner {
         }
         maskCtx.setFillColor(gray: 0.0, alpha: 1.0)
         let innerOverlap = 8
-        let innerPadX = (padX > 0) ? innerOverlap : 0
-        let innerPadY = (padY > 0) ? innerOverlap : 0
+        let innerPadLeft = (padLeft > 0) ? innerOverlap : 0
+        let innerPadRight = (padRight > 0) ? innerOverlap : 0
+        let innerPadTop = (padTop > 0) ? innerOverlap : 0
+        let innerPadBottom = (padBottom > 0) ? innerOverlap : 0
         maskCtx.fill(CGRect(
-            x: padX + innerPadX,
-            y: padY + innerPadY,
-            width: max(1, W - innerPadX * 2),
-            height: max(1, H - innerPadY * 2)
+            x: padLeft + innerPadLeft,
+            y: padTop + innerPadTop,
+            width: max(1, W - innerPadLeft - innerPadRight),
+            height: max(1, H - innerPadTop - innerPadBottom)
         ))
         guard let maskCG = maskCtx.makeImage() else {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
@@ -524,10 +589,17 @@ final class OutpaintRunner {
         finalCtx.interpolationQuality = .high
         finalCtx.draw(generated512, in: CGRect(x: 0, y: 0, width: expW, height: expH))
         
-        if let featheredOriginal = createFeatheredImage(from: cgImg, featherWidth: innerOverlap, featherX: padX > 0, featherY: padY > 0) {
-            finalCtx.draw(featheredOriginal, in: CGRect(x: padX, y: padY, width: W, height: H))
+        if let featheredOriginal = createFeatheredImage(
+            from: cgImg,
+            featherWidth: innerOverlap,
+            featherLeft: padLeft > 0,
+            featherRight: padRight > 0,
+            featherTop: padTop > 0,
+            featherBottom: padBottom > 0
+        ) {
+            finalCtx.draw(featheredOriginal, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
         } else {
-            finalCtx.draw(cgImg, in: CGRect(x: padX, y: padY, width: W, height: H))
+            finalCtx.draw(cgImg, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
         }
         
         guard let finalCG = finalCtx.makeImage() else {
@@ -540,8 +612,10 @@ final class OutpaintRunner {
     private func createFeatheredImage(
         from cgImg: CGImage,
         featherWidth: Int,
-        featherX: Bool = true,
-        featherY: Bool = true
+        featherLeft: Bool = true,
+        featherRight: Bool = true,
+        featherTop: Bool = true,
+        featherBottom: Bool = true
     ) -> CGImage? {
         let W = cgImg.width
         let H = cgImg.height
@@ -560,9 +634,13 @@ final class OutpaintRunner {
         
         let fw = max(1, featherWidth)
         for y in 0..<H {
-            let dy = featherY ? min(y, H - 1 - y) : Int.max
+            let dyTop = featherTop ? y : Int.max
+            let dyBottom = featherBottom ? (H - 1 - y) : Int.max
+            let dy = min(dyTop, dyBottom)
             for x in 0..<W {
-                let dx = featherX ? min(x, W - 1 - x) : Int.max
+                let dxLeft = featherLeft ? x : Int.max
+                let dxRight = featherRight ? (W - 1 - x) : Int.max
+                let dx = min(dxLeft, dxRight)
                 let d = min(dx, dy)
                 if d < fw {
                     let t = Float(d) / Float(fw)
@@ -586,8 +664,10 @@ final class OutpaintRunner {
         cgImg: CGImage,
         origW W: Int,
         origH H: Int,
-        padX: Int,
-        padY: Int,
+        padLeft: Int,
+        padRight: Int,
+        padTop: Int,
+        padBottom: Int,
         sceneCategory: String,
         mode: OutpaintEngineMode,
         lamaModel: MLModel?
@@ -906,8 +986,8 @@ final class OutpaintRunner {
             )
         }
         
-        let expW = W + padX * 2
-        let expH = H + padY * 2
+        let expW = W + padLeft + padRight
+        let expH = H + padTop + padBottom
         
         // 4. LaMa CoreML による2段階プログレッシブ構造拡張
         var lamaRGBA: [UInt8]? = nil
@@ -917,12 +997,19 @@ final class OutpaintRunner {
                space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
            ),
            let cleanBGCG = bgCtx.makeImage() {
-            let useTwoStep = (mode == .generativeAI) || (Float(max(padX, padY)) / Float(max(W, H)) > 0.14)
+            let maxPad = max(padLeft, padRight, padTop, padBottom)
+            let useTwoStep = (mode == .generativeAI) || (Float(maxPad) / Float(max(W, H)) > 0.14)
             if useTwoStep {
-                let s1X = max(4, padX / 2), s1Y = max(4, padY / 2)
-                let s2X = padX - s1X, s2Y = padY - s1Y
-                if let step1CG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadX: s1X, stepPadY: s1Y, colorSpace: cs),
-                   let step2CG = try? runLaMaExpansionStep(model: lama, srcCG: step1CG, stepPadX: s2X, stepPadY: s2Y, colorSpace: cs) {
+                let s1L = (padLeft > 0) ? max(4, padLeft / 2) : 0
+                let s1R = (padRight > 0) ? max(4, padRight / 2) : 0
+                let s1T = (padTop > 0) ? max(4, padTop / 2) : 0
+                let s1B = (padBottom > 0) ? max(4, padBottom / 2) : 0
+                let s2L = padLeft - s1L
+                let s2R = padRight - s1R
+                let s2T = padTop - s1T
+                let s2B = padBottom - s1B
+                if let step1CG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadLeft: s1L, stepPadRight: s1R, stepPadTop: s1T, stepPadBottom: s1B, colorSpace: cs),
+                   let step2CG = try? runLaMaExpansionStep(model: lama, srcCG: step1CG, stepPadLeft: s2L, stepPadRight: s2R, stepPadTop: s2T, stepPadBottom: s2B, colorSpace: cs) {
                     var buf = [UInt8](repeating: 255, count: expW * expH * 4)
                     if let lCtx = CGContext(data: &buf, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
                         lCtx.draw(step2CG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
@@ -930,7 +1017,7 @@ final class OutpaintRunner {
                     }
                 }
             } else {
-                if let stepCG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadX: padX, stepPadY: padY, colorSpace: cs) {
+                if let stepCG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadLeft: padLeft, stepPadRight: padRight, stepPadTop: padTop, stepPadBottom: padBottom, colorSpace: cs) {
                     var buf = [UInt8](repeating: 255, count: expW * expH * 4)
                     if let lCtx = CGContext(data: &buf, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
                         lCtx.draw(stepCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
@@ -1188,7 +1275,7 @@ final class OutpaintRunner {
                     let hSpan = eY - sY + 1
                     if hSpan >= 16 {
                         let connectsBot = (eY >= H - 6)
-                        let maxOut = min(Float(padX) * 0.35, Float(hSpan) * 0.14)
+                        let maxOut = min(Float(padLeft) * 0.35, Float(hSpan) * 0.14)
                         sideSegments.append(SideHumanSegment(
                             isLeft: true, startY: sY, endY: eY,
                             maxOutwardPx: maxOut, connectsToBottom: connectsBot
@@ -1206,9 +1293,9 @@ final class OutpaintRunner {
         let centerY: Float = (sceneCategory == "nature" || sceneCategory == "outdoor") ? Float(H) * 0.42 : Float(H) * 0.46
         
         for ey in 0..<expH {
-            let relY = ey - padY
+            let relY = ey - padTop
             for ex in 0..<expW {
-                let relX = ex - padX
+                let relX = ex - padLeft
                 let dstIdx = (ey * expW + ex) * 4
                 
                 // 元画像内部は 100% 無加工で保持
@@ -1280,9 +1367,9 @@ final class OutpaintRunner {
                 var humanG: Float = 0.0
                 var humanB: Float = 0.0
                 
-                if relY >= H {
+                if padBottom > 0 && relY >= H {
                     let dy = Float(relY - (H - 1))
-                    let normDY = min(1.0, dy / Float(max(1, padY)))
+                    let normDY = min(1.0, dy / Float(max(1, padBottom)))
                     let microY = Float(max(0, H - 5)) + (dy.truncatingRemainder(dividingBy: 4.0))
                     
                     for limb in bottomLimbs {
@@ -1445,7 +1532,7 @@ final class OutpaintRunner {
                     }
                 }
                 
-                if humanAlpha < 0.01 && relY >= 0 && relY < H {
+                if humanAlpha < 0.01 && padLeft > 0 && relY >= 0 && relY < H {
                     for seg in sideSegments {
                         if seg.isLeft && relX < 0 && relY >= seg.startY && relY <= seg.endY {
                             let dx = Float(-relX)
@@ -1505,14 +1592,16 @@ final class OutpaintRunner {
     private func runLaMaExpansionStep(
         model: MLModel,
         srcCG: CGImage,
-        stepPadX: Int,
-        stepPadY: Int,
+        stepPadLeft: Int,
+        stepPadRight: Int,
+        stepPadTop: Int,
+        stepPadBottom: Int,
         colorSpace cs: CGColorSpace
     ) throws -> CGImage {
         let sW = srcCG.width
         let sH = srcCG.height
-        let eW = sW + stepPadX * 2
-        let eH = sH + stepPadY * 2
+        let eW = sW + stepPadLeft + stepPadRight
+        let eH = sH + stepPadTop + stepPadBottom
         
         var sRGBA = [UInt8](repeating: 0, count: sW * sH * 4)
         guard let sCtx = CGContext(
@@ -1543,10 +1632,10 @@ final class OutpaintRunner {
         let overlap = 3
         for ly in 0..<lamaSize {
             let ey = (Float(ly) + 0.5) * Float(eH) / Float(lamaSize)
-            let relY = Int(ey.rounded()) - stepPadY
+            let relY = Int(ey.rounded()) - stepPadTop
             for lx in 0..<lamaSize {
                 let ex = (Float(lx) + 0.5) * Float(eW) / Float(lamaSize)
-                let relX = Int(ex.rounded()) - stepPadX
+                let relX = Int(ex.rounded()) - stepPadLeft
                 let iOff = ly * imgBpr + lx * 4
                 let mOff = ly * mskBpr + lx
                 
@@ -1592,7 +1681,7 @@ final class OutpaintRunner {
         }
         outCtx.interpolationQuality = .high
         outCtx.draw(lamaCG, in: CGRect(x: 0, y: 0, width: eW, height: eH))
-        outCtx.draw(srcCG, in: CGRect(x: stepPadX, y: stepPadY, width: sW, height: sH))
+        outCtx.draw(srcCG, in: CGRect(x: stepPadLeft, y: stepPadTop, width: sW, height: sH))
         
         guard let resultCG = outCtx.makeImage() else {
             throw SHARPModelRunner.SHARPError.contextCreationFailed

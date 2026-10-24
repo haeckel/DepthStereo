@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.3-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -11,6 +11,13 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ---
 
 ## 🚀 Key Features
+
+### 📐 Geometric Source Framing & Auto Stereo Window (v2.0.3)
+- **True Origin Alignment**: Positions camera at the authentic ML-Sharp origin `(0, 0, 0)` to reproduce exact 100% source photo perspective without clipping or distortion.
+- **Dynamic Contain FOV**: Automatically calculates the exact field of view fitting any display aspect ratio so that heads, feet, and surroundings never get cropped.
+- **Auto Stereo Window Locking**: Mathematically derives the zero-parallax plane (`focus = -60`) matching the primary subject distance immediately upon import.
+- **Extended Zoom Range (100.0x)**: Inspect micro-details and fine disparity with up to 100x telephoto magnification across sliders, gestures, and inputs.
+- **Smart Keyframe Selection Playback**: Selecting two or more keyframes automatically toggles the playback button into a dedicated loop preview mode (▶⃝).
 
 ### ⚡ Apple Silicon Native Metal Engine (v2.0.1)
 - **Direct GPU Rasterization**: Native MetalKit pipeline delivering silky-smooth 60/120fps ProMotion stereoscopic preview without browser or WebKit overhead.
@@ -24,7 +31,7 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 
 ### 🧠 SHARP AI Generation & Outpainting
 - **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
-- **AI Peripheral Outpainting**: Expand margins using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
+- **AI Peripheral Outpainting (v2.0.2)**: Expand image boundaries in 7 distinct directions (All, Horizontal, Vertical, Top Only, Bottom Only, Left Only, Right Only) using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
 - **Auto View Match**: Automatically aligns camera positioning and FOV to match the source image perspective seamlessly.
 - **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
 - **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).

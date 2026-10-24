@@ -400,32 +400,62 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return clampedFocus
     }
 
-    /// WebGL版 (AutoMatchSourceView) と完全同一の元画像構図復元
+    /// ML-Sharp 元画像構図の完全幾何学的復元（スタンドオフ距離 3.0 によるステレオ視差と構図の両立）
+    /// ML-Sharp 元画像構図の完全幾何学的復元（元画像カメラ位置 (0, 0, 0) と完全同一画角によるはみ出しゼロの正確な構図再現）
     public func autoMatchSourceView(aspect: Double) {
-        // モデルオフセット & スケールのリセット
+        // モデルオフセット & スケール & 傾きのリセット
         modelOffsetX = 0.0
         modelOffsetY = 0.0
         modelOffsetZ = 0.0
         modelScale = 1.0
+        roll = 0.0
 
-        // アスペクト比に応じた最適FOV（GL版と完全一致する基準FOV = 35.0度、ケラレを排除し四隅まで画面を埋める）
-        var optimalFov = 35.0
-        if aspect >= 1.6 {
-            optimalFov = round(45.0 / (aspect * 0.75))
-        } else if aspect >= 0.95 {
-            optimalFov = 35.0
+        // モデルのバウンディングボックスから被写体の深度およびアスペクト比を特定
+        let (targetZ, modelAspect): (Double, Double) = {
+            if let bbox = modelBoundingBox {
+                let w = max(0.01, bbox.maxPoint.x - bbox.minPoint.x)
+                let h = max(0.01, bbox.maxPoint.y - bbox.minPoint.y)
+                let minZ = Double(bbox.minPoint.z)
+                let maxZ = Double(bbox.maxPoint.z)
+                let zFront = max(0.2, minZ)
+                let zBack = min(50.0, max(zFront, maxZ))
+                // 被写体（人物）が存在する前面領域（zFront + 約0.6m）を注視点深度とする
+                let tZ = min(zFront + 0.6, (zFront + zBack) * 0.5)
+                let asp = Double(w / h)
+                return (tZ, asp > 0.1 ? asp : (aspect > 0 ? aspect : 16.0 / 9.0))
+            }
+            return (1.8, aspect > 0 ? aspect : 16.0 / 9.0)
+        }()
+
+        // ML-Sharp の基準焦点距離 fx = fy = W (元画像幅) に基づく完全画角復元
+        // 元画像の水平半画角 tan(fovx/2) = 0.5 (fovx ≒ 53.13度)
+        // 元画像全体が画面内に100%収まり、頭や足元、左右がはみ出さない（Contain/Fit）よう計算
+        let viewAspect = aspect > 0 ? aspect : modelAspect
+        let optimalFovDeg: Double
+        if viewAspect >= modelAspect {
+            // 画面がモデルより横長: 垂直画角を元画像に完全一致させる（左右に余白、上下はピッタリ収まる）
+            let halfTanY = 0.5 / modelAspect
+            optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
         } else {
-            optimalFov = round(min(55.0, max(35.0, 35.0 / aspect * 0.85)))
+            // 画面がモデルより縦長: 水平画角を元画像に完全一致させる（上下に余白、左右はピッタリ収まる）
+            let halfTanY = 0.5 / viewAspect
+            optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
         }
-        let clampedFov = max(25.0, min(75.0, optimalFov))
+        let clampedFov = max(10.0, min(100.0, optimalFovDeg))
 
         fovy = Angle(degrees: clampedFov)
-        customCameraPosition = SIMD3<Float>(0, 0, -3.0)
-        customCameraTarget = SIMD3<Float>(0, 0, 0)
+        // 元画像カメラ位置は原点 (0, 0, 0)、注視点は被写体深度 (0, 0, targetZ)
+        customCameraPosition = SIMD3<Float>(0, 0, 0)
+        customCameraTarget = SIMD3<Float>(0, 0, Float(targetZ))
         customCameraUp = SIMD3<Float>(0, -1, 0)
 
-        // 基準配置直後にオートフォーカスを実行
-        calculateCenterAutoFocus()
+        // ステレオウィンドウ（フォーカス）の自動整合:
+        // SplatStereo のステレオ視差計算 (dltx = 60 + focus + (depth - 30) * 2) において、
+        // ターゲット位置 (targetZ) で視差ゼロ（ピント合致）となる条件は dltx = 0。
+        // したがって focus = -60.0 - (depth - 30.0) * 2.0 に設定することで、
+        // 元画像と寸分違わぬ構図のまま被写体にステレオウィンドウがピタリと一致する
+        let optimalFocus = -60.0 - Float(depth - 30.0) * 2.0
+        self.focus = optimalFocus
         metalKitView.needsDisplay = true
     }
 
@@ -444,28 +474,37 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         if let pos = customCameraPosition, let tgt = customCameraTarget {
             let forward = tgt - pos
             let fwdNorm = length(forward) > 0.0001 ? normalize(forward) : SIMD3<Float>(0, 0, 1)
-            let baseUp = customCameraUp.map { length($0) > 0.0001 ? normalize($0) : SIMD3<Float>(0, -1, 0) } ?? SIMD3<Float>(0, -1, 0)
-            var baseRight = cross(fwdNorm, baseUp)
-            if length(baseRight) < 0.0001 {
-                baseRight = SIMD3<Float>(1, 0, 0)
-            } else {
-                baseRight = normalize(baseRight)
-            }
-            let orthoUp = normalize(cross(baseRight, fwdNorm))
 
+            // 3DGSのワールド基準上ベクトルは (0, -1, 0)。
+            // カメラロール角 roll (度) を反映したワールド上方向ベクトルを一意に生成する。
             let radRoll = roll * Float.pi / 180.0
-            let right = normalize(cosf(radRoll) * baseRight - sinf(radRoll) * orthoUp)
+            let worldUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
+
+            // カメラの右方向（視線とワールド上方向の外積 -> 水平スイング時も常に完全な水平を維持）
+            var right = cross(fwdNorm, worldUp)
+            if length(right) < 0.0001 {
+                right = SIMD3<Float>(1, 0, 0)
+            } else {
+                right = normalize(right)
+            }
+
+            // カメラの上方向（直交化）
             let realUp = normalize(cross(right, fwdNorm))
             return (pos, tgt, realUp, right, fwdNorm)
         } else {
             let eye = SIMD3<Float>(panX, panY, -distance)
             let tgt = SIMD3<Float>(panX, panY, 0)
             let forward = SIMD3<Float>(0, 0, 1)
-            let baseUp = SIMD3<Float>(0, -1, 0)
-            let baseRight = SIMD3<Float>(1, 0, 0)
 
             let radRoll = roll * Float.pi / 180.0
-            let right = normalize(cosf(radRoll) * baseRight - sinf(radRoll) * baseUp)
+            let worldUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
+
+            var right = cross(forward, worldUp)
+            if length(right) < 0.0001 {
+                right = SIMD3<Float>(1, 0, 0)
+            } else {
+                right = normalize(right)
+            }
             let realUp = normalize(cross(right, forward))
             return (eye, tgt, realUp, right, forward)
         }
@@ -621,7 +660,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let angleX = 2.0 * Float.pi * deltaX / vHeight
         let angleY = 2.0 * Float.pi * deltaY / vHeight
 
-        let upAxis = customCameraUp ?? SIMD3<Float>(0, -1, 0)
+        let radRoll = roll * Float.pi / 180.0
+        let upAxis = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
         var rel = pos - pivotTarget
 
         // Horizontal rotation around upAxis
@@ -705,13 +745,12 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         if b.target.count >= 3 {
             customCameraTarget = SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2]))
         }
-        if b.up.count >= 3 {
-            customCameraUp = SIMD3<Float>(Float(b.up[0]), Float(b.up[1]), Float(b.up[2]))
-        }
+        roll = Float(b.roll)
+        let radRoll = roll * Float.pi / 180.0
+        customCameraUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
         fovy = Angle(degrees: b.fov)
         focus = Float(b.focus)
         depth = Float(b.depth)
-        roll = Float(b.roll)
         brightness = Float(b.brightness ?? 0.0)
         contrast = Float(b.contrast ?? 0.0)
         restoreBlackPoint = Float(b.restoreBlackPoint ?? 0.0)
@@ -725,10 +764,12 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     func captureCurrentBookmark() -> Bookmark {
-        let (pos, tgt, up, _, _) = baseCameraVectors
+        let (pos, tgt, _, _, _) = baseCameraVectors
         let posArr: [Double] = [Double(pos.x), Double(pos.y), Double(pos.z)]
         let tgtArr: [Double] = [Double(tgt.x), Double(tgt.y), Double(tgt.z)]
-        let upArr: [Double] = [Double(up.x), Double(up.y), Double(up.z)]
+        let radRoll = roll * Float.pi / 180.0
+        let cleanUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
+        let upArr: [Double] = [Double(cleanUp.x), Double(cleanUp.y), Double(cleanUp.z)]
         let fovVal: Double = fovy.degrees
         
         var thumbData: Data? = nil

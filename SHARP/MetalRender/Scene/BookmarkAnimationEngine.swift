@@ -130,7 +130,8 @@ struct BookmarkAnimationEngine {
         func stateFromBookmark(_ b: Bookmark) -> BookmarkAnimationState {
             let pos = b.position.count >= 3 ? SIMD3<Float>(Float(b.position[0]), Float(b.position[1]), Float(b.position[2])) : SIMD3<Float>(0, 0, -3)
             let tgt = b.target.count >= 3 ? SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2])) : SIMD3<Float>(0, 0, 0)
-            let up = b.up.count >= 3 ? SIMD3<Float>(Float(b.up[0]), Float(b.up[1]), Float(b.up[2])) : SIMD3<Float>(0, -1, 0)
+            let rad = Float(b.roll) * Float.pi / 180.0
+            let up = SIMD3<Float>(sinf(rad), -cosf(rad), 0.0)
             return BookmarkAnimationState(
                 position: pos,
                 target: tgt,

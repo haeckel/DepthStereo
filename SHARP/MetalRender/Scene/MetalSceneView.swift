@@ -479,7 +479,7 @@ struct MetalSceneView: NSViewRepresentable {
             let mag = Double(recognizer.magnification)
             let factor = 1.0 - mag
             var newFov = parent.fov * factor
-            newFov = min(100.0, max(1.0, newFov))
+            newFov = min(100.0, max(0.5, newFov))
 
             renderer.fovy = Angle(degrees: newFov)
             renderer.metalKitView.needsDisplay = true
@@ -850,7 +850,7 @@ struct MetalSceneView: NSViewRepresentable {
                 // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
                 let factor = pow(0.98, delta * sensitivity)
                 var newFov = parent.fov * factor
-                newFov = min(100.0, max(1.0, newFov))
+                newFov = min(100.0, max(0.5, newFov))
 
                 coord.renderer?.fovy = Angle(degrees: newFov)
                 coord.renderer?.metalKitView.needsDisplay = true
@@ -948,7 +948,7 @@ struct MetalSceneView: NSViewRepresentable {
                 self.modelOffsetZ = 0.0
                 self.modelScale = 1.0
                 self.cameraTheta = 180.0
-                self.cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                self.cameraPhi = 90.0
                 let cam = renderer.currentCameraState
                 self.cameraX = Double(cam.x)
                 self.cameraY = Double(cam.y)
@@ -1073,7 +1073,7 @@ struct MetalSceneView: NSViewRepresentable {
             renderer?.autoMatchSourceView(aspect: aspect)
             let initialFov = renderer?.fovy.degrees ?? fov
             let initialFocus = Double(renderer?.focus ?? Float(focus))
-            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+            let initialPhi = 90.0
             DispatchQueue.main.async {
                 self.fov = initialFov
                 self.focus = initialFocus

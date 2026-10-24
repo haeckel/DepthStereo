@@ -1,3 +1,47 @@
+SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
+
+【v2.0.3 新機能・改善点】
+- 元画像構図の完全幾何学的復元 & ステレオウィンドウ自動整合（Auto View Match）：
+  ML-Sharp 生成モデルの真のカメラ原点 (0, 0, 0) を基準に、画面の縦横比に応じて元画像全体が 1 ピクセルもはみ出さずに画面内に美しく収まる画角（FOV）を厳密に自動算出するアルゴリズムを新設計しました。さらに、ステレオ視差計算に基づき、被写体にピタリとステレオウィンドウが合う最適値（focus = -60）を自動適用。PLY 読み込み直後から頭上・足元・左右がはみ出すことなく、完璧なステレオ立体視プレビューが始まります。
+- ズーム設定値の上限を 100.0（超望遠）へと大幅拡張：
+  スライダー・数値入力・トラックパッドスクロールおよびピンチ操作すべてにおいて、ズーム最大値を従来の 50.0 から 100.0 へと拡張しました。細部の視差や被写体のディテール確認を極限まで拡大して行えます。
+- キーフレーム「選択再生」のスマート統合：
+  タイムライン上でキーフレームを複数選択（Shift / ⌘ クリック）するだけで、ツールバーの再生ボタンが自動的に「選択再生（▶⃝）」へと切り替わり、選択された範囲のみを瞬時にループプレビュー可能になりました。通常時は全シーケンスをループ再生し、単一選択時のMetalモーションプレビューにも完全対応。ツールバーのシンプルさと高機能を両立しました。
+- 絶対座標表示およびスイング角度トラッキングの刷新：
+  カメラ原点 (0, 0, 0) に対応した直感的かつ精密なカメラXYZ座標およびスイング角度（H/V）のリアルタイム表示へと最適化しました。
+
+[v2.0.3 New Features & Improvements]
+- Geometric Source Framing & Auto Stereo Window (Auto View Match):
+  Architected an exact zero-clipping field of view (FOV) solver based on the true ML-Sharp camera origin (0, 0, 0) that perfectly fits any active window aspect ratio. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60) upon PLY import, guaranteeing that heads, feet, and edges are never cropped while delivering immediate, crisp stereoscopic depth.
+- Extended Zoom Ceiling up to 100.0x:
+  Expanded maximum zoom range across sliders, numeric inputs, trackpad pinches, and mouse scrolls from 50.0 to 100.0x, enabling deep telephoto magnification to inspect subtle disparities and intricate model details.
+- Smart Keyframe Selection Playback:
+  Selecting multiple keyframes (Shift/⌘ click) automatically morphs the toolbar's playback button into a dedicated "Play Selected" loop mode (▶⃝). Single selection retains individual motion previews while standard playback seamlessly loops the entire timeline.
+- Modernized Absolute Coordinates & Angle Readouts:
+  Refreshed coordinate displays to align naturally with the true origin (0, 0, 0) while tracking real-time horizontal and vertical swing angles with precision.
+
+--------------------------------------------------
+
+SplatStereo v2.0.2 リリースノート / Release Notes (2026.10.23)
+
+【v2.0.2 新機能・改善点】
+- 周辺拡張（Outpainting）の単方向拡張（上のみ／下のみ／左のみ／右のみ）の新規追加：
+  従来の「全体」「横のみ」「縦のみ」の3方向に加え、上下左右それぞれの単独方向（「上のみ」「下のみ」「左のみ」「右のみ」）へ画像を拡張できる機能を追加しました。構図に合わせて、空や天井を広げたい場合は「上のみ」、足元や床面を広げたい場合は「下のみ」、左右の空間を広げたい場合は「左のみ」「右のみ」を柔軟に選択可能です。
+- 非対称拡張に対応した元枠ガイドの描画刷新：
+  上下左右の単方向拡張時でも、プレビュー画面上の「元枠ガイド（水色点線）」が元画像の位置を正確に追従・オーバーレイ表示するようジオメトリ計算を最適化しました。
+- インスペクターおよび一括変換シートの拡張方向UIの最適化：
+  「全体・横のみ・縦のみ」（1行目）と「上のみ・下のみ・左のみ・右のみ」（2行目）の2段ボタンレイアウトを採用し、省スペースかつ直感的な操作感を実現しました。
+
+[v2.0.2 New Features & Improvements]
+- Directional Outpainting (Top Only, Bottom Only, Left Only, Right Only):
+  Expanded outpainting direction options from 3 to 7 modes by introducing single-direction extensions: Top Only, Bottom Only, Left Only, and Right Only. Users can now selectively extend only the desired side—such as expanding skies upward, flooring downward, or room bounds sideways.
+- Asymmetric Frame Guide Precision Rendering:
+  Updated guide overlay coordinate computation so the cyan dashed frame accurately outlines the original image rectangle during single-sided directional outpainting.
+- Refined Directional UI Controls:
+  Organized direction selectors into a neat, two-row button layout across both the inspector sidebar and batch conversion sheet for effortless toggling.
+
+--------------------------------------------------
+
 SplatStereo v2.0.1 リリースノート / Release Notes (2026.10.23)
 
 【v2.0.1 新機能・改善点】

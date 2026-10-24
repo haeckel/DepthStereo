@@ -633,62 +633,69 @@
             debugLog("[JS] AutoMatchSourceView bbox - center: " + JSON.stringify(center) + ", size: " + JSON.stringify(size));
             debugLog("[JS] AutoMatchSourceView bbox - min: " + JSON.stringify(bbox.min) + ", max: " + JSON.stringify(bbox.max));
             
-            // 2. ステレオ立体視と2D構図の両立（安定した基準スタンドオフ距離の採用）
-            // カメラを原点 (0, 0, 0) に置くと、左右の目の視差移動によって境界ガウシアンの側面（伸びた影・ゴミ）が
-            // 右目・左目に黒い巨大な板として突き刺さる破綻が発生します。
-            // そのため、カメラを基準距離 Z = -3.0 に配置し、FOV ズームによって元画像と同じ構図・サイズ感を実現します。
-            
-            const aspect = activeCamera.aspect || (window.innerWidth / window.innerHeight) || 1.0;
-            // 画面アスペクト比に応じた適切な FOV（Metal版と完全一致する基準 FOV = 35.0度、ケラレを排除し四隅まで画面を埋める）
-            let optimalFov = 35.0;
-            if (aspect >= 1.6) {
-                optimalFov = Math.round(45.0 / (aspect * 0.75));
-            } else if (aspect >= 0.95) {
-                optimalFov = 35.0;
+            // 2. 元画像構図の完全幾何学的復元（元画像カメラ位置 (0, 0, 0) と完全同一画角によるはみ出しゼロの構図再現）
+            const modelAspect = (size.y > 0.01) ? (size.x / size.y) : (aspect || 16.0 / 9.0);
+            const zFront = Math.max(0.2, bbox.min.z);
+            const zBack = Math.min(50.0, Math.max(zFront, bbox.max.z));
+            const zSubject = Math.min(zFront + 0.6, (zFront + zBack) * 0.5);
+
+            // ML-Sharp 基準焦点距離 fx = fy = W (元画像幅) に基づく完全画角復元
+            // 元画像の水平半画角 tan(fovx/2) = 0.5 (全水平画角 ≒ 53.13度)
+            // 元画像全体が画面内に100%収まり、上下左右がはみ出さない（Contain/Fit）よう計算
+            let optimalFovDeg;
+            if (aspect >= modelAspect) {
+                // 画面がモデルより横長: 垂直画角を元画像に完全一致させる（上下ピッタリ、左右に余白）
+                const halfTanY = 0.5 / modelAspect;
+                optimalFovDeg = 2.0 * Math.atan(halfTanY) * 180.0 / Math.PI;
             } else {
-                optimalFov = Math.round(Math.min(55.0, Math.max(35.0, 35.0 / aspect * 0.85)));
+                // 画面がモデルより縦長: 水平画角を元画像に完全一致させる（左右ピッタリ、上下に余白）
+                const halfTanY = 0.5 / aspect;
+                optimalFovDeg = 2.0 * Math.atan(halfTanY) * 180.0 / Math.PI;
             }
-            const clampedFov = Math.max(25.0, Math.min(75.0, optimalFov));
+            const clampedFov = Math.max(10.0, Math.min(100.0, Math.round(optimalFovDeg * 10) / 10));
             
             // カメラの FOV を更新
             activeCamera.fov = clampedFov;
             activeCamera.updateProjectionMatrix();
             if (activeControls) activeControls.targetFov = clampedFov;
             
-            // 3. カメラとターゲットを設定（基準配置: カメラ Z = -3.0, ターゲット Z = 0）
-            activeCamera.position.set(0, 0, -3.0);
-            activeControls.target.set(0, 0, 0);
+            // 3. カメラとターゲットを設定（元画像視点: カメラ (0, 0, 0), ターゲット (0, 0, zSubject)）
+            activeCamera.position.set(0, 0, 0);
+            activeControls.target.set(0, 0, zSubject);
             activeCamera.up.set(0, -1, 0);
             activeCamera.lookAt(activeControls.target);
             activeControls.update();
             
-            // ベース状態を確定（AFおよびスイング操作の基準距離 = 3.0）
-            window.baseDistance = 3.0;
+            // ベース状態を確定（AFおよびスイング操作の基準距離 = zSubject）
+            window.baseDistance = zSubject;
             if (!window.trueModelTarget) window.trueModelTarget = new THREE.Vector3();
-            window.trueModelTarget.set(0, 0, 0);
+            window.trueModelTarget.set(0, 0, zSubject);
             if (typeof RestoreTrueTarget === 'function') {
                 RestoreTrueTarget();
             }
+
+            // 4. ステレオウィンドウ（フォーカス）の自動整合
+            // SplatStereo のステレオ視差式 (dltx = 60 + focus + (depth - 30) * 2) において、
+            // ターゲット距離 (zSubject) で視差ゼロ（ピント合致）となる条件は dltx = 0。
+            // したがって focus = -60.0 - (depth - 30.0) * 2.0
+            const optimalFocus = -60.0 - (currentDepth - 30.0) * 2.0;
+            _updateParallax(optimalFocus, currentDepth);
             
-            debugLog("[JS] AutoMatchSourceView - Camera set to: pos=(0, 0, -3.0), target=(0, 0, 0), fov=" + clampedFov + " (aspect: " + aspect.toFixed(2) + ")");
+            debugLog("[JS] AutoMatchSourceView - Camera set to: pos=(0, 0, 0), target=(0, 0, " + zSubject.toFixed(2) + "), fov=" + clampedFov + ", focus=" + optimalFocus);
             
-            // 4. Swift へカメラパラメータと最適化FOVを書き戻す
+            // 5. Swift へカメラパラメータと最適化FOV・フォーカスを書き戻す
             if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
                 window.webkit.messageHandlers.paramUpdate.postMessage({
-                    cameraPosition: [0, 0, -3.0],
-                    cameraTarget: [0, 0, 0],
+                    cameraPosition: [0, 0, 0],
+                    cameraTarget: [0, 0, zSubject],
                     cameraUp: [0, -1, 0],
-                    cameraTheta: 0,
-                    cameraPhi: 0,
+                    cameraTheta: 180,
+                    cameraPhi: 90,
                     fov: clampedFov,
+                    focus: optimalFocus,
                     autoViewMatch: true
                 });
             }
-            
-            // 5. オートフォーカスも自動実行
-            setTimeout(function() {
-                CalculateCenterAutoFocus();
-            }, 100);
             
             stopTimer = 100;
             requestUpdate();

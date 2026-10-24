@@ -64,7 +64,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.1)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.3)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
@@ -73,6 +73,13 @@
                     <div class="highlight-box">
                         <strong>■ SHARP テクノロジー</strong>
                         <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ 最新バージョン (v2.0.3 / v2.0.2) の新機能・強化ポイント</strong>
+                        <p>・<strong>Auto View Match の幾何学的元画像完全復元 (v2.0.3)</strong>: ML-Sharp 生成モデルの真のカメラ原点 <code>(0, 0, 0)</code>、画面アスペクト比、画角（FOV）を厳密に計算し、元画像と完全一致する構図および人物にジャストミートするステレオウィンドウ（ゼロ視差面）を自動設定。<br>
+                        ・<strong>ズーム最大 100.0x 対応 (v2.0.3)</strong>: ズーム倍率の上限を 100.0x（FOV 0.5度）まで大幅緩和。遠景の超望遠構図や微細な被写体のステレオ調整が可能に。<br>
+                        ・<strong>キーフレーム「選択再生」スマート統合 (v2.0.3)</strong>: タイムラインで複数キーフレームを選択すると、再生ボタンが自動的に「選択再生（▶⃝）」に切り替わり、選択範囲内のみをループプレビュー。<br>
+                        ・<strong>方向指定アウトペイント (v2.0.2)</strong>: 「上のみ・下のみ・左のみ・右のみ」の単一方向拡張に対応し、拡張時にも正確な元画像位置を示す精密点線フレームガイド描画を搭載。</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
                         <strong>■ Apple Silicon Native Metal レンダラー [v2.0.1 最適化]</strong>

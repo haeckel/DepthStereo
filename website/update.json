@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.0.1",
-  "release_date": "2026/10/23",
+  "latest_version": "2.0.3",
+  "release_date": "2026/10/24",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.0.1 アップデート】\n・超高速バイナリ PLY リーダー（FastSplatPLYReader）を新搭載。1,800万点の大規模モデルでも数秒で高速ロード完了（従来比50〜100倍高速化）。\n・アニメーション再生時の GPU サブサンプリングとソート最適化により、超大規模モデルでも 30+ FPS の極めて滑らかなプレビュー再生を実現。\n・基準画角（FOV）を 35.0度に統一し、周辺部の円形ケラレ（黒い欠け）を完全解消。正方形やアナグリフ表示でも四隅いっぱいまで美しく描画。\n・Metal レンダラーの操作性・座標系・イージング（全9種）・カメラシェイク・モーションプリセットを WebGL 版と完全統合。\n・光源方向の二重ビュー変換修正、sRGB カラーパイプライン統一、ポートレート垂直クリッピング解消、空間写真の計算整合、動画書き出しの安定性向上。",
-    "en": "[SplatStereo 2.0.1 Update]\n- Introduced ultra-fast binary PLY parser (FastSplatPLYReader), loading 18M+ point models in seconds (50-100x speedup).\n- Added adaptive GPU subsampling and sort optimization for silky-smooth 30+ FPS animation playback even on massive point clouds.\n- Unified base FOV to 35.0° across Metal and WebGL, completely eliminating circular edge vignetting in 1:1 square and anaglyph views.\n- Fully aligned Metal interaction, coordinate systems, 9 easing modes, camera shake, and motion presets with WebGL.\n- Fixed double view transform on light direction, unified sRGB pipeline, eliminated portrait photo clipping, aligned Spatial Photo baseline/FOV, and improved video export stability."
+    "ja": "【SplatStereo 2.0.3 アップデート】\n・Auto View Match の幾何学的元画像完全復元：ML-Sharp 生成モデルの真のカメラ原点・画面比率・画角（FOV）を厳密に計算し、元画像と完全一致する構図および最適なステレオウィンドウ（ゼロ視差面）を自動設定。\n・ズーム範囲を最大 100.0x（FOV 0.5度）まで大幅拡張。遠景や細部の超望遠構図、微細なステレオ調整が可能に。\n・キーフレーム選択再生のスマート統合：タイムラインで複数キーフレームを選択すると、再生ボタンが自動的に「選択再生」に切り替わり、選択範囲内のみをループプレビュー可能に。\n・方向指定アウトペイント機能：上下左右の単一方向のみの拡張（上のみで空を広げる、下のみで床を追加するなど）に対応し、精密な点線フレームガイド描画を実装。",
+    "en": "[SplatStereo 2.0.3 Update]\n- Geometric Source Framing in Auto View Match: Strictly recovers the true camera origin, aspect ratio, and FOV for ML-Sharp models, achieving pixel-perfect framing match with the original source image and automatically optimizing the stereo window.\n- Expanded Zoom Range up to 100.0x (FOV 0.5°): Greatly enhanced zoom capabilities for super-telephoto framing and fine-grained stereo adjustments on distant details.\n- Smart Keyframe Selection Playback: Selecting multiple keyframes on the timeline automatically switches the play button to selection loop preview.\n- Directional Outpainting & Guide Overlays: Added single-direction extension modes (Top Only, Bottom Only, Left Only, Right Only) with high-precision dashed guide overlays."
   },
   "minimum_supported_version": "1.0.0"
 }

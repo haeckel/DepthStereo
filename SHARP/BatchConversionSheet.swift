@@ -224,6 +224,10 @@ struct BatchConversionSheet: View {
                             switch settings.outpaintDirection {
                             case 1: return "\(String(localized: "outpaint_dir_h_short")) \(pct)"
                             case 2: return "\(String(localized: "outpaint_dir_v_short")) \(pct)"
+                            case 3: return "\(String(localized: "outpaint_dir_top_short")) \(pct)"
+                            case 4: return "\(String(localized: "outpaint_dir_bottom_short")) \(pct)"
+                            case 5: return "\(String(localized: "outpaint_dir_left_short")) \(pct)"
+                            case 6: return "\(String(localized: "outpaint_dir_right_short")) \(pct)"
                             default: return pct
                             }
                         }
@@ -377,19 +381,40 @@ struct BatchConversionSheet: View {
                         }
                     }
                     
-                    // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ）とマージンスライダーを表示
+                    // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ・上下左右）とマージンスライダーを表示
                     if settings.outpaintAspectTarget == 0 {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text("outpaint_direction_label")
                                 .appSystemFont(size: 12, weight: .bold)
                                 .foregroundColor(.secondary)
                             
-                            Picker("", selection: $settings.outpaintDirection) {
-                                Text("outpaint_direction_both").tag(0)
-                                Text("outpaint_direction_horizontal").tag(1)
-                                Text("outpaint_direction_vertical").tag(2)
+                            VStack(spacing: 4) {
+                                HStack(spacing: 4) {
+                                    DirectionButton(titleKey: "outpaint_direction_both", isSelected: settings.outpaintDirection == 0) {
+                                        settings.outpaintDirection = 0
+                                    }
+                                    DirectionButton(titleKey: "outpaint_direction_horizontal", isSelected: settings.outpaintDirection == 1) {
+                                        settings.outpaintDirection = 1
+                                    }
+                                    DirectionButton(titleKey: "outpaint_direction_vertical", isSelected: settings.outpaintDirection == 2) {
+                                        settings.outpaintDirection = 2
+                                    }
+                                }
+                                HStack(spacing: 4) {
+                                    DirectionButton(titleKey: "outpaint_direction_top", isSelected: settings.outpaintDirection == 3) {
+                                        settings.outpaintDirection = 3
+                                    }
+                                    DirectionButton(titleKey: "outpaint_direction_bottom", isSelected: settings.outpaintDirection == 4) {
+                                        settings.outpaintDirection = 4
+                                    }
+                                    DirectionButton(titleKey: "outpaint_direction_left", isSelected: settings.outpaintDirection == 5) {
+                                        settings.outpaintDirection = 5
+                                    }
+                                    DirectionButton(titleKey: "outpaint_direction_right", isSelected: settings.outpaintDirection == 6) {
+                                        settings.outpaintDirection = 6
+                                    }
+                                }
                             }
-                            .pickerStyle(.segmented)
                         }
                         
                         HStack(spacing: 12) {

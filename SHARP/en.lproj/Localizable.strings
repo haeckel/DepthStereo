@@ -438,8 +438,16 @@
 "outpaint_direction_both" = "All";
 "outpaint_direction_horizontal" = "Horizontal";
 "outpaint_direction_vertical" = "Vertical";
+"outpaint_direction_top" = "Top Only";
+"outpaint_direction_bottom" = "Bottom Only";
+"outpaint_direction_left" = "Left Only";
+"outpaint_direction_right" = "Right Only";
 "outpaint_dir_h_short" = "H";
 "outpaint_dir_v_short" = "V";
+"outpaint_dir_top_short" = "Top";
+"outpaint_dir_bottom_short" = "Btm";
+"outpaint_dir_left_short" = "Left";
+"outpaint_dir_right_short" = "Right";
 "outpaint_margin_label" = "Margin:";
 "outpaint_extra_margin_label" = "Extra Margin:";
 "outpaint_aspect_original" = "Original";

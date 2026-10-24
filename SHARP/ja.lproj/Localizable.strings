@@ -438,8 +438,16 @@
 "outpaint_direction_both" = "全体";
 "outpaint_direction_horizontal" = "横のみ";
 "outpaint_direction_vertical" = "縦のみ";
+"outpaint_direction_top" = "上のみ";
+"outpaint_direction_bottom" = "下のみ";
+"outpaint_direction_left" = "左のみ";
+"outpaint_direction_right" = "右のみ";
 "outpaint_dir_h_short" = "横";
 "outpaint_dir_v_short" = "縦";
+"outpaint_dir_top_short" = "上";
+"outpaint_dir_bottom_short" = "下";
+"outpaint_dir_left_short" = "左";
+"outpaint_dir_right_short" = "右";
 "outpaint_margin_label" = "拡張幅:";
 "outpaint_extra_margin_label" = "追加マージン:";
 "outpaint_aspect_original" = "元比率";

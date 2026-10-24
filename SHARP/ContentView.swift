@@ -473,6 +473,7 @@ struct ContentView: View {
     @State fileprivate var isShowingNoKeyframesAlert = false
     @State fileprivate var hasAutoCapturedInitial = false
     @State fileprivate var isWaitingForInitialCapture = false
+    @State fileprivate var hasInitializedOnLaunch = false
     @State fileprivate var pendingAction: PendingProjectAction? = nil
     
     enum PendingProjectAction {
@@ -1421,16 +1422,27 @@ struct ContentView: View {
                     
                     // Zone 3: Viewing Controls
                     ControlGroup {
-                        Button(action: previewSelectedKeyframe) {
-                            Label("toolbar_playback_selected_short", systemImage: "play.circle")
+                        let isMultiSelected = selectedBookmarkIds.count >= 2
+                        Button(action: {
+                            if !isPreviewing {
+                                if isMultiSelected {
+                                    previewSelectedKeyframe()
+                                } else {
+                                    togglePreview()
+                                }
+                            }
+                        }) {
+                            if isMultiSelected {
+                                Label("toolbar_playback_selected_short", systemImage: "play.circle.fill")
+                            } else {
+                                Label("toolbar_playback_short", systemImage: "play.fill")
+                            }
                         }
-                        .customTooltip(String(localized: "menu_preview_selected") + " (⇧⌘P)")
-                        .disabled(!isShowingPLYPreview || bookmarks.isEmpty || selectedBookmarkId == nil || settings.isModelFileMissing)
-
-                        Button(action: { if !isPreviewing { togglePreview() } }) {
-                            Label("toolbar_playback_short", systemImage: "play.fill")
-                        }
-                        .customTooltip(String(localized: "toolbar_playback") + " (⌘P)")
+                        .customTooltip(
+                            isMultiSelected
+                                ? (String(localized: "menu_preview_selected") + " (⌘P)")
+                                : (String(localized: "toolbar_playback") + " (⌘P)")
+                        )
                         .disabled(isPreviewing || !isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
 
                         Button(action: { stopPreview() }) {
@@ -2152,6 +2164,12 @@ struct ContentView: View {
             if bookmarks.isEmpty {
                 isShowingNoKeyframesAlert = true
             } else {
+                // If multiple keyframes are selected, preview the selected range
+                if selectedBookmarkIds.count >= 2 {
+                    previewSelectedKeyframe()
+                    return
+                }
+                
                 // Force reset to the first keyframe for full sequence playback
                 if let firstBookmark = bookmarks.first {
                     if bookmarks.count == 1 {
@@ -2553,72 +2571,120 @@ struct ContentView: View {
         }
     }
     
-    private func newProject() {
+    fileprivate func resetProjectAndSettingsToDefaults(unloadModel: Bool) {
+        // 1. マウス操作・カメラ視点・モデル変位のリセット
         cameraX = 0.0
         cameraY = 0.0
         cameraZ = 0.0
         cameraTheta = 180.0
         cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+        exportSwingPivot = 0.0
         
-        settings.focus = 0.0
-        settings.depth = 30.0
-        settings.roll = 0.0
-        settings.isSwapped = false
-        settings.bgMode = 0
-        settings.stereoMode = 4
-        settings.displayMode = 0
-        settings.stereoBorderSize = 2.0
-        settings.stereoBorderColor = "#000000FF"
-        settings.fov = 35.0
         settings.modelOffset = 0.0
         settings.modelOffsetX = 0.0
         settings.modelOffsetY = 0.0
         settings.modelScale = 1.0
+        
+        // 2. サイドバー表示設定 (Display)
+        settings.stereoMode = 4
+        settings.displayMode = 0
+        settings.focus = 0.0
+        settings.depth = 30.0
+        settings.fov = 35.0
+        settings.roll = 0.0
+        settings.isSwapped = false
+        settings.isHalfSBS = false
+        settings.stereoBorderSize = 2.0
+        settings.stereoBorderColor = "#000000FF"
+        settings.bgMode = 0
         settings.backgroundColor = "#000000FF"
         settings.backgroundColorBottom = "#333333FF"
+        
+        // 3. サイドバーライティング・画像調整設定 (Lighting & Adjustments)
         settings.lightingEnabled = false
         settings.lightAzimuth = 45.0
         settings.lightElevation = 50.0
         settings.lightIntensity = 2.10
         settings.ambientIntensity = 2.20
         settings.shadowContrast = 2.0
+        settings.restoreBlackPointEnabled = false
         settings.restoreBlackPoint = 0.0
         settings.brightness = 0.0
         settings.contrast = 0.0
-        resetViewer()
-        settings.currentProjectPath = nil
-        DispatchQueue.main.async {
-            self.settings.isDirty = false
-        }
         
+        // 4. 周辺拡張 (Outpainting) 設定
+        settings.outpaintMode = 0
+        settings.outpaintDirection = 0
+        settings.outpaintAspectTarget = 0
+        settings.outpaintMargin = 0.15
+        
+        // 5. キーフレーム・ブックマーク状態
         bookmarks = []
         selectedBookmarkId = nil
         selectedBookmarkIds = []
         updatingBookmarkId = nil
         draggedBookmark = nil
         editingBookmarkId = nil
+        previewPreselectedBookmarkId = nil
+        previewPreselectedBookmarkIds = []
+        jumpToBookmark = nil
+        lastJumpedBookmarkId = nil
+        flashBookmarkId = nil
         
         isSmoothTransition = true
         isPlayContinuously = true
         isLoopSequence = true
         playbackSpeed = 1.0
         
+        // 6. モーション・書き出し設定 (Motion & Export)
+        exportPreset = "bookmark"
+        exportOrbitAngle = 20.0
+        exportOrbitDirection = 1.0
+        exportMoveAmount = 1.0
+        exportMoveAxis = "horizontal"
+        exportRepeats = 1
+        exportUseShake = false
+        exportShakeSpeed = 5
+        exportShakeAmount = 0.5
+        
         exportFPS = 30
         exportResolution = "720p"
         exportDuration = 5.0
-        exportPreset = "bookmark"
         useFrameDrop = false
         exportFrameDrop = 6
+        exportSpatialVideo = false
+        exportSpatialPhoto = false
+        exportPortraitPhoto = false
+        imageExportResolution = "2160p"
         
+        // 7. 再生・自動保存・Undoフラグ
         hasAutoCapturedInitial = false
         isWaitingForInitialCapture = false
         autoSaveEnabled = false
+        wasActuallyInteracted = false
+        initialSliderValues = [:]
         
         if isPreviewing {
             previewTimer?.invalidate()
             previewTimer = nil
             isPreviewing = false
         }
+        
+        // 8. モデルのアンロード処理 (新規プロジェクト時)
+        if unloadModel {
+            resetViewer()
+            settings.isModelLoaded = false
+            settings.currentProjectPath = nil
+            missingPLYPath = nil
+        }
+        
+        DispatchQueue.main.async {
+            self.settings.isDirty = false
+        }
+    }
+    
+    private func newProject() {
+        resetProjectAndSettingsToDefaults(unloadModel: true)
     }
     
     fileprivate func saveProject() {
@@ -2816,7 +2882,7 @@ struct ContentView: View {
         }
     }
     
-    private func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
+    fileprivate func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
         let isImage = ["png", "jpg", "jpeg", "heic", "webp"].contains(ext)
@@ -2833,60 +2899,7 @@ struct ContentView: View {
                 self.isShowingPLYPreview = true
                 self.settings.isModelLoaded = true
                 if shouldReset {
-                    self.settings.stereoMode = 4
-                    self.settings.focus = 0.0
-                    self.settings.depth = 30.0
-                    self.settings.roll = 0.0
-                    self.settings.isSwapped = false
-                    self.settings.bgMode = 0
-                    self.settings.displayMode = 0
-                    self.settings.stereoBorderSize = 2.0
-                    self.settings.stereoBorderColor = "#000000FF"
-                    self.settings.fov = 35.0
-                    self.settings.modelOffset = 0.0
-                    self.settings.modelOffsetX = 0.0
-                    self.settings.modelOffsetY = 0.0
-                    self.settings.modelScale = 1.0
-                    self.settings.backgroundColor = "#000000FF"
-                    self.settings.backgroundColorBottom = "#333333FF"
-                    self.settings.lightingEnabled = false
-                    self.settings.lightAzimuth = 45.0
-                    self.settings.lightElevation = 50.0
-                    self.settings.lightIntensity = 0.45
-                    self.settings.ambientIntensity = 1.60
-                    self.settings.shadowContrast = 2.0
-                    self.settings.restoreBlackPoint = 0.0
-                    self.settings.brightness = 0.0
-                    self.settings.contrast = 0.0
-                    
-                    self.bookmarks = []
-                    self.selectedBookmarkId = nil
-                    self.selectedBookmarkIds = []
-                    self.updatingBookmarkId = nil
-                    self.draggedBookmark = nil
-                    self.editingBookmarkId = nil
-                    
-                    self.isSmoothTransition = true
-                    self.isPlayContinuously = true
-                    self.isLoopSequence = true
-                    self.playbackSpeed = 1.0
-                    
-                    self.exportFPS = 30
-                    self.exportResolution = "720p"
-                    self.exportDuration = 5.0
-                    self.exportPreset = "bookmark"
-                    self.useFrameDrop = false
-                    self.exportFrameDrop = 6
-                    
-                    self.hasAutoCapturedInitial = false
-                    self.isWaitingForInitialCapture = false
-                    self.autoSaveEnabled = false
-                    
-                    if self.isPreviewing {
-                        self.previewTimer?.invalidate()
-                        self.previewTimer = nil
-                        self.isPreviewing = false
-                    }
+                    self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
             } else if isImage {
                 // 1. ドラッグIPCから脱出するため非同期化し、まず画像URLを確定させる
@@ -3109,8 +3122,8 @@ struct AIGenerationSheet: View {
                                         
                                         let rw = CGFloat(res.originalWidth) / expW
                                         let rh = CGFloat(res.originalHeight) / expH
-                                        let rx = CGFloat(res.padX) / expW
-                                        let ry = CGFloat(res.padY) / expH
+                                        let rx = CGFloat(res.padLeft) / expW
+                                        let ry = CGFloat(res.padTop) / expH
                                         
                                         let guideW = actualW * rw
                                         let guideH = actualH * rh
@@ -3277,6 +3290,10 @@ struct AIGenerationSheet: View {
                                     switch settings.outpaintDirection {
                                     case 1: return "\(String(localized: "outpaint_dir_h_short")) \(pct)"
                                     case 2: return "\(String(localized: "outpaint_dir_v_short")) \(pct)"
+                                    case 3: return "\(String(localized: "outpaint_dir_top_short")) \(pct)"
+                                    case 4: return "\(String(localized: "outpaint_dir_bottom_short")) \(pct)"
+                                    case 5: return "\(String(localized: "outpaint_dir_left_short")) \(pct)"
+                                    case 6: return "\(String(localized: "outpaint_dir_right_short")) \(pct)"
                                     default: return pct
                                     }
                                 }
@@ -3430,19 +3447,40 @@ struct AIGenerationSheet: View {
                                 }
                             }
                             
-                            // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ）とマージンスライダーを表示
+                            // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ・上下左右）とマージンスライダーを表示
                             if settings.outpaintAspectTarget == 0 {
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 6) {
                                     Text("outpaint_direction_label")
                                         .font(.system(size: 11, design: .rounded).bold())
                                         .foregroundColor(.secondary)
                                     
-                                    Picker("", selection: $settings.outpaintDirection) {
-                                        Text("outpaint_direction_both").tag(0)
-                                        Text("outpaint_direction_horizontal").tag(1)
-                                        Text("outpaint_direction_vertical").tag(2)
+                                    VStack(spacing: 4) {
+                                        HStack(spacing: 4) {
+                                            DirectionButton(titleKey: "outpaint_direction_both", isSelected: settings.outpaintDirection == 0) {
+                                                settings.outpaintDirection = 0
+                                            }
+                                            DirectionButton(titleKey: "outpaint_direction_horizontal", isSelected: settings.outpaintDirection == 1) {
+                                                settings.outpaintDirection = 1
+                                            }
+                                            DirectionButton(titleKey: "outpaint_direction_vertical", isSelected: settings.outpaintDirection == 2) {
+                                                settings.outpaintDirection = 2
+                                            }
+                                        }
+                                        HStack(spacing: 4) {
+                                            DirectionButton(titleKey: "outpaint_direction_top", isSelected: settings.outpaintDirection == 3) {
+                                                settings.outpaintDirection = 3
+                                            }
+                                            DirectionButton(titleKey: "outpaint_direction_bottom", isSelected: settings.outpaintDirection == 4) {
+                                                settings.outpaintDirection = 4
+                                            }
+                                            DirectionButton(titleKey: "outpaint_direction_left", isSelected: settings.outpaintDirection == 5) {
+                                                settings.outpaintDirection = 5
+                                            }
+                                            DirectionButton(titleKey: "outpaint_direction_right", isSelected: settings.outpaintDirection == 6) {
+                                                settings.outpaintDirection = 6
+                                            }
+                                        }
                                     }
-                                    .pickerStyle(.segmented)
                                 }
                                 
                                 HStack(spacing: 8) {
@@ -3865,10 +3903,7 @@ extension View {
                 parent.$droppedImageURL.wrappedValue = nil
             }) {
                 AIGenerationSheet(runner: parent.runner, inputImageURL: parent.$droppedImageURL) { url in
-                    parent.settings.isModelLoading = true
-                    parent.$outputPLYURL.wrappedValue = url
-                    parent.$isShowingPLYPreview.wrappedValue = true
-                    parent.settings.stereoMode = 4
+                    parent.processDroppedURL(url, shouldReset: true)
                 }
             }
             .sheet(isPresented: parent.$isShowingBatchSheet) {
@@ -3904,8 +3939,26 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExport"))) { _ in parent.startVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportSelected"))) { _ in parent.startSelectedVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in parent.zoomInSignal = true }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomOut"))) { _ in parent.zoomOutSignal = true }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in
+                if parent.settings.useMetalRenderer {
+                    let currentMag = 50.0 / max(0.1, parent.settings.fov)
+                    let newMag = min(100.0, currentMag * 1.1)
+                    parent.settings.fov = 50.0 / max(0.1, newMag)
+                    parent.syncSelectedKeyframeFromGlobalSettings()
+                } else {
+                    parent.zoomInSignal = true
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomOut"))) { _ in
+                if parent.settings.useMetalRenderer {
+                    let currentMag = 50.0 / max(0.1, parent.settings.fov)
+                    let newMag = max(0.5, currentMag / 1.1)
+                    parent.settings.fov = 50.0 / max(0.1, newMag)
+                    parent.syncSelectedKeyframeFromGlobalSettings()
+                } else {
+                    parent.zoomOutSignal = true
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleFullScreen"))) { _ in
                 parent.toggleFullScreen()
             }
@@ -4082,6 +4135,12 @@ extension View {
                 parent.handleUnsavedChanges(before: .quit)
             }
             .onAppear {
+                if !parent.hasInitializedOnLaunch {
+                    parent.hasInitializedOnLaunch = true
+                    if !parent.settings.isModelLoaded && parent.outputPLYURL == nil {
+                        parent.resetProjectAndSettingsToDefaults(unloadModel: true)
+                    }
+                }
                 if parent.updateManager.updateAvailable {
                     parent.isShowingUpdateSheet = true
                 }
@@ -4983,9 +5042,9 @@ extension ContentView {
                                 settings.modelScale = 1.0
                                 settings.roll = 0.0
                                 cameraTheta = 180.0
-                                cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
-                                syncSelectedKeyframeFromGlobalSettings()
+                                cameraPhi = 90.0
                                 autoViewMatchSignal += 1
+                                syncSelectedKeyframeFromGlobalSettings()
                             }) {
                                 HStack(spacing: 4) {
                                     Image(systemName: "camera.viewfinder")
@@ -5113,14 +5172,14 @@ extension ContentView {
                                     NumericInput(value: Binding(
                                         get: { magnification },
                                         set: { settings.fov = 50.0 / max(0.1, $0) }
-                                    ), range: 0.5...50.0, format: "%.1f") {
+                                    ), range: 0.5...100.0, format: "%.1f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
                                 Slider(value: Binding(
                                     get: { magnification },
                                     set: { settings.fov = 50.0 / max(0.1, $0) }
-                                ), in: 0.5...50.0, onEditingChanged: { editing in
+                                ), in: 0.5...100.0, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "fov", value: settings.fov) }
                                     else { 
                                         endSliderUndo(for: "fov", property: \.fov)
@@ -5490,8 +5549,8 @@ extension ContentView {
                             .padding(.bottom, 2)
                         
                         let displayX = cameraX
-                        let displayY = cameraY - 0.10
-                        let displayZ = cameraZ + 3.00
+                        let displayY = abs(cameraY - 0.10) < 0.001 ? 0.0 : cameraY
+                        let displayZ = (cameraZ < -1.5) ? (cameraZ + 3.00) : cameraZ
                         
                         let displayH: Double = {
                             var h = cameraTheta - 180.0
@@ -5501,7 +5560,7 @@ extension ContentView {
                         }()
                         
                         let displayV: Double = {
-                            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                            let initialPhi = abs(cameraPhi - 90.0) < 3.0 ? 90.0 : (acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi)
                             return cameraPhi - initialPhi
                         }()
                         
@@ -6973,7 +7032,7 @@ extension ContentView {
         let bookmarksForMetal: [Bookmark] = {
             if isIndividualExportMode {
                 let selected = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
-                if selected.count > 1 {
+                if !selected.isEmpty {
                     return selected
                 }
             }
@@ -7472,6 +7531,43 @@ struct PolarizedGlassesView: View {
                 .frame(width: 2, height: 6)
         }
         .frame(width: 38, height: 18)
+    }
+}
+
+struct DirectionButton: View {
+    let titleKey: String
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(titleKey))
+                .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
+                .foregroundColor(isSelected ? .white : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity)
+                .frame(height: 25)
+                .background {
+                    if isSelected {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .shadow(color: Color.brightBlue.opacity(0.3), radius: 2, x: 0, y: 1)
+                    } else {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
+                    }
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(isSelected ? Color.brightBlue : Color.clear, lineWidth: 1.0)
+                }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }
 

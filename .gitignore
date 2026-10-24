@@ -54,3 +54,4 @@ docs/*レポート.md
 *.heic
 *.mov
 test_assets/
+test/
