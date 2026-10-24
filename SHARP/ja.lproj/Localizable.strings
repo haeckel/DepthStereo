@@ -471,6 +471,9 @@
 "outpaint_save_2d_btn" = "拡張2D画像を保存...";
 "outpaint_generating_preview" = "周辺拡張2D画像を生成中...";
 "outpaint_ready_badge" = "この周辺拡張2D画像を元画像として3DGS(.ply)を生成します";
+"btn_expand_image" = "画像拡張";
+"btn_expanding_image" = "画像拡張中...";
+"outpaint_hint_press_expand" = "設定完了後、「画像拡張」ボタンを押してプレビューを生成してください";
 
 /* Camera View Controls */
 "btn_reset_source_view" = "元画像ビューに戻す";

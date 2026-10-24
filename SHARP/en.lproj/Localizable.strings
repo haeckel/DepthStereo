@@ -471,6 +471,9 @@
 "outpaint_save_2d_btn" = "Save 2D Image...";
 "outpaint_generating_preview" = "Generating 2D outpaint preview...";
 "outpaint_ready_badge" = "3DGS (.ply) will be generated from this expanded 2D image";
+"btn_expand_image" = "Expand Image";
+"btn_expanding_image" = "Expanding Image...";
+"outpaint_hint_press_expand" = "Configure settings and click 'Expand Image' to generate preview.";
 
 /* Camera View Controls */
 "btn_reset_source_view" = "Reset to Source View";

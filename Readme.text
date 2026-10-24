@@ -7,6 +7,8 @@ SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
   スライダー・数値入力・トラックパッドスクロールおよびピンチ操作すべてにおいて、ズーム最大値を従来の 50.0 から 100.0 へと拡張しました。細部の視差や被写体のディテール確認を極限まで拡大して行えます。
 - キーフレーム「選択再生」のスマート統合：
   タイムライン上でキーフレームを複数選択（Shift / ⌘ クリック）するだけで、ツールバーの再生ボタンが自動的に「選択再生（▶⃝）」へと切り替わり、選択された範囲のみを瞬時にループプレビュー可能になりました。通常時は全シーケンスをループ再生し、単一選択時のMetalモーションプレビューにも完全対応。ツールバーのシンプルさと高機能を両立しました。
+- 高精細AI周辺拡張の2ステップ生成ワークフロー（画像拡張 ➔ 3DGS生成）：
+  高精細AI(SD)タブ選択時やアスペクト比・方向・マージン変更時に自動推論が走る問題を解消。各種設定をじっくり行った後、下部の「画像拡張」ボタンをクリックして2Dプレビューを生成し、完了後にボタンが「3DGS生成」に復帰して3DGS化を実行する安心・確実な操作体系へと刷新しました。設定を再変更した際も自動で未拡張状態に戻り、古いプレビューのまま生成されるミスを未然に防ぎます。
 - 絶対座標表示およびスイング角度トラッキングの刷新：
   カメラ原点 (0, 0, 0) に対応した直感的かつ精密なカメラXYZ座標およびスイング角度（H/V）のリアルタイム表示へと最適化しました。
 
@@ -17,6 +19,8 @@ SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
   Expanded maximum zoom range across sliders, numeric inputs, trackpad pinches, and mouse scrolls from 50.0 to 100.0x, enabling deep telephoto magnification to inspect subtle disparities and intricate model details.
 - Smart Keyframe Selection Playback:
   Selecting multiple keyframes (Shift/⌘ click) automatically morphs the toolbar's playback button into a dedicated "Play Selected" loop mode (▶⃝). Single selection retains individual motion previews while standard playback seamlessly loops the entire timeline.
+- Two-Step Generative Workflow for AI Outpainting (Expand Image ➔ Generate 3DGS):
+  Eliminated unwanted automatic inference when switching to the High-Precision AI (SD) tab or adjusting parameters. Users can now freely customize aspect ratio, direction, and margin first, then click "Expand Image" to synthesize the 2D preview. Upon completion, the button switches back to "Generate 3DGS". Modifying any setting automatically reverts the state to prevent accidental generation with outdated previews.
 - Modernized Absolute Coordinates & Angle Readouts:
   Refreshed coordinate displays to align naturally with the true origin (0, 0, 0) while tracking real-time horizontal and vertical swing angles with precision.
 

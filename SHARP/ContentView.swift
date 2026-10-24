@@ -2969,37 +2969,36 @@ struct AIGenerationSheet: View {
             if !runner.isModelLoaded && !settings.isAIModelInstalled {
                 loadModel()
             }
-            refreshOutpaintPreview()
         }
         .onDisappear {
-            outpaintPreviewTask?.cancel()
+            cancelOutpaintPreview()
         }
         .onChange(of: inputImageURL) { _, _ in
-            refreshOutpaintPreview()
+            clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintMode) { _, newMode in
             if newMode != 0 {
                 previewModeTab = 1
             }
-            refreshOutpaintPreview()
+            clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintMargin) { _, _ in
-            refreshOutpaintPreview()
+            clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintDirection) { _, _ in
-            refreshOutpaintPreview()
+            clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintAspectTarget) { _, _ in
-            refreshOutpaintPreview()
+            clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintCustomWidth) { _, _ in
             if settings.outpaintAspectTarget == 5 {
-                refreshOutpaintPreview()
+                clearOutpaintPreview()
             }
         }
         .onChange(of: settings.outpaintCustomHeight) { _, _ in
             if settings.outpaintAspectTarget == 5 {
-                refreshOutpaintPreview()
+                clearOutpaintPreview()
             }
         }
     }
@@ -3059,7 +3058,7 @@ struct AIGenerationSheet: View {
             
             if let imageURL = inputImageURL, let origImage = NSImage(contentsOf: imageURL) {
                 VStack(spacing: 10) {
-                    if settings.outpaintMode != 0 {
+                    if settings.outpaintMode != 0 && outpaintPreviewResult != nil {
                         HStack(spacing: 10) {
                             Picker("", selection: $previewModeTab) {
                                 Text("outpaint_preview_tab_expanded").tag(1)
@@ -3077,14 +3076,12 @@ struct AIGenerationSheet: View {
                             
                             Spacer()
                             
-                            if outpaintPreviewResult != nil {
-                                Button(action: saveOutpainted2DImage) {
-                                    Label("outpaint_save_2d_btn", systemImage: "square.and.arrow.down")
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                            Button(action: saveOutpainted2DImage) {
+                                Label("outpaint_save_2d_btn", systemImage: "square.and.arrow.down")
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
                             }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
                     }
                     
@@ -3181,17 +3178,30 @@ struct AIGenerationSheet: View {
                     
                     // 下部：ステータスバッジ ＆ 画像変更ボタン
                     HStack {
-                        if settings.outpaintMode != 0 && outpaintPreviewResult != nil && !isGeneratingOutpaintPreview {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .foregroundColor(.blue)
-                                Text("outpaint_ready_badge")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                    .foregroundColor(.blue)
+                        if settings.outpaintMode != 0 && !isGeneratingOutpaintPreview {
+                            if outpaintPreviewResult != nil {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundColor(.blue)
+                                    Text("outpaint_ready_badge")
+                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                        .foregroundColor(.blue)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color.blue.opacity(0.1)))
+                            } else {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "info.circle.fill")
+                                        .foregroundColor(.orange)
+                                    Text("outpaint_hint_press_expand")
+                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                        .foregroundColor(.secondary)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color.orange.opacity(0.08)))
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(Color.blue.opacity(0.1)))
                         }
                         
                         Spacer()
@@ -3586,6 +3596,9 @@ struct AIGenerationSheet: View {
     
     private var footerSection: some View {
         VStack(spacing: 10) {
+            let isOutpaintModeActive = settings.outpaintMode != 0
+            let needsOutpaint = isOutpaintModeActive && outpaintPreviewResult == nil
+            
             if runner.isProcessing {
                 VStack(spacing: 6) {
                     ProgressView(value: 0.5)
@@ -3616,18 +3629,63 @@ struct AIGenerationSheet: View {
                     .buttonStyle(.plain)
                     .padding(.top, 2)
                 }
+            } else if isGeneratingOutpaintPreview {
+                VStack(spacing: 6) {
+                    ProgressView(value: 0.5)
+                        .progressViewStyle(.linear)
+                        .tint(Color(red: 0.6, green: 0.35, blue: 0.95))
+                    
+                    Text("outpaint_generating_preview")
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundColor(Color(red: 0.6, green: 0.35, blue: 0.95))
+                        .italic()
+                        .lineLimit(1)
+                    
+                    Button(action: cancelOutpaintPreview) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "xmark.circle.fill")
+                            Text("cancel_button")
+                        }
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundColor(.red)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
+                }
             }
             
-            let isButtonDisabled = runner.isProcessing || isGeneratingOutpaintPreview || inputImageURL == nil || settings.modelPath.isEmpty
+            let isButtonDisabled: Bool = {
+                if runner.isProcessing || isGeneratingOutpaintPreview || inputImageURL == nil {
+                    return true
+                }
+                if needsOutpaint {
+                    return false
+                }
+                return settings.modelPath.isEmpty
+            }()
             
-            Button(action: runInference) {
+            Button(action: {
+                if needsOutpaint {
+                    startOutpaintPreview()
+                } else {
+                    runInference()
+                }
+            }) {
                 ZStack {
                     if !isButtonDisabled {
-                        LinearGradient(
-                            colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                        if needsOutpaint {
+                            LinearGradient(
+                                colors: [Color.blue, Color(red: 0.55, green: 0.35, blue: 0.95)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        } else {
+                            LinearGradient(
+                                colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        }
                     } else {
                         Color.secondary.opacity(0.2)
                     }
@@ -3635,9 +3693,20 @@ struct AIGenerationSheet: View {
                     HStack(spacing: 8) {
                         if runner.isProcessing || isGeneratingOutpaintPreview {
                             ProgressView().controlSize(.small).brightness(1.0)
+                        } else if needsOutpaint {
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(isButtonDisabled ? .secondary : .white)
                         }
                         
-                        Text(runner.isProcessing ? "processing" : "generate_button")
+                        let buttonTextKey: String = {
+                            if runner.isProcessing { return "processing" }
+                            if isGeneratingOutpaintPreview { return "btn_expanding_image" }
+                            if needsOutpaint { return "btn_expand_image" }
+                            return "generate_button"
+                        }()
+                        
+                        Text(LocalizedStringKey(buttonTextKey))
                             .font(.system(.subheadline, design: .rounded).bold())
                             .foregroundColor(isButtonDisabled ? .secondary : .white)
                     }
@@ -3645,7 +3714,7 @@ struct AIGenerationSheet: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
                 .cornerRadius(10)
-                .shadow(color: isButtonDisabled ? .clear : Color.blue.opacity(0.3), radius: 6, x: 0, y: 3)
+                .shadow(color: isButtonDisabled ? .clear : (needsOutpaint ? Color.purple.opacity(0.3) : Color.blue.opacity(0.3)), radius: 6, x: 0, y: 3)
             }
             .buttonStyle(.plain)
             .disabled(isButtonDisabled)
@@ -3655,13 +3724,25 @@ struct AIGenerationSheet: View {
     
     // MARK: - 2D Outpaint Preview Generation & Export
     
-    private func refreshOutpaintPreview() {
+    private func clearOutpaintPreview() {
+        outpaintPreviewTask?.cancel()
+        outpaintPreviewTask = nil
+        outpaintPreviewResult = nil
+        outpaintPreviewImage = nil
+        isGeneratingOutpaintPreview = false
+    }
+    
+    private func cancelOutpaintPreview() {
+        outpaintPreviewTask?.cancel()
+        outpaintPreviewTask = nil
+        isGeneratingOutpaintPreview = false
+    }
+    
+    private func startOutpaintPreview() {
         outpaintPreviewTask?.cancel()
         
         guard let imageURL = inputImageURL else {
-            outpaintPreviewResult = nil
-            outpaintPreviewImage = nil
-            isGeneratingOutpaintPreview = false
+            clearOutpaintPreview()
             return
         }
         
@@ -3674,10 +3755,8 @@ struct AIGenerationSheet: View {
         let lamaPath = settings.lamaModelPath
         let gemmaPath = settings.embeddingGemmaModelPath
         
-        guard mode != .off && (margin > 0.001 || aspectTarget != 0) else {
-            outpaintPreviewResult = nil
-            outpaintPreviewImage = nil
-            isGeneratingOutpaintPreview = false
+        guard mode != .off else {
+            clearOutpaintPreview()
             return
         }
         
@@ -3701,11 +3780,13 @@ struct AIGenerationSheet: View {
                     self.outpaintPreviewResult = result
                     self.outpaintPreviewImage = nsImg
                     self.isGeneratingOutpaintPreview = false
+                    self.previewModeTab = 1
                 }
             } catch {
                 if !(error is CancellationError) {
                     await MainActor.run {
                         self.isGeneratingOutpaintPreview = false
+                        self.errorMessage = error.localizedDescription
                     }
                 }
             }
