@@ -816,6 +816,19 @@ struct WebViewPreview: NSViewRepresentable {
             coord.lastProcessedExportFrameID = config.exportFrameSignal
         }
 
+        // Auto View Match signal
+        if autoViewMatchSignal > coord.lastProcessedAutoViewMatchID && isActive {
+            print("[Swift] Triggering AutoMatchSourceView JS call (signal: \(autoViewMatchSignal), last: \(coord.lastProcessedAutoViewMatchID))")
+            nsView.evaluateJavaScript("if (typeof window.AutoMatchSourceView === 'function') { window.AutoMatchSourceView() } else { 'window.AutoMatchSourceView is not a function'; }") { (result, error) in
+                if let error = error {
+                    print("[Swift] JS Execution Error in AutoViewMatch: \(error.localizedDescription)")
+                } else {
+                    print("[Swift] JS Execution Success in AutoViewMatch: \(String(describing: result))")
+                }
+            }
+            coord.lastProcessedAutoViewMatchID = autoViewMatchSignal
+        }
+
         if captureBookmarkSignal > coord.lastProcessedCaptureID && isActive {
             let now = Date()
             if now >= coord.captureDebounceDeadline {
@@ -840,19 +853,6 @@ struct WebViewPreview: NSViewRepresentable {
                 }
             }
             coord.lastProcessedAutofocusID = autofocusSignal
-        }
-
-        // Auto View Match signal
-        if autoViewMatchSignal > coord.lastProcessedAutoViewMatchID && isActive {
-            print("[Swift] Triggering AutoMatchSourceView JS call (signal: \(autoViewMatchSignal), last: \(coord.lastProcessedAutoViewMatchID))")
-            nsView.evaluateJavaScript("if (typeof window.AutoMatchSourceView === 'function') { window.AutoMatchSourceView() } else { 'window.AutoMatchSourceView is not a function'; }") { (result, error) in
-                if let error = error {
-                    print("[Swift] JS Execution Error in AutoViewMatch: \(error.localizedDescription)")
-                } else {
-                    print("[Swift] JS Execution Success in AutoViewMatch: \(String(describing: result))")
-                }
-            }
-            coord.lastProcessedAutoViewMatchID = autoViewMatchSignal
         }
 
             let bookmarksToSync: [Bookmark]

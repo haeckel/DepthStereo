@@ -1,3 +1,23 @@
+SplatStereo v2.0.4 リリースノート / Release Notes (2026.10.25)
+
+【v2.0.4 新機能・改善点】
+- 「元画像ビューに戻す」のキーフレーム連動・完全同期：
+  インスペクターの「元画像ビューに戻す」ボタンを実行した際、プレビューの構図復元に留まらず、現在タイムラインで選択中のキーフレームに対しても、ML-Sharp真のカメラ原点 (0, 0, 0)、注視点ターゲット、元画像比率に厳密一致する画角（FOV）、最適なステレオウィンドウ（focus = -60）、モデル位置・スケール・傾きリセット値、および最新プレビューサムネイルが即座に反映・上書き保存されるよう統合しました。これにより、ワンクリックでキーフレームを完全な元画像基準状態へ同期可能です。
+- レンダリングエンジン間の実行順序とパイプライン最適化：
+  Apple Silicon Native Metal および WebGL（WebView）の両エンジンにおいて、元画像構図復元シグナルとキーフレームキャプチャ処理の実行順序を最適化し、キーフレームへの反映精度と信頼性を向上させました。
+- Spatial Thanks クレジットの追加 & 公式サイト更新履歴アコーディオンの実装：
+  SplatStereoの機能向上に貢献いただいた皆様への謝辞をクレジットページに追加し、公式サイトの過去更新履歴（v1.x）をすっきり折りたたむアコーディオン機能を実装しました。
+
+[v2.0.4 New Features & Improvements]
+- Full Keyframe Synchronization for "Reset to Source View":
+  Triggering "Reset to Source View" in the inspector now immediately updates and saves the camera origin (0, 0, 0), gaze target, calculated FOV, optimal stereo window (focus = -60), model offsets, and fresh preview thumbnails directly into the active keyframe. This enables one-click keyframe resets to the pristine geometric source state.
+- Rendering Engine Pipeline & Signal Execution Optimization:
+  Refined signal processing and capture sequencing across both Native Metal and WebGL engines to guarantee rock-solid keyframe state preservation.
+- Spatial Thanks Credits & Official Site Changelog Collapsible UX:
+  Added acknowledgments for community contributors on the Credits page and streamlined the website changelog with collapsible v1.x history.
+
+--------------------------------------------------
+
 SplatStereo v2.0.3 リリースノート / Release Notes (2026.10.24)
 
 【v2.0.3 新機能・改善点】

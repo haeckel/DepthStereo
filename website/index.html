@@ -20,7 +20,7 @@
 
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=2.0.4">
 </head>
 <body>
 
@@ -48,7 +48,7 @@
             </a>
             <div class="hero-text-panel reveal">
                 <div class="hero-app-name"><span class="splat">Splat</span><span class="stereo">Stereo</span></div>
-                <div class="hero-version" data-i18n="hero-version">v2.0.3 (2026.10.24)</div>
+                <div class="hero-version" data-i18n="hero-version">v2.0.4 (2026.10.25)</div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">SplatStereo は、1枚の画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。</p>
@@ -165,7 +165,7 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v2.0.3 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-green-glow); font-weight: 600; text-shadow: 0 0 15px rgba(20, 153, 84, 0.3); margin-bottom: 40px;">SplatStereo v2.0.4 がリリースされました。</p>
             <a href="https://splatstereo.p-media.jp/SplatStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">SplatStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 13.0+ (Apple Silicon Recommended)</p>
 
@@ -178,6 +178,19 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v2.0.4 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v2.0.4</span>
+                    <span class="version-date">2026.10.25</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-204-1"></li>
+                    <li data-i18n="upd-204-2"></li>
+                    <li data-i18n="upd-204-3"></li>
+                </ul>
+            </div>
+
             <!-- v2.0.3 -->
             <div class="changelog-item">
                 <div class="version-header">
@@ -236,7 +249,19 @@
                 </ul>
             </div>
 
-            <!-- v1.7.0 -->
+            <!-- Toggle Button for Older Updates (v1.x) -->
+            <div class="toggle-older-updates" style="display: flex; justify-content: center; margin: 32px 0 16px;">
+                <button id="toggleOlderUpdatesBtn" class="btn-toggle-updates" type="button" aria-expanded="false" aria-controls="olderUpdates" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 12px 28px; border-radius: 999px; font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); -webkit-appearance: none; appearance: none; outline: none; transition: all 0.3s ease;">
+                    <span class="toggle-older-text" data-i18n="upd-show-older">過去の更新履歴を表示する (v1.x)</span>
+                    <svg class="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s ease;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Older Updates (v1.x) Collapsed by Default -->
+            <div class="older-updates" id="olderUpdates" style="display: none;">
+                <!-- v1.7.0 -->
             <div class="changelog-item">
                 <div class="version-header">
                     <span class="version-tag">v1.7.0</span>
@@ -1069,8 +1094,19 @@
                     <li data-i18n="upd-104b-3">アプリ終了時およびプロジェクト切替時のクリーンアップ処理の改善</li>
                 </ul>
             </div>
-        </div>
-    </section>
+
+            <!-- Bottom Toggle Button to Collapse Older Updates -->
+            <div class="toggle-older-updates bottom" style="display: flex; justify-content: center; margin: 32px 0 16px; padding-top: 24px; border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <button id="toggleOlderUpdatesBottomBtn" class="btn-toggle-updates open" type="button" aria-expanded="true" aria-controls="olderUpdates" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; padding: 12px 28px; border-radius: 999px; font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); -webkit-appearance: none; appearance: none; outline: none; transition: all 0.3s ease;">
+                    <span class="toggle-older-text" data-i18n="upd-hide-older">過去の更新履歴を閉じる</span>
+                    <svg class="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(180deg); transition: transform 0.3s ease;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+        </div><!-- /#olderUpdates -->
+    </div>
+</section>
 
     <!-- Disclaimer / Licensing Note Section -->
     <section class="disclaimer" id="disclaimer" style="padding: 60px 20px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--border-glass); text-align: center;">
@@ -1099,6 +1135,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=2.0.3"></script>
+    <script src="script.js?v=2.0.4"></script>
 </body>
 </html>

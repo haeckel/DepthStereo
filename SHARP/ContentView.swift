@@ -5124,8 +5124,13 @@ extension ContentView {
                                 settings.roll = 0.0
                                 cameraTheta = 180.0
                                 cameraPhi = 90.0
+                                if let id = selectedBookmarkId {
+                                    updatingBookmarkId = id
+                                    shouldBypassDebounce = true
+                                    exportPrepareSignal += 1
+                                    captureBookmarkSignal += 1
+                                }
                                 autoViewMatchSignal += 1
-                                syncSelectedKeyframeFromGlobalSettings()
                             }) {
                                 HStack(spacing: 4) {
                                     Image(systemName: "camera.viewfinder")

@@ -64,7 +64,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.3)</div>
+                <div class="lang-switch-info">English Manual (v2.0.4)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -75,8 +75,10 @@
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ New Features in v2.0.3 & v2.0.2</strong>
-                        <p>・<strong>Geometric Source Framing (Reset to Source View) (v2.0.3)</strong>: Strictly calculates the true camera origin <code>(0, 0, 0)</code>, aspect ratio, and field of view (FOV) for ML-Sharp models, achieving pixel-perfect framing match with the original source image and automatically optimizing the stereo window (zero-disparity plane).<br>
+                        <strong>■ New Features in v2.0.4 & v2.0.3</strong>
+                        <p>・<strong>Keyframe Synchronization for Reset to Source View (v2.0.4)</strong>: Resetting to the source view now immediately synchronizes camera origin <code>(0, 0, 0)</code>, gaze target, calculated FOV, optimal stereo window (focus = -60), model offset resets, and fresh preview thumbnails into the currently selected keyframe.<br>
+                        ・<strong>Render Engine Pipeline Optimization (v2.0.4)</strong>: Streamlined signal execution and capture ordering across both Metal and WebGL engines for rock-solid keyframe state preservation.<br>
+                        ・<strong>Geometric Source Framing (Reset to Source View) (v2.0.3)</strong>: Strictly calculates the true camera origin <code>(0, 0, 0)</code>, aspect ratio, and field of view (FOV) for ML-Sharp models, achieving pixel-perfect framing match with the original source image and automatically optimizing the stereo window (zero-disparity plane).<br>
                         ・<strong>Extended Zoom Range up to 100.0x (v2.0.3)</strong>: Zoom limits expanded to 100.0x (FOV 0.5°), enabling super-telephoto compositions and fine-grained stereo depth adjustments.<br>
                         ・<strong>Smart Keyframe Selection Playback (v2.0.3)</strong>: Selecting multiple keyframes on the timeline automatically switches the playback button to Selection Play (▶⃝) for looping only the selected range.<br>
                         ・<strong>Two-Step AI Outpainting Workflow (v2.0.3)</strong>: Prevents unintended automatic inference upon tab switching or settings adjustment. Introduces a dedicated 'Expand Image' step before enabling 'Generate 3DGS'.<br>

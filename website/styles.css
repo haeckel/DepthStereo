@@ -1028,6 +1028,124 @@ footer {
     font-weight: bold;
 }
 
+/* Changelog Item & Modern Updates */
+.changelog-item {
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border-glass);
+    text-align: left;
+}
+
+.changelog-item:last-child {
+    border-bottom: none;
+}
+
+.version-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.version-date {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.change-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.change-list li {
+    position: relative;
+    padding-left: 24px;
+    margin-bottom: 12px;
+    color: #d1d1d6;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.change-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--accent-green-glow);
+    font-weight: bold;
+}
+
+/* Older Updates Toggle & Accordion */
+.toggle-older-updates {
+    display: flex;
+    justify-content: center;
+    margin: 32px 0 16px;
+}
+
+.toggle-older-updates.bottom {
+    margin: 24px 0 8px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--border-glass);
+}
+
+.btn-toggle-updates {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-glass);
+    color: var(--text-primary);
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    outline: none;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+.btn-toggle-updates:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(0, 255, 136, 0.15);
+}
+
+.btn-toggle-updates .toggle-icon {
+    transition: transform 0.3s ease;
+    stroke: var(--accent-green-glow);
+}
+
+.btn-toggle-updates.open .toggle-icon {
+    transform: rotate(180deg);
+}
+
+.older-updates {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-glass);
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* Footer SNS */
 .footer-sns {
     display: flex;

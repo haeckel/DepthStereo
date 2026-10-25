@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'nav-download': 'ダウンロード',
             'btn-get-beta': '無料ダウンロード',
             'hero-title': '<span>次元を超え、</span><br><span>空間を再構築する。</span>',
-            'hero-version': 'v2.0.3 (2026.10.24)',
+            'hero-version': 'v2.0.4 (2026.10.25)',
             'hero-subtitle': 'SplatStereo は、1枚 of 画像からシネマティックな 3D 空間を生成し、高度なカメラワークと立体視での体験を可能にする macOS 専用アプリケーションです。',
             'about-desc': 'このアプリは、Apple社の1枚の写真から立体的な3Dシーンを高速に生成するAI技術である「<a href="https://apple.github.io/ml-sharp/" target="_blank" class="tech-link">ml-sharp (SHARP)</a>」(Sharp Monocular View Synthesis in Less Than a Second) がリリースされたことを期に作成した実験的な個人開発のアプリケーション（非商用）であり、最先端の3D表現技術である 3D Gaussian Splatting を、ステレオスコピック（立体視）で体験・編集・書き出しすることに特化したツールです。',
             'btn-try-free': '無料で試す',
@@ -33,6 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'about-sharp-content': `<p>SplatStereo は、Appleの研究チームが開発した最先端AI技術「<a href="https://apple.github.io/ml-sharp/" target="_blank" class="tech-link">SHARP</a>」 (Sharp Monocular View Synthesis in Less Than a Second) に対応しています。1枚の静止画から一瞬で3D空間を構築し、100 FPSを超える滑らかな描画と正確な奥行き表現を実現します。<br><span style="font-size: 0.9rem; color: #ff5e5e; display: block; margin-top: 10px;">※本アプリにAIモデルは同梱されていません。ユーザー自身がライセンス条項に同意の上でモデルをダウンロードして利用する「Bring Your Own Model (BYOM)」方式を採用しており、非商用（研究・実験目的）に限りご利用いただけます。</span></p>`,
             'upd-header-title': '更新履歴',
             'upd-header-subtitle': '安定性とパフォーマンスの向上のため、進化し続けます。',
+            'upd-show-older': '過去の更新履歴を表示する (v1.x)',
+            'upd-hide-older': '過去の更新履歴を閉じる',
+            'upd-204-1': '「元画像ビューに戻す」のキーフレーム連動・完全同期：インスペクターで「元画像ビューに戻す」を適用した際、選択中のキーフレームに対してもカメラ原点 (0, 0, 0)、視線ターゲット、最適画角（FOV）、最適なステレオウィンドウ（focus = -60）および最新プレビューサムネイルが即座に同期・上書き保存されるよう統合。',
+            'upd-204-2': 'レンダリングエンジン間の処理順序最適化：MetalおよびWebGL（WebView）の両エンジンにおいて、元画像構図復元シグナルとキーフレームキャプチャ処理の実行パイプラインを最適化し、キーフレームへの反映精度と信頼性を向上。',
+            'upd-204-3': 'Spatial Thanks to クレジットの追加：SplatStereoの進化に貢献いただいた皆様への謝辞をクレジットページに追加。過去の更新履歴（v1.x）をすっきり折りたたむアコーディオン機能を実装。',
             'upd-203-1': '元画像ビューに戻す（元画像完全復元）：ML-Sharp 生成モデルの真のカメラ原点・画面アスペクト比・画角（FOV）を厳密に計算し、元画像と完全一致する構図および最適なステレオウィンドウ（ゼロ視差面）を自動設定。いつでもワンクリックで初期基準ビューに復元可能。',
             'upd-203-2': 'ズーム倍率を最大 100.0x（FOV 0.5度）まで大幅拡張：遠景や細部の超望遠構図、微細なステレオ調整が可能に。',
             'upd-203-3': 'キーフレーム「選択再生」のスマート統合：タイムラインで複数キーフレームを選択すると、再生ボタンが自動的に「選択再生」に切り替わり、選択範囲内のみをループプレビュー可能に。',
@@ -246,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-104b-2': 'GPUメモリ最適化（HydraRenderingServiceの肥大化防止）',
             'upd-104b-3': 'アプリ終了時およびプロジェクト切替時のクリーンアップ処理の改善',
             'dl-title': '体験を、今すぐ。',
-            'dl-subtitle': 'SplatStereo v2.0.3 がリリースされました。',
+            'dl-subtitle': 'SplatStereo v2.0.4 がリリースされました。',
             'btn-download': 'SplatStereo をダウンロード',
             'dl-support': 'Supported on macOS 13.0+ (Apple Silicon Recommended)',
             'foot-doc': 'オンラインマニュアル',
@@ -266,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'nav-download': 'Download',
             'btn-get-beta': 'Free Download',
             'hero-title': '<span>Beyond Dimensions,</span><br><span>Reconstruct Space.</span>',
-            'hero-version': 'v2.0.3 (2026.10.24)',
+            'hero-version': 'v2.0.4 (2026.10.25)',
             'hero-subtitle': 'SplatStereo is a macOS-exclusive application that generates cinematic 3D spaces from a single image, enabling advanced camera work and stereoscopic experiences.',
             'about-desc': 'Developed following the release of Apple\'s "<a href="https://apple.github.io/ml-sharp/" target="_blank" class="tech-link">ml-sharp (SHARP)</a>" (Sharp Monocular View Synthesis in Less Than a Second), an AI technology that rapidly generates 3D scenes from a single photograph, SplatStereo is an experimental, non-commercial personal project created as a specialized tool for experiencing, editing, and exporting state-of-the-art 3D Gaussian Splatting in stereoscopic view.',
             'btn-try-free': 'Try for Free',
@@ -289,6 +294,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'about-sharp-content': `<p>SplatStereo supports the cutting-edge "<a href="https://apple.github.io/ml-sharp/" target="_blank" class="tech-link">SHARP</a>" (Sharp Monocular View Synthesis in Less Than a Second) technology. It enables instant 3D reconstruction from a single photo with 100+ FPS rendering and precise metric depth.<br><span style="font-size: 0.9rem; color: #ff5e5e; display: block; margin-top: 10px;">*Note: The AI model weights are not bundled with this application. It utilizes a "Bring Your Own Model" (BYOM) approach where users download and install the model individually under Apple\'s non-commercial research license terms.</span></p>`,
             'upd-header-title': 'What\'s New',
             'upd-header-subtitle': 'Continuous evolution for stability and performance.',
+            'upd-show-older': 'View older release notes (v1.x)',
+            'upd-hide-older': 'Hide older release notes',
+            'upd-204-1': 'Full Keyframe Synchronization for Reset to Source View: Resetting to the source view in the inspector now immediately synchronizes camera origin (0, 0, 0), gaze target, calculated FOV, optimal stereo window (focus = -60), and fresh preview thumbnails into the selected keyframe.',
+            'upd-204-2': 'Rendering Engine Pipeline Optimization: Streamlined signal execution and capture ordering across both Metal and WebGL engines for rock-solid keyframe state preservation.',
+            'upd-204-3': 'Added Spatial Thanks to Credits & Changelog Accordion: Expressed gratitude to community contributors on the Credits page and streamlined website changelog presentation with collapsible v1.x history.',
             'upd-203-1': 'Geometric Source Framing (Reset to Source View): Strictly recovers true camera origin, aspect ratio, and FOV for ML-Sharp models, achieving pixel-perfect framing match with the original source image and automatically optimizing the stereo window.',
             'upd-203-2': 'Expanded Zoom Range up to 100.0x (FOV 0.5°): Greatly enhanced zoom capabilities for super-telephoto framing and fine-grained stereo adjustments on distant details.',
             'upd-203-3': 'Smart Keyframe Selection Playback: Selecting multiple keyframes on the timeline automatically switches the play button to selection loop preview.',
@@ -520,7 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-104b-2': 'GPU memory optimization for long-term stability.',
             'upd-104b-3': 'Improved app termination and project switching cleanup.',
             'dl-title': 'Experience it, Right Now.',
-            'dl-subtitle': 'SplatStereo v2.0.3 has been released.',
+            'dl-subtitle': 'SplatStereo v2.0.4 has been released.',
             'btn-download': 'Download SplatStereo',
             'dl-support': 'Supported on macOS 13.0+ (Apple Silicon Recommended)',
             'foot-doc': 'Online Manual',
@@ -535,6 +545,17 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let currentLang = localStorage.getItem('preferred-lang') || 'ja';
+    let isOlderUpdatesOpen = false;
+
+    const updateToggleBtnText = (lang) => {
+        const key = isOlderUpdatesOpen ? 'upd-hide-older' : 'upd-show-older';
+        const text = translations[lang] && translations[lang][key] 
+            ? translations[lang][key] 
+            : (isOlderUpdatesOpen ? '過去の更新履歴を閉じる' : '過去の更新履歴を表示する (v1.x)');
+        document.querySelectorAll('.toggle-older-text').forEach(el => {
+            el.textContent = text;
+        });
+    };
 
     const updateContent = (lang) => {
         document.querySelectorAll('[data-i18n]').forEach(element => {
@@ -584,6 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         document.documentElement.lang = lang;
         localStorage.setItem('preferred-lang', lang);
+        updateToggleBtnText(lang);
     };
 
     const langToggleBtn = document.getElementById('lang-toggle');
@@ -633,6 +655,46 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
 
+
+    // Toggle older updates (v1.x)
+    const toggleOlderBtn = document.getElementById('toggleOlderUpdatesBtn');
+    const toggleOlderBtnBottom = document.getElementById('toggleOlderUpdatesBottomBtn');
+    const olderUpdates = document.getElementById('olderUpdates');
+
+    const toggleOlderUpdates = () => {
+        if (!olderUpdates) return;
+        isOlderUpdatesOpen = !isOlderUpdatesOpen;
+        if (isOlderUpdatesOpen) {
+            olderUpdates.style.display = 'block';
+            olderUpdates.classList.add('open');
+            toggleOlderBtn?.classList.add('open');
+            toggleOlderBtn?.setAttribute('aria-expanded', 'true');
+            toggleOlderBtnBottom?.classList.add('open');
+            toggleOlderBtnBottom?.setAttribute('aria-expanded', 'true');
+        } else {
+            olderUpdates.style.display = 'none';
+            olderUpdates.classList.remove('open');
+            toggleOlderBtn?.classList.remove('open');
+            toggleOlderBtn?.setAttribute('aria-expanded', 'false');
+            toggleOlderBtnBottom?.classList.remove('open');
+            toggleOlderBtnBottom?.setAttribute('aria-expanded', 'false');
+            // 閉じた際にトグルボタン位置へスムーズにスクロール
+            if (toggleOlderBtn) {
+                const rect = toggleOlderBtn.getBoundingClientRect();
+                if (rect.top < 0 || rect.bottom > window.innerHeight) {
+                    toggleOlderBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+        updateToggleBtnText(currentLang);
+    };
+
+    if (toggleOlderBtn) {
+        toggleOlderBtn.addEventListener('click', toggleOlderUpdates);
+    }
+    if (toggleOlderBtnBottom) {
+        toggleOlderBtnBottom.addEventListener('click', toggleOlderUpdates);
+    }
 
     console.log('SplatStereo landing page active with dynamic CounterAPI support.');
 });

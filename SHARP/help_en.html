@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.3)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.4)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.3)</div>
+                <div class="lang-switch-info">English Manual (v2.0.4)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1148,12 +1148,14 @@ footer {
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ v2.0.3 Update Highlights [Latest]</strong>
-                        <p>・<strong>Geometric Source Framing & Auto Stereo Window (Reset to Source View)</strong>: Places the camera precisely at the true ML-Sharp camera origin (0, 0, 0) and computes an exact zero-clipping field of view (FOV) tailored to any window aspect ratio. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60), delivering immediate, flawless stereoscopic depth upon PLY import or on demand.<br>
-                        ・<strong>Extended Zoom Range up to 100.0x</strong>: Expanded zoom ceiling across sliders, numerical inputs, trackpad pinches, and mouse scrolls up to 100.0x for extreme telephoto inspection of micro-details and disparity.<br>
-                        ・<strong>Smart Keyframe Playback Integration</strong>: Simply selecting two or more keyframes automatically morphs the playback button into a dedicated "Play Selected" loop preview mode (▶⃝).<br>
-                        ・<strong>Two-Step AI Outpainting Flow</strong>: Eliminates automatic inference upon switching tabs or changing settings. Configure aspect ratios, directions, and margins first, then click "Expand Image" to preview before generating 3DGS.<br>
-                        ・<strong>Streamlined Absolute Coordinates</strong>: Modernized readout coordinates aligned with the true origin (0, 0, 0) and intuitive swing angle tracking.</p>
+                        <strong>■ v2.0.4 Update Highlights [Latest]</strong>
+                        <p>・<strong>Keyframe Synchronization for Reset to Source View</strong>: Triggering "Reset to Source View" in the inspector now immediately updates and saves camera position (0, 0, 0), gaze target, calculated FOV, optimal stereo window (focus = -60), model offset resets, and fresh preview thumbnails directly into the currently selected keyframe.<br>
+                        ・<strong>Render Engine Pipeline Optimization</strong>: Streamlined signal execution and capture ordering across both Metal and WebGL engines for rock-solid keyframe state preservation.<br>
+                        ・<strong>Geometric Source Framing & Auto Stereo Window (Reset to Source View) (v2.0.3)</strong>: Places the camera precisely at the true ML-Sharp camera origin (0, 0, 0) and computes an exact zero-clipping field of view (FOV) tailored to any window aspect ratio. Automatically locks the zero-parallax stereo window plane directly onto the primary subject (focus = -60), delivering immediate, flawless stereoscopic depth upon PLY import or on demand.<br>
+                        ・<strong>Extended Zoom Range up to 100.0x (v2.0.3)</strong>: Expanded zoom ceiling across sliders, numerical inputs, trackpad pinches, and mouse scrolls up to 100.0x for extreme telephoto inspection of micro-details and disparity.<br>
+                        ・<strong>Smart Keyframe Playback Integration (v2.0.3)</strong>: Simply selecting two or more keyframes automatically morphs the playback button into a dedicated "Play Selected" loop preview mode (▶⃝).<br>
+                        ・<strong>Two-Step AI Outpainting Flow (v2.0.3)</strong>: Eliminates automatic inference upon switching tabs or changing settings. Configure aspect ratios, directions, and margins first, then click "Expand Image" to preview before generating 3DGS.<br>
+                        ・<strong>Streamlined Absolute Coordinates (v2.0.3)</strong>: Modernized readout coordinates aligned with the true origin (0, 0, 0) and intuitive swing angle tracking.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
                         <strong>■ Apple Silicon Native Metal Renderer [v2.0.1 Optimized]</strong>
