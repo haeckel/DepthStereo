@@ -1152,7 +1152,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 2.0.4 (2.0.4)")
+                    Text("Version 2.0.5 (2.0.5)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

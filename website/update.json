@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.0.4",
-  "release_date": "2026/10/25",
+  "latest_version": "2.0.5",
+  "release_date": "2026/10/27",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.0.4 アップデート】\n・「元画像ビューに戻す」のキーフレーム連動・完全同期：インスペクターで「元画像ビューに戻す」を適用した際、選択中のキーフレームに対してもカメラ原点 (0, 0, 0)、視線ターゲット、最適画角（FOV）、最適なステレオウィンドウ（focus = -60）および最新プレビューサムネイルが即座に同期・上書き保存されるよう統合。\n・MetalおよびWebGL描画エンジン間の復元・キャプチャ実行順序を最適化し、キーフレームへの反映精度と信頼性を向上。\n・公式サイトへの Spatial Thanks クレジット追加および更新履歴アコーディオンの視認性改善。",
-    "en": "[SplatStereo 2.0.4 Update]\n- Full Keyframe Synchronization for 'Reset to Source View': Resetting to the source view now immediately synchronizes camera origin (0, 0, 0), gaze target, calculated FOV, optimal stereo window (focus = -60), and fresh preview thumbnails into the selected keyframe.\n- Optimized execution order for source framing restoration and keyframe capture across Metal and WebGL rendering engines.\n- Added Spatial Thanks credits and streamlined changelog UX on the official website."
+    "ja": "【SplatStereo 2.0.5 アップデート】\n・スイング支点の手前（マイナス）領域拡張（-1.0〜+1.0）：近接3Dモデルの最前面付近を支点に設定できるよう、スイング支点の調整範囲を -1.0〜+1.0（デフォルト 0.0）へと拡張。マイナス領域ではカメラまでの距離の最大80%手前まで支点を前方にシフト可能とし、Metal / WebGL 両エンジンで統一。\n・Metal表示時のスイング支点・スイング視点の安定化：Metalレンダラー表示時にスイング支点スライダーを調整した際のカメラ位置ジャンプを解消し、水平・垂直スイングスライダー操作時にもスイング支点が正確に反映されるよう改善。\n・スイング視点の基準角統一とキーフレーム同期：垂直スイングの初期基準角を 90.0°（初期・リセット時 0.0° 表示）に統一し、水平・垂直スイング操作時のキーフレーム自動同期および Undo/Redo 記録を統合。",
+    "en": "[SplatStereo 2.0.5 Update]\n- Foreground-to-Background Swing Pivot Range (-1.0 to +1.0): Expanded Swing Pivot controls to -1.0 to +1.0 (default 0.0), shifting the rotation center up to 80% closer toward the camera on the negative side so close-up foreground subjects can be anchored right at their front surface across both Metal and WebGL.\n- Stabilized Swing Pivot & Spherical Swing in Metal Mode: Fixed unintended camera position jumps when adjusting the Swing Pivot slider in Metal rendering mode, and integrated active Swing Pivot offsets into horizontal and vertical swing sliders.\n- Unified Swing Viewpoint Baseline & Keyframe Sync: Unified vertical swing baseline angle to 90.0° (displaying 0.0° at origin/reset) and integrated automatic keyframe coordinate capture and Undo/Redo support across horizontal and vertical swing controls."
   },
   "minimum_supported_version": "1.0.0"
 }

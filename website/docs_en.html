@@ -64,7 +64,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.4)</div>
+                <div class="lang-switch-info">English Manual (v2.0.5)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -75,14 +75,12 @@
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ New Features in v2.0.4 & v2.0.3</strong>
-                        <p>・<strong>Keyframe Synchronization for Reset to Source View (v2.0.4)</strong>: Resetting to the source view now immediately synchronizes camera origin <code>(0, 0, 0)</code>, gaze target, calculated FOV, optimal stereo window (focus = -60), model offset resets, and fresh preview thumbnails into the currently selected keyframe.<br>
-                        ・<strong>Render Engine Pipeline Optimization (v2.0.4)</strong>: Streamlined signal execution and capture ordering across both Metal and WebGL engines for rock-solid keyframe state preservation.<br>
+                        <strong>■ New Features in v2.0.5 & v2.0.4</strong>
+                        <p>・<strong>Foreground-to-Background Swing Pivot Range (-1.0 to +1.0) (v2.0.5)</strong>: Expanded the Swing Pivot slider and numeric input range to <strong>-1.0 to +1.0</strong> (default 0.0). Negative values shift the rotation pivot up to 80% closer toward the camera from the base target, allowing close-up foreground subjects to be anchored right at their front surface across both Metal and WebGL.<br>
+                        ・<strong>Stabilized Swing Pivot & Unified Swing Viewpoint (v2.0.5)</strong>: Fixed unintended camera position jumps when adjusting the Swing Pivot slider in Metal rendering mode, unified the vertical swing baseline angle to 90.0° (displaying 0.0° at origin/reset), and integrated active Swing Pivot offsets and keyframe synchronization into horizontal and vertical swing sliders.<br>
+                        ・<strong>Keyframe Synchronization for Reset to Source View (v2.0.4)</strong>: Resetting to the source view now immediately synchronizes camera origin <code>(0, 0, 0)</code>, gaze target, calculated FOV, optimal stereo window (focus = -60), model offset resets, and fresh preview thumbnails into the currently selected keyframe.<br>
                         ・<strong>Geometric Source Framing (Reset to Source View) (v2.0.3)</strong>: Strictly calculates the true camera origin <code>(0, 0, 0)</code>, aspect ratio, and field of view (FOV) for ML-Sharp models, achieving pixel-perfect framing match with the original source image and automatically optimizing the stereo window (zero-disparity plane).<br>
-                        ・<strong>Extended Zoom Range up to 100.0x (v2.0.3)</strong>: Zoom limits expanded to 100.0x (FOV 0.5°), enabling super-telephoto compositions and fine-grained stereo depth adjustments.<br>
-                        ・<strong>Smart Keyframe Selection Playback (v2.0.3)</strong>: Selecting multiple keyframes on the timeline automatically switches the playback button to Selection Play (▶⃝) for looping only the selected range.<br>
-                        ・<strong>Two-Step AI Outpainting Workflow (v2.0.3)</strong>: Prevents unintended automatic inference upon tab switching or settings adjustment. Introduces a dedicated 'Expand Image' step before enabling 'Generate 3DGS'.<br>
-                        ・<strong>Directional Outpainting (v2.0.2)</strong>: Added single-direction extension modes (Top Only, Bottom Only, Left Only, Right Only) with high-precision dashed frame guide overlays.</p>
+                        ・<strong>100.0x Zoom, Smart Selection Play & Two-Step Outpainting (v2.0.3)</strong>: Zoom limits expanded to 100.0x (FOV 0.5°), automatic Selection Play (▶⃝) when selecting multiple keyframes, and a two-step AI outpainting workflow.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
                         <strong>■ Apple Silicon Native Metal Renderer [v2.0.1 Optimized]</strong>
@@ -168,7 +166,7 @@
                         <li><strong>Zoom (FOV):</strong> Adjusts the camera field of view. Any trackpad pinch or mouse wheel zoom gestures commit automatically to project state when the gesture ends (<code>onZoomInteractionEnded</code>). Stereoscopic windows are preserved perfectly under active zoom behaviors by propagating camera.zoom factors natively to stereo view size buffers.</li>
                         <li><strong>Axes / Swing Pivot:</strong> Specify horizontal/vertical axes or swing pivots during swings.</li>
                         <li><strong>Model Offset:</strong> Offsets the XYZ coordinates of the 3D model itself to realign it within the space.</li>
-                        <li><strong>Swing Pivot:</strong> Sets the physical pivot point about which the camera swings. In v1.5.4, the slider range has been optimized to <strong>0.0 to 1.0</strong> (default: 0.5; 0.0 anchors rotation to the foreground, 1.0 to the background) for more intuitive and practical pivot control. Furthermore, in v1.6.1, we introduced dynamic camera rotation center shifting based on the active "Swing Pivot" during 3DGS swing interactions, seamlessly restoring the original target after rotation. This enables smooth and intuitive mouse-dragged 3D rotation even when the swing pivot is adjusted. Also, in v1.6.2, we completely resolved issues where modifying the Swing Pivot caused unintended camera distance offsets or target drift, maintaining consistent spatial trajectories and stereo alignment.</li>
+                        <li><strong>Swing Pivot:</strong> Sets the physical pivot point about which the camera swings. <strong>In v2.0.5, the slider range has been expanded to -1.0 to +1.0 (default: 0.0).</strong> A value of <code>0.0</code> anchors rotation to the base gaze target, negative values (<code>-1.0 to 0.0</code>) shift the pivot up to 80% closer toward the camera to anchor close-up foreground surfaces, and positive values (<code>0.0 to +1.0</code>) shift the pivot deeper into the background. Mouse drag rotation, horizontal/vertical swing sliders, and swing animation presets smoothly rotate around the active Swing Pivot without unintended camera jumps or stereo window drift across both Metal and WebGL.</li>
                     </ul>
 
                     <h4>4.5 Borders, Backgrounds & Indicators</h4>

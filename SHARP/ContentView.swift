@@ -365,7 +365,7 @@ struct ContentView: View {
     @State fileprivate var cameraY: Double = 0.0
     @State fileprivate var cameraZ: Double = 0.0
     @State fileprivate var cameraTheta: Double = 180.0
-    @State fileprivate var cameraPhi: Double = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+    @State fileprivate var cameraPhi: Double = 90.0
     
     // Sheet States
     @State fileprivate var isShowingGenerationSheet = false
@@ -1563,6 +1563,13 @@ struct ContentView: View {
                 self.cameraTheta = val
                 self.syncSelectedKeyframeFromGlobalSettings()
                 self.registerCameraThetaUndo(from: old, to: val)
+                DispatchQueue.main.async {
+                    if let id = self.selectedBookmarkId {
+                        self.updatingBookmarkId = id
+                        self.shouldBypassDebounce = true
+                        self.captureBookmarkSignal += 1
+                    }
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .undoApplyCameraPhi)) { notification in
@@ -1571,6 +1578,13 @@ struct ContentView: View {
                 self.cameraPhi = val
                 self.syncSelectedKeyframeFromGlobalSettings()
                 self.registerCameraPhiUndo(from: old, to: val)
+                DispatchQueue.main.async {
+                    if let id = self.selectedBookmarkId {
+                        self.updatingBookmarkId = id
+                        self.shouldBypassDebounce = true
+                        self.captureBookmarkSignal += 1
+                    }
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .undoApplyExportSwingPivot)) { notification in
@@ -2577,7 +2591,7 @@ struct ContentView: View {
         cameraY = 0.0
         cameraZ = 0.0
         cameraTheta = 180.0
-        cameraPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+        cameraPhi = 90.0
         exportSwingPivot = 0.0
         
         settings.modelOffset = 0.0
@@ -5298,11 +5312,28 @@ extension ContentView {
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
-                                    ResetButton(isModified: cameraThetaBinding.wrappedValue != 0.0) {
+                                    ResetButton(isModified: abs(cameraThetaBinding.wrappedValue) > 0.01) {
+                                        let oldVal = cameraTheta
                                         cameraThetaBinding.wrappedValue = 0.0
+                                        if oldVal != cameraTheta {
+                                            registerCameraThetaUndo(from: oldVal, to: cameraTheta)
+                                        }
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                     NumericInput(value: cameraThetaBinding, range: -180...180, format: "%.0f") {
-                                        
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 }
                                 Slider(value: cameraThetaBinding, in: -180...180, step: 1, onEditingChanged: { editing in
@@ -5316,9 +5347,12 @@ extension ContentView {
                                             }
                                             initialSliderValues.removeValue(forKey: "cameraTheta")
                                         }
-                                        if let id = selectedBookmarkId {
-                                            updatingBookmarkId = id
-                                            captureBookmarkSignal += 1
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
                                         }
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
@@ -5327,7 +5361,7 @@ extension ContentView {
                             }
                             
                             VStack(alignment: .leading, spacing: 4) {
-                                let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+                                let initialPhi = 90.0
                                 let cameraPhiBinding = Binding<Double>(
                                     get: { cameraPhi - initialPhi },
                                     set: { newValue in
@@ -5342,11 +5376,28 @@ extension ContentView {
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
-                                    ResetButton(isModified: cameraPhiBinding.wrappedValue != 0.0) {
+                                    ResetButton(isModified: abs(cameraPhiBinding.wrappedValue) > 0.01) {
+                                        let oldVal = cameraPhi
                                         cameraPhiBinding.wrappedValue = 0.0
+                                        if oldVal != cameraPhi {
+                                            registerCameraPhiUndo(from: oldVal, to: cameraPhi)
+                                        }
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                     NumericInput(value: cameraPhiBinding, range: -85...85, format: "%.0f") {
-                                        
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 }
                                 Slider(value: cameraPhiBinding, in: -85...85, step: 1, onEditingChanged: { editing in
@@ -5360,9 +5411,12 @@ extension ContentView {
                                              }
                                              initialSliderValues.removeValue(forKey: "cameraPhi")
                                          }
-                                         if let id = selectedBookmarkId {
-                                             updatingBookmarkId = id
-                                             captureBookmarkSignal += 1
+                                         DispatchQueue.main.async {
+                                             if let id = selectedBookmarkId {
+                                                 updatingBookmarkId = id
+                                                 shouldBypassDebounce = true
+                                                 captureBookmarkSignal += 1
+                                             }
                                          }
                                          syncSelectedKeyframeFromGlobalSettings()
                                      }
@@ -5377,14 +5431,18 @@ extension ContentView {
                                         .foregroundColor(.primary)
                                     Spacer()
                                     ResetButton(isModified: exportSwingPivot != 0.0) {
+                                        let oldVal = exportSwingPivot
                                         exportSwingPivot = 0.0
+                                        if oldVal != 0.0 {
+                                            registerExportSwingPivotUndo(from: oldVal, to: 0.0)
+                                        }
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                    NumericInput(value: $exportSwingPivot, range: 0.0...1.0, format: "%.2f") {
+                                    NumericInput(value: $exportSwingPivot, range: -1.0...1.0, format: "%.2f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
-                                Slider(value: $exportSwingPivot, in: 0.0...1.0, step: 0.01, onEditingChanged: { editing in
+                                Slider(value: $exportSwingPivot, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
                                     else {
                                         if let oldValue = initialSliderValues["exportSwingPivot"] {
@@ -5393,10 +5451,6 @@ extension ContentView {
                                                 self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
                                             }
                                             initialSliderValues.removeValue(forKey: "exportSwingPivot")
-                                        }
-                                        if let id = selectedBookmarkId {
-                                            updatingBookmarkId = id
-                                            captureBookmarkSignal += 1
                                         }
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
@@ -5646,7 +5700,7 @@ extension ContentView {
                         }()
                         
                         let displayV: Double = {
-                            let initialPhi = abs(cameraPhi - 90.0) < 3.0 ? 90.0 : (acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi)
+                            let initialPhi = 90.0
                             return cameraPhi - initialPhi
                         }()
                         

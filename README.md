@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.4-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.5-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -12,8 +12,10 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 
 ## 🚀 Key Features
 
-### 📐 Geometric Source Framing & Keyframe Synchronization (v2.0.4)
-- **Full Keyframe Synchronization**: Triggering "Reset to Source View" seamlessly updates and saves the camera origin `(0, 0, 0)`, gaze target, exact FOV, stereo focus (`-60`), model offsets, and fresh thumbnails directly into the active keyframe.
+### 📐 Geometric Source Framing & Bidirectional Swing Pivot (v2.0.5)
+- **Foreground-to-Background Swing Pivot (`-1.0 to +1.0`)**: Expanded Swing Pivot controls to cover `-1.0 to +1.0` (default `0.0`), shifting the rotation center up to 80% closer toward the camera on the negative side so close-up foreground subjects can be anchored right on their front surface across both Metal and WebGL.
+- **Unified Swing Viewpoint & Metal Stability**: Unified vertical swing baseline (`initialPhi = 90.0°`), eliminated unintended camera shifts when adjusting Swing Pivot in Metal mode, and synchronized horizontal/vertical swing sliders with active Swing Pivot and keyframe Undo/Redo states.
+- **Full Keyframe Synchronization (v2.0.4)**: Triggering "Reset to Source View" seamlessly updates and saves the camera origin `(0, 0, 0)`, gaze target, exact FOV, stereo focus (`-60`), model offsets, and fresh thumbnails directly into the active keyframe.
 - **True Origin Alignment**: Positions camera at the authentic ML-Sharp origin `(0, 0, 0)` to reproduce exact 100% source photo perspective without clipping or distortion.
 - **Dynamic Contain FOV**: Automatically calculates the exact field of view fitting any display aspect ratio so that heads, feet, and surroundings never get cropped.
 - **Auto Stereo Window Locking**: Mathematically derives the zero-parallax plane (`focus = -60`) matching the primary subject distance immediately upon import.

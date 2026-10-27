@@ -402,7 +402,7 @@ struct BookmarkAnimationEngine {
 
             case "swing":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
                 let R = distance + pDist
                 let bTrans = moveAmount * distance * 0.1
                 let rightDir = simd_normalize(simd_cross(baseDir, upVector))
@@ -420,7 +420,7 @@ struct BookmarkAnimationEngine {
 
             case "infinity":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
                 let bTrans = moveAmount * distance * 0.08
                 let offX = Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans
                 let offY = Float(sin(localT * Double.pi * 4.0 * repeats)) * (bTrans * 0.5)
@@ -441,7 +441,7 @@ struct BookmarkAnimationEngine {
 
             case "circular_swing":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-0.98, s) * distance
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
                 let radiusScale = Float(sin(localT * Double.pi * repeats))
                 let radius = moveAmount * distance * radiusScale
                 let angle = Float(localT * Double.pi * 2.0 * repeats) * orbitDirection

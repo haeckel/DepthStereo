@@ -12,7 +12,7 @@
 | **言語 / フレームワーク** | JavaScript + Three.js (`spark.module.js`) | Swift + Metal (`MetalSplatter`) | ネイティブ実装へ完全移植 |
 | **レンダリング品質** | 3DGS（タイル分割・高精細フィルタ適用） | 3DGS（Morton ソート・タイル分割最適化） | **完全同等**: 境界ディテールも同一 |
 | **立体視計算モデル** | `StereoCamera2`（Looking Glass 方式） | `computeSplatStereoCameras`（完全同式） | **100% 同期**: 視差・オフ軸剪断が一致 |
-| **スイング支点** | `swingPivot`（距離依存ピボット移動） | `orbit(..., swingPivot:)`（完全同式） | **完全同等**: 0.0〜1.0 の挙動一致 |
+| **スイング支点** | `swingPivot`（距離依存ピボット移動） | `orbit(..., swingPivot:)`（完全同式） | **完全同等**: -1.0〜+1.0 の挙動一致 |
 | **ライティングモデル** | Half-Lambert + スプライン法線回転 | Half-Lambert + スプライン法線回転（Metal） | **完全同等**: 方向・陰影コントラスト一致 |
 | **カラーグレーディング** | フラグメントシェーダーポストプロセス | Metal コンピュートシェーダー (`applyColorGrading`) | **完全同等**: 係数（Br 0.3, Co 0.5, BP 0.5）一致 |
 | **背景描画** | CSS / WebGL ClearColor + グラデーション | Metal コンピュートシェーダー背景合成 | **完全同等**: Solid / Gradient 共に対象 |

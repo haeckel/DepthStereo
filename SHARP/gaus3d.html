@@ -132,7 +132,7 @@
       
       import * as THREE from "./three.module.js";
       import { SplatMesh } from "./spark.module.js";
-      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.4";
+      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.5";
     var stType=0;
     var previewResolutionScale = 1.0;
     var effect;
@@ -1257,7 +1257,7 @@
                             if (s >= 0.0) {
                                 pivotDist = Math.pow(s, 1.5) * baseR * 20.0;
                             } else {
-                                const clampedS = Math.max(-0.98, s);
+                                const clampedS = Math.max(-1.0, s) * 0.8;
                                 pivotDist = clampedS * baseR;
                             }
                             const R = baseR + pivotDist; // カメラ〜pivot 間の距離
@@ -1724,7 +1724,7 @@
                     if (s >= 0.0) {
                         pivotDist = Math.pow(s, 1.5) * distance * 20.0;
                     } else {
-                        let clampedS = Math.max(-0.98, s);
+                        let clampedS = Math.max(-1.0, s) * 0.8;
                         pivotDist = clampedS * distance;
                     }
                     
@@ -1764,7 +1764,7 @@
                     if (s >= 0.0) {
                         pivotDist = Math.pow(s, 1.5) * distance * 20.0;
                     } else {
-                        let clampedS = Math.max(-0.98, s);
+                        let clampedS = Math.max(-1.0, s) * 0.8;
                         pivotDist = clampedS * distance;
                     }
                     const baseTrans = moveAmount * distance * 0.08;
@@ -1805,7 +1805,7 @@
                     if (s >= 0.0) {
                         pivotDist = Math.pow(s, 1.5) * distance * 20.0;
                     } else {
-                        let clampedS = Math.max(-0.98, s);
+                        let clampedS = Math.max(-1.0, s) * 0.8;
                         pivotDist = clampedS * distance;
                     }
 
@@ -2029,7 +2029,7 @@
                             }
                             case 'swing': {
                                 let s = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
-                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-0.98, s) * baseDistance;
+                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-1.0, s) * 0.8 * baseDistance;
                                 const R = baseDistance + pDist;
                                 const bTrans = sMoveAmount * baseDistance * 0.1;
                                 const rightDir = new THREE.Vector3().crossVectors(baseDir, this.camera.up).normalize();
@@ -2046,7 +2046,7 @@
                             }
                             case 'infinity': {
                                 let s = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
-                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-0.98, s) * baseDistance;
+                                let pDist = (s >= 0.0) ? Math.pow(s, 1.5) * baseDistance * 20.0 : Math.max(-1.0, s) * 0.8 * baseDistance;
                                 const bTrans = sMoveAmount * baseDistance * 0.08;
                                 const offX = Math.sin(localT_move * Math.PI * 2 * sRepeats) * bTrans;
                                 const offY = Math.sin(localT_move * Math.PI * 4 * sRepeats) * (bTrans * 0.5);
@@ -2068,7 +2068,7 @@
                             }
                             case 'circular_swing': {
                                 const bsS = p1.swingPivot !== undefined ? p1.swingPivot : 0.0;
-                                let bsPDist = (bsS >= 0.0) ? Math.pow(bsS, 1.5) * baseDistance * 20.0 : Math.max(-0.98, bsS) * baseDistance;
+                                let bsPDist = (bsS >= 0.0) ? Math.pow(bsS, 1.5) * baseDistance * 20.0 : Math.max(-1.0, bsS) * 0.8 * baseDistance;
                                 const bsRadiusScale = Math.sin(localT_move * Math.PI * sRepeats);
                                 const bsRadius = sMoveAmount * baseDistance * bsRadiusScale;
                                 const bsAngle = localT_move * Math.PI * 2 * sRepeats * sOrbitDirection;

@@ -75,7 +75,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var panY: Float = 0
 
     // External camera tracking (synchronized from Three.js / animation engine)
-    public var customCameraPosition: SIMD3<Float>? = SIMD3<Float>(0, 0.1, -3.0)
+    public var customCameraPosition: SIMD3<Float>? = SIMD3<Float>(0, 0, -3.0)
     public var customCameraTarget: SIMD3<Float>? = SIMD3<Float>(0, 0, 0)
     public var customCameraUp: SIMD3<Float>? = SIMD3<Float>(0, -1, 0)
 
@@ -648,7 +648,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             if s >= 0.0 {
                 pivotDist = powf(s, 1.5) * distance * 20.0
             } else {
-                pivotDist = max(-0.98, s) * distance
+                pivotDist = max(-1.0, s) * 0.8 * distance
             }
             originalTarget = tgt
             pivotTarget = tgt + dirNorm * pivotDist
@@ -710,7 +710,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     public var currentCameraState: (theta: Double, phi: Double, x: Double, y: Double, z: Double) {
-        let pos = customCameraPosition ?? SIMD3<Float>(0, 0.1, -3.0)
+        let pos = customCameraPosition ?? SIMD3<Float>(0, 0, -3.0)
         let tgt = customCameraTarget ?? SIMD3<Float>(0, 0, 0)
         let rel = pos - tgt
         let radius = max(0.001, length(rel))

@@ -357,6 +357,7 @@ struct MetalSceneView: NSViewRepresentable {
         var wasExportingVideo: Bool = false
         var lastSyncedTheta: Double = -9999.0
         var lastSyncedPhi: Double = -9999.0
+        var lastSyncedSwingPivot: Double = -9999.0
         var isInteracting: Bool = false
         var loadedModelURL: URL?
         var isLoadingModel: Bool = false
@@ -366,24 +367,42 @@ struct MetalSceneView: NSViewRepresentable {
         static var lastPromptTime: TimeInterval = 0
         fileprivate var saveAccessoryController: MetalSaveAccessoryController?
 
-        func updateCameraPositionFromSpherical(renderer: MetalSceneRenderer, theta: Double, phi: Double) {
+        func updateCameraPositionFromSpherical(
+            renderer: MetalSceneRenderer,
+            theta: Double,
+            phi: Double,
+            swingPivot: Double = 0.0
+        ) {
             let tgt = renderer.customCameraTarget ?? SIMD3<Float>(renderer.panX, renderer.panY, 0)
             let pos = renderer.customCameraPosition ?? SIMD3<Float>(renderer.panX, renderer.panY, -renderer.distance)
-            let radius = max(0.1, length(pos - tgt))
+            let relOld = pos - tgt
+            let distance = max(0.1, length(relOld))
+            let uOld = length(relOld) > 0.0001 ? (relOld / length(relOld)) : SIMD3<Float>(0, 0, -1)
+
+            let s = Float(swingPivot)
+            let pivotDist: Float = (s >= 0.0) ? (powf(s, 1.5) * distance * 20.0) : (max(-1.0, s) * 0.8 * distance)
+
+            // 現在の視線方向上の支点 (pivotTarget) を基準に回転する
+            let pivotTarget = tgt - pivotDist * uOld
 
             let thetaRad = Float(theta * .pi / 180.0)
             let phiRad = Float(phi * .pi / 180.0)
-
             let sinPhi = sinf(phiRad)
-            let relX = radius * sinPhi * sinf(thetaRad)
-            let relY = radius * cosf(phiRad)
-            let relZ = radius * sinPhi * cosf(thetaRad)
+            let uNew = SIMD3<Float>(
+                sinPhi * sinf(thetaRad),
+                cosf(phiRad),
+                sinPhi * cosf(thetaRad)
+            )
 
-            renderer.customCameraPosition = tgt + SIMD3<Float>(relX, relY, relZ)
-            renderer.customCameraTarget = tgt
-            renderer.customCameraUp = SIMD3<Float>(0, -1, 0)
+            let newTarget = pivotTarget + pivotDist * uNew
+            let newPos = newTarget + distance * uNew
 
-            let initialPhi = acos(-0.1 / sqrt(9.01)) * 180.0 / Double.pi
+            renderer.customCameraPosition = newPos
+            renderer.customCameraTarget = newTarget
+            let radRoll = renderer.roll * Float.pi / 180.0
+            renderer.customCameraUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
+
+            let initialPhi = 90.0
             renderer.yaw = Angle(degrees: theta - 180.0)
             renderer.pitch = Angle(degrees: phi - initialPhi)
         }
@@ -425,6 +444,7 @@ struct MetalSceneView: NSViewRepresentable {
                 let camState = renderer.currentCameraState
                 self.lastSyncedTheta = camState.theta
                 self.lastSyncedPhi = camState.phi
+                self.lastSyncedSwingPivot = parent.swingPivot
 
                 DispatchQueue.main.async { [weak self] in
                     self?.parent?.cameraTheta = camState.theta
@@ -822,6 +842,7 @@ struct MetalSceneView: NSViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.lastSyncedTheta = cameraTheta
         context.coordinator.lastSyncedPhi = cameraPhi
+        context.coordinator.lastSyncedSwingPivot = swingPivot
 
         metalKitView.onScrollWheel = { [weak coordinator] event in
             guard let coord = coordinator, let parent = coord.parent else { return }
@@ -885,14 +906,26 @@ struct MetalSceneView: NSViewRepresentable {
         updateRendererProperties(renderer)
         renderer.onFPSUpdate = onFPSUpdate
 
-        // Handle external slider changes to camera angles (when user is not mouse-interacting)
-        if !context.coordinator.isInteracting {
+        // Handle external slider changes to camera angles (when user is not mouse-interacting or jumping to a bookmark)
+        if !context.coordinator.isInteracting && !isPlaying && jumpToBookmark == nil {
             let thetaDiff = abs(context.coordinator.lastSyncedTheta - cameraTheta)
             let phiDiff = abs(context.coordinator.lastSyncedPhi - cameraPhi)
+            context.coordinator.lastSyncedSwingPivot = swingPivot
             if thetaDiff > 0.001 || phiDiff > 0.001 {
                 context.coordinator.lastSyncedTheta = cameraTheta
                 context.coordinator.lastSyncedPhi = cameraPhi
-                context.coordinator.updateCameraPositionFromSpherical(renderer: renderer, theta: cameraTheta, phi: cameraPhi)
+                context.coordinator.updateCameraPositionFromSpherical(
+                    renderer: renderer,
+                    theta: cameraTheta,
+                    phi: cameraPhi,
+                    swingPivot: swingPivot
+                )
+                let camState = renderer.currentCameraState
+                DispatchQueue.main.async {
+                    self.cameraX = camState.x
+                    self.cameraY = camState.y
+                    self.cameraZ = camState.z
+                }
                 view.needsDisplay = true
             }
         }
@@ -940,6 +973,9 @@ struct MetalSceneView: NSViewRepresentable {
             renderer.autoMatchSourceView(aspect: aspect)
             let newFov = renderer.fovy.degrees
             let newFocus = Double(renderer.focus)
+            context.coordinator.lastSyncedTheta = 180.0
+            context.coordinator.lastSyncedPhi = 90.0
+            context.coordinator.lastSyncedSwingPivot = swingPivot
             DispatchQueue.main.async {
                 self.fov = newFov
                 self.focus = newFocus
@@ -974,10 +1010,14 @@ struct MetalSceneView: NSViewRepresentable {
                 
                 context.coordinator.lastSyncedTheta = newTheta
                 context.coordinator.lastSyncedPhi = newPhi
+                context.coordinator.lastSyncedSwingPivot = target.swingPivot
 
                 DispatchQueue.main.async {
                     self.cameraTheta = newTheta
                     self.cameraPhi = newPhi
+                    self.cameraX = target.position[0]
+                    self.cameraY = target.position[1]
+                    self.cameraZ = target.position[2]
                     self.fov = target.fov
                     self.jumpToBookmark = nil
                 }
@@ -1016,6 +1056,17 @@ struct MetalSceneView: NSViewRepresentable {
             context.coordinator.lastSelectedBookmarkId = selId
             if let targetBookmark = bookmarks.first(where: { $0.id == selId }) {
                 renderer.applyBookmark(targetBookmark)
+                let cam = renderer.currentCameraState
+                context.coordinator.lastSyncedTheta = cam.theta
+                context.coordinator.lastSyncedPhi = cam.phi
+                context.coordinator.lastSyncedSwingPivot = targetBookmark.swingPivot
+                DispatchQueue.main.async {
+                    self.cameraTheta = cam.theta
+                    self.cameraPhi = cam.phi
+                    self.cameraX = cam.x
+                    self.cameraY = cam.y
+                    self.cameraZ = cam.z
+                }
                 view.needsDisplay = true
             }
         }
@@ -1074,11 +1125,19 @@ struct MetalSceneView: NSViewRepresentable {
             let initialFov = renderer?.fovy.degrees ?? fov
             let initialFocus = Double(renderer?.focus ?? Float(focus))
             let initialPhi = 90.0
+            coordinator.lastSyncedTheta = 180.0
+            coordinator.lastSyncedPhi = initialPhi
+            coordinator.lastSyncedSwingPivot = swingPivot
             DispatchQueue.main.async {
                 self.fov = initialFov
                 self.focus = initialFocus
                 self.cameraTheta = 180.0
                 self.cameraPhi = initialPhi
+                if let cam = renderer?.currentCameraState {
+                    self.cameraX = cam.x
+                    self.cameraY = cam.y
+                    self.cameraZ = cam.z
+                }
                 view.needsDisplay = true
             }
 
@@ -1097,6 +1156,18 @@ struct MetalSceneView: NSViewRepresentable {
             }
         } else if let selId = selectedBookmarkId, let b = bookmarks.first(where: { $0.id == selId }) {
             renderer?.applyBookmark(b)
+            if let cam = renderer?.currentCameraState {
+                coordinator.lastSyncedTheta = cam.theta
+                coordinator.lastSyncedPhi = cam.phi
+                coordinator.lastSyncedSwingPivot = b.swingPivot
+                DispatchQueue.main.async {
+                    self.cameraTheta = cam.theta
+                    self.cameraPhi = cam.phi
+                    self.cameraX = cam.x
+                    self.cameraY = cam.y
+                    self.cameraZ = cam.z
+                }
+            }
             view.needsDisplay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
                 guard let coordinator, coordinator.loadedModelURL != nil else { return }
@@ -1104,6 +1175,18 @@ struct MetalSceneView: NSViewRepresentable {
             }
         } else if let firstB = bookmarks.first {
             renderer?.applyBookmark(firstB)
+            if let cam = renderer?.currentCameraState {
+                coordinator.lastSyncedTheta = cam.theta
+                coordinator.lastSyncedPhi = cam.phi
+                coordinator.lastSyncedSwingPivot = firstB.swingPivot
+                DispatchQueue.main.async {
+                    self.cameraTheta = cam.theta
+                    self.cameraPhi = cam.phi
+                    self.cameraX = cam.x
+                    self.cameraY = cam.y
+                    self.cameraZ = cam.z
+                }
+            }
             view.needsDisplay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
                 guard let coordinator, coordinator.loadedModelURL != nil else { return }

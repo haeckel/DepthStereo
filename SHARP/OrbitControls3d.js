@@ -1137,7 +1137,7 @@ class OrbitControls extends Controls {
 			if (s >= 0.0) {
 				pivotDist = Math.pow(s, 1.5) * distance * 20.0;
 			} else {
-				pivotDist = Math.max(-0.98, s) * distance;
+				pivotDist = Math.max(-1.0, s) * 0.8 * distance;
 			}
 
 			originalTarget = this.target.clone();

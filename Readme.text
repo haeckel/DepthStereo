@@ -1,3 +1,23 @@
+SplatStereo v2.0.5 リリースノート / Release Notes (2026.10.27)
+
+【v2.0.5 新機能・改善点】
+- スイング支点（Swing Pivot）の手前（マイナス）領域拡張（-1.0〜+1.0）：
+  近接した3Dモデルにおいて被写体の最前面付近に回転中心（支点）を設定できるよう、スイング支点の調整範囲を従来の 0.0〜1.0 から -1.0〜+1.0（デフォルト 0.0）へと拡張しました。マイナス領域（-1.0〜0.0）では基準ターゲットからカメラレンズに向かって最大80%手前まで支点を前方にオフセット可能とし、カメラレンズとのゼロ距離衝突を防止しつつ、近接被写体の最前面を支点とした自然なマウスドラッグ回転・スイング視点調整・各種アニメーション（swing / infinity / circular_swing）を Metal / WebGL 両エンジンで完全統一しました。
+- Metal表示時におけるスイング支点・スイング視点の動作安定化：
+  Metalレンダラー表示時に「スイング支点」スライダーを調整した際、カメラ位置が意図せずジャンプ・乱れる問題を解消しました。また、水平スイング・垂直スイングスライダー操作時にも設定されたスイング支点が正確に反映され、視線ベクトル上の支点を中心に滑らかに回転するよう改善しました。
+- スイング視点（水平・垂直スイング）の基準角統一とキーフレーム完全同期：
+  垂直スイングの初期基準角（initialPhi）を真のカメラ原点 (0, 0, 0) および水平視線と完全整合する 90.0° に統一し、初期状態およびリセット時の表示を 0.0° に正常化しました。さらに、水平・垂直スイングのスライダー・数値入力・個別リセット・Undo/Redo 操作時に、選択中のキーフレームへのカメラ座標キャプチャが確実に同期されるよう統合しました。
+
+[v2.0.5 New Features & Improvements]
+- Foreground-to-Background Swing Pivot Range Expansion (-1.0 to +1.0):
+  Expanded the Swing Pivot adjustment range from 0.0–1.0 to -1.0–+1.0 (default 0.0) so close-up 3D models can have their rotation center anchored right at their frontmost surface. Negative values (-1.0 to 0.0) shift the pivot up to 80% closer toward the camera from the base target, preventing zero-radius lens collisions while delivering unified foreground-anchored mouse orbit, spherical swing, and animation presets (swing, infinity, circular_swing) across both Metal and WebGL engines.
+- Stabilized Swing Pivot & Spherical Swing Controls in Metal Mode:
+  Fixed an issue where modifying the Swing Pivot slider in Metal rendering mode caused unintended camera position jumps. Horizontal and vertical swing sliders now also accurately rotate around the active line-of-sight Swing Pivot.
+- Unified Swing Viewpoint Baseline & Keyframe Synchronization:
+  Unified the vertical swing baseline angle (initialPhi) to 90.0° (displaying 0.0° at origin/reset) and integrated automatic keyframe coordinate capture and Undo/Redo registration across all horizontal and vertical swing controls.
+
+--------------------------------------------------
+
 SplatStereo v2.0.4 リリースノート / Release Notes (2026.10.25)
 
 【v2.0.4 新機能・改善点】
