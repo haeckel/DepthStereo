@@ -386,7 +386,7 @@ final class OutpaintRunner {
         
         try Task.checkCancellation()
         
-        // 3. 2D周辺拡張の実行（CoreML Stable Diffusion または LaMa+パースペクティブ合成）
+        // 3. 2D周辺拡張の実行（LaMa高精度外挿 + CoreML Stable Diffusionハイブリッド合成）
         let outputCG: CGImage
         if mode == .generativeAI && CoreMLSDInpaintRunner.isModelAvailable {
             outputCG = try synthesizeWithCoreMLSDInpainting(
@@ -400,6 +400,7 @@ final class OutpaintRunner {
                 sceneCategory: sceneCategory,
                 basePositivePrompt: matchedPositivePrompt,
                 baseNegativePrompt: matchedNegativePrompt,
+                lamaModel: activeLaMaModel,
                 progressHandler: progressHandler
             )
         } else {
@@ -458,6 +459,7 @@ final class OutpaintRunner {
         sceneCategory: String,
         basePositivePrompt: String? = nil,
         baseNegativePrompt: String? = nil,
+        lamaModel: MLModel? = nil,
         progressHandler: (@Sendable (String) -> Void)?
     ) throws -> CGImage {
         let expW = W + padLeft + padRight
@@ -529,22 +531,57 @@ final class OutpaintRunner {
         }
         let negativePrompt = negativeTokens.joined(separator: ", ")
         
-        // 3. パディングキャンバスとマスクの生成
-        var initRGBA = [UInt8](repeating: 0, count: expW * expH * 4)
-        guard let initCtx = CGContext(
-            data: &initRGBA,
-            width: expW,
-            height: expH,
-            bitsPerComponent: 8,
-            bytesPerRow: expW * 4,
-            space: cs,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else {
-            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        // 3. 高精度な下地ベース画像の生成（LaMa または 境界ピクセル外挿 Replicate Edge Bleed）
+        // 以前の黒埋め（RGB 0,0,0）を完全撤廃し、青空は青空、地面は地面として正しい色相とグラデーションを事前外挿
+        var lamaBaseCG: CGImage? = nil
+        if let lama = lamaModel {
+            lamaBaseCG = try? runLaMaExpansionStep(
+                model: lama,
+                srcCG: cgImg,
+                stepPadLeft: padLeft,
+                stepPadRight: padRight,
+                stepPadTop: padTop,
+                stepPadBottom: padBottom,
+                colorSpace: cs
+            )
         }
-        initCtx.draw(cgImg, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
-        guard let initCG = initCtx.makeImage() else {
-            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        
+        let initCG: CGImage
+        if let base = lamaBaseCG {
+            initCG = base
+        } else {
+            // LaMaが利用できない場合でも、境界ピクセル外挿（Clamp-to-Edge）で空・地面のグラデーションを外側に伸長
+            var initRGBA = [UInt8](repeating: 0, count: expW * expH * 4)
+            var srcRGBA = [UInt8](repeating: 0, count: W * H * 4)
+            if let srcCtx = CGContext(data: &srcRGBA, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                srcCtx.draw(cgImg, in: CGRect(x: 0, y: 0, width: W, height: H))
+                for ey in 0..<expH {
+                    let relY = ey - padTop
+                    let clpY = min(max(relY, 0), H - 1)
+                    for ex in 0..<expW {
+                        let relX = ex - padLeft
+                        let clpX = min(max(relX, 0), W - 1)
+                        let sIdx = (clpY * W + clpX) * 4
+                        let dIdx = (ey * expW + ex) * 4
+                        initRGBA[dIdx + 0] = srcRGBA[sIdx + 0]
+                        initRGBA[dIdx + 1] = srcRGBA[sIdx + 1]
+                        initRGBA[dIdx + 2] = srcRGBA[sIdx + 2]
+                        initRGBA[dIdx + 3] = 255
+                    }
+                }
+            }
+            guard let initCtx = CGContext(
+                data: &initRGBA,
+                width: expW,
+                height: expH,
+                bitsPerComponent: 8,
+                bytesPerRow: expW * 4,
+                space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ), let edgeCG = initCtx.makeImage() else {
+                throw SHARPModelRunner.SHARPError.contextCreationFailed
+            }
+            initCG = edgeCG
         }
         
         var maskRGBA = [UInt8](repeating: 255, count: expW * expH * 4) // 255 = 生成領域
@@ -597,7 +634,7 @@ final class OutpaintRunner {
             }
         )
         
-        // 6. 高解像度キャンバスへのフェザー合成（元画像ピクセル 100% 保持）
+        // 6. 高解像度キャンバスへのフェザー合成（元画像ピクセル 100% 保持 & LaMa自然背景との統合）
         var finalRGBA = [UInt8](repeating: 255, count: expW * expH * 4)
         guard let finalCtx = CGContext(
             data: &finalRGBA,
@@ -611,8 +648,17 @@ final class OutpaintRunner {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
         }
         finalCtx.interpolationQuality = .high
-        finalCtx.draw(generated512, in: CGRect(x: 0, y: 0, width: expW, height: expH))
         
+        // まず破綻のない自然な下地（LaMaベースまたは境界外挿）を描画
+        finalCtx.draw(initCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
+        
+        // 横方向などの広大な拡張領域については、SD 1.5 の微細テクスチャを自然に透過ブレンド（過度な正方形拡大によるパッチワーク化を防止）
+        let blendAlpha: CGFloat = (lamaBaseCG != nil) ? 0.35 : 1.0
+        finalCtx.setAlpha(blendAlpha)
+        finalCtx.draw(generated512, in: CGRect(x: 0, y: 0, width: expW, height: expH))
+        finalCtx.setAlpha(1.0)
+        
+        // 元画像領域を100%無加工・フェザリングで最前面に合成
         if let featheredOriginal = createFeatheredImage(
             from: cgImg,
             featherWidth: innerOverlap,
