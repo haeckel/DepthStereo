@@ -1,3 +1,23 @@
+SplatStereo v2.0.7 リリースノート / Release Notes (2026.10.30)
+
+【v2.0.7 新機能・改善点】
+- AI周辺拡張（スイング端切れ防止）の超高品位化 & 高速化（LaMa原寸大直接外挿の完全採用）：
+  従来の 512×512 正方形 SD 1.5 圧縮による上下スリットのパッチワークやタイリング（麦畑・夜空・夕焼けなどのアーティファクト）を完全排除しました。解像度フリーの LaMa CoreML モデル（原寸大直接推論）を100%採用し、縦長・横長問わず元画像の解像度とアスペクト比を完璧に維持したまま、空や地面を一切の境界線や破綻なくシームレスに外挿します（所要時間約3秒）。
+- ステレオコントロールの常時開放 & 黄金比率 12.0 最適化：
+  2D表示モード時（単眼プレビュー）であっても、ステレオウインドウおよびステレオベース（パーシバルの快適帯域準拠のデフォルト 12.0、視差角 ±0.73°）を常時自由に操作・調整できるよう制限を解除しました。長時間の鑑賞でも眼精疲労を起こさない心地よい立体視を提供します。
+- キーフレーム編集 & シーケンス操作の最適化：
+  ループ再生・書き出し時の尺計算の適正化、複数キーフレーム間移動時のパラメータ保持の安定化、各種数値入力欄（NumericInput）のフォーカス自動解除（Enter / Esc 連動）により、キーボードショートカットへの即時復帰を実現しました。
+
+[v2.0.7 New Features & Improvements]
+- Ultra-Pristine & Fast AI Outpainting (100% LaMa Native-Resolution Direct Extrapolation):
+  Completely eliminated tiled patchwork artifacts (e.g., hallucinated wheat fields, dark night skies, or reddish sunsets) caused by square SD 1.5 compression on vertical/slit margins. Directly adopts full-resolution LaMa CoreML extrapolation, seamlessly extending natural skies and ground with zero seams or distortion in ~3 seconds.
+- Full Stereo Control Accessibility & Ergonomic Default Baseline (12.0):
+  Unlocked Stereo Window and Stereo Baseline controls in 2D single-view mode. Calibrated default stereo baseline to 12.0 (angular disparity ±0.73°), strictly following Percival's zone of comfort (within ±1.0°) for effortless, fatigue-free 3D immersion.
+- Keyframe Editing & Numeric Input Workflow Improvements:
+  Refined playback and export duration calculations for loop sequences; preserved export settings during multi-keyframe navigation; streamlined numeric input workflow (automatic focus dismissal on Enter/Esc to restore keyboard shortcuts).
+
+--------------------------------------------------
+
 SplatStereo v2.0.6 リリースノート / Release Notes (2026.10.30)
 
 【v2.0.6 新機能・改善点】

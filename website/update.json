@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.0.6",
+  "latest_version": "2.0.7",
   "release_date": "2026/10/30",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.0.6 アップデート】\n・ステレオベース（視差強度）のデフォルト値を黄金比率 12.0 に刷新（パーシバルの快適帯域準拠）：人間工学に基づきデフォルト値を 12.0（視差角 ±0.73°）へと最適化し、長時間の鑑賞でも眼精疲労や二重像を起こさない心地よい立体感を実現。2D表示モード時もステレオウインドウ・ステレオベースの設定を常時開放。\n・右設定パネル数値入力欄の操作性向上（Enter / Esc 連動）：数値を打ち込んで Enter を押した瞬間に自動でフォーカスを解除し、Space キーでのプレビュー再生などショートカットへ即座に復帰。\n・画像周辺拡張の背景専用クリーン拡張適正化：16:9 などの広大余白拡張時に人物が誤生成される問題を解消。プロンプトから people を排除し、シーン別プロンプトバンク連携により自然な背景のみを拡張。\n・動画プレビュー・シーケンス再生時間計算の安定化 & 暗部復元の逆変換処理。",
-    "en": "[SplatStereo 2.0.6 Update]\n- Ergonomic Default Stereo Baseline (12.0) for Visual Comfort: Calibrated default stereo depth from 30.0 to 12.0 (±0.73° angular disparity), adhering to Percival's zone of comfort (±1.0°) for effortless, fatigue-free 3D immersion. Unlocked Stereo Window and Baseline controls in 2D mode.\n- Seamless Numeric Input Workflow: Pressing Enter/Return in numeric input fields instantly commits the value and dismisses text focus, allowing playback (Spacebar) and navigation shortcuts to trigger immediately.\n- Background-Only Clean AI Outpainting: Completely eliminated unintended person/tourist generation when expanding to wide aspect ratios (16:9), integrating curated scene prompt banks for natural landscape extension.\n- Sequence Playback Math Refinements & Inverse Black Point Color Fidelity."
+    "ja": "【SplatStereo 2.0.7 アップデート】\n・AI周辺拡張（スイング端切れ防止）の超高品位化 & 高速化：従来の正方形圧縮による上下スリットのパッチワークやタイリング（麦畑・夜空・夕焼けなどのアーティファクト）を完全排除。解像度フリーの LaMa CoreML モデル（原寸大直接推論）を100%採用し、縦長・横長問わず元画像の解像度と比率を維持したまま、空や地面を境界線なくシームレスに外挿（所要時間約3秒）。\n・ステレオコントロールの常時開放 & 黄金比率 12.0 最適化：2D表示モード時もステレオウインドウ・ステレオベース（快適視差帯域準拠のデフォルト 12.0）の設定を常時操作可能に解放。\n・キーフレーム編集 & アニメーションシーケンスの安定化：ループ再生・書き出し時の尺計算の適正化、複数キーフレーム間移動時のパラメータ保持の安定化、数値入力欄のフォーカス自動解除（Enter / Esc）。",
+    "en": "[SplatStereo 2.0.7 Update]\n- Ultra-Pristine & Fast AI Outpainting (Edge-Cut Prevention): Completely eliminated tiled patchwork artifacts caused by square SD 1.5 compression on vertical margins. Fully integrated resolution-free LaMa CoreML extrapolation for 100% direct native-resolution extension with seamless boundaries in ~3 seconds.\n- Unlocked 2D Stereo Controls & Ergonomic Baseline (12.0): Unlocked Stereo Window and Stereo Baseline controls in 2D mode with ergonomic default depth (12.0, ±0.73° angular disparity) adhering to Percival's zone of comfort.\n- Keyframe Editing & Sequence Playback Stability: Refined playback/export duration calculations for loop sequences, stabilized parameter preservation during keyframe navigation, and streamlined numeric input workflow (Enter/Esc)."
   },
   "minimum_supported_version": "1.0.0"
 }
