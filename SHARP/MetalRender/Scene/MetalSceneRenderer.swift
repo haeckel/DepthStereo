@@ -128,6 +128,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     // Native bookmark animation
     var bookmarks: [Bookmark] = []
     public var selectedBookmarkId: UUID? = nil
+    public var isLoopSequence: Bool = true
+    public var didFinishPlaybackNaturally: Bool = false
+    public var onPlaybackFinished: (() -> Void)? = nil
     public var isPlaying: Bool = false {
         didSet {
             if isPlaying != oldValue {
@@ -135,12 +138,15 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 metalKitView.isPaused = !isPlaying
                 metalKitView.enableSetNeedsDisplay = !isPlaying
                 if isPlaying {
+                    didFinishPlaybackNaturally = false
                     currentPlaybackTime = computePlaybackStartOffset()
                     applyCurrentFrame()
                     metalKitView.needsDisplay = true
                 } else {
                     currentPlaybackTime = computePlaybackStartOffset()
-                    resetToSelectedOrFirstKeyframe()
+                    if !didFinishPlaybackNaturally {
+                        resetToSelectedOrFirstKeyframe()
+                    }
                     metalKitView.needsDisplay = true
                 }
             }
@@ -177,7 +183,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let state = BookmarkAnimationEngine.evaluate(
             at: currentPlaybackTime,
             bookmarks: bookmarks,
-            isLoop: true
+            isLoop: isLoopSequence
         )
         customCameraPosition = state.position
         customCameraTarget = state.target
@@ -240,7 +246,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     // SplatStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
     public var focus: Float = 0.0     // ステレオウインドウ (-300.0 ~ 300.0)
-    public var depth: Float = 30.0    // ステレオベース (0.0 ~ 200.0)
+    public var depth: Float = 12.0    // ステレオベース (0.0 ~ 200.0)
     public var roll: Float = 0.0      // カメラロール角 (度数法)
     /// Swaps which eye's image is used for left/right half or channel.
     public var swapEyes: Bool = false
@@ -853,10 +859,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             lastFrameTimestamp = now
             currentPlaybackTime += dt * playbackSpeed
 
+            let cycleDuration = BookmarkAnimationEngine.oneCycleDuration(for: bookmarks, isLoop: isLoopSequence)
+            var reachedNonLoopEnd = false
+            if !isLoopSequence && cycleDuration > 0 && currentPlaybackTime >= cycleDuration {
+                currentPlaybackTime = cycleDuration
+                reachedNonLoopEnd = true
+            }
+
             let state = BookmarkAnimationEngine.evaluate(
                 at: currentPlaybackTime,
                 bookmarks: bookmarks,
-                isLoop: true
+                isLoop: isLoopSequence
             )
             customCameraPosition = state.position
             customCameraTarget = state.target
@@ -878,7 +891,14 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             modelOffsetZ = state.modelOffsetZ
             modelScale = state.modelScale
 
-            if view.isPaused {
+            if reachedNonLoopEnd {
+                didFinishPlaybackNaturally = true
+                metalKitView.isPaused = true
+                metalKitView.enableSetNeedsDisplay = true
+                DispatchQueue.main.async { [weak self] in
+                    self?.onPlaybackFinished?()
+                }
+            } else if view.isPaused {
                 DispatchQueue.main.async { view.needsDisplay = true }
             }
         }

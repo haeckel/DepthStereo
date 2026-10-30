@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.0.5",
-  "release_date": "2026/10/27",
+  "latest_version": "2.0.6",
+  "release_date": "2026/10/30",
   "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.0.5 アップデート】\n・スイング支点の手前（マイナス）領域拡張（-1.0〜+1.0）：近接3Dモデルの最前面付近を支点に設定できるよう、スイング支点の調整範囲を -1.0〜+1.0（デフォルト 0.0）へと拡張。マイナス領域ではカメラまでの距離の最大80%手前まで支点を前方にシフト可能とし、Metal / WebGL 両エンジンで統一。\n・Metal表示時のスイング支点・スイング視点の安定化：Metalレンダラー表示時にスイング支点スライダーを調整した際のカメラ位置ジャンプを解消し、水平・垂直スイングスライダー操作時にもスイング支点が正確に反映されるよう改善。\n・スイング視点の基準角統一とキーフレーム同期：垂直スイングの初期基準角を 90.0°（初期・リセット時 0.0° 表示）に統一し、水平・垂直スイング操作時のキーフレーム自動同期および Undo/Redo 記録を統合。",
-    "en": "[SplatStereo 2.0.5 Update]\n- Foreground-to-Background Swing Pivot Range (-1.0 to +1.0): Expanded Swing Pivot controls to -1.0 to +1.0 (default 0.0), shifting the rotation center up to 80% closer toward the camera on the negative side so close-up foreground subjects can be anchored right at their front surface across both Metal and WebGL.\n- Stabilized Swing Pivot & Spherical Swing in Metal Mode: Fixed unintended camera position jumps when adjusting the Swing Pivot slider in Metal rendering mode, and integrated active Swing Pivot offsets into horizontal and vertical swing sliders.\n- Unified Swing Viewpoint Baseline & Keyframe Sync: Unified vertical swing baseline angle to 90.0° (displaying 0.0° at origin/reset) and integrated automatic keyframe coordinate capture and Undo/Redo support across horizontal and vertical swing controls."
+    "ja": "【SplatStereo 2.0.6 アップデート】\n・ステレオベース（視差強度）のデフォルト値を黄金比率 12.0 に刷新（パーシバルの快適帯域準拠）：人間工学に基づきデフォルト値を 12.0（視差角 ±0.73°）へと最適化し、長時間の鑑賞でも眼精疲労や二重像を起こさない心地よい立体感を実現。2D表示モード時もステレオウインドウ・ステレオベースの設定を常時開放。\n・右設定パネル数値入力欄の操作性向上（Enter / Esc 連動）：数値を打ち込んで Enter を押した瞬間に自動でフォーカスを解除し、Space キーでのプレビュー再生などショートカットへ即座に復帰。\n・画像周辺拡張の背景専用クリーン拡張適正化：16:9 などの広大余白拡張時に人物が誤生成される問題を解消。プロンプトから people を排除し、シーン別プロンプトバンク連携により自然な背景のみを拡張。\n・動画プレビュー・シーケンス再生時間計算の安定化 & 暗部復元の逆変換処理。",
+    "en": "[SplatStereo 2.0.6 Update]\n- Ergonomic Default Stereo Baseline (12.0) for Visual Comfort: Calibrated default stereo depth from 30.0 to 12.0 (±0.73° angular disparity), adhering to Percival's zone of comfort (±1.0°) for effortless, fatigue-free 3D immersion. Unlocked Stereo Window and Baseline controls in 2D mode.\n- Seamless Numeric Input Workflow: Pressing Enter/Return in numeric input fields instantly commits the value and dismisses text focus, allowing playback (Spacebar) and navigation shortcuts to trigger immediately.\n- Background-Only Clean AI Outpainting: Completely eliminated unintended person/tourist generation when expanding to wide aspect ratios (16:9), integrating curated scene prompt banks for natural landscape extension.\n- Sequence Playback Math Refinements & Inverse Black Point Color Fidelity."
   },
   "minimum_supported_version": "1.0.0"
 }

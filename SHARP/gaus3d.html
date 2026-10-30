@@ -132,7 +132,7 @@
       
       import * as THREE from "./three.module.js";
       import { SplatMesh } from "./spark.module.js";
-      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.5";
+      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.6";
     var stType=0;
     var previewResolutionScale = 1.0;
     var effect;
@@ -306,7 +306,7 @@
 
     // --- Current State for Bookmarks ---
     let currentFocus = 0;
-    let currentDepth = 30;
+    let currentDepth = 12;
     let currentRoll = 0;
     let modelOffset = 0;
     let modelOffsetX = 0;
@@ -1612,7 +1612,7 @@
                 return;
             }
             
-            this.cachedUseLastKFAnimation = !this.isLoop && this.cachedCount > 1;
+            this.cachedUseLastKFAnimation = false;
             let segments = this.isLoop ? this.cachedCount : this.cachedCount - 1;
             if (this.cachedCount === 1) segments = 1;
             this.cachedSegments = segments;
@@ -1624,14 +1624,7 @@
                 segmentDurations.push(wait + dur);
             }
             
-            if (this.cachedUseLastKFAnimation) {
-                const last = this.bookmarks[this.cachedCount - 1];
-                const wait = last.waitTime || 0;
-                const dur = last.duration || 5.0;
-                segmentDurations.push(wait + dur);
-            }
-            
-            this.cachedTotalSegments = this.cachedUseLastKFAnimation ? segments + 1 : segments;
+            this.cachedTotalSegments = segments;
             const totalS = segmentDurations.reduce((a, b) => a + b, 0);
             this.cachedWeights = segmentDurations.map(d => Math.max(d, 0.001) / totalS);
         }
@@ -1690,9 +1683,11 @@
                 }
             }
 
+            const singleMotionRepeats = (this.bookmarks && this.bookmarks.length === 1 && this.bookmarks[0].repeats !== undefined ? this.bookmarks[0].repeats : 1.0) * (this.isLoop ? Math.max(1, repeats) : 1);
+
             switch (preset) {
                 case 'orbit': {
-                    const totalAngle = orbitAngle * orbitDirection * repeats;
+                    const totalAngle = orbitAngle * orbitDirection * singleMotionRepeats;
                     const angleRad = (totalAngle * Math.PI) / 180;
                     spherical.theta += t * angleRad;
                     const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance).add(target);
@@ -1708,7 +1703,7 @@
                     const up = new THREE.Vector3().crossVectors(dirCam, right).normalize();
                     const moveDir = (moveAxis === 'vertical') ? up : right;
                     
-                    const panDist = Math.sin(t * Math.PI * 2 * repeats) * distance * 0.08 * moveAmount;
+                    const panDist = Math.sin(t * Math.PI * 2 * singleMotionRepeats) * distance * 0.08 * moveAmount;
                     
                     this.camera.position.copy(startPos); // Camera is fixed
                     const newTarget = target.clone().addScaledVector(moveDir, panDist);
@@ -1737,7 +1732,7 @@
                     const moveDir = moveAxis === 'vertical' ? upDir : rightDir;
                     
                     const rotationAxis = new THREE.Vector3().crossVectors(dirCam, moveDir).normalize();
-                    const angle = (Math.sin(t * Math.PI * 2 * repeats) * baseTrans) / Math.max(R, distance * 0.2);
+                    const angle = (Math.sin(t * Math.PI * 2 * singleMotionRepeats) * baseTrans) / Math.max(R, distance * 0.2);
                     
                     const lookDir = new THREE.Vector3().copy(dirCam).negate(); 
                     const pivotPos = target.clone().addScaledVector(lookDir, pivotDist);
@@ -1769,8 +1764,8 @@
                     }
                     const baseTrans = moveAmount * distance * 0.08;
                     
-                    const offsetX = Math.sin(t * Math.PI * 2 * repeats) * baseTrans;
-                    const offsetY = Math.sin(t * Math.PI * 4 * repeats) * (baseTrans * 0.5);
+                    const offsetX = Math.sin(t * Math.PI * 2 * singleMotionRepeats) * baseTrans;
+                    const offsetY = Math.sin(t * Math.PI * 4 * singleMotionRepeats) * (baseTrans * 0.5);
                     
                     const dirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
                     const rightDir = new THREE.Vector3().crossVectors(dirCam, this.camera.up).normalize();
@@ -1810,9 +1805,9 @@
                     }
 
                     // 半径を sin(t*π*repeats) で変調: 0 → 最大 → 0 の1ループ
-                    const csRadiusScale = Math.sin(t * Math.PI * repeats);
+                    const csRadiusScale = Math.sin(t * Math.PI * singleMotionRepeats);
                     const csRadius = moveAmount * distance * csRadiusScale;
-                    const csAngle = t * Math.PI * 2 * repeats * orbitDirection;
+                    const csAngle = t * Math.PI * 2 * singleMotionRepeats * orbitDirection;
 
                     const csDirCam = new THREE.Vector3().subVectors(startPos, target).normalize();
                     const csRightDir = new THREE.Vector3().crossVectors(csDirCam, this.camera.up).normalize();
@@ -1842,7 +1837,7 @@
                     break;
                 }
                 case 'pulse': {
-                    const zoomScale = 1.0 + Math.sin(t * Math.PI * 2 * repeats) * 0.16 * moveAmount;
+                    const zoomScale = 1.0 + Math.sin(t * Math.PI * 2 * singleMotionRepeats) * 0.16 * moveAmount;
                     const newPos = new THREE.Vector3().setFromSpherical(spherical).multiplyScalar(distance * zoomScale).add(target);
                     this.camera.position.copy(newPos);
                     
@@ -1862,7 +1857,7 @@
                     if (this.cachedCount < 1 || this.cachedTotalSegments <= 0) break;
                     
                     let localT_global = t;
-                    if (repeats > 1) {
+                    if (this.isLoop && repeats > 1) {
                         localT_global = (t * repeats) % 1.0;
                         if (localT_global === 0 && t > 0.01) localT_global = 1.0;
                     } else if (t >= 1.0) {

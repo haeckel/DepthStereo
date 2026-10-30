@@ -27,7 +27,7 @@ class AppSettings: ObservableObject {
     }
     
     @AppStorage("focus") var focus: Double = 0.0
-    @AppStorage("depth") var depth: Double = 30.0
+    @AppStorage("depth") var depth: Double = 12.0
     @AppStorage("roll") var roll: Double = 0.0
     @AppStorage("backgroundColor") var backgroundColor: String = "#000000FF"
     @AppStorage("backgroundColorBottom") var backgroundColorBottom: String = "#333333FF"

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.5)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.6)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.5)</div>
+                <div class="lang-switch-info">English Manual (v2.0.6)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1148,13 +1148,18 @@ footer {
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ v2.0.5 Update Highlights [Latest]</strong>
-                        <p>・<strong>Foreground-to-Background Swing Pivot Range (-1.0 to +1.0)</strong>: Expanded the Swing Pivot slider and numeric input range to <strong>-1.0 to +1.0</strong> (default 0.0). Negative values shift the rotation pivot up to 80% closer toward the camera from the base target, allowing close-up foreground subjects to be anchored right at their front surface while preventing zero-radius lens collisions across both Metal and WebGL.<br>
-                        ・<strong>Stabilized Swing Pivot & Spherical Swing in Metal Mode</strong>: Resolved an issue where adjusting the Swing Pivot slider in Metal rendering mode caused unintended camera jumps. Horizontal and vertical swing sliders now also accurately rotate around the active Swing Pivot.<br>
-                        ・<strong>Unified Swing Viewpoint Baseline & Keyframe Sync</strong>: Unified the vertical swing baseline angle (<code>initialPhi</code>) to 90.0° (displaying 0.0° at default/reset) and ensured full keyframe coordinate capture and Undo/Redo registration when adjusting horizontal/vertical swing controls.<br>
-                        ・<strong>Keyframe Synchronization for Reset to Source View (v2.0.4)</strong>: Triggering "Reset to Source View" immediately updates and saves camera position (0, 0, 0), gaze target, calculated FOV, optimal stereo window (focus = -60), model offset resets, and fresh preview thumbnails directly into the currently selected keyframe.<br>
-                        ・<strong>Geometric Source Framing & Auto Stereo Window (v2.0.3)</strong>: Places the camera precisely at the true ML-Sharp camera origin (0, 0, 0) and computes an exact zero-clipping field of view (FOV) tailored to any window aspect ratio.<br>
-                        ・<strong>100.0x Zoom, Smart Selection Play & Two-Step Outpainting (v2.0.3)</strong>: Supports up to 100.0x telephoto zoom, automatic "Play Selected" loop mode when selecting multiple keyframes, and a two-step AI outpainting workflow.</p>
+                        <strong>■ v2.0.6 Update Highlights [Latest]</strong>
+                        <p>・<strong>Ergonomic Default Stereo Baseline (12.0) (Percival's Zone of Comfort)</strong>: Calibrated default stereo depth from 30.0 (±1.82°) to <strong>12.0 (±0.73° angular disparity)</strong>, strictly adhering to Percival's zone of comfort (±1.0°) and cinematic safety standards (±0.5°–0.8°) for effortless, fatigue-free 3D viewing. Unlocked Stereo Window and Stereo Baseline controls so they remain fully editable even when in 2D preview mode.<br>
+                        ・<strong>Seamless Numeric Input & Instant Shortcut Handoff</strong>: Pressing Enter/Return in numeric input fields now immediately commits the value and dismisses text focus, allowing playback (Spacebar) and navigation shortcuts to trigger immediately. Includes Esc key cancellation and custom aspect ratio field support.<br>
+                        ・<strong>Background-Only Clean AI Outpainting</strong>: Completely eliminated unintended person/tourist generation when expanding images to wide aspect ratios (16:9). Permanently excludes people/crowds from prompts while integrating curated scene prompt banks.<br>
+                        ・<strong>Rock-Solid Sequence Playback & Duration Math</strong>: Refined totalSequenceDuration and loop modulo math for single and multiple keyframes, ensuring smooth natural playback completion, seamless playback state restoration, and robust Undo/Redo handling for export repeats.<br>
+                        ・<strong>Inverse Black Point Linear Transformation</strong>: Applied exact linear color inverse mapping (restoreLinearChannel) during PLY generation so models preprocessed with Black Point adjustments retain their authentic dynamic range and contrast.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ Highlights from v2.0.5 & v2.0.4</strong>
+                        <p>・<strong>Foreground-to-Background Swing Pivot Range (-1.0 to +1.0) (v2.0.5)</strong>: Expanded Swing Pivot controls to -1.0 to +1.0 (default 0.0) so close-up subjects can be anchored right at their front surface.<br>
+                        ・<strong>Stabilized Swing Pivot & Spherical Swing in Metal Mode (v2.0.5)</strong>: Fixed unintended camera shifts and unified vertical swing baseline to 90.0°.<br>
+                        ・<strong>Keyframe Synchronization for Reset to Source View (v2.0.4)</strong>: Immediately updates and saves camera origin, FOV, and optimal stereo window (focus = -60) into the active keyframe.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
                         <strong>■ Apple Silicon Native Metal Renderer [v2.0.1 Optimized]</strong>

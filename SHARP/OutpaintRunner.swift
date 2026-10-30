@@ -357,6 +357,8 @@ final class OutpaintRunner {
         // 1. EmbeddingGemma 2 によるシーン意味解析（高精細AIモード時）
         var sceneCategory: String = "general"
         var sceneLabel: String? = nil
+        var matchedPositivePrompt: String? = nil
+        var matchedNegativePrompt: String? = nil
         if mode == .generativeAI {
             progressHandler?(String(localized: "msg_outpaint_analyzing_gemma"))
             let match = await EmbeddingGemmaService.shared.inferBestOutpaintPrompt(
@@ -365,6 +367,8 @@ final class OutpaintRunner {
             )
             sceneCategory = match.category
             sceneLabel = "\(match.sceneId) (\(match.category))"
+            matchedPositivePrompt = match.positivePrompt
+            matchedNegativePrompt = match.negativePrompt
             print("[EmbeddingGemma 2] Scene=\(match.sceneId) (\(match.category)), score=\(match.similarity)")
         }
         
@@ -394,6 +398,8 @@ final class OutpaintRunner {
                 padTop: padTop,
                 padBottom: padBottom,
                 sceneCategory: sceneCategory,
+                basePositivePrompt: matchedPositivePrompt,
+                baseNegativePrompt: matchedNegativePrompt,
                 progressHandler: progressHandler
             )
         } else {
@@ -450,6 +456,8 @@ final class OutpaintRunner {
         padTop: Int,
         padBottom: Int,
         sceneCategory: String,
+        basePositivePrompt: String? = nil,
+        baseNegativePrompt: String? = nil,
         progressHandler: (@Sendable (String) -> Void)?
     ) throws -> CGImage {
         let expW = W + padLeft + padRight
@@ -494,16 +502,32 @@ final class OutpaintRunner {
             CVPixelBufferUnlockBaseAddress(pb, .readOnly)
         }
         
-        // 2. プロンプトの動的生成
-        let prompt: String
-        let negativePrompt = "blurry, deformed, extra limbs, bad anatomy, frame, border, text, watermark, cartoon, distorted, low resolution"
-        if hasLowerBodyCutoff {
-            prompt = "photo of \(sceneCategory) environment, people standing, natural legs, knees, calves, shorts, trousers, pants, shoes, socks on floor, clean flooring, sharp focus, 8k"
-        } else if hasPerson {
-            prompt = "photo of \(sceneCategory) environment, people, realistic scene background, floor, architecture, sharp focus, 8k"
+        // 2. 背景専用プロンプトの動的構築（拡張領域への人物・群衆の発生を徹底防止）
+        let basePrompt: String
+        if let p = basePositivePrompt, !p.isEmpty {
+            basePrompt = p
         } else {
-            prompt = "photo of \(sceneCategory) environment, realistic background, wide angle, natural extension, floor, ground, ceiling, architecture, sharp focus, 8k"
+            basePrompt = "photo of \(sceneCategory) environment, realistic background, wide angle landscape continuation, natural perspective, ground, sky, architecture, sharp focus, 8k"
         }
+        
+        // 下端に人物足元の切断がある場合でも、余白に人物を生やさず、地面・床面への自然な接地のみを補強
+        let prompt: String
+        if hasLowerBodyCutoff && padBottom > 0 {
+            prompt = "\(basePrompt), natural floor and ground perspective, realistic contact shadows, clean flooring, sharp focus"
+        } else {
+            prompt = basePrompt
+        }
+        
+        // ネガティブプロンプト: 新規の人物・群衆・顔・手足の発生を強力に禁止
+        var negativeTokens = [
+            "person", "people", "human", "crowd", "man", "woman", "child", "face", "pedestrian", "tourist",
+            "extra limbs", "bad anatomy", "blurry", "deformed", "frame", "border", "text", "watermark",
+            "cartoon", "distorted", "low resolution"
+        ]
+        if let neg = baseNegativePrompt, !neg.isEmpty {
+            negativeTokens.append(neg)
+        }
+        let negativePrompt = negativeTokens.joined(separator: ", ")
         
         // 3. パディングキャンバスとマスクの生成
         var initRGBA = [UInt8](repeating: 0, count: expW * expH * 4)

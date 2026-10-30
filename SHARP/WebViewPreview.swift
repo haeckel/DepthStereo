@@ -1809,7 +1809,7 @@ struct WebViewPreview: NSViewRepresentable {
                 let fov = toDouble(body["fov"]) ?? 35.0
                 let roll = toDouble(body["roll"]) ?? 0.0
                 let focus = toDouble(body["focus"]) ?? 0.0
-                let depth = toDouble(body["depth"]) ?? 30.0
+                let depth = toDouble(body["depth"]) ?? 12.0
                 
                 let modelOffset = toDouble(body["modelOffset"]) ?? 0.0
                 let modelOffsetX = toDouble(body["modelOffsetX"]) ?? 0.0

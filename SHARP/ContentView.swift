@@ -266,7 +266,7 @@ struct ProjectSettings: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         stereoMode = try container.decodeIfPresent(Int.self, forKey: .stereoMode) ?? 4
         focus = try container.decodeIfPresent(Double.self, forKey: .focus) ?? 0.0
-        depth = try container.decodeIfPresent(Double.self, forKey: .depth) ?? 30.0
+        depth = try container.decodeIfPresent(Double.self, forKey: .depth) ?? 12.0
         roll = try container.decodeIfPresent(Double.self, forKey: .roll) ?? 0.0
         bgMode = try container.decodeIfPresent(Int.self, forKey: .bgMode) ?? 0
         backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor) ?? "#000000FF"
@@ -632,6 +632,9 @@ struct ContentView: View {
                                                     .textFieldStyle(.roundedBorder)
                                                     .frame(width: 50)
                                                     .font(.system(size: 11))
+                                                    .onSubmit {
+                                                        DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
+                                                    }
                                                 
                                                 Text("H:")
                                                     .font(.system(size: 11, weight: .bold))
@@ -643,6 +646,9 @@ struct ContentView: View {
                                                     .textFieldStyle(.roundedBorder)
                                                     .frame(width: 50)
                                                     .font(.system(size: 11))
+                                                    .onSubmit {
+                                                        DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
+                                                    }
                                                 
                                                 Spacer()
                                             }
@@ -870,11 +876,14 @@ struct ContentView: View {
                                                     .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
-                                                NumericInput(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), range: 1...10, format: "%.0f")
+                                                NumericInput(value: .init(get: { Double(exportRepeats) }, set: { updateWithUndo(\.exportRepeats, to: Int($0)) }), range: 1...10, format: "%.0f")
                                             }
                                             Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
                                                 if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
-                                                else { endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats) }
+                                                else {
+                                                    endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats)
+                                                    settings.isDirty = true
+                                                }
                                             })
                                                 .tint(.brightTeal)
                                         }
@@ -2216,14 +2225,13 @@ struct ContentView: View {
                 self.lastJumpedBookmarkId = primary.id
             }
         } else if let primaryId = selectedBookmarkId, let primary = bookmarks.first(where: { $0.id == primaryId }) {
-            // Single selection: Sync ALL keyframe settings
+            // Single selection: Sync ALL keyframe settings (preserve global exportRepeats)
             self.exportPreset = primary.videoPreset
             self.exportOrbitAngle = primary.orbitAngle
             self.exportOrbitDirection = Double(primary.orbitDirection)
             self.exportMoveAmount = primary.moveAmount
             self.exportMoveAxis = primary.moveAxis
             self.exportSwingPivot = primary.swingPivot
-            self.exportRepeats = Int(primary.repeats)
             self.exportShakeSpeed = primary.shakeSpeed
             self.exportUseShake = primary.useCameraShake
             self.exportShakeAmount = primary.shakeAmount
@@ -2389,10 +2397,8 @@ struct ContentView: View {
             let finalHeight = CGFloat(Int(height + 1) / 2 * 2)
             let size = CGSize(width: finalWidth, height: finalHeight)
             
-            // 繰り返し回数を考慮した総再生時間を計算
-            // ※ isExportingVideo を true にする前に計算することで、
-            //    totalSequenceDuration 内部での二重乗算を防ぐ
-            let totalDuration = totalSequenceDuration * (isLoopSequence ? Double(exportRepeats) : 1.0)
+            // totalSequenceDuration は既に isLoopSequence と exportRepeats を反映した総再生時間を返す
+            let totalDuration = totalSequenceDuration
             
             isExportingVideo = true
             isShowingVideoExportSheet = true
@@ -2603,7 +2609,7 @@ struct ContentView: View {
         settings.stereoMode = 4
         settings.displayMode = 0
         settings.focus = 0.0
-        settings.depth = 30.0
+        settings.depth = 12.0
         settings.fov = 35.0
         settings.roll = 0.0
         settings.isSwapped = false
@@ -5022,52 +5028,28 @@ extension ContentView {
     }
 
     private var totalSequenceDuration: Double {
-        // If we are in individual mode (preview or export),
-        // return just that bookmark's duration.
+        let targetBookmarks: [Bookmark]
         if isIndividualExportMode {
             let selectedItems = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
-            if !selectedItems.isEmpty {
-                let count = selectedItems.count
-                if count == 1 {
-                    let base = selectedItems[0].duration + selectedItems[0].waitTime
-                    let total = base * (isLoopSequence ? Double(exportRepeats) : 1.0)
-                    return max(0.1, total)
-                }
-                // Match JS logic: segments = isLoop ? count : count - 1, plus extra segment for last KF
-                let segments = isLoopSequence ? count : count - 1
-                var oneCycle = selectedItems.prefix(segments).reduce(0.0) { $0 + $1.duration + $1.waitTime }
-                // Non-loop: add extra segment for the last KF's own animation
-                if !isLoopSequence, let last = selectedItems.last {
-                    oneCycle += last.duration + last.waitTime
-                }
-                
-                // Use the global repeat count from "Video Creation" section as the master multiplier
-                let total = oneCycle * Double(exportRepeats)
-                return max(0.1, total)
-            }
+            targetBookmarks = selectedItems.isEmpty ? bookmarks : selectedItems
+        } else {
+            targetBookmarks = bookmarks
+        }
+
+        guard !targetBookmarks.isEmpty else {
             return 5.0
         }
 
-        // Always calculate the total sequence length from all bookmarks,
-        // since we now force "bookmark" preset for export.
-        let activeSegments: Int
-        if bookmarks.count == 1 {
-            let p = bookmarks[0]
-            if p.videoPreset != "bookmark" || p.useCameraShake {
-                activeSegments = 1
-            } else {
-                activeSegments = 0
-            }
+        let oneCycle: Double
+        if targetBookmarks.count == 1 {
+            oneCycle = targetBookmarks[0].duration + targetBookmarks[0].waitTime
         } else {
-            activeSegments = isLoopSequence ? bookmarks.count : max(0, bookmarks.count - 1)
+            let activeSegments = isLoopSequence ? targetBookmarks.count : max(0, targetBookmarks.count - 1)
+            oneCycle = targetBookmarks.prefix(activeSegments).reduce(0.0) { $0 + $1.duration + $1.waitTime }
         }
-        var sum = bookmarks.prefix(activeSegments).reduce(0.0) { $0 + $1.duration + $1.waitTime }
-        // Non-loop with 2+ bookmarks: add extra segment for the last KF's own animation
-        if !isLoopSequence && bookmarks.count > 1, let last = bookmarks.last {
-            sum += last.duration + last.waitTime
-        }
-        let multiplier = (isExportingVideo && isLoopSequence) ? Double(exportRepeats) : 1.0
-        return max(0.1, sum * multiplier)
+
+        let multiplier = isLoopSequence ? Double(exportRepeats) : 1.0
+        return max(0.1, oneCycle * multiplier)
     }
 
     private var playbackStartOffset: Double {
@@ -5234,8 +5216,8 @@ extension ContentView {
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
-                                    ResetButton(isModified: settings.depth != 30.0) {
-                                        settings.depth = 30.0
+                                    ResetButton(isModified: settings.depth != 12.0) {
+                                        settings.depth = 12.0
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                     NumericInput(value: $settings.depth, range: 0...200, format: "%.0f") {
@@ -5253,8 +5235,6 @@ extension ContentView {
                             }
                             .customTooltip(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])", offsetY: -28)
                         }
-                        .disabled(settings.stereoMode == 6)
-                        .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
                         
                         // General controls (Zoom, Roll)
                         Group {
@@ -7010,6 +6990,10 @@ struct NumericInput: View {
                 .onSubmit {
                     apply()
                     onCommit()
+                    dismissFocus()
+                }
+                .onExitCommand {
+                    cancel()
                 }
                 .onChange(of: isFocused) { _, focused in
                     if focused {
@@ -7029,6 +7013,13 @@ struct NumericInput: View {
                 }
             
             if isFocused {
+                Button("") {
+                    cancel()
+                }
+                .keyboardShortcut(.escape, modifiers: [])
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                
                 Button("") {
                     isFocused = false
                     DispatchQueue.main.async {
@@ -7050,6 +7041,23 @@ struct NumericInput: View {
                 .frame(width: 0, height: 0)
             }
         }
+    }
+    
+    private func dismissFocus() {
+        isFocused = false
+        DispatchQueue.main.async {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
+    }
+    
+    private func cancel() {
+        if let initVal = initialValue {
+            textValue = String(format: format, initVal)
+        } else {
+            textValue = String(format: format, value)
+        }
+        initialValue = nil
+        dismissFocus()
     }
     
     private func apply() {
@@ -7257,6 +7265,10 @@ extension ContentView {
                             lastJumpedBookmarkId = id
                             captureBookmarkSignal += 1
                         }
+                    },
+                    onPlaybackFinished: {
+                        isPreviewing = false
+                        isIndividualExportMode = false
                     }
                 )
             } else {

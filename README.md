@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.5-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.6-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -11,6 +11,12 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ---
 
 ## 🚀 Key Features
+
+### 👁️ Ergonomic Baseline & Natural AI Outpainting (v2.0.6)
+- **Ergonomic Default Stereo Baseline (`12.0`)**: Calibrated default stereo depth from 30.0 (±1.82°) to 12.0 (±0.73° angular disparity), strictly adhering to Percival's zone of comfort (±1.0°) and cinematic safety standards (±0.5°–0.8°) for effortless, fatigue-free 3D immersion. Stereo Window and Baseline controls remain fully accessible across all view modes.
+- **Instant Numeric Input Keyboard Shortcut Handoff**: Pressing Enter/Return in numeric input fields instantly commits values and dismisses text focus, allowing playback (Spacebar) and navigation shortcuts to trigger immediately.
+- **Background-Only Clean AI Outpainting**: Eliminated human figure hallucination when expanding to wide aspect ratios (16:9). Permanently excludes people/crowds from prompts while integrating curated scene prompt banks.
+- **Rock-Solid Sequence Playback & Inverse Black Point**: Refined loop modulo duration calculations and added exact linear inverse transformation (`restoreLinearChannel`) for pristine PLY export fidelity.
 
 ### 📐 Geometric Source Framing & Bidirectional Swing Pivot (v2.0.5)
 - **Foreground-to-Background Swing Pivot (`-1.0 to +1.0`)**: Expanded Swing Pivot controls to cover `-1.0 to +1.0` (default `0.0`), shifting the rotation center up to 80% closer toward the camera on the negative side so close-up foreground subjects can be anchored right on their front surface across both Metal and WebGL.

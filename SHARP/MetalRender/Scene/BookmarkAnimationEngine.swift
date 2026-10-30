@@ -29,7 +29,7 @@ public struct BookmarkAnimationState {
         up: SIMD3<Float> = SIMD3<Float>(0, -1, 0),
         fov: Float = 25.0,
         focus: Float = 0.0,
-        depth: Float = 30.0,
+        depth: Float = 12.0,
         roll: Float = 0.0,
         brightness: Float = 0.0,
         contrast: Float = 0.0,
@@ -117,6 +117,20 @@ struct BookmarkAnimationEngine {
         }
     }
 
+    /// 1サイクル分のアニメーション時間（秒）を算出して返す
+    static func oneCycleDuration(for bookmarks: [Bookmark], isLoop: Bool) -> Double {
+        guard !bookmarks.isEmpty else { return 0.0 }
+        if bookmarks.count == 1 {
+            return max(0.0, bookmarks[0].waitTime) + max(0.001, bookmarks[0].duration)
+        }
+        let segmentCount = isLoop ? bookmarks.count : max(0, bookmarks.count - 1)
+        var total = 0.0
+        for j in 0..<segmentCount {
+            total += max(0.0, bookmarks[j].waitTime) + max(0.001, bookmarks[j].duration)
+        }
+        return total
+    }
+
     /// 指定時刻 progressTime におけるアニメーション状態を評価して返す
     static func evaluate(
         at progressTime: Double,
@@ -159,8 +173,23 @@ struct BookmarkAnimationEngine {
         if bookmarks.count == 1 {
             let b1 = bookmarks[0]
             var state = stateFromBookmark(b1)
-            let dur = max(0.001, (b1.waitTime) + (b1.duration))
-            let t = (progressTime.truncatingRemainder(dividingBy: dur)) / dur
+            let wait = max(0.0, b1.waitTime)
+            let dur = max(0.001, wait + b1.duration)
+            let cycleTime: Double
+            if isLoop {
+                var rem = progressTime.truncatingRemainder(dividingBy: dur)
+                if rem < 0 { rem += dur }
+                cycleTime = rem
+            } else {
+                cycleTime = min(dur, max(0.0, progressTime))
+            }
+            let t: Double
+            if cycleTime <= wait {
+                t = 0.0
+            } else {
+                let activeDur = max(0.001, b1.duration)
+                t = min(1.0, max(0.0, (cycleTime - wait) / activeDur))
+            }
 
             // 単一キーフレームでのプリセットモーション適用
             applyPresetMotion(
@@ -193,8 +222,14 @@ struct BookmarkAnimationEngine {
             return stateFromBookmark(bookmarks[0])
         }
 
-        var t = progressTime.truncatingRemainder(dividingBy: totalDuration)
-        if t < 0 { t += totalDuration }
+        let t: Double
+        if isLoop {
+            var rem = progressTime.truncatingRemainder(dividingBy: totalDuration)
+            if rem < 0 { rem += totalDuration }
+            t = rem
+        } else {
+            t = min(totalDuration, max(0.0, progressTime))
+        }
 
         var cumTime = 0.0
         var segIndex = 0

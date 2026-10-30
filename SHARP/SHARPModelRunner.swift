@@ -163,7 +163,8 @@ class SHARPModelRunner: ObservableObject {
             originalWidth: originalWidth,
             originalHeight: originalHeight,
             to: outputPath,
-            decimation: decimation
+            decimation: decimation,
+            blackPoint: blackPoint
         )
 
         try Task.checkCancellation()
@@ -427,7 +428,8 @@ class SHARPModelRunner: ObservableObject {
         originalWidth: Int,
         originalHeight: Int,
         to url: URL,
-        decimation: Float
+        decimation: Float,
+        blackPoint: Double = 0.0
     ) throws {
         let mPtr = gaussians.meanVectors.dataPointer.assumingMemoryBound(to: Float.self)
         let sPtr = gaussians.singularValues.dataPointer.assumingMemoryBound(to: Float.self)
@@ -495,13 +497,26 @@ class SHARPModelRunner: ObservableObject {
         }
         let shCoeff = sqrt(1.0 / (4.0 * Float.pi))
 
+        // 前処理 (preprocessImage) で適用したブラックポイント調整の逆変換パラメータ
+        // C' = C * scale + bias  =>  C = (C' - bias) / scale
+        let hasBlackPointShift = (blackPoint != 0.0)
+        let bpBias = Float(-blackPoint)
+        let bpScale = max(Float(1.0 + blackPoint), 1e-6)
+        func restoreLinearChannel(_ c: Float) -> Float {
+            guard hasBlackPointShift else { return min(max(c, 0.0), 1.0) }
+            return min(max((c - bpBias) / bpScale, 0.0), 1.0)
+        }
+
         for i in keepIndices {
             // 位置
             apF(mPtr[i*3+0]); apF(mPtr[i*3+1]); apF(mPtr[i*3+2])
-            // 色: linearRGB → sRGB → 球面調和係数
-            apF((linearToSRGB(cPtr[i*3+0]) - 0.5) / shCoeff)
-            apF((linearToSRGB(cPtr[i*3+1]) - 0.5) / shCoeff)
-            apF((linearToSRGB(cPtr[i*3+2]) - 0.5) / shCoeff)
+            // 色: ブラックポイント逆変換 (linearRGB) → sRGB → 球面調和係数
+            let rLin = restoreLinearChannel(cPtr[i*3+0])
+            let gLin = restoreLinearChannel(cPtr[i*3+1])
+            let bLin = restoreLinearChannel(cPtr[i*3+2])
+            apF((linearToSRGB(rLin) - 0.5) / shCoeff)
+            apF((linearToSRGB(gLin) - 0.5) / shCoeff)
+            apF((linearToSRGB(bLin) - 0.5) / shCoeff)
             // 不透明度: inverse sigmoid
             let alp = min(max(oPtr[i], 1e-6), 1.0 - 1e-6)
             apF(log(alp / (1.0 - alp)))

@@ -213,6 +213,7 @@ struct MetalSceneView: NSViewRepresentable {
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
+    var onPlaybackFinished: (() -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
@@ -276,7 +277,8 @@ struct MetalSceneView: NSViewRepresentable {
          onFPSUpdate: ((Int) -> Void)? = nil,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
-         onAutoSaveTriggered: (() -> Void)? = nil) {
+         onAutoSaveTriggered: (() -> Void)? = nil,
+         onPlaybackFinished: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self._focus = focus
@@ -340,6 +342,7 @@ struct MetalSceneView: NSViewRepresentable {
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
         self.onAutoSaveTriggered = onAutoSaveTriggered
+        self.onPlaybackFinished = onPlaybackFinished
     }
 
     @MainActor
@@ -741,6 +744,7 @@ struct MetalSceneView: NSViewRepresentable {
                 let curPos = renderer.customCameraPosition ?? SIMD3<Float>(renderer.panX, renderer.panY, -renderer.distance)
                 let curTarget = renderer.customCameraTarget ?? SIMD3<Float>(renderer.panX, renderer.panY, 0)
                 let curUp = renderer.customCameraUp ?? SIMD3<Float>(0, -1, 0)
+                let oneCycleDur = parent.totalSequenceDuration / max(1.0, parent.isLoopSequence ? Double(parent.exportRepeats) : 1.0)
                 return [Bookmark(
                     id: UUID(),
                     position: [Double(curPos.x), Double(curPos.y), Double(curPos.z)],
@@ -750,13 +754,13 @@ struct MetalSceneView: NSViewRepresentable {
                     roll: Double(renderer.roll),
                     focus: Double(renderer.focus),
                     depth: Double(renderer.depth),
-                    duration: parent.totalSequenceDuration,
+                    duration: oneCycleDur,
                     videoPreset: parent.exportPreset,
                     swingPivot: parent.swingPivot
                 )]
             }()
 
-            let totalDuration = parent.totalSequenceDuration * (parent.isLoopSequence ? Double(parent.exportRepeats) : 1.0)
+            let totalDuration = parent.totalSequenceDuration
             let progressTime = parent.exportProgress * max(0.001, totalDuration)
             let state = BookmarkAnimationEngine.evaluate(at: progressTime, bookmarks: effectiveBookmarks, isLoop: parent.isLoopSequence)
 
@@ -1031,9 +1035,13 @@ struct MetalSceneView: NSViewRepresentable {
 
         // Handle playback stop (transition from playing to stopped -> reset to selected or first keyframe)
         if context.coordinator.lastIsPlaying && !isPlaying {
-            renderer.resetToSelectedOrFirstKeyframe()
-            if let targetId = selectedBookmarkId ?? bookmarks.first?.id {
-                context.coordinator.lastJumpedBookmarkId = targetId
+            if renderer.didFinishPlaybackNaturally {
+                renderer.didFinishPlaybackNaturally = false
+            } else {
+                renderer.resetToSelectedOrFirstKeyframe()
+                if let targetId = selectedBookmarkId ?? bookmarks.first?.id {
+                    context.coordinator.lastJumpedBookmarkId = targetId
+                }
             }
             view.needsDisplay = true
         }
@@ -1235,6 +1243,8 @@ struct MetalSceneView: NSViewRepresentable {
         // Animation state
         renderer.bookmarks = bookmarks
         renderer.selectedBookmarkId = selectedBookmarkId
+        renderer.isLoopSequence = isLoopSequence
+        renderer.onPlaybackFinished = onPlaybackFinished
         renderer.isPlaying = isPlaying
         renderer.playbackSpeed = playbackSpeed
 
@@ -1313,6 +1323,7 @@ struct MetalSceneContainerView: View {
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
+    var onPlaybackFinished: (() -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
@@ -1374,7 +1385,8 @@ struct MetalSceneContainerView: View {
          exportRepeats: Int = 1,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
-         onAutoSaveTriggered: (() -> Void)? = nil) {
+         onAutoSaveTriggered: (() -> Void)? = nil,
+         onPlaybackFinished: (() -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self._focus = focus
@@ -1436,6 +1448,7 @@ struct MetalSceneContainerView: View {
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
         self.onAutoSaveTriggered = onAutoSaveTriggered
+        self.onPlaybackFinished = onPlaybackFinished
     }
 
     public var body: some View {
@@ -1504,7 +1517,8 @@ struct MetalSceneContainerView: View {
                 },
                 onBookmarkCaptured: onBookmarkCaptured,
                 onURLDropped: onURLDropped,
-                onAutoSaveTriggered: onAutoSaveTriggered
+                onAutoSaveTriggered: onAutoSaveTriggered,
+                onPlaybackFinished: onPlaybackFinished
             )
 
             if showFPS {
