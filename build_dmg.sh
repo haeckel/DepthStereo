@@ -1,16 +1,18 @@
 #!/bin/bash
 # SplatStereo DMG Build Script
-# 2026.10.21
+# 2026.10.30 (Updated for v2.0.6)
 
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "${PROJECT_DIR}"
 
+VERSION="2.0.6"
 DERIVED_DATA_PATH="build_derived"
 APP_NAME="SplatStereo.app"
 RELEASE_DIR="${DERIVED_DATA_PATH}/Build/Products/Release"
-DMG_NAME="SplatStereo_v1.7.0.dmg"
+DMG_NAME="SplatStereo_v${VERSION}.dmg"
+WEBSITE_DMG="website/SplatStereo.dmg"
 
 echo "=== Cleaning previous build artifacts ==="
 rm -rf "${DERIVED_DATA_PATH}"
@@ -28,7 +30,7 @@ if [ -d "${RELEASE_DIR}/${APP_NAME}" ]; then
   echo "Found ${APP_NAME} in Release directory. Creating DMG..."
   
   create-dmg \
-    --volname "SplatStereo v1.7.0" \
+    --volname "SplatStereo v${VERSION}" \
     --window-pos 200 120 \
     --window-size 600 400 \
     --icon-size 100 \
@@ -39,6 +41,12 @@ if [ -d "${RELEASE_DIR}/${APP_NAME}" ]; then
     "${RELEASE_DIR}/"
     
   echo "=== DMG Package Created: ${DMG_NAME} ==="
+  
+  if [ -d "website" ]; then
+    echo "=== Copying DMG to website directory ==="
+    cp -f "${DMG_NAME}" "${WEBSITE_DMG}"
+    echo "Updated: ${WEBSITE_DMG}"
+  fi
 else
   echo "Error: ${APP_NAME} was not found at ${RELEASE_DIR}/${APP_NAME}"
   exit 1
