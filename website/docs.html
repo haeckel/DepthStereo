@@ -114,9 +114,21 @@
                     <p>ダウンロードした <code>SplatStereo.dmg</code> を開き、中にある <code>SplatStereo.app</code> を「アプリケーション」フォルダにドラッグ＆ドロップしてください。Appleによる公証（Notarization）を取得しているため、ダブルクリックするだけで安全に起動できます。</p>
                     
                     <div class="highlight-box">
-                        <strong>■ AIモデルの準備</strong>
-                        <p>生成機能を使用するには、約2.67GBのモデルデータが必要です。</p>
-                        <p><strong>手順</strong>: <code>設定 (⌘,) > AIモデル</code> タブから「AIモデルをダウンロード」をクリックしてください。インストールが完了すると、自動的に生成機能が有効化されます。</p>
+                        <strong>■ AIモデルの準備について</strong>
+                        <p>本アプリが使用する各AI機能のモデルデータは、ライセンス区分および用途に応じて以下のように設計されています：</p>
+                        <ul style="margin: 10px 0 10px 20px; line-height: 1.8;">
+                            <li><strong>3DGS生成AI「SHARP」（約2.67GB / 必須）</strong><br>
+                                Apple ML Research License に基づく「Bring Your Own Model (BYOM)」方式です。<br>
+                                <strong>手順</strong>: メニュー <code>設定 (⌘,) > AIモデル</code> タブを開き、ライセンス同意にチェックを入れて「AIモデルをダウンロード」をクリックしてください。完了すると生成機能が有効化されます。
+                            </li>
+                            <li><strong>カラー化AI「DDColor」＆ 高精細周辺拡張「LaMa」（計約360MB / 自動）</strong><br>
+                                <strong>ユーザーによる事前ダウンロードやファイル設定は一切不要です</strong>。<br>
+                                Apache License 2.0 に基づき、3DGS生成画面で「モノクロ写真をカラー化」や「周辺拡張 (LaMa)」を初めて使用した際に、アプリがバックグラウンドで自動的にダウンロード・セットアップを行います。
+                            </li>
+                            <li><strong>プロンプト周辺拡張「Stable Diffusion 1.5」（約2.5GB / 任意）</strong><br>
+                                テキストプロンプトによる自由な背景補完を行いたい場合のみ、<code>設定 (⌘,) > AI周辺拡張</code> タブから任意で追加ダウンロードしてご利用いただけます（通常の周辺拡張は軽量高速な LaMa が自動で動作するため必須ではありません）。
+                            </li>
+                        </ul>
                     </div>
 
                     <h4>初回起動時のコンパイル通知</h4>

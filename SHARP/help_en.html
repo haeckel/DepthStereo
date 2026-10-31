@@ -1187,9 +1187,21 @@ footer {
                     <p>Open the downloaded <code>SplatStereo.dmg</code> and drag <code>SplatStereo.app</code> into your Applications folder. With official Apple Notarization, you can double-click to launch it safely right away.</p>
                     
                     <div class="highlight-box">
-                        <strong>■ AI Model Preparation</strong>
-                        <p>Reconstruction features require approximately 2.67GB of AI model data.</p>
-                        <p><strong>Procedure</strong>: Navigate to <code>Settings (⌘,) > AI Model</code> and click "Download AI Model." Once installed, the 3D generation features will be enabled automatically.</p>
+                        <strong>■ AI Model Preparation Overview</strong>
+                        <p>The AI models powering SplatStereo are categorized by licensing and functionality as follows:</p>
+                        <ul style="margin: 10px 0 10px 20px; line-height: 1.8;">
+                            <li><strong>3DGS Core AI "SHARP" (~2.67GB / Required)</strong><br>
+                                Governed by the Apple ML Research License under a Bring Your Own Model (BYOM) framework.<br>
+                                <strong>Procedure</strong>: Open <code>Settings (⌘,) > AI Model</code>, agree to the licensing terms, and click "Download AI Model" to enable 3D generation.
+                            </li>
+                            <li><strong>Colorization "DDColor" & Crisp Outpainting "LaMa" (~360MB total / Automatic)</strong><br>
+                                <strong>No manual user action or file setup is required</strong>.<br>
+                                Under the Apache 2.0 License, the application automatically downloads and configures these models in the background the first time you enable "Colorize Monochrome Photos" or "Peripheral Outpainting (LaMa)" in the 3DGS generation sheet.
+                            </li>
+                            <li><strong>Prompt-Based Outpainting "Stable Diffusion 1.5" (~2.5GB / Optional)</strong><br>
+                                If you wish to use generative text-prompted background outpainting, you can optionally download this model from <code>Settings (⌘,) > AI Outpainting</code> (not required for standard, ultra-fast LaMa outpainting).
+                            </li>
+                        </ul>
                     </div>
 
                     <h4>Initial Setup & Compilation Notification</h4>
