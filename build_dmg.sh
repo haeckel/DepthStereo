@@ -18,11 +18,12 @@ echo "=== Cleaning previous build artifacts ==="
 rm -rf "${DERIVED_DATA_PATH}"
 rm -f *.dmg
 
-echo "=== Building SplatStereo (Release Configuration) ==="
+echo "=== Building SplatStereo (Release Configuration, arm64) ==="
 xcodebuild \
   -project SplatStereo.xcodeproj \
   -scheme SplatStereo \
   -configuration Release \
+  -arch arm64 \
   -derivedDataPath "${DERIVED_DATA_PATH}"
 
 echo "=== Creating DMG Package ==="
