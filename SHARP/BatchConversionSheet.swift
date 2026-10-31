@@ -250,26 +250,6 @@ struct BatchConversionSheet: View {
                 }
                 .pickerStyle(.segmented)
                 
-                if settings.outpaintMode != 0 && !settings.isSDInpaintModelInstalled {
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                            .font(.caption2)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("msg_sd_model_required")
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary)
-                            Button(String(localized: "open_settings_to_download")) {
-                                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                            }
-                            .buttonStyle(.link)
-                            .font(.system(size: 10, weight: .bold))
-                        }
-                    }
-                    .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.orange.opacity(0.08)))
-                }
-                
                 if settings.outpaintMode != 0 {
                     // アスペクト比選択グリッド
                     VStack(alignment: .leading, spacing: 6) {

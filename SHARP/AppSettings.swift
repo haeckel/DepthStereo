@@ -108,6 +108,21 @@ class AppSettings: ObservableObject {
         CoreMLSDInpaintRunner.isModelAvailable(customPath: sdInpaintModelPath.isEmpty ? nil : sdInpaintModelPath)
     }
     
+    var isDDColorModelInstalled: Bool {
+        FileManager.default.fileExists(atPath: DDColorRunner.compiledURL.path) ||
+        FileManager.default.fileExists(atPath: DDColorRunner.packageURL.path)
+    }
+    
+    var isLaMaModelInstalled: Bool {
+        let customPath = lamaModelPath
+        if !customPath.isEmpty && FileManager.default.fileExists(atPath: customPath) {
+            return true
+        }
+        let defaultURL = OutpaintRunner.shared.defaultLaMaPackageURL
+        let weightPath = defaultURL.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin").path
+        return FileManager.default.fileExists(atPath: weightPath)
+    }
+    
     init() {
         // Set useMetalRenderer to true by default
         if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultTrue_v2") {

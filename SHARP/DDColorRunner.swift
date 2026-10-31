@@ -19,7 +19,7 @@ final class DDColorRunner: @unchecked Sendable {
     
     private static let remoteBase = "https://huggingface.co/mlboydaisuke/DDColor-Tiny-CoreML/resolve/main/DDColor_Tiny.mlpackage"
     
-    private static var modelsDir: URL {
+    static var modelsDir: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         return appSupport
             .appendingPathComponent("SplatStereo", isDirectory: true)

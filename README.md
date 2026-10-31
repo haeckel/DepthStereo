@@ -51,7 +51,7 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 
 ### 🧠 SHARP AI Generation & Outpainting
 - **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
-- **AI Peripheral Outpainting (v2.0.2)**: Expand image boundaries in 7 distinct directions (All, Horizontal, Vertical, Top Only, Bottom Only, Left Only, Right Only) using Stable Diffusion 1.5 Inpainting CoreML to eliminate edge clipping during camera swings and wide-angle motions.
+- **AI Peripheral Outpainting**: Expand image boundaries in 7 distinct directions (All, Horizontal, Vertical, Top Only, Bottom Only, Left Only, Right Only) using LaMa CoreML (Fast Fourier Convolution Inpainting) to eliminate edge clipping during camera swings and wide-angle motions.
 - **Reset to Source View (v2.0.4)**: Pixel-perfect geometric framing reconstruction strictly aligned with camera origin, aspect ratio, optimal stereo window, and instant keyframe synchronization.
 - **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
 - **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).
@@ -78,9 +78,9 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 | **Framework** | SwiftUI (App Logic & UI) |
 | **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders / MetalSplatter) |
 | **Fallback Rendering**| WebGL 2.0 / Three.js (via WKWebView) |
-| **AI Inference** | CoreML (SHARP Model & Stable Diffusion 1.5) |
+| **AI Inference** | CoreML (Apple SHARP, DDColor Colorization, LaMa Outpainting) |
 | **Video Engine** | AVFoundation |
-| **OS Support** | macOS 13.0+ (Apple Silicon Recommended) |
+| **OS Support** | macOS 14.0+ (Apple Silicon Required) |
 
 ---
 

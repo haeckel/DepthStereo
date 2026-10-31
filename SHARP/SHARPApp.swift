@@ -590,7 +590,6 @@ struct SplatStereoApp: App {
 struct AppSettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var downloader = ModelDownloader()
-    @StateObject private var sdDownloader = SDInpaintModelDownloader()
     @State private var isLicenseAgreed: Bool = false
     
     var body: some View {
@@ -833,141 +832,81 @@ struct AppSettingsView: View {
                         Divider()
                             .padding(.vertical, 4)
                         
-                        // MARK: - Peripheral Outpaint Model Section (Stable Diffusion 1.5)
+                        // MARK: - Automatic AI Models Section (DDColor & LaMa)
                         VStack(alignment: .leading, spacing: 14) {
                             HStack(spacing: 12) {
-                                Image(systemName: "photo.badge.plus")
+                                Image(systemName: "sparkles")
                                     .font(.title2)
                                     .foregroundColor(.indigo)
                                     .frame(width: 32)
                                 
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("settings_sd_model_title")
+                                    Text("settings_auto_models_title")
                                         .font(.headline)
                                     
-                                    let sdModelExists = settings.isSDInpaintModelInstalled
-                                    Text(sdModelExists ? "sd_model_installed" : "sd_model_not_installed")
+                                    let allReady = settings.isDDColorModelInstalled && settings.isLaMaModelInstalled
+                                    Text(allReady ? "auto_models_all_ready" : "auto_models_auto_download_notice")
                                         .font(.subheadline.bold())
-                                        .foregroundColor(sdModelExists ? .palestineGreen : .palestineRed)
+                                        .foregroundColor(allReady ? .palestineGreen : .blue)
                                 }
                             }
                             
-                            Text("settings_sd_model_desc")
+                            Text("settings_auto_models_desc")
                                 .font(.system(.subheadline, design: .rounded))
                                 .foregroundColor(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             
-                            // Manual Path Selection
-                            VStack(alignment: .leading, spacing: 10) {
-                                Label("model_path", systemImage: "folder.fill")
-                                    .font(.system(.subheadline, design: .rounded).bold())
+                            // Model Status List
+                            VStack(spacing: 8) {
+                                HStack {
+                                    Image(systemName: "paintpalette.fill")
+                                        .foregroundColor(.orange)
+                                    Text("settings_model_ddcolor_label")
+                                        .font(.system(.subheadline, design: .rounded).bold())
+                                    Spacer()
+                                    Text(settings.isDDColorModelInstalled ? "status_ready" : "status_auto_on_demand")
+                                        .font(.system(.caption, design: .rounded).bold())
+                                        .foregroundColor(settings.isDDColorModelInstalled ? .palestineGreen : .secondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill((settings.isDDColorModelInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
+                                }
+                                .padding(10)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
                                 
-                                HStack(spacing: 12) {
-                                    HStack {
-                                        Image(systemName: "folder.badge.gearshape")
-                                            .foregroundColor(.blue.opacity(0.7))
-                                        
-                                        let displayPath = settings.sdInpaintModelPath.isEmpty ? CoreMLSDInpaintRunner.defaultModelsDirectory.path : settings.sdInpaintModelPath
-                                        Text(URL(fileURLWithPath: displayPath).lastPathComponent)
-                                            .lineLimit(1)
-                                            .truncationMode(.middle)
-                                            .font(.system(.subheadline, design: .rounded))
-                                            .foregroundColor(.blue)
-                                            .fontWeight(.medium)
-                                        
-                                        Spacer()
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 38)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.05), lineWidth: 1))
-                                    
-                                    Button(action: { selectSDModel() }) {
-                                        Text("select_button")
-                                            .font(.system(.subheadline, design: .rounded).bold())
-                                            .padding(.horizontal, 12)
-                                            .frame(height: 38)
-                                    }
-                                    .buttonStyle(.bordered)
+                                HStack {
+                                    Image(systemName: "photo.badge.plus")
+                                        .foregroundColor(.indigo)
+                                    Text("settings_model_lama_label")
+                                        .font(.system(.subheadline, design: .rounded).bold())
+                                    Spacer()
+                                    Text(settings.isLaMaModelInstalled ? "status_ready" : "status_auto_on_demand")
+                                        .font(.system(.caption, design: .rounded).bold())
+                                        .foregroundColor(settings.isLaMaModelInstalled ? .palestineGreen : .secondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill((settings.isLaMaModelInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
                                 }
-                                
-                                let effectivePath = settings.sdInpaintModelPath.isEmpty ? CoreMLSDInpaintRunner.defaultModelsDirectory.path : settings.sdInpaintModelPath
-                                if FileManager.default.fileExists(atPath: effectivePath) {
-                                    Button(action: {
-                                        let url = URL(fileURLWithPath: effectivePath)
-                                        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.deletingLastPathComponent().path)
-                                    }) {
-                                        Label("reveal_in_finder", systemImage: "magnifyingglass")
-                                            .font(.system(.subheadline, design: .rounded))
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundColor(.secondary)
-                                    .padding(.leading, 4)
-                                }
-                            }
-                            .padding(14)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
-                            
-                            // Download Section for SD 1.5
-                            if sdDownloader.isDownloading {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HStack {
-                                        Text(sdDownloader.statusMessage)
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                        Text(String(format: "%.1f%%", sdDownloader.progress * 100))
-                                            .font(.subheadline.monospacedDigit().bold())
-                                            .foregroundColor(.indigo)
-                                    }
-                                    
-                                    ProgressView(value: sdDownloader.progress)
-                                        .progressViewStyle(.linear)
-                                        .tint(.indigo)
-                                }
-                            } else {
-                                let sdModelExists = settings.isSDInpaintModelInstalled
-                                if sdModelExists {
-                                    Button(action: {
-                                        sdDownloader.downloadModel { path in
-                                            settings.sdInpaintModelPath = path
-                                        }
-                                    }) {
-                                        Label("reinstall_sd_model_btn", systemImage: "arrow.clockwise.circle")
-                                            .font(.system(.subheadline, design: .rounded).bold())
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 38)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .tint(.secondary)
-                                    .disabled(sdDownloader.isDownloading)
-                                } else {
-                                    Button(action: {
-                                        sdDownloader.downloadModel { path in
-                                            settings.sdInpaintModelPath = path
-                                        }
-                                    }) {
-                                        Label("download_sd_model_btn", systemImage: "arrow.down.circle")
-                                            .font(.system(.subheadline, design: .rounded).bold())
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 38)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.indigo)
-                                    .disabled(sdDownloader.isDownloading)
-                                }
+                                .padding(10)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
                             }
                             
-                            if let error = sdDownloader.errorMessage {
-                                Text(error)
-                                    .font(.caption)
-                                    .foregroundColor(.palestineRed)
-                                    .padding(8)
-                                    .background(Color.palestineRed.opacity(0.1))
-                                    .cornerRadius(6)
+                            // Reveal in Finder button for Models folder
+                            let modelsDir = DDColorRunner.modelsDir
+                            Button(action: {
+                                if !FileManager.default.fileExists(atPath: modelsDir.path) {
+                                    try? FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectories: true)
+                                }
+                                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: modelsDir.path)
+                            }) {
+                                Label("reveal_models_folder", systemImage: "folder.badge.gearshape")
+                                    .font(.system(.subheadline, design: .rounded))
                             }
+                            .buttonStyle(.plain)
+                            .foregroundColor(.blue)
+                            .padding(.leading, 4)
                         }
-                        .padding(12)
+                        .padding(14)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.04)))
                     }
                     .padding(20)
@@ -982,18 +921,6 @@ struct AppSettingsView: View {
     
     private func selectModel() {
         selectOptionalModel { settings.modelPath = $0 }
-    }
-    
-    private func selectSDModel() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = String(localized: "select_button")
-        
-        if panel.runModal() == .OK, let url = panel.url {
-            settings.sdInpaintModelPath = url.path
-        }
     }
     
     private func selectOptionalModel(onSelect: (String) -> Void) {
