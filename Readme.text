@@ -1,3 +1,23 @@
+SplatStereo v2.0.8 リリースノート / Release Notes (2026.11.01)
+
+【v2.0.8 新機能・改善点】
+- モノクロ写真のAI超高品位カラー化＆周辺拡張（DDColor + Visionハイブリッド）：
+  白黒・セピア写真をピントやディテール100%無劣化（Luminance Lock）のまま、ディープラーニング（ICCV 2023 DDColor CoreML）によるシーン意味理解（人物・黒髪・肌・金属・御影石・空・木々・海）に基づいて自然光フィルムのように高品位に着色します。Visionフレームワークによる顔・手・唇の微細血色補正とカプセル型コア領域アルゴリズムにより、横顔の耳やカメラを握る手まで自然な血色で完全一体化。唇ポリゴンの描画座標反転バグ（お腹への赤三角出現）も根絶しました。
+- カラー化写真からのダイレクト周辺拡張＆3DGS生成：
+  着色された美しいカラー画像からそのままLaMa CoreMLによるシームレス周辺拡張（16:9等）および3D Gaussian Splatting（.ply）生成へと直結します。
+- サードパーティライセンス（Apache 2.0）完全準拠 & Swift 6 並行処理適合：
+  DDColorおよびLaMaのオープンソースライセンス通知を正式統合し、モデル推論におけるスレッドセーフティとメモリ効率を強化しました。
+
+[v2.0.8 New Features & Improvements]
+- AI Ultra-Pristine Monochrome Colorization & Outpainting (DDColor + Vision Hybrid):
+  Colorizes black-and-white photos with 100% zero detail loss (Luminance Lock) using deep-learning scene semantic understanding (DDColor CoreML from ICCV 2023) across people, hair, skin, metals, granite, sky, vegetation, and sea. Vision-assisted facial/hand/lip chroma enhancement and capsule-core geometry ensure seamless lifelike skintone even on profile ears and camera-holding hands. Completely eliminated inverted lip polygon rendering artifacts.
+- Direct Outpainting & 3DGS Generation from Colorized Photos:
+  Seamlessly perform LaMa CoreML outpainting (16:9, etc.) and generate 3D Gaussian Splatting (.ply) directly from the vibrant colorized image.
+- Open-Source License Compliance (Apache 2.0) & Swift 6 Concurrency Hardening:
+  Officially integrated third-party notices for DDColor and LaMa under Apache License 2.0, with enhanced thread safety and memory efficiency across neural inference pipelines.
+
+--------------------------------------------------
+
 SplatStereo v2.0.7 リリースノート / Release Notes (2026.10.30)
 
 【v2.0.7 新機能・改善点】

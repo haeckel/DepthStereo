@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.7)</title>
+    <title>SplatStereo Help - Official Manual (v2.0.8)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.7)</div>
+                <div class="lang-switch-info">English Manual (v2.0.8)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1148,7 +1148,13 @@ footer {
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ v2.0.7 Update Highlights [Latest]</strong>
+                        <strong>■ v2.0.8 Update Highlights [Latest]</strong>
+                        <p>・<strong>AI Ultra-Pristine Monochrome Colorization & Outpainting (DDColor + Vision Hybrid)</strong>: Colorizes black-and-white photos with 100% zero detail loss (Luminance Lock) using deep-learning scene semantic understanding (DDColor CoreML from ICCV 2023) across people, hair, skin, metals, granite, sky, vegetation, and sea. Vision-assisted facial/hand/lip chroma enhancement and capsule-core geometry ensure seamless lifelike skintone even on profile ears and camera-holding hands.<br>
+                        ・<strong>Direct 3DGS Generation from Colorized Photos</strong>: Seamlessly perform LaMa CoreML outpainting (16:9, etc.) and generate 3D Gaussian Splatting (.ply) directly from the vibrant colorized image.<br>
+                        ・<strong>Full Open-Source License Compliance (Apache 2.0)</strong>: Officially integrated third-party notices for DDColor and LaMa under Apache License 2.0.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ v2.0.7 Update Highlights</strong>
                         <p>・<strong>Ultra-Pristine & Fast AI Outpainting (LaMa Direct Extrapolation)</strong>: Completely eliminated tiled patchwork artifacts (e.g., hallucinated wheat fields, dark night skies, or reddish sunsets) caused by square SD 1.5 compression on vertical/slit margins. Fully adopted resolution-free LaMa CoreML extrapolation for 100% direct native-resolution extension with seamless boundaries in ~3 seconds.<br>
                         ・<strong>Full Stereo Control Accessibility & Ergonomic Default Baseline</strong>: Unlocked Stereo Window and Stereo Baseline controls in 2D single-view mode. Calibrated default stereo baseline to 12.0 (angular disparity ±0.73°), strictly following Percival's zone of comfort (within ±1.0°) for effortless, fatigue-free 3D immersion.<br>
                         ・<strong>Keyframe Editing & Numeric Input Workflow Improvements</strong>: Refined playback and export duration calculations for loop sequences; preserved export settings during multi-keyframe navigation; streamlined numeric input workflow (Enter/Esc).<br>

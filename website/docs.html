@@ -64,7 +64,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.7)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.8)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
@@ -75,7 +75,13 @@
                         <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ 最新バージョン (v2.0.7) の新機能・強化ポイント</strong>
+                        <strong>■ 最新バージョン (v2.0.8) の新機能・強化ポイント</strong>
+                        <p>・<strong>モノクロ写真のAI超高品位カラー化＆周辺拡張（DDColor + Visionハイブリッド）</strong>: 白黒・セピア写真をピントやディテール100%無劣化（Luminance Lock）のまま、ICCV 2023の最新ディープラーニングモデル「DDColor CoreML」によるシーン意味理解（人物・黒髪・肌・金属・御影石・空・木々・海）に基づいて高品位に着色。Visionフレームワークによる顔・手・唇の微細血色補正とカプセル型コア領域アルゴリズムにより、横顔の耳やカメラを握る手まで自然な血色で完全一体化。<br>
+                        ・<strong>カラー化写真からのダイレクト3DGS生成</strong>: 着色された美しいカラー画像からそのままLaMa CoreMLによるシームレス周辺拡張（16:9等）および3D Gaussian Splatting（.ply）生成へと直結。<br>
+                        ・<strong>ライセンス・コンプライアンス（Apache 2.0）完全準拠</strong>: DDColorおよびLaMaのオープンソースライセンス通知を正式統合。</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ v2.0.7 アップデート内容</strong>
                         <p>・<strong>AI周辺拡張（スイング端切れ防止）の超高品位化 & 高速化（LaMa原寸大外挿の完全採用）</strong>: 従来の 512×512 正方形 SD 1.5 圧縮による上下スリットのパッチワークやタイリング（麦畑・夜空・夕焼けなどのアーティファクト）を完全排除。解像度フリーの LaMa CoreML モデル（原寸大直接推論）を100%採用し、縦長・横長問わず元画像の解像度と比率を完璧に維持したまま、空や地面を一切の境界線や破綻なくシームレスに外挿（所要時間約3秒）。<br>
                         ・<strong>ステレオコントロールの常時開放 & 黄金比率 12.0 最適化</strong>: 2D表示モード時もステレオウインドウ・ステレオベース（パーシバルの快適帯域準拠のデフォルト 12.0、視差角 ±0.73°）の設定を常時操作可能に解放。長時間の鑑賞でも眼精疲労を起こさない心地よい立体視を提供。<br>
                         ・<strong>キーフレーム編集 & シーケンス操作の最適化</strong>: ループ再生・書き出し時の尺計算の適正化、複数キーフレーム間移動時のパラメータ保持の安定化、数値入力欄のフォーカス自動解除（Enter / Esc 連動）。<br>

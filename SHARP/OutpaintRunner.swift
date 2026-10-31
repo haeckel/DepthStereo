@@ -202,6 +202,56 @@ final class OutpaintRunner {
     // MARK: - Public 2D Outpainting Entry Point
     
     /// 元画像URLから周辺拡張済みの2D画像を生成し、一時PNGファイルURLとCGImageを返す
+    // MARK: - Monochrome Image Detection
+    
+    /// 画像がモノクロ（白黒写真・グレースケール・セピア写真）かどうかを YCbCr 色差解析により高速かつ高精度に判定
+    static func isMonochromeImage(_ cgImg: CGImage) -> Bool {
+        let sampleSize = 64
+        let cs = CGColorSpaceCreateDeviceRGB()
+        var rgba = [UInt8](repeating: 0, count: sampleSize * sampleSize * 4)
+        guard let ctx = CGContext(
+            data: &rgba,
+            width: sampleSize,
+            height: sampleSize,
+            bitsPerComponent: 8,
+            bytesPerRow: sampleSize * 4,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return false }
+        
+        ctx.interpolationQuality = .low
+        ctx.draw(cgImg, in: CGRect(x: 0, y: 0, width: sampleSize, height: sampleSize))
+        
+        var totalChroma: Float = 0
+        var coloredPixelCount = 0
+        let totalPixels = sampleSize * sampleSize
+        
+        for i in 0..<totalPixels {
+            let r = Float(rgba[i * 4 + 0])
+            let g = Float(rgba[i * 4 + 1])
+            let b = Float(rgba[i * 4 + 2])
+            
+            // YCbCr の色差成分 Cb, Cr
+            let cb = 128.0 - 0.168736 * r - 0.331264 * g + 0.5 * b
+            let cr = 128.0 + 0.5 * r - 0.418688 * g - 0.081312 * b
+            
+            let cbDiff = cb - 128.0
+            let crDiff = cr - 128.0
+            let chroma = sqrt(cbDiff * cbDiff + crDiff * crDiff)
+            totalChroma += chroma
+            
+            if chroma > 15.0 {
+                coloredPixelCount += 1
+            }
+        }
+        
+        let avgChroma = totalChroma / Float(totalPixels)
+        let coloredRatio = Float(coloredPixelCount) / Float(totalPixels)
+        
+        // 平均色差が 6.0 未満、かつ顕著な色彩ピクセル比率が 5% 未満ならモノクロ判定
+        return avgChroma < 6.0 && coloredRatio < 0.05
+    }
+
     func generateOutpaintedImage2D(
         sourceImageURL: URL,
         mode: OutpaintEngineMode,
@@ -210,6 +260,7 @@ final class OutpaintRunner {
         customAspectWidth: Double = 16.0,
         customAspectHeight: Double = 9.0,
         marginRatio: Float = 0.15,
+        colorizeMonochrome: Bool = false,
         lamaModelPath: String = "",
         embeddingGemmaPath: String = "",
         progressHandler: (@Sendable (String) -> Void)? = nil
@@ -372,13 +423,34 @@ final class OutpaintRunner {
             print("[EmbeddingGemma 2] Scene=\(match.sceneId) (\(match.category)), score=\(match.similarity)")
         }
         
+        // 2. モノクロ写真のカラー化処理（オプション有効かつモノクロ検出時）
+        var workingCG = cgImg
+        let isMono = OutpaintRunner.isMonochromeImage(cgImg)
+        if colorizeMonochrome && isMono {
+            try Task.checkCancellation()
+            progressHandler?(String(localized: "msg_outpaint_colorizing"))
+            // 学習ベースのカラー化モデル（DDColor）を取得。失敗時はルールベースへ自動フォールバック
+            let colorModel = await DDColorRunner.shared.loadModel(progressHandler: progressHandler)
+            try Task.checkCancellation()
+            if let colorized = try? SemanticColorizer.colorize(
+                monochromeImage: cgImg,
+                colorModel: colorModel,
+                progressHandler: { _, status in
+                    progressHandler?(status)
+                }
+            ) {
+                workingCG = colorized
+                print("[OutpaintRunner] Monochrome image colorized via SemanticColorizer (DDColor: \(colorModel != nil))")
+            }
+        }
+        
         try Task.checkCancellation()
         progressHandler?(String(localized: "msg_outpaint_generating"))
         
         let expW = origW + totalPadW
         let expH = origH + totalPadH
         
-        // 2. LaMa CoreML モデルの解決
+        // 3. LaMa CoreML モデルの解決
         var activeLaMaModel: MLModel? = nil
         if let resolvedURL = await resolveOrDownloadLaMaModel(customPath: lamaModelPath, progressHandler: progressHandler) {
             activeLaMaModel = try? await loadLaMaMLModel(from: resolvedURL)
@@ -386,11 +458,11 @@ final class OutpaintRunner {
         
         try Task.checkCancellation()
         
-        // 3. 2D周辺拡張の実行（LaMa高精度外挿 + CoreML Stable Diffusionハイブリッド合成）
+        // 4. 2D周辺拡張の実行（LaMa高精度外挿 + CoreML Stable Diffusionハイブリッド合成）
         let outputCG: CGImage
         if mode == .generativeAI && CoreMLSDInpaintRunner.isModelAvailable {
             outputCG = try synthesizeWithCoreMLSDInpainting(
-                cgImg: cgImg,
+                cgImg: workingCG,
                 origW: origW,
                 origH: origH,
                 padLeft: padLeft,
@@ -405,7 +477,7 @@ final class OutpaintRunner {
             )
         } else {
             outputCG = try synthesizeHybridOutpainted2DImage(
-                cgImg: cgImg,
+                cgImg: workingCG,
                 origW: origW,
                 origH: origH,
                 padLeft: padLeft,
@@ -500,6 +572,7 @@ final class OutpaintRunner {
                 if bottomPersonPix > (pbW * (pbH - bottomStartY) / 30) {
                     hasLowerBodyCutoff = true
                 }
+                print("[OutpaintRunner] Person detected: \(hasPerson), Lower body cutoff: \(hasLowerBodyCutoff)")
             }
             CVPixelBufferUnlockBaseAddress(pb, .readOnly)
         }
@@ -531,57 +604,24 @@ final class OutpaintRunner {
         }
         let negativePrompt = negativeTokens.joined(separator: ", ")
         
-        // 3. 高精度な背景拡張の生成（LaMa原寸大外挿を最優先適用）
-        let innerOverlap = 8
+        // 3. 高精度な背景拡張の生成（LaMaプログレッシブ多段階外挿を最優先適用）
         if let lama = lamaModel,
-           let lamaBaseCG = try? runLaMaExpansionStep(
+           let lamaBaseCG = try? runProgressiveLaMaOutpainting(
                model: lama,
                srcCG: cgImg,
-               stepPadLeft: padLeft,
-               stepPadRight: padRight,
-               stepPadTop: padTop,
-               stepPadBottom: padBottom,
-               colorSpace: cs
+               padLeft: padLeft,
+               padRight: padRight,
+               padTop: padTop,
+               padBottom: padBottom,
+               colorSpace: cs,
+               progressHandler: progressHandler
            ) {
-            // LaMaモデルが利用可能な場合は、原寸大・破綻ゼロの完全な背景外挿結果を100%採用
-            // （SD 1.5の正方形低解像度圧縮による上下のタイリング汚染・麦畑や夜空のハルシネーションを完全遮断）
-            var finalRGBA = [UInt8](repeating: 255, count: expW * expH * 4)
-            guard let finalCtx = CGContext(
-                data: &finalRGBA,
-                width: expW,
-                height: expH,
-                bitsPerComponent: 8,
-                bytesPerRow: expW * 4,
-                space: cs,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else {
-                throw SHARPModelRunner.SHARPError.contextCreationFailed
-            }
-            finalCtx.interpolationQuality = .high
-            finalCtx.draw(lamaBaseCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
-            
-            // 元画像領域を100%忠実・フェザリングで最前面に合成
-            if let featheredOriginal = createFeatheredImage(
-                from: cgImg,
-                featherWidth: innerOverlap,
-                featherLeft: padLeft > 0,
-                featherRight: padRight > 0,
-                featherTop: padTop > 0,
-                featherBottom: padBottom > 0
-            ) {
-                finalCtx.draw(featheredOriginal, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
-            } else {
-                finalCtx.draw(cgImg, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
-            }
-            
-            guard let finalCG = finalCtx.makeImage() else {
-                throw SHARPModelRunner.SHARPError.contextCreationFailed
-            }
             progressHandler?(String(localized: "msg_outpaint_generating") + " (100%)")
-            return finalCG
+            return lamaBaseCG
         }
         
         // 4. LaMaモデル未インストール時のフォールバック（境界ピクセル外挿下地 + CoreML SD 1.5推論）
+        let innerOverlap = 8
         var initRGBA = [UInt8](repeating: 0, count: expW * expH * 4)
         var srcRGBA = [UInt8](repeating: 0, count: W * H * 4)
         if let srcCtx = CGContext(data: &srcRGBA, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
@@ -1075,7 +1115,7 @@ final class OutpaintRunner {
         let expW = W + padLeft + padRight
         let expH = H + padTop + padBottom
         
-        // 4. LaMa CoreML による2段階プログレッシブ構造拡張
+        // 4. LaMa CoreML による高品質プログレッシブ構造拡張
         var lamaRGBA: [UInt8]? = nil
         if let lama = lamaModel,
            let bgCtx = CGContext(
@@ -1083,32 +1123,19 @@ final class OutpaintRunner {
                space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
            ),
            let cleanBGCG = bgCtx.makeImage() {
-            let maxPad = max(padLeft, padRight, padTop, padBottom)
-            let useTwoStep = (mode == .generativeAI) || (Float(maxPad) / Float(max(W, H)) > 0.14)
-            if useTwoStep {
-                let s1L = (padLeft > 0) ? max(4, padLeft / 2) : 0
-                let s1R = (padRight > 0) ? max(4, padRight / 2) : 0
-                let s1T = (padTop > 0) ? max(4, padTop / 2) : 0
-                let s1B = (padBottom > 0) ? max(4, padBottom / 2) : 0
-                let s2L = padLeft - s1L
-                let s2R = padRight - s1R
-                let s2T = padTop - s1T
-                let s2B = padBottom - s1B
-                if let step1CG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadLeft: s1L, stepPadRight: s1R, stepPadTop: s1T, stepPadBottom: s1B, colorSpace: cs),
-                   let step2CG = try? runLaMaExpansionStep(model: lama, srcCG: step1CG, stepPadLeft: s2L, stepPadRight: s2R, stepPadTop: s2T, stepPadBottom: s2B, colorSpace: cs) {
-                    var buf = [UInt8](repeating: 255, count: expW * expH * 4)
-                    if let lCtx = CGContext(data: &buf, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
-                        lCtx.draw(step2CG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
-                        lamaRGBA = buf
-                    }
-                }
-            } else {
-                if let stepCG = try? runLaMaExpansionStep(model: lama, srcCG: cleanBGCG, stepPadLeft: padLeft, stepPadRight: padRight, stepPadTop: padTop, stepPadBottom: padBottom, colorSpace: cs) {
-                    var buf = [UInt8](repeating: 255, count: expW * expH * 4)
-                    if let lCtx = CGContext(data: &buf, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
-                        lCtx.draw(stepCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
-                        lamaRGBA = buf
-                    }
+            if let lamaCG = try? runProgressiveLaMaOutpainting(
+                model: lama,
+                srcCG: cleanBGCG,
+                padLeft: padLeft,
+                padRight: padRight,
+                padTop: padTop,
+                padBottom: padBottom,
+                colorSpace: cs
+            ) {
+                var buf = [UInt8](repeating: 255, count: expW * expH * 4)
+                if let lCtx = CGContext(data: &buf, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                    lCtx.draw(lamaCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
+                    lamaRGBA = buf
                 }
             }
         }
@@ -1673,7 +1700,107 @@ final class OutpaintRunner {
         return outCG
     }
     
-    // MARK: - Single LaMa CoreML Expansion Pass
+    // MARK: - Progressive Multi-Step LaMa Outpainting
+    
+    /// LaMa CoreML による高品質プログレッシブ多段階周辺外挿
+    /// 広大な外挿領域（例: 4:3への横拡張など）でも受容野不足によるグレー塗りつぶしを防ぎ、
+    /// 元画像の豊かなテクスチャを段階的に伝播させてシームレスに拡張する
+    private func runProgressiveLaMaOutpainting(
+        model: MLModel,
+        srcCG: CGImage,
+        padLeft: Int,
+        padRight: Int,
+        padTop: Int,
+        padBottom: Int,
+        colorSpace cs: CGColorSpace,
+        progressHandler: (@Sendable (String) -> Void)? = nil
+    ) throws -> CGImage {
+        let maxPad = max(padLeft, max(padRight, max(padTop, padBottom)))
+        guard maxPad > 0 else { return srcCG }
+        
+        let W = srcCG.width
+        let H = srcCG.height
+        let maxDim = max(W, H)
+        
+        // 1ステップあたりの安全外挿限界幅（元画像最大寸法の約14%〜16%）
+        let safeStepLimit = max(64, Int((Double(maxDim) * 0.15).rounded()))
+        let numSteps: Int
+        if maxPad <= safeStepLimit {
+            numSteps = 1
+        } else {
+            numSteps = min(4, max(2, Int(ceil(Double(maxPad) / Double(safeStepLimit)))))
+        }
+        
+        var currentCG = srcCG
+        var prevPadL = 0
+        var prevPadR = 0
+        var prevPadT = 0
+        var prevPadB = 0
+        
+        for step in 1...numSteps {
+            let ratio = Double(step) / Double(numSteps)
+            let targetPadL = Int((Double(padLeft) * ratio).rounded())
+            let targetPadR = Int((Double(padRight) * ratio).rounded())
+            let targetPadT = Int((Double(padTop) * ratio).rounded())
+            let targetPadB = Int((Double(padBottom) * ratio).rounded())
+            
+            let stepPadL = targetPadL - prevPadL
+            let stepPadR = targetPadR - prevPadR
+            let stepPadT = targetPadT - prevPadT
+            let stepPadB = targetPadB - prevPadB
+            
+            if stepPadL > 0 || stepPadR > 0 || stepPadT > 0 || stepPadB > 0 {
+                let pct = Int(round(ratio * 100))
+                progressHandler?("\(String(localized: "msg_outpaint_generating")) (\(pct)%)")
+                
+                currentCG = try runLaMaExpansionStep(
+                    model: model,
+                    srcCG: currentCG,
+                    stepPadLeft: stepPadL,
+                    stepPadRight: stepPadR,
+                    stepPadTop: stepPadT,
+                    stepPadBottom: stepPadB,
+                    colorSpace: cs
+                )
+            }
+            
+            prevPadL = targetPadL
+            prevPadR = targetPadR
+            prevPadT = targetPadT
+            prevPadB = targetPadB
+        }
+        
+        // 最終ステップ後：オリジナルの元画像コア領域（中央・人物）を最前面に100%忠実合成
+        let expW = W + padLeft + padRight
+        let expH = H + padTop + padBottom
+        var finalRGBA = [UInt8](repeating: 255, count: expW * expH * 4)
+        guard let finalCtx = CGContext(
+            data: &finalRGBA, width: expW, height: expH, bitsPerComponent: 8, bytesPerRow: expW * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return currentCG
+        }
+        finalCtx.interpolationQuality = .high
+        finalCtx.draw(currentCG, in: CGRect(x: 0, y: 0, width: expW, height: expH))
+        
+        let finalFeather = max(16, min(64, Int((Double(min(W, H)) * 0.015).rounded())))
+        if let featheredOriginal = createFeatheredImage(
+            from: srcCG,
+            featherWidth: finalFeather,
+            featherLeft: padLeft > 0,
+            featherRight: padRight > 0,
+            featherTop: padTop > 0,
+            featherBottom: padBottom > 0
+        ) {
+            finalCtx.draw(featheredOriginal, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
+        } else {
+            finalCtx.draw(srcCG, in: CGRect(x: padLeft, y: padTop, width: W, height: H))
+        }
+        
+        return finalCtx.makeImage() ?? currentCG
+    }
+
+    // MARK: - Single LaMa CoreML Expansion Pass (Aspect-Fit & Seamless Blend)
     
     private func runLaMaExpansionStep(
         model: MLModel,
@@ -1707,6 +1834,13 @@ final class OutpaintRunner {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
         }
         
+        // アスペクト比を維持して 800x800 に収める（Letterbox/Pillarbox）
+        let scale = min(Double(lamaSize) / Double(eW), Double(lamaSize) / Double(eH))
+        let fitW = min(max(Int((Double(eW) * scale).rounded()), 1), lamaSize)
+        let fitH = min(max(Int((Double(eH) * scale).rounded()), 1), lamaSize)
+        let offX = (lamaSize - fitW) / 2
+        let offY = (lamaSize - fitH) / 2
+        
         CVPixelBufferLockBaseAddress(imageBuffer, [])
         CVPixelBufferLockBaseAddress(maskBuffer, [])
         
@@ -1715,32 +1849,55 @@ final class OutpaintRunner {
         let imgPtr = CVPixelBufferGetBaseAddress(imageBuffer)!.assumingMemoryBound(to: UInt8.self)
         let mskPtr = CVPixelBufferGetBaseAddress(maskBuffer)!.assumingMemoryBound(to: UInt8.self)
         
-        let overlap = 3
+        let lamaOverlap = max(4, Int((Double(min(sW, sH)) * 0.01).rounded()))
+        
         for ly in 0..<lamaSize {
-            let ey = (Float(ly) + 0.5) * Float(eH) / Float(lamaSize)
+            let clpLy = min(max(ly, offY), offY + fitH - 1)
+            let ry = (Double(clpLy - offY) + 0.5) / Double(fitH)
+            let ey = ry * Double(eH)
             let relY = Int(ey.rounded()) - stepPadTop
+            let clpRelY = min(max(relY, 0), sH - 1)
+            
+            let isInsideFitY = (ly >= offY && ly < offY + fitH)
+            
             for lx in 0..<lamaSize {
-                let ex = (Float(lx) + 0.5) * Float(eW) / Float(lamaSize)
+                let clpLx = min(max(lx, offX), offX + fitW - 1)
+                let rx = (Double(clpLx - offX) + 0.5) / Double(fitW)
+                let ex = rx * Double(eW)
                 let relX = Int(ex.rounded()) - stepPadLeft
+                let clpRelX = min(max(relX, 0), sW - 1)
+                
+                let isInsideFitX = (lx >= offX && lx < offX + fitW)
+                let isInsideFit = isInsideFitY && isInsideFitX
+                
                 let iOff = ly * imgBpr + lx * 4
                 let mOff = ly * mskBpr + lx
                 
-                if relX >= overlap && relX < sW - overlap && relY >= overlap && relY < sH - overlap {
-                    let sIdx = (relY * sW + relX) * 4
-                    imgPtr[iOff + 0] = sRGBA[sIdx + 2]
-                    imgPtr[iOff + 1] = sRGBA[sIdx + 1]
-                    imgPtr[iOff + 2] = sRGBA[sIdx + 0]
-                    imgPtr[iOff + 3] = 255
-                    mskPtr[mOff] = 0
+                let sIdx = (clpRelY * sW + clpRelX) * 4
+                imgPtr[iOff + 0] = sRGBA[sIdx + 2] // B
+                imgPtr[iOff + 1] = sRGBA[sIdx + 1] // G
+                imgPtr[iOff + 2] = sRGBA[sIdx + 0] // R
+                imgPtr[iOff + 3] = 255
+                
+                if isInsideFit {
+                    let isInsideOrig = (relX >= 0 && relX < sW && relY >= 0 && relY < sH)
+                    if isInsideOrig {
+                        let dL = stepPadLeft > 0 ? relX : Int.max
+                        let dR = stepPadRight > 0 ? (sW - 1 - relX) : Int.max
+                        let dT = stepPadTop > 0 ? relY : Int.max
+                        let dB = stepPadBottom > 0 ? (sH - 1 - relY) : Int.max
+                        let distToEdge = min(dL, min(dR, min(dT, dB)))
+                        
+                        if distToEdge >= lamaOverlap {
+                            mskPtr[mOff] = 0 // 元画像保持領域
+                        } else {
+                            mskPtr[mOff] = 255 // 境界オーバーラップ領域（LaMaに連続補完させる）
+                        }
+                    } else {
+                        mskPtr[mOff] = 255 // 外挿領域
+                    }
                 } else {
-                    let clpX = min(max(relX, 0), sW - 1)
-                    let clpY = min(max(relY, 0), sH - 1)
-                    let sIdx = (clpY * sW + clpX) * 4
-                    imgPtr[iOff + 0] = sRGBA[sIdx + 2]
-                    imgPtr[iOff + 1] = sRGBA[sIdx + 1]
-                    imgPtr[iOff + 2] = sRGBA[sIdx + 0]
-                    imgPtr[iOff + 3] = 255
-                    mskPtr[mOff] = 255
+                    mskPtr[mOff] = 255 // レターボックス余白
                 }
             }
         }
@@ -1753,11 +1910,43 @@ final class OutpaintRunner {
             "mask": MLFeatureValue(pixelBuffer: maskBuffer)
         ])
         let pred = try model.prediction(from: provider)
-        guard let outPB = pred.featureValue(for: "output")?.imageBufferValue,
-              let lamaCG = ciContext.createCGImage(CIImage(cvPixelBuffer: outPB), from: CGRect(x: 0, y: 0, width: lamaSize, height: lamaSize)) else {
+        guard let outPB = pred.featureValue(for: "output")?.imageBufferValue else {
             throw SHARPModelRunner.SHARPError.imageResizeFailed
         }
         
+        CVPixelBufferLockBaseAddress(outPB, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(outPB, .readOnly) }
+        
+        let outBpr = CVPixelBufferGetBytesPerRow(outPB)
+        guard let outPtr = CVPixelBufferGetBaseAddress(outPB)?.assumingMemoryBound(to: UInt8.self) else {
+            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        }
+        
+        // fitW x fitH の有効領域を取り出し、RGBA CGImage を生成
+        var fitRGBA = [UInt8](repeating: 255, count: fitW * fitH * 4)
+        for fy in 0..<fitH {
+            let srcY = offY + fy
+            let srcRow = outPtr + srcY * outBpr
+            let dstRow = fy * fitW * 4
+            for fx in 0..<fitW {
+                let srcX = offX + fx
+                let sOff = srcX * 4
+                let dOff = dstRow + fx * 4
+                fitRGBA[dOff + 0] = srcRow[sOff + 2] // R
+                fitRGBA[dOff + 1] = srcRow[sOff + 1] // G
+                fitRGBA[dOff + 2] = srcRow[sOff + 0] // B
+                fitRGBA[dOff + 3] = 255
+            }
+        }
+        
+        guard let fitCtx = CGContext(
+            data: &fitRGBA, width: fitW, height: fitH, bitsPerComponent: 8, bytesPerRow: fitW * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let fitCG = fitCtx.makeImage() else {
+            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        }
+        
+        // eW x eH のキャンバスに LaMa 外挿結果を描画
         var outRGBA = [UInt8](repeating: 255, count: eW * eH * 4)
         guard let outCtx = CGContext(
             data: &outRGBA, width: eW, height: eH, bitsPerComponent: 8, bytesPerRow: eW * 4,
@@ -1766,8 +1955,22 @@ final class OutpaintRunner {
             throw SHARPModelRunner.SHARPError.contextCreationFailed
         }
         outCtx.interpolationQuality = .high
-        outCtx.draw(lamaCG, in: CGRect(x: 0, y: 0, width: eW, height: eH))
-        outCtx.draw(srcCG, in: CGRect(x: stepPadLeft, y: stepPadTop, width: sW, height: sH))
+        outCtx.draw(fitCG, in: CGRect(x: 0, y: 0, width: eW, height: eH))
+        
+        // 元画像を滑らかなソフトフェザリングで最前面にブレンド（直貼りの完全撤廃）
+        let featherWidth = max(16, min(64, Int((Double(min(sW, sH)) * 0.015).rounded())))
+        if let featheredSrc = createFeatheredImage(
+            from: srcCG,
+            featherWidth: featherWidth,
+            featherLeft: stepPadLeft > 0,
+            featherRight: stepPadRight > 0,
+            featherTop: stepPadTop > 0,
+            featherBottom: stepPadBottom > 0
+        ) {
+            outCtx.draw(featheredSrc, in: CGRect(x: stepPadLeft, y: stepPadTop, width: sW, height: sH))
+        } else {
+            outCtx.draw(srcCG, in: CGRect(x: stepPadLeft, y: stepPadTop, width: sW, height: sH))
+        }
         
         guard let resultCG = outCtx.makeImage() else {
             throw SHARPModelRunner.SHARPError.contextCreationFailed

@@ -434,6 +434,22 @@ struct BatchConversionSheet: View {
                                 .frame(width: 38, alignment: .trailing)
                         }
                     }
+                    
+                    // モノクロ写真のカラー化トグル
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("outpaint_colorize_toggle", isOn: $settings.outpaintColorizeMonochrome)
+                            .toggleStyle(.checkbox)
+                            .appSystemFont(size: 11, weight: .bold)
+                            .foregroundColor(.primary)
+                        
+                        if settings.outpaintColorizeMonochrome {
+                            Text("outpaint_colorize_desc")
+                                .appSystemFont(size: 10)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.top, 4)
                 }
             }
             .padding(.vertical, 2)

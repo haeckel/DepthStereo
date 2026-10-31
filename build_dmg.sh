@@ -1,13 +1,13 @@
 #!/bin/bash
 # SplatStereo DMG Build Script
-# 2026.10.30 (Updated for v2.0.7)
+# 2026.11.01 (Updated for v2.0.8)
 
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "${PROJECT_DIR}"
 
-VERSION="2.0.7"
+VERSION="2.0.8"
 DERIVED_DATA_PATH="build_derived"
 APP_NAME="SplatStereo.app"
 RELEASE_DIR="${DERIVED_DATA_PATH}/Build/Products/Release"

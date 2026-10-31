@@ -433,7 +433,7 @@
 /* Outpainting & Stable Diffusion */
 "outpaint_mode_label" = "Peripheral Outpaint (Prevent Edge Clipping)";
 "outpaint_mode_off" = "OFF";
-"outpaint_mode_sd" = "Generative AI (SD)";
+"outpaint_mode_sd" = "Generative AI (LaMa)";
 "outpaint_direction_label" = "Direction:";
 "outpaint_direction_both" = "All";
 "outpaint_direction_horizontal" = "Horizontal";
@@ -451,12 +451,16 @@
 "outpaint_margin_label" = "Margin:";
 "outpaint_extra_margin_label" = "Extra Margin:";
 "outpaint_aspect_original" = "Original";
-"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (Stable Diffusion 1.5). Review the expanded preview before generating the 3DGS (.ply).";
+"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (LaMa CoreML). Review the expanded preview before generating the 3DGS (.ply).";
 "msg_outpaint_analyzing_gemma" = "Analyzing scene with EmbeddingGemma 2...";
+"msg_outpaint_colorizing" = "AI Colorizing monochrome photo...";
 "msg_outpaint_generating" = "Expanding image periphery...";
+"outpaint_colorize_toggle" = "Colorize Monochrome Photo";
+"outpaint_monochrome_detected_badge" = "B&W Detected";
+"outpaint_colorize_desc" = "Colorizes naturally using AI semantic analysis while preserving original details before outpainting and 3DGS generation.";
 "settings_outpaint_models_title" = "Optional Outpaint AI Models";
 "settings_outpaint_models_desc" = "Works out-of-the-box with the built-in seamless engine. You can optionally select CoreML (.mlpackage) models for neural outpainting.";
-"settings_sd_model_title" = "Outpainting AI Model (Stable Diffusion 1.5 Inpainting)";
+"settings_sd_model_title" = "Outpainting AI Model (LaMa CoreML / SD 1.5)";
 "settings_sd_model_desc" = "AI model used to realistically expand canvas margins when generating wide-angle 3D spaces (~2.1GB).";
 "sd_model_installed" = "Installed";
 "sd_model_not_installed" = "Not Installed";

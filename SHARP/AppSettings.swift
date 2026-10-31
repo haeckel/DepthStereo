@@ -71,6 +71,7 @@ class AppSettings: ObservableObject {
     @AppStorage("sdInpaintModelPath") var sdInpaintModelPath: String = ""
     @AppStorage("lamaModelPath") var lamaModelPath: String = ""
     @AppStorage("embeddingGemmaModelPath") var embeddingGemmaModelPath: String = ""
+    @AppStorage("outpaintColorizeMonochrome") var outpaintColorizeMonochrome: Bool = true
     
     @Published var useLargeTextMode: Bool = UserDefaults.standard.bool(forKey: "useLargeTextMode") {
         didSet { UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode") }

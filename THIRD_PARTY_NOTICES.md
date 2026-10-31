@@ -69,3 +69,21 @@ THE SOFTWARE.
 The AI peripheral outpainting module uses models derived from Stable Diffusion 1.5 Inpainting by RunwayML, licensed under the CreativeML Open RAIL-M License:
 - Source: [CompVis / RunwayML](https://github.com/runwayml/stable-diffusion)
 - License: CreativeML Open RAIL-M License (https://huggingface.co/spaces/CompVis/stable-diffusion-license)
+
+---
+
+## 4. DDColor (CoreML)
+
+The monochrome photo colorization engine incorporates models and algorithms derived from **[DDColor: Towards Photo-Realistic Image Colorization via Dual Decoders](https://github.com/piddnad/DDColor)** (Kang et al., ICCV 2023), with Core ML conversion by Daisuke Majima, licensed under the Apache License, Version 2.0:
+- Source: [piddnad/DDColor](https://github.com/piddnad/DDColor)
+- Core ML Package: [mlboydaisuke/DDColor-Tiny-CoreML](https://huggingface.co/mlboydaisuke/DDColor-Tiny-CoreML)
+- License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+---
+
+## 5. LaMa Inpainting (CoreML)
+
+The resolution-free high-precision extrapolation and peripheral outpainting engine incorporates models derived from **[LaMa: Large Mask Inpainting](https://github.com/advimman/lama)** (Suvorov et al., WACV 2022), with Core ML conversion by Daisuke Majima, licensed under the Apache License, Version 2.0:
+- Source: [advimman/lama](https://github.com/advimman/lama) (Copyright (c) 2021 Samsung Research)
+- Core ML Package: [mlboydaisuke/LaMa-CoreML](https://huggingface.co/mlboydaisuke/LaMa-CoreML)
+- License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)

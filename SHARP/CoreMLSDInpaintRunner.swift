@@ -409,6 +409,275 @@ final class CoreMLSDInpaintRunner {
         return ctx.makeImage()!
     }
     
+    // MARK: - Monochrome Colorization via Latent Diffusion
+    
+    /// モノクロ画像を入力とし、Stable Diffusion 1.5 の潜在拡散推論と
+    /// YCbCr 輝度保持（Luminance Preservation）を組み合わせて高解像度かつ自然に着色
+    func colorize(
+        monochromeImage: CGImage,
+        sceneCategory: String = "general",
+        customPrompt: String? = nil,
+        strength: Float = 0.58,
+        steps: Int = 20,
+        guidanceScale: Float = 7.5,
+        seed: UInt32 = 42,
+        progressHandler: (@Sendable (Double, String) -> Void)? = nil
+    ) throws -> CGImage {
+        let origW = monochromeImage.width
+        let origH = monochromeImage.height
+        
+        progressHandler?(0.05, "カラー化用プロンプトをエンコード中...")
+        
+        let promptText: String
+        if let cp = customPrompt, !cp.isEmpty {
+            promptText = cp
+        } else {
+            promptText = "vibrant realistic color photography of \(sceneCategory), natural skin tones, authentic daylight, highly detailed, sharp focus, 8k, award winning photo"
+        }
+        let negativePromptText = "monochrome, grayscale, black and white, desaturated, sepia, washed out, low quality, artifacts, blur"
+        
+        // 1. Text Encoding -> [2, 768, 1, 77] Float16
+        let condIDs = tokenizer.tokenize(input: promptText)
+        let uncondIDs = tokenizer.tokenize(input: negativePromptText)
+        
+        let textEmbArray = try MLMultiArray(shape: [2, 768, 1, 77], dataType: .float16)
+        let textEmbPtr = textEmbArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        
+        for (batchIdx, tokenIDs) in [uncondIDs, condIDs].enumerated() {
+            let inputIDs = try MLMultiArray(shape: [1, 77], dataType: .float32)
+            let p = inputIDs.dataPointer.assumingMemoryBound(to: Float.self)
+            for i in 0..<77 { p[i] = Float(tokenIDs[i]) }
+            
+            let pred = try textEncoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["input_ids": inputIDs]))
+            let lastHidden = pred.featureValue(for: "last_hidden_state")!.multiArrayValue!
+            let hPtr = lastHidden.dataPointer.assumingMemoryBound(to: Float.self)
+            
+            for c in 0..<768 {
+                for seq in 0..<77 {
+                    let srcIdx = seq * 768 + c
+                    let dstIdx = batchIdx * (768 * 77) + c * 77 + seq
+                    textEmbPtr[dstIdx] = SDInpaintFP16(hPtr[srcIdx])
+                }
+            }
+        }
+        
+        // 2. VAE Encoding (モノクロ画像を 512x512 空間へエンコード)
+        progressHandler?(0.15, "モノクロ画像の潜在空間変換中...")
+        let cs = CGColorSpaceCreateDeviceRGB()
+        var monoPixels512 = [UInt8](repeating: 0, count: 512 * 512 * 4)
+        guard let monoCtx512 = CGContext(
+            data: &monoPixels512, width: 512, height: 512, bitsPerComponent: 8, bytesPerRow: 512 * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        }
+        monoCtx512.interpolationQuality = .high
+        monoCtx512.draw(monochromeImage, in: CGRect(x: 0, y: 0, width: 512, height: 512))
+        
+        let imgArray = try MLMultiArray(shape: [1, 3, 512, 512], dataType: .float16)
+        let imgPtr = imgArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        for y in 0..<512 {
+            for x in 0..<512 {
+                let idx = y * 512 + x
+                let r = (Float(monoPixels512[idx * 4 + 0]) / 127.5) - 1.0
+                let g = (Float(monoPixels512[idx * 4 + 1]) / 127.5) - 1.0
+                let b = (Float(monoPixels512[idx * 4 + 2]) / 127.5) - 1.0
+                imgPtr[0 * 512 * 512 + idx] = SDInpaintFP16(r)
+                imgPtr[1 * 512 * 512 + idx] = SDInpaintFP16(g)
+                imgPtr[2 * 512 * 512 + idx] = SDInpaintFP16(b)
+            }
+        }
+        
+        let vaePred = try vaeEncoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["x": imgArray]))
+        let latentOut = vaePred.featureValue(for: "latent")!.multiArrayValue!
+        let latentOutPtr = latentOut.dataPointer.assumingMemoryBound(to: Float.self)
+        
+        var initLatents = [Float](repeating: 0, count: 4 * 64 * 64)
+        var maskedLatents = [SDInpaintFP16](repeating: SDInpaintFP16(0), count: 4 * 64 * 64)
+        for c in 0..<4 {
+            for yx in 0..<(64 * 64) {
+                let val = latentOutPtr[c * 64 * 64 + yx] * 0.18215
+                initLatents[c * 64 * 64 + yx] = val
+                maskedLatents[c * 64 * 64 + yx] = SDInpaintFP16(val)
+            }
+        }
+        
+        // 3. Timesteps & img2img Noise Injection
+        var timesteps = [Int]()
+        for i in 0..<steps {
+            let t = 999.0 - Float(i) * (999.0 / Float(steps - 1))
+            timesteps.append(Int(t.rounded()))
+        }
+        
+        let clampedStrength = min(max(strength, 0.25), 0.85)
+        let numInferenceSteps = max(4, Int((Float(steps) * clampedStrength).rounded()))
+        let startStepIdx = steps - numInferenceSteps
+        let startT = timesteps[startStepIdx]
+        let aStart = alphasCumprod[startT]
+        
+        var s = seed
+        func nextRand() -> Float {
+            s = s &* 1664525 &+ 1013904223
+            let u1 = Float(s) / 4294967296.0
+            s = s &* 1664525 &+ 1013904223
+            let u2 = Float(s) / 4294967296.0
+            let r = sqrt(-2.0 * log(max(1e-7, u1)))
+            return r * cos(2.0 * Float.pi * u2)
+        }
+        
+        let sqrtAStart = sqrt(aStart)
+        let sqrtOneMinusAStart = sqrt(1.0 - aStart)
+        var latents = [Float](repeating: 0, count: 4 * 64 * 64)
+        for i in 0..<latents.count {
+            latents[i] = sqrtAStart * initLatents[i] + sqrtOneMinusAStart * nextRand()
+        }
+        
+        // 4. UNet Denoising Loop
+        let sampleArray = try MLMultiArray(shape: [2, 9, 64, 64], dataType: .float16)
+        let samplePtr = sampleArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        let timeArray = try MLMultiArray(shape: [2], dataType: .float16)
+        let timePtr = timeArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        
+        for stepIdx in startStepIdx..<steps {
+            let progressRatio = Double(stepIdx - startStepIdx) / Double(numInferenceSteps)
+            let pct = 0.20 + progressRatio * 0.65
+            progressHandler?(pct, "AIカラー化推論中 (\(stepIdx - startStepIdx + 1)/\(numInferenceSteps) steps)...")
+            
+            let t = timesteps[stepIdx]
+            let aCur = alphasCumprod[t]
+            let tNext = (stepIdx + 1 < steps) ? timesteps[stepIdx + 1] : 0
+            let aNext = (stepIdx + 1 < steps) ? alphasCumprod[tNext] : 1.0
+            
+            for batch in 0..<2 {
+                let bOffset = batch * (9 * 64 * 64)
+                for c in 0..<4 {
+                    let dst = bOffset + c * 64 * 64
+                    let src = c * 64 * 64
+                    for i in 0..<(64 * 64) { samplePtr[dst + i] = SDInpaintFP16(latents[src + i]) }
+                }
+                // mask channel: 全域カラー生成なので 1.0
+                let maskDst = bOffset + 4 * 64 * 64
+                for i in 0..<(64 * 64) { samplePtr[maskDst + i] = SDInpaintFP16(1.0) }
+                for c in 0..<4 {
+                    let dst = bOffset + (5 + c) * 64 * 64
+                    for i in 0..<(64 * 64) { samplePtr[dst + i] = SDInpaintFP16(0.0) }
+                }
+            }
+            timePtr[0] = SDInpaintFP16(Float(t))
+            timePtr[1] = SDInpaintFP16(Float(t))
+            
+            let unetPred = try unet.prediction(from: MLDictionaryFeatureProvider(dictionary: [
+                "sample": sampleArray,
+                "timestep": timeArray,
+                "encoder_hidden_states": textEmbArray
+            ]))
+            let noisePredArray = unetPred.featureValue(for: "noise_pred")!.multiArrayValue!
+            let noisePtr = noisePredArray.dataPointer.assumingMemoryBound(to: Float.self)
+            
+            let sqrtACur = sqrt(aCur)
+            let sqrtOneMinusACur = sqrt(1.0 - aCur)
+            let sqrtANext = sqrt(aNext)
+            let sqrtOneMinusANext = sqrt(1.0 - aNext)
+            
+            for i in 0..<(4 * 64 * 64) {
+                let nUncond = noisePtr[i]
+                let nCond = noisePtr[4 * 64 * 64 + i]
+                let nGuided = nUncond + guidanceScale * (nCond - nUncond)
+                
+                let predX0 = (latents[i] - sqrtOneMinusACur * nGuided) / sqrtACur
+                let dirXt = sqrtOneMinusANext * nGuided
+                latents[i] = sqrtANext * predX0 + dirXt
+            }
+        }
+        
+        // 5. VAE Decode -> [1, 3, 512, 512]
+        progressHandler?(0.88, "高品位カラー画像をデコード中...")
+        let zArray = try MLMultiArray(shape: [1, 4, 64, 64], dataType: .float16)
+        let zPtr = zArray.dataPointer.assumingMemoryBound(to: SDInpaintFP16.self)
+        for i in 0..<(4 * 64 * 64) { zPtr[i] = SDInpaintFP16(latents[i] / 0.18215) }
+        
+        let decPred = try vaeDecoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["z": zArray]))
+        let imgOut = decPred.featureValue(for: "image")!.multiArrayValue!
+        let decPtr = imgOut.dataPointer.assumingMemoryBound(to: Float.self)
+        
+        var color512RGBA = [UInt8](repeating: 255, count: 512 * 512 * 4)
+        for y in 0..<512 {
+            for x in 0..<512 {
+                let pixIdx = y * 512 + x
+                let r = min(255, max(0, Int(((decPtr[0 * 512 * 512 + pixIdx] + 1.0) * 127.5).rounded())))
+                let g = min(255, max(0, Int(((decPtr[1 * 512 * 512 + pixIdx] + 1.0) * 127.5).rounded())))
+                let b = min(255, max(0, Int(((decPtr[2 * 512 * 512 + pixIdx] + 1.0) * 127.5).rounded())))
+                let dst = pixIdx * 4
+                color512RGBA[dst + 0] = UInt8(r)
+                color512RGBA[dst + 1] = UInt8(g)
+                color512RGBA[dst + 2] = UInt8(b)
+                color512RGBA[dst + 3] = 255
+            }
+        }
+        
+        guard let color512Ctx = CGContext(
+            data: &color512RGBA, width: 512, height: 512, bitsPerComponent: 8, bytesPerRow: 512 * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let color512CG = color512Ctx.makeImage() else {
+            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        }
+        
+        // 6. Luminance Preservation（原寸大元画像の輝度とSD色相の完全融合）
+        progressHandler?(0.95, "原寸大ディテールと色彩を融合中...")
+        var fullGenRGBA = [UInt8](repeating: 255, count: origW * origH * 4)
+        guard let fullGenCtx = CGContext(
+            data: &fullGenRGBA, width: origW, height: origH, bitsPerComponent: 8, bytesPerRow: origW * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return color512CG
+        }
+        fullGenCtx.interpolationQuality = .high
+        fullGenCtx.draw(color512CG, in: CGRect(x: 0, y: 0, width: origW, height: origH))
+        
+        var origRGBA = [UInt8](repeating: 255, count: origW * origH * 4)
+        guard let origCtx = CGContext(
+            data: &origRGBA, width: origW, height: origH, bitsPerComponent: 8, bytesPerRow: origW * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return color512CG
+        }
+        origCtx.draw(monochromeImage, in: CGRect(x: 0, y: 0, width: origW, height: origH))
+        
+        var finalRGBA = [UInt8](repeating: 255, count: origW * origH * 4)
+        let totalCount = origW * origH
+        for i in 0..<totalCount {
+            let oIdx = i * 4
+            let origR = Float(origRGBA[oIdx + 0])
+            let origG = Float(origRGBA[oIdx + 1])
+            let origB = Float(origRGBA[oIdx + 2])
+            let origY = 0.299 * origR + 0.587 * origG + 0.114 * origB
+            
+            let genR = Float(fullGenRGBA[oIdx + 0])
+            let genG = Float(fullGenRGBA[oIdx + 1])
+            let genB = Float(fullGenRGBA[oIdx + 2])
+            let genY = 0.299 * genR + 0.587 * genG + 0.114 * genB
+            
+            let diffR = genR - genY
+            let diffG = genG - genY
+            let diffB = genB - genY
+            
+            finalRGBA[oIdx + 0] = UInt8(min(255, max(0, Int((origY + diffR).rounded()))))
+            finalRGBA[oIdx + 1] = UInt8(min(255, max(0, Int((origY + diffG).rounded()))))
+            finalRGBA[oIdx + 2] = UInt8(min(255, max(0, Int((origY + diffB).rounded()))))
+            finalRGBA[oIdx + 3] = 255
+        }
+        
+        guard let finalCtx = CGContext(
+            data: &finalRGBA, width: origW, height: origH, bitsPerComponent: 8, bytesPerRow: origW * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let finalCG = finalCtx.makeImage() else {
+            throw SHARPModelRunner.SHARPError.contextCreationFailed
+        }
+        
+        progressHandler?(1.0, "カラー化完了")
+        return finalCG
+    }
+    
     private func prepareVAEInputs(initImage: CGImage, maskImage: CGImage) throws -> (MLMultiArray, [SDInpaintFP16]) {
         let cs = CGColorSpaceCreateDeviceRGB()
         var imgPixels = [UInt8](repeating: 0, count: 512 * 512 * 4)

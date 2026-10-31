@@ -86,7 +86,7 @@ class SHARPModelRunner: ObservableObject {
         outpaintMargin: Double? = nil
     ) async throws {
         await MainActor.run { self.isProcessing = true; self.progressMessage = String(localized: "msg_processing") }
-        defer { DispatchQueue.main.async { self.isProcessing = false } }
+        defer { Task { @MainActor in self.isProcessing = false } }
         guard let model = self.model else { return }
 
         let resolvedMode = outpaintMode ?? (OutpaintEngineMode(rawValue: AppSettings.shared.outpaintMode) ?? .off)
@@ -111,6 +111,7 @@ class SHARPModelRunner: ObservableObject {
                 customAspectWidth: AppSettings.shared.outpaintCustomWidth,
                 customAspectHeight: AppSettings.shared.outpaintCustomHeight,
                 marginRatio: resolvedMargin,
+                colorizeMonochrome: AppSettings.shared.outpaintColorizeMonochrome,
                 lamaModelPath: lamaPath,
                 embeddingGemmaPath: gemmaPath
             ) { [weak self] msg in
@@ -386,7 +387,7 @@ class SHARPModelRunner: ObservableObject {
             for r in 0..<3 { let vpr=v[r][p], vqr=v[r][q]; v[r][p]=c*vpr-s*vqr; v[r][q]=s*vpr+c*vqr }
         }
 
-        var eigenvalues = [max(0,a[0][0]), max(0,a[1][1]), max(0,a[2][2])]
+        let eigenvalues = [max(0,a[0][0]), max(0,a[1][1]), max(0,a[2][2])]
         let order = [0,1,2].sorted { eigenvalues[$0] > eigenvalues[$1] }
 
         var rot = [[Double]](repeating:[Double](repeating:0,count:3),count:3)
@@ -460,7 +461,7 @@ class SHARPModelRunner: ObservableObject {
         }
 
         // disparity 分位数（深度範囲）
-        var disparities = keepIndices.compactMap { i -> Float? in
+        let disparities = keepIndices.compactMap { i -> Float? in
             let z = mPtr[i*3+2]; return z > 1e-6 ? 1.0/z : nil
         }.sorted()
         let q10 = disparities.isEmpty ? 0.0 : disparities[max(0, Int(Float(disparities.count)*0.1))]
@@ -469,10 +470,10 @@ class SHARPModelRunner: ObservableObject {
         // PLY 書き出し
         var d = Data()
         func apS(_ s: String) { d.append(s.data(using: .ascii)!) }
-        func apF(_ v: Float)  { var v=v; withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
-        func apI(_ v: Int32)  { var v=v; withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
-        func apU(_ v: UInt32) { var v=v; withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
-        func apB(_ v: UInt8)  { var v=v; withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
+        func apF(_ v: Float)  { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
+        func apI(_ v: Int32)  { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
+        func apU(_ v: UInt32) { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
+        func apB(_ v: UInt8)  { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
 
         // ヘッダー（Python save_ply と同一構造）
         apS("ply\nformat binary_little_endian 1.0\n")

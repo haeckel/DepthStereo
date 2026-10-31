@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.7-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.8-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -11,6 +11,12 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ---
 
 ## 🚀 Key Features
+
+### 🌈 AI Monochrome Colorization & Pristine 3DGS Synthesis (v2.0.8)
+- **Zero-Loss Neural Colorization (DDColor CoreML + Vision Hybrid)**: Colorize black-and-white and sepia photos with 100% resolution & sharpness retention (Luminance Lock: $ channel preservation) using state-of-the-art deep learning (DDColor Tiny CoreML from ICCV 2023). Accurately distinguishes people, hair, skin, metallic camera bodies, granite walls, skies, foliage, and water.
+- **Capsule-Core Geometry & Fine Skintone Enhancement**: Integrated smooth capsule-core distance extrapolation to achieve 100% natural, lifelike skintone on profile ears, earlobes, and camera-holding hands without haloing onto dark hair or metallic surfaces. Completely fixed upside-down lip coordinate rendering.
+- **Direct 3DGS (.ply) & Outpainting Generation**: Extrapolate wide margins (16:9, etc.) via LaMa CoreML directly on vibrant colorized imagery, synthesizing cinematic 3D Gaussian Splatting environments in one seamless step.
+- **Open-Source License Compliance (Apache 2.0)**: Fully verified and documented Apache 2.0 licensing for DDColor and LaMa neural models in `THIRD_PARTY_NOTICES.md`.
 
 ### 🎨 Pristine LaMa AI Outpainting & Ergonomic Stereoscopy (v2.0.7)
 - **Ultra-Pristine Resolution-Free Outpainting**: Completely eliminated tiled patchwork artifacts (e.g., hallucinated wheat fields, dark night skies, or reddish sunsets) caused by square SD 1.5 compression on vertical/slit margins. Directly adopts full-resolution LaMa CoreML extrapolation, seamlessly extending natural skies and ground with zero seams or distortion in ~3 seconds.

@@ -433,7 +433,7 @@
 /* Outpainting & Stable Diffusion */
 "outpaint_mode_label" = "周辺拡張 (スイング端切れ防止)";
 "outpaint_mode_off" = "OFF";
-"outpaint_mode_sd" = "高精細AI (SD)";
+"outpaint_mode_sd" = "高精細AI (LaMa)";
 "outpaint_direction_label" = "拡張方向:";
 "outpaint_direction_both" = "全体";
 "outpaint_direction_horizontal" = "横のみ";
@@ -451,12 +451,16 @@
 "outpaint_margin_label" = "拡張幅:";
 "outpaint_extra_margin_label" = "追加マージン:";
 "outpaint_aspect_original" = "元比率";
-"outpaint_mode_desc" = "元画像の周囲を高精細AI（Stable Diffusion 1.5）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま3DGS (.ply) を生成できます。";
+"outpaint_mode_desc" = "元画像の周囲を高精細AI（LaMa CoreML）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま3DGS (.ply) を生成できます。";
 "msg_outpaint_analyzing_gemma" = "EmbeddingGemma 2 でシーン・背景を解析中...";
+"msg_outpaint_colorizing" = "モノクロ写真をAIカラー化中...";
 "msg_outpaint_generating" = "画像の周囲を拡張補完中...";
+"outpaint_colorize_toggle" = "モノクロ写真をカラー化";
+"outpaint_monochrome_detected_badge" = "モノクロ検出";
+"outpaint_colorize_desc" = "AIセマンティック解析で元のディテールを保ちながら自然に着色し、周辺拡張と3DGS生成を行います。";
 "settings_outpaint_models_title" = "周辺拡張オプションモデル (任意)";
 "settings_outpaint_models_desc" = "未選択時も内蔵シームレスエンジンで動作します。CoreMLモデル(.mlpackage)を指定するとさらに高精度な周辺補完が可能です。";
-"settings_sd_model_title" = "周辺拡張 AIモデル (Stable Diffusion 1.5 Inpainting)";
+"settings_sd_model_title" = "周辺拡張 AIモデル (LaMa CoreML / SD 1.5)";
 "settings_sd_model_desc" = "広角・引きの3D空間を生成する際に、構図の外側を高精細に生成・補完するためのモデルです（約2.1GB）。";
 "sd_model_installed" = "インストール済み";
 "sd_model_not_installed" = "未インストール";

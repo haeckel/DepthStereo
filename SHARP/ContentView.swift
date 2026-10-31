@@ -2954,6 +2954,7 @@ struct AIGenerationSheet: View {
     @State private var isGeneratingOutpaintPreview: Bool = false
     @State private var previewModeTab: Int = 1 // 1: 周辺拡張後2D, 0: 元画像
     @State private var showOutpaintFrameGuide: Bool = true
+    @State private var isMonochromeDetected: Bool = false
     @State private var outpaintPreviewTask: Task<Void, Never>? = nil
     
     // Callback to return the generated PLY URL
@@ -2986,6 +2987,7 @@ struct AIGenerationSheet: View {
         .background(Color(NSColor.windowBackgroundColor))
         .onAppear {
             settings.outpaintMode = 0
+            checkMonochromeForCurrentInput()
             if !runner.isModelLoaded && !settings.isAIModelInstalled {
                 loadModel()
             }
@@ -2994,6 +2996,10 @@ struct AIGenerationSheet: View {
             cancelOutpaintPreview()
         }
         .onChange(of: inputImageURL) { _, _ in
+            checkMonochromeForCurrentInput()
+            clearOutpaintPreview()
+        }
+        .onChange(of: settings.outpaintColorizeMonochrome) { _, _ in
             clearOutpaintPreview()
         }
         .onChange(of: settings.outpaintMode) { _, newMode in
@@ -3180,19 +3186,6 @@ struct AIGenerationSheet: View {
                             }
                         }
                         
-                        Button(action: {
-                            inputImageURL = nil
-                            outpaintPreviewResult = nil
-                            outpaintPreviewImage = nil
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundColor(.white)
-                                .font(.title3)
-                                .shadow(radius: 2)
-                        }
-                        .buttonStyle(.plain)
-                        .padding(10)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     
@@ -3530,6 +3523,38 @@ struct AIGenerationSheet: View {
                                         .frame(width: 34, alignment: .trailing)
                                 }
                             }
+                            
+                            // モノクロ写真のカラー化トグル
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 8) {
+                                    Toggle("outpaint_colorize_toggle", isOn: $settings.outpaintColorizeMonochrome)
+                                        .toggleStyle(.checkbox)
+                                        .font(.system(size: 11, design: .rounded).bold())
+                                        .foregroundColor(.primary)
+                                    
+                                    if isMonochromeDetected {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "paintpalette.fill")
+                                                .font(.system(size: 9))
+                                                .foregroundColor(.purple)
+                                            Text("outpaint_monochrome_detected_badge")
+                                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                                .foregroundColor(.purple)
+                                        }
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(Color.purple.opacity(0.12)))
+                                    }
+                                }
+                                
+                                if settings.outpaintColorizeMonochrome {
+                                    Text("outpaint_colorize_desc")
+                                        .font(.system(size: 10, design: .rounded))
+                                        .foregroundColor(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .padding(.top, 2)
                         }
                         
                         Text("outpaint_mode_desc")
@@ -3744,6 +3769,20 @@ struct AIGenerationSheet: View {
     
     // MARK: - 2D Outpaint Preview Generation & Export
     
+    private func checkMonochromeForCurrentInput() {
+        guard let url = inputImageURL,
+              let nsImg = NSImage(contentsOf: url),
+              let cgImg = nsImg.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            isMonochromeDetected = false
+            return
+        }
+        let isMono = OutpaintRunner.isMonochromeImage(cgImg)
+        self.isMonochromeDetected = isMono
+        if isMono {
+            settings.outpaintColorizeMonochrome = true
+        }
+    }
+    
     private func clearOutpaintPreview() {
         outpaintPreviewTask?.cancel()
         outpaintPreviewTask = nil
@@ -3780,6 +3819,8 @@ struct AIGenerationSheet: View {
             return
         }
         
+        let colorize = settings.outpaintColorizeMonochrome
+        
         isGeneratingOutpaintPreview = true
         outpaintPreviewTask = Task.detached(priority: .userInitiated) {
             do {
@@ -3791,6 +3832,7 @@ struct AIGenerationSheet: View {
                     customAspectWidth: customW,
                     customAspectHeight: customH,
                     marginRatio: margin,
+                    colorizeMonochrome: colorize,
                     lamaModelPath: lamaPath,
                     embeddingGemmaPath: gemmaPath
                 )
