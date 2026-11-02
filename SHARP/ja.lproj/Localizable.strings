@@ -484,3 +484,8 @@
 
 
 
+
+/* AI Model Memory Management */
+"release_models_after_generation_label" = "3DGS生成後にAIモデルを解放（メモリ優先）";
+"release_models_after_generation_description" = "オンにすると、生成画面を閉じた時点でSHARP・周辺拡張などのAIモデル（約2〜3GB）を解放し、メモリを返却します。次回生成時はモデルの再読み込みで数秒〜十数秒かかります。オフにするとモデルを常駐させ、連続生成を高速化します。";
+"release_models_now_button" = "常駐中のAIモデルを今すぐ解放";

@@ -484,3 +484,8 @@
 
 
 
+
+/* AI Model Memory Management */
+"release_models_after_generation_label" = "Release AI models after 3DGS generation (save memory)";
+"release_models_after_generation_description" = "When enabled, SHARP and outpainting AI models (about 2–3 GB) are released when the generation window closes. The next generation will take a few extra seconds to reload the models. Turn off to keep models resident for faster consecutive generation.";
+"release_models_now_button" = "Release AI Models Now";

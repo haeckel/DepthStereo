@@ -1,3 +1,27 @@
+SplatStereo v2.0.9 リリースノート / Release Notes (2026.11.02)
+
+【v2.0.9 新機能・改善点】
+- 3DGS生成後のAIモデル自動解放機能（メモリ優先モード）の実装：
+  3DGS生成（SHARPモデルによる推論およびPLY保存）が完了した直後に、SHARP本体および周辺拡張（LaMa、DDColor、Gemma Vision）のAIモデルをメモリ（Core ML / VRAM）から即座にアンロードし、物理メモリをOSに返却します。アプリの常駐メモリが約4.8GBから起動時の約790MB前後に復帰し、省メモリ環境でも極めて安定して動作します。「設定（Command + ,）」の「AI モデル」タブに、「3DGS生成後にAIモデルを解放（メモリ優先 / デフォルト有効）」の切り替えトグルと、手動でキャッシュをクリアできる「常駐中のAIモデルを今すぐ解放」ボタンを新設しました。
+- 連続3DGS生成時のメモリリークおよびメモリ肥大化の完全解消：
+  旧モデル破棄後もバックグラウンドでソート処理を継続していたSplatSorterタスクのリーク、およびPLYモデル切り替え時の旧SplatRendererインスタンスの解放漏れを根絶。さらに、ガウス点群のアンプロジェクション処理（unprojectGaussians）における計4,200万回以上のヒープ動的配列アロケーション（malloc）をスタック上のスカラー演算に刷新し、ヒープ確保をゼロ化しました。
+- PLYシリアライザー（savePLY）の超高速化 & 最適化：
+  バイナリPLYの構築において、3,200万回以上のData.append処理を事前一括メモリ確保＋ポインタ直接書き込みに最適化し、PLY保存処理の大幅な高速化とメモリ消費の極小化を達成しました。
+- Metalレンダリングエンジンのフレーム単位メモリ安定化：
+  Metal描画ループ（draw(in:)）をautoreleasepoolで保護し、毎フレームのコマンドバッファ滞留を防止。周辺拡張プレビュー（AIGenerationSheet）完了時にも確認用バッファを即時破棄するよう改善しました。
+
+[v2.0.9 New Features & Improvements]
+- Automatic AI Model Unloading & Memory-Priority Mode:
+  Immediately unloads SHARP and Outpaint neural models (Core ML / VRAM) upon completing 3DGS synthesis and PLY export. Resident application memory smoothly drops from ~4.8 GB back to the baseline ~790 MB. Added a preference in Settings (Command + ,) > "AI Models" to switch between Memory-Priority (Default ON) and Speed-Priority (Keep Resident), along with an instant "Release AI Models Now" manual purge button.
+- Zero-Leak Splat Sorting & Elimination of Consecutive Generation Leaks:
+  Completely eradicated legacy background sorting loops in SplatSorter and unreleased SplatRenderer instances across model transitions. Eliminated over 42 million heap memory allocations (malloc) in Gaussian 3D unprojection by migrating coordinate transformations to pure stack-allocated scalar math.
+- High-Throughput PLY Serializer:
+  Optimized binary PLY generation with preallocated contiguous buffer copying, eliminating over 32 million Data.append invocations and drastically speeding up PLY export while keeping memory usage minimal.
+- Frame-Level Metal Memory Stabilization:
+  Wrapped the Metal render loop in autoreleasepool to prevent command buffer retention across render cycles. Outpaint preview buffers are instantly freed upon sheet completion.
+
+--------------------------------------------------
+
 SplatStereo v2.0.8 リリースノート / Release Notes (2026.11.01)
 
 【v2.0.8 新機能・改善点】

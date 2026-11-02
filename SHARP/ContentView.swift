@@ -2683,6 +2683,7 @@ struct ContentView: View {
         autoSaveEnabled = false
         wasActuallyInteracted = false
         initialSliderValues = [:]
+        gpuReleaseSignal += 1
         
         if isPreviewing {
             previewTimer?.invalidate()
@@ -2921,6 +2922,8 @@ struct ContentView: View {
                 if shouldReset {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
+                // 新しい3DGSを表示する際、設定に応じてAIモデルを確実に解放
+                self.runner.releaseModelsIfConfigured()
             } else if isImage {
                 // 1. ドラッグIPCから脱出するため非同期化し、まず画像URLを確定させる
                 DispatchQueue.main.async {
@@ -2994,6 +2997,9 @@ struct AIGenerationSheet: View {
         }
         .onDisappear {
             cancelOutpaintPreview()
+            clearOutpaintPreview()
+            // 設定「生成後にAIモデルを解放」が有効ならシートを閉じた時点で全モデルを解放
+            runner.releaseModelsIfConfigured()
         }
         .onChange(of: inputImageURL) { _, _ in
             checkMonochromeForCurrentInput()
@@ -3957,14 +3963,18 @@ struct AIGenerationSheet: View {
                     }
                     
                     await MainActor.run {
+                        // 3DGS生成・保存完了直後にAIモデルを即座に解放
+                        self.runner.releaseModelsIfConfigured()
                         self.onCompletion(outputURL)
                         self.inferenceTask = nil
+                        self.clearOutpaintPreview()
                         self.dismiss()
                     }
                 } catch {
                     await MainActor.run {
                         self.runner.isProcessing = false
                         self.inferenceTask = nil
+                        self.runner.releaseModelsIfConfigured()
                         if !(error is CancellationError) {
                             self.errorMessage = error.localizedDescription
                         }
@@ -4024,6 +4034,7 @@ extension View {
         self
             .sheet(isPresented: parent.$isShowingGenerationSheet, onDismiss: {
                 parent.$droppedImageURL.wrappedValue = nil
+                parent.runner.releaseModelsIfConfigured()
             }) {
                 AIGenerationSheet(runner: parent.runner, inputImageURL: parent.$droppedImageURL) { url in
                     parent.processDroppedURL(url, shouldReset: true)
@@ -4256,6 +4267,9 @@ extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ReleaseAIModelsRequested"))) { _ in
+                parent.runner.releaseAllModels()
             }
             .onAppear {
                 if !parent.hasInitializedOnLaunch {

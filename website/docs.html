@@ -64,7 +64,7 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.8)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.0.9)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
@@ -75,7 +75,13 @@
                         <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ 最新バージョン (v2.0.8) の新機能・強化ポイント</strong>
+                        <strong>■ 最新バージョン (v2.0.9) の新機能・強化ポイント</strong>
+                        <p>・<strong>3DGS生成後のAIモデル自動解放機能（メモリ優先モード）</strong>: 3DGS生成完了後にSHARPおよび周辺拡張モデルをCore ML/VRAMから即座にアンロードし、常駐メモリを約4.8GBから初期起動時の約790MBへ自動復帰。「設定 > AIモデル」から速度優先（常駐）への切り替えや手動即時解放ボタンも完備。<br>
+                        ・<strong>連続生成時のメモリリーク・肥大化を完全根絶</strong>: SplatSorterバックグラウンドタスクのリークやSplatRendererの破棄漏れを完全解決。ガウス座標逆射影（unprojectGaussians）における4,200万回の動的配列アロケーション（malloc）をスタック上のスカラー演算に刷新し、ヒープ確保をゼロ化。<br>
+                        ・<strong>超高速バイナリPLYシリアライザー（savePLY）</strong>: 3,200万回以上のData.appendを事前一括メモリ確保＋ポインタ直接書き込みに最適化し、PLY保存の大幅高速化とメモリ削減を達成。</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ v2.0.8 アップデート内容</strong>
                         <p>・<strong>モノクロ写真のAI超高品位カラー化＆周辺拡張（DDColor + Visionハイブリッド）</strong>: 白黒・セピア写真をピントやディテール100%無劣化（Luminance Lock）のまま、ICCV 2023の最新ディープラーニングモデル「DDColor CoreML」によるシーン意味理解（人物・黒髪・肌・金属・御影石・空・木々・海）に基づいて高品位に着色。Visionフレームワークによる顔・手・唇の微細血色補正とカプセル型コア領域アルゴリズムにより、横顔の耳やカメラを握る手まで自然な血色で完全一体化。<br>
                         ・<strong>カラー化写真からのダイレクト3DGS生成</strong>: 着色された美しいカラー画像からそのままLaMa CoreMLによるシームレス周辺拡張（16:9等）および3D Gaussian Splatting（.ply）生成へと直結。<br>
                         ・<strong>ライセンス・コンプライアンス（Apache 2.0）完全準拠</strong>: DDColorおよびLaMaのオープンソースライセンス通知を正式統合。</p>

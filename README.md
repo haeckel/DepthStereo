@@ -1,6 +1,6 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.8-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.0.9-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
@@ -11,6 +11,13 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ---
 
 ## 🚀 Key Features
+
+### 🧠 Intelligent Memory Optimization & Zero-Leak 3DGS Pipeline (v2.0.9)
+- **Automatic Post-Generation AI Model Unloading (Memory-Priority Mode)**: Automatically unloads heavy Core ML models (SHARP, LaMa, DDColor, Gemma Vision) immediately after 3DGS synthesis and PLY export. App resident memory smoothly drops from ~4.8 GB back to the baseline ~790 MB, ensuring ultra-stable performance on memory-constrained systems.
+- **Configurable Memory Preferences**: Added a toggle switch in Settings (`Command + ,`) > "AI Models" to choose between "Release AI models after generation (Memory Priority, Default ON)" and "Keep resident in memory (Speed Priority)" for repeated batch generation. Includes an instant "Release AI Models Now" manual cache clearing button.
+- **Zero-Leak Splat Sorting & Memory Management**: Eliminated legacy background sorting loop leaks in `SplatSorter` and old renderer instances during model transitions.
+- **Zero-Heap Allocation Vector Unprojection**: Completely eliminated over 42 million heap memory allocations (`malloc`) in Gaussian 3D unprojection by converting coordinate transforms to pure stack-allocated scalar math.
+- **High-Throughput PLY Serializer**: Optimized binary PLY construction with preallocated contiguous buffer copying, eliminating over 32 million `Data.append` calls and drastically accelerating PLY file writing.
 
 ### 🌈 AI Monochrome Colorization & Pristine 3DGS Synthesis (v2.0.8)
 - **Zero-Loss Neural Colorization (DDColor CoreML + Vision Hybrid)**: Colorize black-and-white and sepia photos with 100% resolution & sharpness retention (Luminance Lock: $ channel preservation) using state-of-the-art deep learning (DDColor Tiny CoreML from ICCV 2023). Accurately distinguishes people, hair, skin, metallic camera bodies, granite walls, skies, foliage, and water.

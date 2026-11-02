@@ -110,6 +110,7 @@ class SplatSorter: @unchecked Sendable {
         var chunkGeneration: UInt64 = 0  // Incremented on chunk changes; prevents stale sorts from overwriting patched buffers
         var isReadingChunks: Bool = false  // True during phase 1 of sort (reading splat positions)
         var sortLoopRunning: Bool = false
+        var isCancelled: Bool = false
         var pendingSortCompletionHandlers: [@Sendable () -> Void] = []
     }
 
@@ -132,6 +133,7 @@ class SplatSorter: @unchecked Sendable {
 
     // Temporary storage for sorting (reused across iterations, only accessed from sort task)
     private var sortTempStorage: [SplatReferenceAndDepth] = []
+    private var sortTask: Task<Void, Never>? = nil
 
     private struct SplatReferenceAndDepth {
         var chunkIndex: UInt16
@@ -139,7 +141,7 @@ class SplatSorter: @unchecked Sendable {
         var depth: Float
     }
 
-    // MARK: - Initialization
+    // MARK: - Initialization & Cleanup
 
     init(device: MTLDevice) throws {
         self.device = device
@@ -151,6 +153,25 @@ class SplatSorter: @unchecked Sendable {
         }
 
         self.state = Mutex(State(indexBuffers: indexBuffers))
+    }
+
+    /// ソートタスクを直ちに停止し、ソート用バッファ・メモリを即時解放する
+    public func cancel() {
+        state.withLock { state in
+            state.isCancelled = true
+            state.chunks.removeAll()
+            state.sortLoopRunning = false
+            state.needsSort = false
+            state.sortingBufferIndex = nil
+            state.pendingSortCompletionHandlers.removeAll()
+        }
+        sortTask?.cancel()
+        sortTask = nil
+        sortTempStorage.removeAll(keepingCapacity: false)
+    }
+
+    deinit {
+        cancel()
     }
 
     // MARK: - Chunk Management
@@ -510,7 +531,7 @@ class SplatSorter: @unchecked Sendable {
 
     private func ensureSortLoopRunning() {
         let shouldStart = state.withLock { state -> Bool in
-            if state.sortLoopRunning {
+            if state.sortLoopRunning || state.isCancelled {
                 return false
             }
             state.sortLoopRunning = true
@@ -518,7 +539,7 @@ class SplatSorter: @unchecked Sendable {
         }
 
         if shouldStart {
-            Task.detached(priority: .high) { [weak self] in
+            sortTask = Task.detached(priority: .high) { [weak self] in
                 await self?.sortLoop()
             }
         }
@@ -532,10 +553,13 @@ class SplatSorter: @unchecked Sendable {
         }
 
         while !Task.isCancelled {
+            let isCancelled = state.withLock { $0.isCancelled }
+            if isCancelled { return }
+
             // Check if we need to sort
             let sortParams = state.withLock { state -> (chunks: [ChunkReference], pose: CameraPose, bufferIndex: Int, chunkGeneration: UInt64)? in
-                // Don't sort during exclusive access
-                guard !state.hasExclusiveAccess else { return nil }
+                // Don't sort during exclusive access or if cancelled
+                guard !state.hasExclusiveAccess, !state.isCancelled else { return nil }
 
                 // Check if sort is needed
                 guard state.needsSort,
@@ -569,7 +593,7 @@ class SplatSorter: @unchecked Sendable {
             guard let params = sortParams else {
                 // Nothing to sort or no buffer available, check if we should exit or wait
                 let shouldExit = state.withLock { state -> Bool in
-                    !state.needsSort && state.chunks.isEmpty
+                    state.isCancelled || (!state.needsSort && state.chunks.isEmpty)
                 }
 
                 if shouldExit {

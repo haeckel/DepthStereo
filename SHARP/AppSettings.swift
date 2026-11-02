@@ -72,6 +72,11 @@ class AppSettings: ObservableObject {
     @AppStorage("lamaModelPath") var lamaModelPath: String = ""
     @AppStorage("embeddingGemmaModelPath") var embeddingGemmaModelPath: String = ""
     @AppStorage("outpaintColorizeMonochrome") var outpaintColorizeMonochrome: Bool = true
+    /// true: 3DGS生成完了後にAIモデルを解放してメモリを返却（メモリ優先・デフォルト）
+    /// false: AIモデルを常駐させ、連続生成を高速化（速度優先）
+    @Published var releaseAIModelsAfterGeneration: Bool = UserDefaults.standard.object(forKey: "releaseAIModelsAfterGeneration") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(releaseAIModelsAfterGeneration, forKey: "releaseAIModelsAfterGeneration") }
+    }
     
     @Published var useLargeTextMode: Bool = UserDefaults.standard.bool(forKey: "useLargeTextMode") {
         didSet { UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode") }
@@ -136,6 +141,12 @@ class AppSettings: ObservableObject {
             self.lightIntensity = 2.10
             self.ambientIntensity = 2.20
             UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
+        }
+
+        // Ensure releaseAIModelsAfterGeneration is true by default
+        if UserDefaults.standard.object(forKey: "releaseAIModelsAfterGeneration") == nil {
+            self.releaseAIModelsAfterGeneration = true
+            UserDefaults.standard.set(true, forKey: "releaseAIModelsAfterGeneration")
         }
     }
     
@@ -229,4 +240,3 @@ extension View {
         self.modifier(AppSystemFontModifier(size: size, weight: weight, design: design))
     }
 }
-

@@ -310,6 +310,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         guard model != self.model else { return }
         self.model = model
 
+        // 古いレンダラーのソーターバックグラウンドタスクとGPUバッファを完全に解放
+        splatRenderer?.destroy()
         splatRenderer = nil
         modelBoundingBox = nil
         guard let model else { return }
@@ -822,6 +824,12 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     public func draw(in view: MTKView) {
+        autoreleasepool {
+            drawInternal(in: view)
+        }
+    }
+
+    private func drawInternal(in view: MTKView) {
         // Ensure drawable size stays synchronized with MTKView
         if drawableSize != view.drawableSize {
             drawableSize = view.drawableSize

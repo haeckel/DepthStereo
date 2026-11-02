@@ -93,6 +93,14 @@ final class EmbeddingGemmaService {
     
     // MARK: - CoreML Model Loading
     
+    /// Vision エンコーダモデルを解放する（プロンプトカタログは軽量なので保持）
+    func releaseModel() {
+        autoreleasepool {
+            visionModel = nil
+            loadedModelPath = ""
+        }
+    }
+    
     func loadModelIfNeeded(at path: String) async throws {
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { return }
         if visionModel != nil && loadedModelPath == path { return }

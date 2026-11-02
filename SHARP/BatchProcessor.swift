@@ -142,6 +142,8 @@ class BatchProcessor: ObservableObject {
                     statusMessage = String(localized: "batch_status_completed")
                 }
                 isProcessing = false
+                // 一括変換の終了後、設定に応じてAIモデルを解放
+                runner.releaseModelsIfConfigured()
             }
         }
         isProcessing = true

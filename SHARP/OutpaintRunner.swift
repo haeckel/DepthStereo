@@ -83,6 +83,15 @@ final class OutpaintRunner {
     
     private init() {}
     
+    /// LaMa モデルと CIContext のキャッシュを解放する
+    func releaseModels() {
+        autoreleasepool {
+            lamaModel = nil
+            loadedLamaPath = ""
+            ciContext.clearCaches()
+        }
+    }
+    
     // MARK: - Default Model Location & Auto-Discovery
     
     /// デフォルトの `LaMa.mlpackage` 保存パス (`~/Library/Application Support/SplatStereo/Models/LaMa.mlpackage`)

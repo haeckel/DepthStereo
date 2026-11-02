@@ -464,6 +464,19 @@ public final class SplatRenderer: @unchecked Sendable {
         }
     }
 
+    /// レンダラーとソーターの全GPUリソース・バッファプール・バックグラウンドタスクを即時破棄する
+    public func destroy() {
+        sorter.cancel()
+        chunks.removeAll()
+        orderedChunkIDs.removeAll()
+        chunkIDToIndex.removeAll()
+        bufferPool.clearAll()
+    }
+
+    deinit {
+        destroy()
+    }
+
     /// Enables or disables a chunk for rendering.
     ///
     /// This does not interact with the sorter — disabled chunks continue to participate

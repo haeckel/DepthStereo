@@ -746,6 +746,29 @@ struct AppSettingsView: View {
                         
                         Divider()
                         
+                        // Memory Management
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(String(localized: "release_models_after_generation_label"), isOn: $settings.releaseAIModelsAfterGeneration)
+                                .font(.system(.headline, design: .rounded))
+                                .tint(.palestineGreen)
+                            
+                            Text("release_models_after_generation_description")
+                                .font(.system(.subheadline, design: .rounded))
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            
+                            Button(action: {
+                                NotificationCenter.default.post(name: NSNotification.Name("ReleaseAIModelsRequested"), object: nil)
+                            }) {
+                                Label(String(localized: "release_models_now_button"), systemImage: "arrow.counterclockwise.circle")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .padding(.top, 4)
+                        }
+                        
+                        Divider()
+                        
                         // Download Section
                         let modelExists = !settings.modelPath.isEmpty && FileManager.default.fileExists(atPath: settings.modelPath)
                         
@@ -1079,7 +1102,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 2.0.8 (2.0.8)")
+                    Text("Version 2.0.9 (2.0.9)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

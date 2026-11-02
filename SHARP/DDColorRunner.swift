@@ -86,6 +86,13 @@ final class DDColorRunner: @unchecked Sendable {
         lock.withLock { model = m }
     }
     
+    /// カラー化モデルを解放する
+    func releaseModel() {
+        autoreleasepool {
+            lock.withLock { model = nil }
+        }
+    }
+    
     private func cachedModel() -> MLModel? {
         lock.withLock { model }
     }
