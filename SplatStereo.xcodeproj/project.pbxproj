@@ -31,6 +31,7 @@
 		B10000122A00000100000001 /* CoreMLSDInpaintRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000122A00000100000001 /* CoreMLSDInpaintRunner.swift */; };
 		B10000132A00000100000001 /* SemanticColorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000132A00000100000001 /* SemanticColorizer.swift */; };
 		B10000142A00000100000001 /* DDColorRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000142A00000100000001 /* DDColorRunner.swift */; };
+		B10000152A00000100000001 /* StereoErgonomics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000152A00000100000001 /* StereoErgonomics.swift */; };
 		B20000012A00000100000001 /* gaus3d.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000012A00000100000001 /* gaus3d.html */; };
 		B20000022A00000100000001 /* three.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000022A00000100000001 /* three.module.js */; };
 		B20000032A00000100000001 /* spark.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000032A00000100000001 /* spark.module.js */; };
@@ -140,6 +141,7 @@
 		F10000122A00000100000001 /* CoreMLSDInpaintRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLSDInpaintRunner.swift; sourceTree = "<group>"; };
 		F10000132A00000100000001 /* SemanticColorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticColorizer.swift; sourceTree = "<group>"; };
 		F10000142A00000100000001 /* DDColorRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DDColorRunner.swift; sourceTree = "<group>"; };
+		F10000152A00000100000001 /* StereoErgonomics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoErgonomics.swift; sourceTree = "<group>"; };
 		F20000012A00000100000001 /* gaus3d.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = gaus3d.html; sourceTree = "<group>"; };
 		F20000022A00000100000001 /* three.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.module.js; sourceTree = "<group>"; };
 		F20000032A00000100000001 /* spark.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = spark.module.js; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 				F10000122A00000100000001 /* CoreMLSDInpaintRunner.swift */,
 				F10000132A00000100000001 /* SemanticColorizer.swift */,
 				F10000142A00000100000001 /* DDColorRunner.swift */,
+				F10000152A00000100000001 /* StereoErgonomics.swift */,
 				F20000102A00000100000001 /* outpaint_prompt_bank.json */,
 				F10000052A00000100000001 /* WebViewPreview.swift */,
 				F10000082A00000100000001 /* VideoExporter.swift */,
@@ -477,6 +480,7 @@
 				B10000122A00000100000001 /* CoreMLSDInpaintRunner.swift in Sources */,
 				B10000132A00000100000001 /* SemanticColorizer.swift in Sources */,
 				B10000142A00000100000001 /* DDColorRunner.swift in Sources */,
+				B10000152A00000100000001 /* StereoErgonomics.swift in Sources */,
 				B10000052A00000100000001 /* WebViewPreview.swift in Sources */,
 				B10000062A00000100000001 /* VideoExporter.swift in Sources */,
 				B10000072A00000100000001 /* VideoExportSheet.swift in Sources */,
@@ -513,7 +517,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.0.9;
+				CURRENT_PROJECT_VERSION = 2.1.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -523,7 +527,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.0.9;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -539,7 +543,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.0.9;
+				CURRENT_PROJECT_VERSION = 2.1.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -549,7 +553,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.0.9;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -697,7 +701,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.0.9;
+				CURRENT_PROJECT_VERSION = 2.1.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -707,7 +711,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.0.9;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -727,7 +731,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.0.9;
+				CURRENT_PROJECT_VERSION = 2.1.0;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -737,7 +741,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.0.9;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";

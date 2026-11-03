@@ -26,7 +26,7 @@ class AppSettings: ObservableObject {
         didSet { UserDefaults.standard.set(isShowingInspector, forKey: "isShowingInspector") }
     }
     
-    @AppStorage("focus") var focus: Double = 0.0
+    @AppStorage("focus") var focus: Double = -24.0
     @AppStorage("depth") var depth: Double = 12.0
     @AppStorage("roll") var roll: Double = 0.0
     @AppStorage("backgroundColor") var backgroundColor: String = "#000000FF"
@@ -54,6 +54,26 @@ class AppSettings: ObservableObject {
 
     @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"
+    /// 人間工学・パーシバル快適帯域（視差角最大約1.0°）に制限する安全リミッター
+    @AppStorage("stereoSafetyLimitEnabled") var stereoSafetyLimitEnabled: Bool = false
+    /// 動的フローティング・ウィンドウ (DFW: Dynamic Floating Window) モード
+    /// 0: オフ, 1: 自動/動的 (飛び出し連動), 2: 常時固定
+    @AppStorage("dfwMode") var dfwMode: Int = 1
+    /// DFWの側端マスク幅比率 (0.01 ~ 0.08、標準 0.03 = 3%)
+    @AppStorage("dfwAmount") var dfwAmount: Double = 0.03
+    /// 飛び出し比率 (前駆空間比率: 0.0 ~ 0.25 = 0%〜25%、デフォルト 0.0 = 0%)
+    /// 0%手前・100%奥をデフォルトとし、最大25%手前・75%奥まで任意設定可能
+    @AppStorage("stereoPopOutRatio") var stereoPopOutRatio: Double = 0.0
+    
+    // MARK: - 案件4: 物理シネマ・リグ (Cinema Rig Mode) 設定
+    /// 物理シネマ・リグモード（実寸mm/mベースのピュア平行光軸オフアキシス投影）の有効化
+    @AppStorage("isCinemaRigMode") var isCinemaRigMode: Bool = false
+    /// 基線長 (Interaxial Distance): mm単位 (デフォルト 64.0 mm = 人間の平均瞳孔間距離)
+    @AppStorage("rigInteraxial") var rigInteraxial: Double = 64.0
+    /// ゼロ視差面距離 (Convergence Distance / ZPP): メートル単位 (デフォルト 2.0 m)
+    @AppStorage("rigConvergenceDistance") var rigConvergenceDistance: Double = 2.0
+    /// 35mm換算焦点距離 (Focal Length): mm単位 (デフォルト 35.0 mm)
+    @AppStorage("rigFocalLength") var rigFocalLength: Double = 35.0
     
     @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
@@ -92,6 +112,15 @@ class AppSettings: ObservableObject {
     @Published var isExportingVideo: Bool = false
     @Published var isGenerating3DGS: Bool = false
     @Published var isBatchProcessing: Bool = false
+    @Published var canUndo: Bool = false
+    @Published var canRedo: Bool = false
+    
+    func updateUndoRedoState(from um: UndoManager?) {
+        let u = um?.canUndo ?? false
+        let r = um?.canRedo ?? false
+        if self.canUndo != u { self.canUndo = u }
+        if self.canRedo != r { self.canRedo = r }
+    }
     
     var currentProjectURL: URL? {
         guard let path = currentProjectPath else { return nil }

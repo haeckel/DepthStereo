@@ -297,6 +297,12 @@ public final class SplatRenderer: @unchecked Sendable {
         sorter.addSortCompletionHandler(handler)
     }
 
+    /// Updates the sorter's camera pose directly without waiting for a render pass.
+    public func updateSortPose(forViewports viewports: [ViewportDescriptor], force: Bool = false) {
+        let cameraPose = Self.cameraWorldPose(forViewports: viewports)
+        sorter.updateCameraPose(position: cameraPose.position, forward: cameraPose.forward, force: force)
+    }
+
     public init(device: MTLDevice,
                 colorFormat: MTLPixelFormat,
                 depthFormat: MTLPixelFormat,

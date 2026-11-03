@@ -151,7 +151,7 @@ struct MetalSceneView: NSViewRepresentable {
     var stereoMode: Int
     @Binding var focus: Double
     @Binding var fov: Double
-    var depth: Double
+    @Binding var depth: Double
     var isSwapped: Bool
     var roll: Double
     @Binding var cameraX: Double
@@ -168,6 +168,12 @@ struct MetalSceneView: NSViewRepresentable {
     var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
+    var dfwMode: Int = 1
+    var dfwAmount: Double = 0.03
+    @Binding var popOutRatio: Double
+    var isCinemaRigMode: Bool = false
+    @Binding var rigInteraxial: Double
+    @Binding var rigConvergenceDistance: Double
     var backgroundColor: String
     var backgroundColorBottom: String
     var bgMode: Int
@@ -188,7 +194,10 @@ struct MetalSceneView: NSViewRepresentable {
     var selectedBookmarkId: UUID?
     var captureBookmarkSignal: Int
     var autofocusSignal: Int
+    var autoDepthBudgetSignal: Int = 0
     var autoViewMatchSignal: Int
+    var autoBercovitzSignal: Int = 0
+    var matchSubjectSignal: Int = 0
 
     // Image & Video Export properties
     var saveImageSignal: Int
@@ -208,6 +217,8 @@ struct MetalSceneView: NSViewRepresentable {
     var totalSequenceDuration: Double
     var exportRepeats: Int
     @Binding var autoSaveEnabled: Bool
+    @Binding var isAutoCapturingInitialKeyframe: Bool
+    @Binding var isInteracting: Bool
 
     var onFPSUpdate: ((Int) -> Void)?
     var onBookmarkCaptured: ((Bookmark) -> Void)?
@@ -219,7 +230,7 @@ struct MetalSceneView: NSViewRepresentable {
          stereoMode: Int,
          focus: Binding<Double>,
          fov: Binding<Double>,
-         depth: Double,
+         depth: Binding<Double> = .constant(12.0),
          isSwapped: Bool,
          roll: Double = 0.0,
          cameraX: Binding<Double> = .constant(0.0),
@@ -236,6 +247,12 @@ struct MetalSceneView: NSViewRepresentable {
          isTimelineVisible: Bool = false,
          stereoBorderSize: Double = 2.0,
          stereoBorderColor: String = "#000000FF",
+         dfwMode: Int = 1,
+         dfwAmount: Double = 0.03,
+         popOutRatio: Binding<Double> = .constant(0.0),
+         isCinemaRigMode: Bool = false,
+         rigInteraxial: Binding<Double> = .constant(64.0),
+         rigConvergenceDistance: Binding<Double> = .constant(2.0),
          backgroundColor: String = "#000000FF",
          backgroundColorBottom: String = "#333333FF",
          bgMode: Int = 0,
@@ -257,7 +274,10 @@ struct MetalSceneView: NSViewRepresentable {
          selectedBookmarkId: UUID? = nil,
          captureBookmarkSignal: Int = 0,
          autofocusSignal: Int = 0,
+         autoDepthBudgetSignal: Int = 0,
          autoViewMatchSignal: Int = 0,
+         autoBercovitzSignal: Int = 0,
+         matchSubjectSignal: Int = 0,
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
@@ -274,6 +294,8 @@ struct MetalSceneView: NSViewRepresentable {
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
+         isAutoCapturingInitialKeyframe: Binding<Bool> = .constant(false),
+         isInteracting: Binding<Bool> = .constant(false),
          onFPSUpdate: ((Int) -> Void)? = nil,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
@@ -283,7 +305,7 @@ struct MetalSceneView: NSViewRepresentable {
         self.stereoMode = stereoMode
         self._focus = focus
         self._fov = fov
-        self.depth = depth
+        self._depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
         self._cameraX = cameraX
@@ -300,6 +322,12 @@ struct MetalSceneView: NSViewRepresentable {
         self.isTimelineVisible = isTimelineVisible
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
+        self.dfwMode = dfwMode
+        self.dfwAmount = dfwAmount
+        self._popOutRatio = popOutRatio
+        self.isCinemaRigMode = isCinemaRigMode
+        self._rigInteraxial = rigInteraxial
+        self._rigConvergenceDistance = rigConvergenceDistance
         self.backgroundColor = backgroundColor
         self.backgroundColorBottom = backgroundColorBottom
         self.bgMode = bgMode
@@ -314,6 +342,8 @@ struct MetalSceneView: NSViewRepresentable {
         self.shadowContrast = shadowContrast
         self.cameraPose = cameraPose
         self._autoSaveEnabled = autoSaveEnabled
+        self._isAutoCapturingInitialKeyframe = isAutoCapturingInitialKeyframe
+        self._isInteracting = isInteracting
         self.bookmarks = bookmarks
         self._jumpToBookmark = jumpToBookmark
         self.isPlaying = isPlaying
@@ -321,7 +351,10 @@ struct MetalSceneView: NSViewRepresentable {
         self.selectedBookmarkId = selectedBookmarkId
         self.captureBookmarkSignal = captureBookmarkSignal
         self.autofocusSignal = autofocusSignal
+        self.autoDepthBudgetSignal = autoDepthBudgetSignal
         self.autoViewMatchSignal = autoViewMatchSignal
+        self.autoBercovitzSignal = autoBercovitzSignal
+        self.matchSubjectSignal = matchSubjectSignal
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
@@ -353,7 +386,10 @@ struct MetalSceneView: NSViewRepresentable {
         var lastSelectedBookmarkId: UUID?
         var lastCaptureSignal: Int = 0
         var lastAutofocusSignal: Int = 0
+        var lastAutoDepthBudgetSignal: Int = 0
         var lastAutoViewMatchSignal: Int = 0
+        var lastAutoBercovitzSignal: Int = 0
+        var lastMatchSubjectSignal: Int = 0
         var lastIsPlaying: Bool = false
         var lastProcessedSaveImageID: Int = 0
         var lastProcessedExportFrameID: Int = 0
@@ -361,6 +397,11 @@ struct MetalSceneView: NSViewRepresentable {
         var lastSyncedTheta: Double = -9999.0
         var lastSyncedPhi: Double = -9999.0
         var lastSyncedSwingPivot: Double = -9999.0
+        var lastPopOutRatio: Double? = nil
+        var lastDepth: Double? = nil
+        var lastRigInteraxial: Double? = nil
+        var lastRigConvergenceDistance: Double? = nil
+        var isSyncingProperties: Bool = false
         var isInteracting: Bool = false
         var loadedModelURL: URL?
         var isLoadingModel: Bool = false
@@ -415,8 +456,14 @@ struct MetalSceneView: NSViewRepresentable {
             let state = recognizer.state
             if state == .began {
                 isInteracting = true
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = true
+                }
             } else if state == .ended || state == .cancelled {
                 isInteracting = false
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = false
+                }
                 if parent.autoSaveEnabled {
                     parent.onAutoSaveTriggered?()
                 }
@@ -443,7 +490,7 @@ struct MetalSceneView: NSViewRepresentable {
                 }
             } else {
                 // Regular drag: Orbit camera with Swing Pivot support, matching Three.js OrbitControls3d exactly
-                renderer.orbit(deltaX: Float(translation.x), deltaY: Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
+                renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
                 let camState = renderer.currentCameraState
                 self.lastSyncedTheta = camState.theta
                 self.lastSyncedPhi = camState.phi
@@ -465,8 +512,14 @@ struct MetalSceneView: NSViewRepresentable {
             let state = recognizer.state
             if state == .began {
                 isInteracting = true
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = true
+                }
             } else if state == .ended || state == .cancelled {
                 isInteracting = false
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = false
+                }
                 if parent.autoSaveEnabled {
                     parent.onAutoSaveTriggered?()
                 }
@@ -475,8 +528,8 @@ struct MetalSceneView: NSViewRepresentable {
             let translation = recognizer.translation(in: recognizer.view)
             let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
 
-            // Pan camera, matching OrbitControls3d _pan() exactly
-            renderer.pan(deltaX: Float(translation.x), deltaY: Float(translation.y), viewHeight: vHeight)
+            // Pan camera, matching OrbitControls3d _pan() exactly (invert Y for AppKit Y-up coordinate system)
+            renderer.pan(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight)
             let camState = renderer.currentCameraState
 
             DispatchQueue.main.async { [weak self] in
@@ -492,8 +545,14 @@ struct MetalSceneView: NSViewRepresentable {
             let state = recognizer.state
             if state == .began {
                 isInteracting = true
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = true
+                }
             } else if state == .ended || state == .cancelled {
                 isInteracting = false
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.isInteracting = false
+                }
                 if parent.autoSaveEnabled {
                     parent.onAutoSaveTriggered?()
                 }
@@ -642,7 +701,7 @@ struct MetalSceneView: NSViewRepresentable {
                         let actualAspect = Double(spatialW) / Double(max(1, spatialH))
                         let fovDegrees = 2.0 * atan(tan(renderer.fovy.radians * 0.5) * actualAspect) * 180.0 / .pi
                         // Baseline (dltx mapped to approx 65mm) matching WebGL
-                        let dltx = 60.0 + Double(renderer.focus) + Double(renderer.depth - 30.0) * (16.0 / 8.0)
+                        let dltx = 60.0 + Double(renderer.effectiveFocus) + Double(renderer.depth - 30.0) * (16.0 / 8.0)
                         let baselineMM = 65.0 * (dltx / 60.0)
 
                         if let leftCG = snapshot.leftEye?.cgImage(forProposedRect: nil, context: nil, hints: nil),
@@ -756,7 +815,8 @@ struct MetalSceneView: NSViewRepresentable {
                     depth: Double(renderer.depth),
                     duration: oneCycleDur,
                     videoPreset: parent.exportPreset,
-                    swingPivot: parent.swingPivot
+                    swingPivot: parent.swingPivot,
+                    stereoPopOutRatio: Double(renderer.popOutRatio)
                 )]
             }()
 
@@ -887,8 +947,10 @@ struct MetalSceneView: NSViewRepresentable {
 
             coord.scrollDebounceTimer?.invalidate()
             coord.scrollDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { [weak coord] _ in
-                guard let coord = coord, let parent = coord.parent, parent.autoSaveEnabled else { return }
-                parent.onAutoSaveTriggered?()
+                DispatchQueue.main.async {
+                    guard let coord = coord, let parent = coord.parent, parent.autoSaveEnabled else { return }
+                    parent.onAutoSaveTriggered?()
+                }
             }
         }
         metalKitView.onArrowKeyPan = { [weak renderer] deltaX, deltaY in
@@ -961,11 +1023,88 @@ struct MetalSceneView: NSViewRepresentable {
             context.coordinator.renderVideoFrame(parent: self)
         }
 
-        // Handle autofocus signal (Auto Focus)
+        // Handle autofocus signal (Auto Focus - Focus only)
         if autofocusSignal > context.coordinator.lastAutofocusSignal {
             context.coordinator.lastAutofocusSignal = autofocusSignal
-            let newFocus = Double(renderer.calculateCenterAutoFocus())
+            let (_, _, zZPP) = renderer.analyzeSceneDepthSpan(customPopOutRatio: 0.0) ?? (1.2, 2.5, 1.2)
+            let newFocus = Double(renderer.calculateCenterAutoFocus(customPopOutRatio: 0.0))
+            let newConv = Double(zZPP)
+            context.coordinator.lastPopOutRatio = 0.0
+            context.coordinator.lastRigConvergenceDistance = newConv
+            renderer.rigConvergenceDistance = Float(newConv)
             DispatchQueue.main.async {
+                self.focus = newFocus
+                self.rigConvergenceDistance = newConv
+            }
+        }
+
+        // 光学テレメトリー自動同期 (外側ステレオベースから物理基線長へ一方通行同期)
+        if !isPlaying && !context.coordinator.isLoadingModel && renderer.splatRenderer != nil {
+            // 基線長 (Interaxial [mm]): 外側ステレオベース (depth) に完全連動
+            let depthDiff = abs(depth - (context.coordinator.lastDepth ?? -999.0))
+            if depthDiff > 0.01 {
+                context.coordinator.lastDepth = depth
+                let currentRigInteraxial = StereoErgonomics.interaxialMmFromDepth(depth)
+                context.coordinator.lastRigInteraxial = currentRigInteraxial
+                renderer.rigInteraxial = Float(currentRigInteraxial)
+                DispatchQueue.main.async {
+                    self.rigInteraxial = currentRigInteraxial
+                }
+            }
+        }
+
+        // Handle auto depth budget signal (20:80 Golden Ratio - Focus & Depth simultaneously)
+        if autoDepthBudgetSignal > context.coordinator.lastAutoDepthBudgetSignal {
+            context.coordinator.lastAutoDepthBudgetSignal = autoDepthBudgetSignal
+            let res = renderer.calculateGoldenRatioStereoBudget(customPopOutRatio: Float(popOutRatio))
+            let newInteraxial = StereoErgonomics.interaxialMmFromDepth(Double(res.depth))
+            context.coordinator.lastDepth = Double(res.depth)
+            context.coordinator.lastRigInteraxial = newInteraxial
+            context.coordinator.lastRigConvergenceDistance = Double(res.zZPP)
+            renderer.rigInteraxial = Float(newInteraxial)
+            renderer.rigConvergenceDistance = res.zZPP
+            DispatchQueue.main.async {
+                self.focus = Double(res.focus)
+                self.depth = Double(res.depth)
+                self.rigInteraxial = newInteraxial
+                self.rigConvergenceDistance = Double(res.zZPP)
+            }
+        }
+
+        // Handle auto Bercovitz rig signal
+        if autoBercovitzSignal > context.coordinator.lastAutoBercovitzSignal {
+            context.coordinator.lastAutoBercovitzSignal = autoBercovitzSignal
+            let (zNear, zFar, zZPP) = renderer.analyzeSceneDepthSpan(customPopOutRatio: Float(popOutRatio)) ?? (1.2, 2.5, 1.8)
+            let currentFocal = StereoErgonomics.focalLengthMmFromFovDegrees(Double(renderer.fovy.degrees))
+            let recommendedInteraxial = StereoErgonomics.calculateBercovitzInteraxial(zNear: Double(zNear), zFar: Double(zFar), focalLengthMm: currentFocal)
+            let convergence = Double(zZPP)
+            let newDepth = StereoErgonomics.depthFromInteraxialMm(recommendedInteraxial)
+            context.coordinator.lastDepth = newDepth
+            context.coordinator.lastRigInteraxial = recommendedInteraxial
+            context.coordinator.lastRigConvergenceDistance = convergence
+            renderer.rigInteraxial = Float(recommendedInteraxial)
+            renderer.rigConvergenceDistance = Float(convergence)
+            renderer.depth = Float(newDepth)
+            DispatchQueue.main.async {
+                self.rigInteraxial = recommendedInteraxial
+                self.rigConvergenceDistance = convergence
+                self.depth = newDepth
+            }
+        }
+
+        // Handle match subject distance signal
+        if matchSubjectSignal > context.coordinator.lastMatchSubjectSignal {
+            context.coordinator.lastMatchSubjectSignal = matchSubjectSignal
+            let (zNear, zBack, _) = renderer.analyzeSceneDepthSpan(customPopOutRatio: 0.0) ?? (1.5, 2.5, 1.5)
+            let newConv = Double(zNear)
+            context.coordinator.lastRigConvergenceDistance = newConv
+            renderer.rigConvergenceDistance = Float(newConv)
+            let newFocus = Double(renderer.relativeFocusForPopOutRatio(0.0))
+            context.coordinator.lastPopOutRatio = 0.0
+            renderer.focus = Float(newFocus)
+            DispatchQueue.main.async {
+                self.rigConvergenceDistance = newConv
+                self.popOutRatio = 0.0
                 self.focus = newFocus
             }
         }
@@ -977,12 +1116,23 @@ struct MetalSceneView: NSViewRepresentable {
             renderer.autoMatchSourceView(aspect: aspect)
             let newFov = renderer.fovy.degrees
             let newFocus = Double(renderer.focus)
+            let newDepth = Double(renderer.depth)
+            let newInteraxial = StereoErgonomics.interaxialMmFromDepth(newDepth)
+            let (_, _, initZPP) = renderer.analyzeSceneDepthSpan(customPopOutRatio: 0.0) ?? (1.2, 2.5, 1.2)
             context.coordinator.lastSyncedTheta = 180.0
             context.coordinator.lastSyncedPhi = 90.0
             context.coordinator.lastSyncedSwingPivot = swingPivot
+            context.coordinator.lastDepth = newDepth
+            context.coordinator.lastRigInteraxial = newInteraxial
+            context.coordinator.lastRigConvergenceDistance = Double(initZPP)
+            renderer.rigInteraxial = Float(newInteraxial)
+            renderer.rigConvergenceDistance = initZPP
             DispatchQueue.main.async {
                 self.fov = newFov
                 self.focus = newFocus
+                self.depth = newDepth
+                self.rigInteraxial = newInteraxial
+                self.rigConvergenceDistance = Double(initZPP)
                 self.modelOffsetX = 0.0
                 self.modelOffsetY = 0.0
                 self.modelOffsetZ = 0.0
@@ -1001,6 +1151,7 @@ struct MetalSceneView: NSViewRepresentable {
             context.coordinator.lastJumpedBookmarkId = target.id
             context.coordinator.lastSelectedBookmarkId = target.id
             renderer.applyBookmark(target)
+            context.coordinator.lastPopOutRatio = Double(renderer.popOutRatio)
             if target.position.count >= 3 && target.target.count >= 3 {
                 let relX = target.position[0] - target.target[0]
                 let relY = target.position[1] - target.target[1]
@@ -1064,6 +1215,7 @@ struct MetalSceneView: NSViewRepresentable {
             context.coordinator.lastSelectedBookmarkId = selId
             if let targetBookmark = bookmarks.first(where: { $0.id == selId }) {
                 renderer.applyBookmark(targetBookmark)
+                context.coordinator.lastPopOutRatio = Double(renderer.popOutRatio)
                 let cam = renderer.currentCameraState
                 context.coordinator.lastSyncedTheta = cam.theta
                 context.coordinator.lastSyncedPhi = cam.phi
@@ -1146,6 +1298,26 @@ struct MetalSceneView: NSViewRepresentable {
                     self.cameraY = cam.y
                     self.cameraZ = cam.z
                 }
+                
+                var didActivate = false
+                let activateDisplay = {
+                    guard !didActivate else { return }
+                    didActivate = true
+                    DispatchQueue.main.async {
+                        renderer?.isSceneReadyToDisplay = true
+                        view.needsDisplay = true
+                    }
+                }
+                
+                // 現在のカメラ姿勢・構図に基づきGPUソートを明示的に要求し、ソート完了を確実に待機してから表示を解禁
+                renderer?.requestSortForCurrentCamera {
+                    activateDisplay()
+                }
+                
+                // 万が一ソートがスタックした場合の安全弁フォールバック（最大3.0秒）
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                    activateDisplay()
+                }
                 view.needsDisplay = true
             }
 
@@ -1153,6 +1325,7 @@ struct MetalSceneView: NSViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
                 guard let coordinator, coordinator.loadedModelURL != nil else { return }
                 if let initialBookmark = renderer?.captureCurrentBookmark() {
+                    self.isAutoCapturingInitialKeyframe = true
                     self.onBookmarkCaptured?(initialBookmark)
                 }
                 // キャプチャ完了後、少し待ってオートセーブを有効化
@@ -1175,6 +1348,16 @@ struct MetalSceneView: NSViewRepresentable {
                     self.cameraY = cam.y
                     self.cameraZ = cam.z
                 }
+                renderer?.requestSortForCurrentCamera {
+                    DispatchQueue.main.async {
+                        renderer?.isSceneReadyToDisplay = true
+                        view.needsDisplay = true
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                    renderer?.isSceneReadyToDisplay = true
+                    view.needsDisplay = true
+                }
             }
             view.needsDisplay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
@@ -1194,6 +1377,16 @@ struct MetalSceneView: NSViewRepresentable {
                     self.cameraY = cam.y
                     self.cameraZ = cam.z
                 }
+                renderer?.requestSortForCurrentCamera {
+                    DispatchQueue.main.async {
+                        renderer?.isSceneReadyToDisplay = true
+                        view.needsDisplay = true
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                    renderer?.isSceneReadyToDisplay = true
+                    view.needsDisplay = true
+                }
             }
             view.needsDisplay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
@@ -1201,7 +1394,6 @@ struct MetalSceneView: NSViewRepresentable {
                 self.autoSaveEnabled = true
             }
         }
-        view.needsDisplay = true
     }
 
     private func updateRendererProperties(_ renderer: MetalSceneRenderer?) {
@@ -1215,6 +1407,12 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.depth = Float(depth)
         renderer.stereoBorderSize = Float(stereoBorderSize)
         renderer.stereoBorderColor = stereoBorderColor
+        renderer.dfwMode = dfwMode
+        renderer.dfwAmount = Float(dfwAmount)
+        renderer.popOutRatio = Float(popOutRatio)
+        renderer.isCinemaRigMode = isCinemaRigMode
+        renderer.rigInteraxial = Float(rigInteraxial)
+        renderer.rigConvergenceDistance = Float(rigConvergenceDistance)
         renderer.backgroundColor = backgroundColor
         renderer.backgroundColorBottom = backgroundColorBottom
         renderer.bgMode = bgMode
@@ -1263,7 +1461,7 @@ struct MetalSceneContainerView: View {
     var stereoMode: Int
     @Binding var focus: Double
     @Binding var fov: Double
-    var depth: Double
+    @Binding var depth: Double
     var isSwapped: Bool
     var roll: Double
     @Binding var cameraX: Double
@@ -1280,6 +1478,12 @@ struct MetalSceneContainerView: View {
     var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
+    var dfwMode: Int = 1
+    var dfwAmount: Double = 0.03
+    @Binding var popOutRatio: Double
+    var isCinemaRigMode: Bool = false
+    @Binding var rigInteraxial: Double
+    @Binding var rigConvergenceDistance: Double
     var backgroundColor: String
     var backgroundColorBottom: String
     var bgMode: Int
@@ -1299,7 +1503,10 @@ struct MetalSceneContainerView: View {
     var selectedBookmarkId: UUID?
     var captureBookmarkSignal: Int
     var autofocusSignal: Int
+    var autoDepthBudgetSignal: Int = 0
     var autoViewMatchSignal: Int
+    var autoBercovitzSignal: Int = 0
+    var matchSubjectSignal: Int = 0
 
     // Image & Video Export properties
     var saveImageSignal: Int
@@ -1319,6 +1526,8 @@ struct MetalSceneContainerView: View {
     var totalSequenceDuration: Double
     var exportRepeats: Int
     @Binding var autoSaveEnabled: Bool
+    @Binding var isAutoCapturingInitialKeyframe: Bool
+    @Binding var isInteracting: Bool
 
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
@@ -1329,7 +1538,7 @@ struct MetalSceneContainerView: View {
          stereoMode: Int,
          focus: Binding<Double>,
          fov: Binding<Double>,
-         depth: Double,
+         depth: Binding<Double> = .constant(12.0),
          isSwapped: Bool,
          roll: Double = 0.0,
          cameraX: Binding<Double> = .constant(0.0),
@@ -1346,6 +1555,12 @@ struct MetalSceneContainerView: View {
          isTimelineVisible: Bool = false,
          stereoBorderSize: Double = 2.0,
          stereoBorderColor: String = "#000000FF",
+         dfwMode: Int = 1,
+         dfwAmount: Double = 0.03,
+         popOutRatio: Binding<Double> = .constant(0.0),
+         isCinemaRigMode: Bool = false,
+         rigInteraxial: Binding<Double> = .constant(64.0),
+         rigConvergenceDistance: Binding<Double> = .constant(2.0),
          backgroundColor: String = "#000000FF",
          backgroundColorBottom: String = "#333333FF",
          bgMode: Int = 0,
@@ -1366,7 +1581,10 @@ struct MetalSceneContainerView: View {
          selectedBookmarkId: UUID? = nil,
          captureBookmarkSignal: Int = 0,
          autofocusSignal: Int = 0,
+         autoDepthBudgetSignal: Int = 0,
          autoViewMatchSignal: Int = 0,
+         autoBercovitzSignal: Int = 0,
+         matchSubjectSignal: Int = 0,
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
@@ -1383,6 +1601,8 @@ struct MetalSceneContainerView: View {
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
+         isAutoCapturingInitialKeyframe: Binding<Bool> = .constant(false),
+         isInteracting: Binding<Bool> = .constant(false),
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
          onAutoSaveTriggered: (() -> Void)? = nil,
@@ -1391,7 +1611,7 @@ struct MetalSceneContainerView: View {
         self.stereoMode = stereoMode
         self._focus = focus
         self._fov = fov
-        self.depth = depth
+        self._depth = depth
         self.isSwapped = isSwapped
         self.roll = roll
         self._cameraX = cameraX
@@ -1408,6 +1628,12 @@ struct MetalSceneContainerView: View {
         self.isTimelineVisible = isTimelineVisible
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
+        self.dfwMode = dfwMode
+        self.dfwAmount = dfwAmount
+        self._popOutRatio = popOutRatio
+        self.isCinemaRigMode = isCinemaRigMode
+        self._rigInteraxial = rigInteraxial
+        self._rigConvergenceDistance = rigConvergenceDistance
         self.backgroundColor = backgroundColor
         self.backgroundColorBottom = backgroundColorBottom
         self.bgMode = bgMode
@@ -1421,6 +1647,8 @@ struct MetalSceneContainerView: View {
         self.ambientIntensity = ambientIntensity
         self.shadowContrast = shadowContrast
         self._autoSaveEnabled = autoSaveEnabled
+        self._isAutoCapturingInitialKeyframe = isAutoCapturingInitialKeyframe
+        self._isInteracting = isInteracting
         self.bookmarks = bookmarks
         self._jumpToBookmark = jumpToBookmark
         self.isPlaying = isPlaying
@@ -1428,7 +1656,10 @@ struct MetalSceneContainerView: View {
         self.selectedBookmarkId = selectedBookmarkId
         self.captureBookmarkSignal = captureBookmarkSignal
         self.autofocusSignal = autofocusSignal
+        self.autoDepthBudgetSignal = autoDepthBudgetSignal
         self.autoViewMatchSignal = autoViewMatchSignal
+        self.autoBercovitzSignal = autoBercovitzSignal
+        self.matchSubjectSignal = matchSubjectSignal
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
@@ -1458,7 +1689,7 @@ struct MetalSceneContainerView: View {
                 stereoMode: stereoMode,
                 focus: $focus,
                 fov: $fov,
-                depth: depth,
+                depth: $depth,
                 isSwapped: isSwapped,
                 roll: roll,
                 cameraX: $cameraX,
@@ -1475,6 +1706,12 @@ struct MetalSceneContainerView: View {
                 isTimelineVisible: isTimelineVisible,
                 stereoBorderSize: stereoBorderSize,
                 stereoBorderColor: stereoBorderColor,
+                dfwMode: dfwMode,
+                dfwAmount: dfwAmount,
+                popOutRatio: $popOutRatio,
+                isCinemaRigMode: isCinemaRigMode,
+                rigInteraxial: $rigInteraxial,
+                rigConvergenceDistance: $rigConvergenceDistance,
                 backgroundColor: backgroundColor,
                 backgroundColorBottom: backgroundColorBottom,
                 bgMode: bgMode,
@@ -1495,7 +1732,10 @@ struct MetalSceneContainerView: View {
                 selectedBookmarkId: selectedBookmarkId,
                 captureBookmarkSignal: captureBookmarkSignal,
                 autofocusSignal: autofocusSignal,
+                autoDepthBudgetSignal: autoDepthBudgetSignal,
                 autoViewMatchSignal: autoViewMatchSignal,
+                autoBercovitzSignal: autoBercovitzSignal,
+                matchSubjectSignal: matchSubjectSignal,
                 saveImageSignal: saveImageSignal,
                 exportSpatialPhoto: exportSpatialPhoto,
                 exportPortraitPhoto: exportPortraitPhoto,
@@ -1512,6 +1752,8 @@ struct MetalSceneContainerView: View {
                 isLoopSequence: isLoopSequence,
                 totalSequenceDuration: totalSequenceDuration,
                 exportRepeats: exportRepeats,
+                isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
+                isInteracting: $isInteracting,
                 onFPSUpdate: { fps in
                     currentFPS = fps
                 },

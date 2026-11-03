@@ -111,6 +111,7 @@ class SplatSorter: @unchecked Sendable {
         var isReadingChunks: Bool = false  // True during phase 1 of sort (reading splat positions)
         var sortLoopRunning: Bool = false
         var isCancelled: Bool = false
+        var hasCompletedFirstSort: Bool = false
         var pendingSortCompletionHandlers: [@Sendable () -> Void] = []
     }
 
@@ -349,9 +350,9 @@ class SplatSorter: @unchecked Sendable {
     private static var sortForwardDotThreshold: Float { 1 - 2e-6 } // ~0.1 degrees
 
     /// Updates the camera pose, triggering a new sort if the camera moved enough since the last one.
-    func updateCameraPose(position: SIMD3<Float>, forward: SIMD3<Float>) {
+    func updateCameraPose(position: SIMD3<Float>, forward: SIMD3<Float>, force: Bool = false) {
         let needsLoop: Bool = state.withLock { state in
-            if state.hasCameraPose {
+            if !force && state.hasCameraPose {
                 let moved = simd_length(position - state.cameraPose.position) > Self.sortPositionThreshold
                     || simd_dot(forward, state.cameraPose.forward) < Self.sortForwardDotThreshold
                 guard moved else { return false }
@@ -397,6 +398,9 @@ class SplatSorter: @unchecked Sendable {
     /// Caller must call `releaseSortedIndices` when done if a buffer is returned.
     func tryObtainSortedIndices() -> MetalBuffer<ChunkedSplatIndex>? {
         state.withLock { state -> MetalBuffer<ChunkedSplatIndex>? in
+            // 初回の深度ソートが完了するまでは未ソートの連番バッファを返さず描画を安全にスキップ
+            guard state.hasCompletedFirstSort else { return nil }
+
             // Don't provide buffers during exclusive access
             guard !state.hasExclusiveAccess else { return nil }
 
@@ -449,10 +453,19 @@ class SplatSorter: @unchecked Sendable {
     /// If a sort is invalidated, the handler carries over to the next successful sort.
     /// Handlers are called outside the state lock on the sort background thread.
     func addSortCompletionHandler(_ handler: @escaping @Sendable () -> Void) {
-        state.withLock { state in
+        let shouldCallImmediately: Bool = state.withLock { state in
+            if state.hasCompletedFirstSort && !state.needsSort && state.sortingBufferIndex == nil && state.mostRecentValidBufferIndex != nil {
+                return true
+            }
             state.pendingSortCompletionHandlers.append(handler)
+            state.needsSort = true
+            return false
         }
-        ensureSortLoopRunning()
+        if shouldCallImmediately {
+            handler()
+        } else {
+            ensureSortLoopRunning()
+        }
     }
 
     // MARK: - Exclusive Access for Chunk Updates
@@ -696,6 +709,7 @@ class SplatSorter: @unchecked Sendable {
 
             state.indexBuffers[targetBufferIndex].isValid = true
             state.mostRecentValidBufferIndex = targetBufferIndex
+            state.hasCompletedFirstSort = true
 
             // Drain pending sort completion handlers on successful sort
             let handlers = state.pendingSortCompletionHandlers

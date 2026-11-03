@@ -1,7 +1,7 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.0.9-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
-[![Platform](https://img.shields.io/badge/platform-macOS%2013.0+-lightgrey.svg)](https://apple.co/macos)
+[![Version](https://img.shields.io/badge/version-2.1.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
 **MotionSplat (SplatStereo)** is a professional macOS application for generating, visualizing, and animating **3D Gaussian Splatting (3DGS)** environments from a single static image. 
@@ -11,6 +11,14 @@ By leveraging Apple's cutting-edge **SHARP** technology and a completely native 
 ---
 
 ## 🚀 Key Features
+
+### 📐 Auto-Convergence, Ergonomic Safety & Smart Scene Loading (v2.1.0)
+- **Automatic Stereo Window Alignment on Initial Load**: Detects and aligns the zero-parallax plane (convergence) to the subject's depth upon opening .ply models, preventing excessive pop-out and double-image fatigue immediately.
+- **Glitch-Free Smart Scene Display**: Eradicated pre-sort visual artifacts by enforcing hardware sort synchronization (`hasCompletedFirstSort`) before unhiding viewports, ensuring immediate, pristine 3D clarity.
+- **Ergonomic Stereoscopic Safety Indicator**: Real-time angular disparity (degrees) and vergence-accommodation conflict (diopters D) monitoring alongside a dynamic Percival comfort zone gauge (emerald green) and safety limiter.
+- **Dynamic Floating Window (DFW)**: Intelligent proscenium masking (Off / Auto / Fixed) preventing stereoscopic window violations at frame edges.
+- **Physical Cinema Rig Telemetry**: Real-world camera rig interaxial (mm) and convergence (m) telemetry calculated strictly via Bercovitz stereoscopic geometry.
+- **100% Backward Compatibility**: Perfectly preserves legacy keyframe coordinate systems and Stereo Window / Stereo Base calibration ranges.
 
 ### 🧠 Intelligent Memory Optimization & Zero-Leak 3DGS Pipeline (v2.0.9)
 - **Automatic Post-Generation AI Model Unloading (Memory-Priority Mode)**: Automatically unloads heavy Core ML models (SHARP, LaMa, DDColor, Gemma Vision) immediately after 3DGS synthesis and PLY export. App resident memory smoothly drops from ~4.8 GB back to the baseline ~790 MB, ensuring ultra-stable performance on memory-constrained systems.

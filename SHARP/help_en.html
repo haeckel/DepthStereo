@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SplatStereo Help - Official Manual (v2.0.9)</title>
+    <title>SplatStereo Help - Official Manual (v2.1.0)</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
@@ -1137,7 +1137,7 @@ footer {
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.0.9)</div>
+                <div class="lang-switch-info">English Manual (v2.1.0)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
@@ -1148,7 +1148,16 @@ footer {
                         <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ v2.0.9 Update Highlights [Latest]</strong>
+                        <strong>■ v2.1.0 Update Highlights [Latest]</strong>
+                        <p>・<strong>Automatic Stereo Window Alignment on Initial Load & Smart Display</strong>: Automatically detects and matches subject depth on loading .ply files. Eliminates excessive convergence / double imaging and instantly frames scenes within comfortable depth.<br>
+                        ・<strong>Smart Scene Activation with Zero Pre-Sort Visual Glitches</strong>: Completely removed popup card overlays. Introduces a strict hardware sort guard (hasCompletedFirstSort) preventing unsorted buffer delivery until initial depth sorting at the exact camera viewpoint is 100% complete, ensuring scenes appear instantly with pristine visual clarity.<br>
+                        ・<strong>Ergonomic Stereoscopic Safety Indicator</strong>: Real-time telemetry monitoring angular disparity (degrees) and vergence-accommodation conflict (diopters D) alongside a dynamic Percival comfort zone gauge (emerald green) and safety limiter.<br>
+                        ・<strong>Dynamic Floating Window (DFW)</strong>: Intelligent proscenium mask (Off / Auto / Fixed) preventing stereoscopic window violations at frame edges.<br>
+                        ・<strong>Physical Cinema Rig Telemetry</strong>: Real-world physical rig metrics (interaxial in mm, convergence in m) calculated strictly via Bercovitz stereoscopic geometry.<br>
+                        ・<strong>100% Full Backward Compatibility</strong>: Stereo Window (-300 to 300) and Stereo Base (0 to 200) scale mappings remain fully consistent with existing projects and legacy keyframes.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px;">
+                        <strong>■ v2.0.9 Update Highlights</strong>
                         <p>・<strong>Automatic Post-Generation AI Model Unloading (Memory-Priority Mode)</strong>: Immediately unloads SHARP and Outpaint neural models from Core ML / VRAM upon completing 3DGS synthesis and PLY export. Resident application memory smoothly drops from ~4.8 GB back to the baseline ~790 MB. Configurable via Settings > "AI Models" with an instant manual purge button.<br>
                         ・<strong>Zero-Leak Splat Sorting & Elimination of Consecutive Generation Leaks</strong>: Completely eradicated legacy background sorting loops in SplatSorter and unreleased SplatRenderer instances across model transitions. Eliminated over 42 million heap memory allocations (malloc) in Gaussian 3D unprojection by migrating coordinate transformations to pure stack-allocated scalar math.<br>
                         ・<strong>High-Throughput PLY Serializer</strong>: Optimized binary PLY generation with preallocated contiguous buffer copying, eliminating over 32 million Data.append invocations and drastically speeding up PLY export while keeping memory usage minimal.</p>
@@ -1419,7 +1428,7 @@ footer {
                         <tr><th colspan="2" style="background: rgba(255,255,255,0.05); color: var(--accent-green-glow);">Export & Navigation</th></tr>
                         <tr><td>Export Video / Selected Only</td><td><kbd>⌘ E</kbd> / <kbd>⇧ ⌘ E</kbd></td></tr>
                         <tr><td>Export Image (Snapshot)</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
-                        <tr><td>Jump Sections (View/Camera & Stereo/Motion/Export)</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd> / <kbd>⌘ 4</kbd></td></tr>
+                        <tr><td>Jump Sections (View/Stereo & Camera/Motion/Export)</td><td><kbd>⌘ 1</kbd> / <kbd>⌘ 2</kbd> / <kbd>⌘ 3</kbd> / <kbd>⌘ 4</kbd></td></tr>
                         <tr><td>Collapse All Sections</td><td><kbd>⌥ ⌘ 0</kbd></td></tr>
                         <tr><td>Toggle Full Screen</td><td><kbd>F</kbd> (or <kbd>⌃ ⌘ F</kbd>)</td></tr>
                         <tr><td>Preferences (Settings)</td><td><kbd>⌘ ,</kbd></td></tr>

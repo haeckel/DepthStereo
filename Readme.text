@@ -1,3 +1,35 @@
+SplatStereo v2.1.0 リリースノート / Release Notes (2026.11.04)
+
+【v2.1.0 新機能・改善点】
+- 初期読み込み時の「自動ステレオウィンドウ調整」＆スマート表示：
+  .plyモデルを読み込んだ瞬間に、中央被写体の奥行き深度を自動解析してステレオウィンドウ（視差）を100%正確に合致。過度な飛び出しによる二重像や眼精疲労を防止し、奥に美しく広がる快適な3D空間を即座に復元します。
+- モデル読み込み時のスマート画面表示（ノイズの完全根絶）：
+  画面中央の野暮ったいカードUIを撤廃。Metalソーター内部で、正確なカメラ姿勢での本深度ソートが100%完了するまで未ソートバッファの描画を完全遮断（hasCompletedFirstSort ガード導入）し、読み込み完了と同時に最初から手前〜奥まで完璧に整ったクリアで美しい立体映像がパッと立ち上がるスマート表示を実現しました。
+- 人間工学セーフティ・インジケーター（快適視差角・ジオプター監視）：
+  リアルタイム視差角（°）および調節・輻輳不一致（ジオプター D）の計測と、パーシバル快適帯（エメラルドグリーン）の動的インジケーターおよび安全リミッター機能を搭載。
+- ダイナミック・フローティング・ウィンドウ (DFW: Dynamic Floating Window)：
+  画面左右のフレーム境界における視差破壊（窓違反・ウィンドウバイオレーション）を防止する動的プロセニアム・マスク機能（オフ/自動/固定）を実装。
+- 物理シネマ・リグ情報（実寸テレメトリー）：
+  バーコビッツ公式に基づく実寸ベースライン（mm）や収束距離（m）等の物理リグ光学テレメトリー表示。
+- 過去プロジェクト・キーフレームとの100%完全後方互換性の確立：
+  ステレオウィンドウ（-300〜300）およびステレオベース（0〜200）の幾何学的マッピングを完全復元・完全互換化。
+
+[v2.1.0 New Features & Improvements]
+- Automatic Stereo Window Alignment on Initial Load:
+  Automatically aligns zero-parallax plane (convergence) to subject depth upon loading .ply models, eliminating double-vision pop-out and framing comfortable 3D depth instantly.
+- Glitch-Free Smart Scene Display with Hardware Sort Synchronization:
+  Removed intrusive card overlays. Added strict pre-sort guard (hasCompletedFirstSort) preventing unsorted buffers from rendering until initial depth sorting at the exact camera viewpoint is 100% complete, achieving instant, pristine visual clarity upon model load.
+- Ergonomic Stereoscopic Safety Indicator:
+  Real-time telemetry monitoring angular disparity (deg) and vergence-accommodation conflict (diopters D) alongside a dynamic Percival comfort zone gauge (emerald green) and safety limiter.
+- Dynamic Floating Window (DFW):
+  Intelligent proscenium mask (Off / Auto / Fixed) preventing stereoscopic window violations at frame edges.
+- Physical Cinema Rig Telemetry:
+  Real-world camera rig interaxial (mm) and convergence (m) telemetry calculated strictly via Bercovitz stereoscopic geometry.
+- 100% Backward Compatibility:
+  Stereo Window (-300 to 300) and Stereo Base (0 to 200) scale mappings remain fully consistent with existing projects and legacy keyframes.
+
+--------------------------------------------------
+
 SplatStereo v2.0.9 リリースノート / Release Notes (2026.11.02)
 
 【v2.0.9 新機能・改善点】

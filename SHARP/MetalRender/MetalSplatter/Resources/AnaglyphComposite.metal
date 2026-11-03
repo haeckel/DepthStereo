@@ -24,6 +24,75 @@ struct BackgroundParams {
     float pad2;
 };
 
+// Parameters for Dynamic Floating Window (DFW) to prevent window violations
+struct DFWParams {
+    float maskWidth;   // 0.0 ~ 0.1 (Width ratio of the floating mask)
+    float softness;    // 0.0 ~ 1.0 (Edge gradient softness)
+    uint enabled;      // 0 = Off, 1 = On
+    float pad0;
+};
+
+// Applies Dynamic Floating Window (DFW) proscenium mask
+// Ensures true black borders across anaglyph, polarized, and SBS formats
+// while maintaining stereoscopic floating window disparity (pre-screen proscenium).
+// eye: 0 = Left Eye, 1 = Right Eye
+// isSBS: false = Full overlay (Anaglyph, Polarized), true = Separate viewports (SBS, LRRL)
+static inline float4 applyDFW(float4 color, float u, uint eye, DFWParams dfw, bool isSBS = false) {
+    if (dfw.enabled == 0 || dfw.maskWidth <= 0.0001f) {
+        return color;
+    }
+    float w = dfw.maskWidth;
+    float wBlack = w * 0.45f; // 最外端の共通黒枠幅（アナグリフの偽色・偏光の縞を防ぐ完全な黒帯）
+    
+    // 画面左端 (u near 0.0)
+    float dLeft = u;
+    float factorLeft = 1.0f;
+    if (eye == 0) {
+        // 左眼 (主遮蔽): wBlack から w にかけてゆっくり立ち上がる（手前の窓枠）
+        if (dLeft < wBlack) {
+            factorLeft = 0.0f;
+        } else if (dLeft < w) {
+            factorLeft = smoothstep(wBlack, w, dLeft);
+        }
+    } else if (!isSBS) {
+        // 右眼 (アナグリフ・偏光時のみ): 最外端を黒にして偽色や縞を防ぎ、素早く立ち上がる
+        if (dLeft < wBlack) {
+            factorLeft = 0.0f;
+        } else {
+            float wTrans = wBlack + (w - wBlack) * 0.35f;
+            if (dLeft < wTrans) {
+                factorLeft = smoothstep(wBlack, wTrans, dLeft);
+            }
+        }
+    }
+    
+    // 画面右端 (u near 1.0)
+    float dRight = 1.0f - u;
+    float factorRight = 1.0f;
+    if (eye == 1) {
+        // 右眼 (主遮蔽): wBlack から w にかけてゆっくり立ち上がる（手前の窓枠）
+        if (dRight < wBlack) {
+            factorRight = 0.0f;
+        } else if (dRight < w) {
+            factorRight = smoothstep(wBlack, w, dRight);
+        }
+    } else if (!isSBS) {
+        // 左眼 (アナグリフ・偏光時のみ): 最外端を黒にして偽色や縞を防ぎ、素早く立ち上がる
+        if (dRight < wBlack) {
+            factorRight = 0.0f;
+        } else {
+            float wTrans = wBlack + (w - wBlack) * 0.35f;
+            if (dRight < wTrans) {
+                factorRight = smoothstep(wBlack, wTrans, dRight);
+            }
+        }
+    }
+    
+    float factor = min(factorLeft, factorRight);
+    color.rgb *= factor;
+    return color;
+}
+
 static inline float4 blendBackground(float4 fgColor, float v, BackgroundParams bg) {
     float4 bgCol = (bg.bgMode == 0) ? bg.topColor : mix(bg.topColor, bg.bottomColor, saturate(v));
     float3 blendedRgb = fgColor.rgb + bgCol.rgb * (1.0f - fgColor.a);
@@ -63,6 +132,7 @@ kernel void anaglyphComposite(texture2d<float, access::read> leftTexture [[textu
                                constant uint &mode [[buffer(0)]],
                                constant ColorGradingParams &colorParams [[buffer(1)]],
                                constant BackgroundParams &bgParams [[buffer(2)]],
+                               constant DFWParams &dfwParams [[buffer(3)]],
                                uint2 gid [[thread_position_in_grid]])
 {
     if (gid.x >= outTexture.get_width() || gid.y >= outTexture.get_height()) {
@@ -78,6 +148,10 @@ kernel void anaglyphComposite(texture2d<float, access::read> leftTexture [[textu
     float v = (float(gid.y) + 0.5f) / float(outTexture.get_height());
     left = blendBackground(left, v, bgParams);
     right = blendBackground(right, v, bgParams);
+
+    float u = (float(gid.x) + 0.5f) / float(outTexture.get_width());
+    left = applyDFW(left, u, 0, dfwParams);
+    right = applyDFW(right, u, 1, dfwParams);
 
     float3 result;
 
@@ -127,6 +201,7 @@ kernel void lrrlComposite(texture2d<float, access::sample> leftTexture [[texture
                           texture2d<float, access::write> outTexture [[texture(2)]],
                           constant LRRLUniforms &uniforms [[buffer(0)]],
                           constant BackgroundParams &bgParams [[buffer(1)]],
+                          constant DFWParams &dfwParams [[buffer(2)]],
                           uint2 gid [[thread_position_in_grid]])
 {
     uint outWidth = outTexture.get_width();
@@ -173,6 +248,9 @@ kernel void lrrlComposite(texture2d<float, access::sample> leftTexture [[texture
     float v = (float(gid.y) + 0.5f) / float(outHeight);
     color = blendBackground(color, v, bgParams);
 
+    uint eye = isLeftEye ? 0 : 1;
+    color = applyDFW(color, texUv.x, eye, dfwParams, true);
+
     outTexture.write(color, gid);
 }
 
@@ -184,6 +262,7 @@ kernel void interlacedComposite(texture2d<float, access::read> leftTexture [[tex
                                 constant ColorGradingParams &colorParams [[buffer(0)]],
                                 constant uint &screenYOffset [[buffer(1)]],
                                 constant BackgroundParams &bgParams [[buffer(2)]],
+                                constant DFWParams &dfwParams [[buffer(3)]],
                                 uint2 gid [[thread_position_in_grid]])
 {
     if (gid.x >= outTexture.get_width() || gid.y >= outTexture.get_height()) {
@@ -198,24 +277,43 @@ kernel void interlacedComposite(texture2d<float, access::read> leftTexture [[tex
     float v = (float(gid.y) + 0.5f) / float(outTexture.get_height());
     color = blendBackground(color, v, bgParams);
 
+    float u = (float(gid.x) + 0.5f) / float(outTexture.get_width());
+    uint eye = isLeft ? 0 : 1;
+    color = applyDFW(color, u, eye, dfwParams);
+
     outTexture.write(color, gid);
 }
 
-// 2D and SBS Fullscreen copy with color grading
+// 2D and SBS Fullscreen copy with color grading & DFW
 kernel void copyComposite(texture2d<float, access::read> inTexture [[texture(0)]],
                           texture2d<float, access::write> outTexture [[texture(1)]],
                           constant ColorGradingParams &colorParams [[buffer(0)]],
                           constant BackgroundParams &bgParams [[buffer(1)]],
+                          constant DFWParams &dfwParams [[buffer(2)]],
+                          constant uint &isSBS [[buffer(3)]],
                           uint2 gid [[thread_position_in_grid]])
 {
-    if (gid.x >= outTexture.get_width() || gid.y >= outTexture.get_height()) {
+    uint width = outTexture.get_width();
+    uint height = outTexture.get_height();
+    if (gid.x >= width || gid.y >= height) {
         return;
     }
     float4 color = inTexture.read(gid);
     color.rgb = applyColorGrading(color.rgb, colorParams.brightness, colorParams.contrast, colorParams.restoreBlackPoint);
 
-    float v = (float(gid.y) + 0.5f) / float(outTexture.get_height());
+    float v = (float(gid.y) + 0.5f) / float(height);
     color = blendBackground(color, v, bgParams);
+
+    if (isSBS != 0 && dfwParams.enabled != 0) {
+        uint halfWidth = width / 2;
+        if (halfWidth > 0) {
+            bool isLeftEye = (gid.x < halfWidth);
+            float u = isLeftEye ? (float(gid.x) / float(halfWidth))
+                                : (float(gid.x - halfWidth) / float(halfWidth));
+            uint eye = isLeftEye ? 0 : 1;
+            color = applyDFW(color, u, eye, dfwParams, true);
+        }
+    }
 
     outTexture.write(color, gid);
 }
@@ -227,6 +325,7 @@ kernel void sbsComposite(texture2d<float, access::sample> leftTexture [[texture(
                          constant ColorGradingParams &colorParams [[buffer(0)]],
                          constant uint &isSwapped [[buffer(1)]],
                          constant BackgroundParams &bgParams [[buffer(2)]],
+                         constant DFWParams &dfwParams [[buffer(3)]],
                          uint2 gid [[thread_position_in_grid]])
 {
     uint width = outTexture.get_width();
@@ -245,6 +344,9 @@ kernel void sbsComposite(texture2d<float, access::sample> leftTexture [[texture(
 
     float v = (float(gid.y) + 0.5f) / float(height);
     color = blendBackground(color, v, bgParams);
+
+    uint eye = isLeft ? 0 : 1;
+    color = applyDFW(color, texUv.x, eye, dfwParams, true);
 
     outTexture.write(color, gid);
 }

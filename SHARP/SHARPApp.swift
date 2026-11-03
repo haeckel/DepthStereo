@@ -31,6 +31,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.set(true, forKey: "useMetalRenderer")
             UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultTrue_v2")
         }
+        
+        // メニューバー展開時（ユーザーがメニューをクリックした時）にUndo/Redo状態を同期
+        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { _ in
+            AppSettings.shared.updateUndoRedoState(from: NSApp.keyWindow?.undoManager)
+        }
     }
     
     func applicationWillFinishLaunching(_ notification: Notification) {}
@@ -80,6 +85,8 @@ class MenuModel: ObservableObject {
     @Published var isExportingVideo: Bool = false
     @Published var isGenerating3DGS: Bool = false
     @Published var isBatchProcessing: Bool = false
+    @Published var canUndo: Bool = false
+    @Published var canRedo: Bool = false
     
     private var cancellables = Set<AnyCancellable>()
     
@@ -146,6 +153,14 @@ class MenuModel: ObservableObject {
         settings.$isBatchProcessing
             .removeDuplicates()
             .assign(to: &$isBatchProcessing)
+            
+        settings.$canUndo
+            .removeDuplicates()
+            .assign(to: &$canUndo)
+            
+        settings.$canRedo
+            .removeDuplicates()
+            .assign(to: &$canRedo)
     }
 }
 
@@ -202,13 +217,13 @@ struct SplatStereoApp: App {
                     NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
                 }
                 .keyboardShortcut("z", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.canUndo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Button("menu_redo") {
                     NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.canRedo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
             }
             
             CommandGroup(replacing: .pasteboard) {
@@ -440,13 +455,13 @@ struct SplatStereoApp: App {
                 
                 CommandMenu(String(localized: "menu_controls")) {
                     Button("menu_increase_focus") {
-                        AppSettings.shared.focus = min(300.0, AppSettings.shared.focus + 0.1)
+                        AppSettings.shared.stereoPopOutRatio = min(1.75, AppSettings.shared.stereoPopOutRatio + 0.01)
                     }
                     .keyboardShortcut("]", modifiers: .command)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                     
                     Button("menu_decrease_focus") {
-                        AppSettings.shared.focus = max(-300.0, AppSettings.shared.focus - 0.1)
+                        AppSettings.shared.stereoPopOutRatio = max(-0.25, AppSettings.shared.stereoPopOutRatio - 0.01)
                     }
                     .keyboardShortcut("[", modifiers: .command)
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
@@ -1102,7 +1117,7 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 2.0.9 (2.0.9)")
+                    Text("Version 2.1.0 (2.1.0)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)

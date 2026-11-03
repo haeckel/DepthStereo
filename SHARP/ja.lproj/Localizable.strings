@@ -46,6 +46,30 @@
 "model_offset_y" = "モデル位置 (上下)";
 "viewer_focus_label %lld" = "ステレオウインドウ: (%lld)";
 "viewer_depth_label %lld" = "ステレオベース: (%lld)";
+"stereo_safety_title" = "視差安全性 (人間工学)";
+"stereo_safety_limit" = "安全リミッター (1.0°制限)";
+"stereo_safety_limit_help" = "視差角をパーシバル快適帯域内（最大約1.0°）に制限し、長時間の鑑賞でも眼精疲労や二重像を防ぎます。";
+"stereo_zone_comfortable" = "快適";
+"stereo_zone_moderate" = "許容";
+"stereo_zone_excessive" = "過剰";
+"stereo_excessive_warning" = "過剰視差注意（ベース低減推奨）";
+"stereo_divergence_warning" = "開散注意（手前フォーカス推奨）";
+"stereo_golden_ratio_auto_btn" = "✨ 黄金比 最適化";
+"stereo_golden_ratio_auto_help" = "被写体の立体深度を解析し、設定された飛び出し比率とパーシバル快適帯域（±0.73°）にウィンドウとベースを同時最適化します。";
+"stereo_golden_ratio_focus_only" = "🎯 ウィンドウのみ";
+"stereo_golden_ratio_focus_help" = "現在のステレオベースを維持したまま、ウィンドウ（Focus）のみを設定された飛び出し比率のゼロ視差面に自動調整します。";
+"stereo_auto_window_adjustment_btn" = "🎯 自動ステレオウィンドウ調整";
+"stereo_auto_window_adjustment_help" = "現在のステレオベースを維持したまま、設定された飛び出し比率に基づいて被写体の深度を解析し、ウィンドウ（Focus）をゼロ視差面に自動調整します。";
+"stereo_popout_ratio" = "飛び出し比率";
+"stereo_popout_ratio_help" = "ステレオウィンドウ（ゼロ視差面）の前後位置を設定します。0%（デフォルト）は主被写体の最前面が画面位置（手前0%:奥100%）、プラスは手前へ飛び出し（最大+100%）、マイナスは画面奥への引き込み（最大-100%）となります。";
+"stereo_warning_help" = "視差が推奨限界（±1.0°）を超過しており、長時間の鑑賞は眼精疲労や二重像を引き起こす恐れがあります。";
+"stereo_divergence_warning_help" = "ステレオウィンドウが奥に引き込まれすぎており、背景が鑑賞者の瞳孔間距離を超えて開散するリスクがあります。フォーカスを少し手前に戻すことをお勧めします。";
+"stereo_dfw_title" = "フローティング・ウィンドウ (DFW)";
+"stereo_dfw_off" = "オフ";
+"stereo_dfw_auto" = "自動";
+"stereo_dfw_fixed" = "固定";
+"stereo_dfw_width" = "幅:";
+"stereo_dfw_help" = "前駆視差（飛び出し被写体）が画面左右端に接触する際のフレーム破壊（Window Violation）および網膜闘争を防ぐため、左右非対称の仮想額縁（プロセニアム）を合成します。";
 "stereo_border_settings" = "境界線の設定";
 "stereo_border_size" = "線の太さ";
 "stereo_border_color" = "線の色";
@@ -229,7 +253,7 @@
 "menu_show_all" = "すべて表示";
 "menu_collapse_all" = "すべて閉じる";
 "menu_navigate_viewer" = "表示設定へ移動";
-"menu_navigate_keyframe" = "カメラ＆立体感設定へ移動";
+"menu_navigate_keyframe" = "立体感＆カメラ設定へ移動";
 "menu_navigate_video" = "モーション設定へ移動";
 "menu_navigate_image" = "書き出し設定へ移動";
 "menu_toggle_fullscreen" = "フルスクリーンにする";
@@ -295,7 +319,7 @@
 "video_speed" = "速度";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "キーフレーム：カメラ＆立体感";
+"keyframe_settings_section" = "キーフレーム：立体感＆カメラ";
 "keyframe_motion_section" = "キーフレーム：モーション";
 "export_section" = "書き出し";
 "show_timeline" = "タイムラインを表示";
@@ -398,7 +422,7 @@
 
 /* Navigation Bar Button Titles (Shortened) */
 "viewer_controls_short" = "表示設定";
-"keyframe_settings_section_short" = "カメラ&立体感";
+"keyframe_settings_section_short" = "立体感＆カメラ";
 "keyframe_motion_section_short" = "モーション";
 "export_section_short" = "書き出し";
 
@@ -410,7 +434,7 @@
 "menu_paste_timing" = "時間設定をペースト";
 
 /* Sidebar Localization */
-"keyframe_camera_stereo_params" = "カメラ ＆ 立体感";
+"keyframe_camera_stereo_params" = "立体感 ＆ カメラ";
 "auto_stereo_window_adjustment" = "自動ステレオウィンドウ調整";
 "auto_stereo_window_adjustment_help" = "画面中央の被写体の奥行きにステレオウィンドウ（窓面）を100%正確に合致させる「自動ステレオウィンドウ調整」を実行します。";
 "status_loading_model" = "モデルをロード中...";
@@ -481,6 +505,21 @@
 /* Camera View Controls */
 "btn_reset_source_view" = "元画像ビューに戻す";
 "btn_reset_source_view_help" = "カメラ位置・画角・ステレオ設定を元画像の初期基準ビューに復元します";
+
+/* Cinema Rig Mode (案件4) */
+"stereo_cinema_rig_title" = "物理シネマ・リグ情報 (実寸 mm / m 表示)";
+"stereo_cinema_rig_enable" = "物理ベース・オフアキシス投影";
+"stereo_cinema_rig_enable_help" = "実写立体映画カメラリグと同様の、幾何学的に歪みのないピュア・オフアキシス平行投影を有効にします。";
+"stereo_rig_interaxial" = "基線長 (Interaxial):";
+"stereo_rig_interaxial_help" = "左右カメラの物理的中心間隔（基線長）です。外側ステレオベースに連動します（標準瞳孔間距離: 約64mm）。";
+"stereo_rig_convergence" = "ゼロ視差面距離 (Convergence):";
+"stereo_rig_convergence_help" = "画面（窓面）の基準となるゼロ視差面までの物理距離です。外側ステレオウィンドウに連動します。";
+"stereo_rig_match_subject" = "被写体に合致";
+"stereo_rig_match_subject_help" = "現在の3Dモデルの最近接被写体位置にゼロ視差面を自動合致させます。";
+"stereo_rig_lens" = "換算焦点距離 (Lens):";
+"stereo_rig_lens_help" = "フルサイズ35mm判換算の焦点距離です。外側ズーム（FOV）に連動します。";
+"stereo_rig_bercovitz_btn" = "✨ Bercovitz オートリグ (最適化)";
+"stereo_rig_bercovitz_help" = "立体映画工学のBercovitz方程式に基づき、シーンの被写体深度からパーシバル快適帯域を満たす理想の基線長と収束距離を自動計算して適用します。";
 
 
 

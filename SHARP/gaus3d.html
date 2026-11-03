@@ -132,11 +132,12 @@
       
       import * as THREE from "./three.module.js";
       import { SplatMesh } from "./spark.module.js";
-      import { OrbitControls } from "./OrbitControls3d.js?v=2.0.9";
+      import { OrbitControls } from "./OrbitControls3d.js?v=2.1.0";
     var stType=0;
     var previewResolutionScale = 1.0;
     var effect;
     var swap=false;
+    var baseFocus = 0;
     var dltx = 0;
     var dpt = 100;
     var bsharp = true;
@@ -307,6 +308,7 @@
     // --- Current State for Bookmarks ---
     let currentFocus = 0;
     let currentDepth = 12;
+    let currentPopOutRatio = 0.0;
     let currentRoll = 0;
     let modelOffset = 0;
     let modelOffsetX = 0;
@@ -414,7 +416,7 @@
         
         // 全モードで SHARP モード基準の計算式に統一
         // パララックス焦点 (dltx) と 視差強度 (dpt)
-        dltx = 60 + nFoc;
+        dltx = 60 + baseFocus + nFoc;
         dpt = 100 + (nDiv - 30) * 10 / 3;
         dltx = dltx + (nDiv - 30) * 16 / 8; // 深度による焦点位置の補正
     }
@@ -431,6 +433,13 @@
         requestUpdate();
     }
     window.SetFocusFromNative = SetFocusFromNative;
+
+    function SetPopOutRatioFromNative(ratio) {
+        if (typeof ratio === 'number') {
+            currentPopOutRatio = Math.max(-1.0, Math.min(1.0, ratio));
+        }
+    }
+    window.SetPopOutRatioFromNative = SetPopOutRatioFromNative;
 
     function CalculateCenterAutoFocus(nativeDistance) {
         const activeCamera = window.camera;
@@ -506,10 +515,13 @@
                     debugLog("[JS] closestPoint: " + JSON.stringify(closestPoint) + ", nearBoundDistance: " + nearBoundDistance);
                     
                     // 極端に近すぎるノイズ（カメラ位置の直前のゴミ）を除外
-                    // モデルが注視点(defaultDistance)より奥にある場合でも、最も手前の点をターゲットにするため、上限の制限を解除
+                    // 設定された飛び出し比率 (currentPopOutRatio: -1.0~1.0) に基づき ZPP（ゼロ視差面）を算出
                     if (nearBoundDistance > 0.2) {
-                        displayZ = nearBoundDistance;
-                        const msg = "BBox AF detected Near distance (dxmin): " + displayZ;
+                        const realisticFront = Math.max(defaultDistance * 0.85, Math.min(nearBoundDistance, defaultDistance * 0.90));
+                        const span = Math.max(0.3, defaultDistance * 1.35 - realisticFront);
+                        const ratio = Math.max(-1.0, Math.min(1.0, currentPopOutRatio || 0.0));
+                        displayZ = Math.max(0.1, realisticFront + ratio * span);
+                        const msg = "BBox PopOut AF (ratio: " + ratio + ") - zFront: " + realisticFront + ", targetDist: " + defaultDistance + ", zZPP: " + displayZ;
                         debugLog("[JS] " + msg);
                     } else {
                         const msg = "BBox AF fallback. Near distance too close: " + nearBoundDistance + ". Using target distance: " + displayZ;
@@ -527,44 +539,48 @@
             debugLog("[JS] spmesh is missing!");
         }
         
-        // 2. ズーム倍率（視野角 fov）に完全に連動させたアンカー基準比例公式で最適なフォーカス値を算出
-        // これにより、あらゆるズーム、カメラ位置、ステレオベースにおいて二重像を解消し、完璧な立体アライメントを実現します。
+        // 2. 幾何学的視差公式 (focusForZeroParallax) に基づき、displayZ で視差ゼロとなる厳密なフォーカス値を算出
         let clampedFocus = 0;
         try {
-            const fov = activeCamera.fov || 50.0;
-            // 基準視野角50度に対する実質ズーム倍率(magnification)を算出
-            const magnification = 50.0 / Math.max(0.1, fov);
-            
-            const scaleFactor = 10.0; // 実測から逆算した最も精度の高いスケール係数
-            const dpt = currentDepth; // UIのステレオベース (dpt)
-            
-            // ズーム倍率連動型アンカー基準比例公式
-            const rawOptimalFocus = -scaleFactor * (displayZ - 3.0) * magnification + (dpt - 30.0) * 1.2;
+            const dptVal = 100.0 + (currentDepth - 30.0) * (10.0 / 3.0);
+            const numViews = 12.0;
+            const startDeg = -20.0;
+            const endDeg = 20.0;
+            const fracR = (numViews * 0.5 + dptVal / 200.0) / (numViews - 1.0);
+            const degR = startDeg + (endDeg - startDeg) * fracR;
+            const radR = degR * (Math.PI / 180.0);
+            const offsetXR = defaultDistance * Math.tan(radR);
+            const baseFocus = -60.0 - (currentDepth - 30.0) * 2.0;
+            const clampedZ = Math.max(0.1, displayZ);
+            const rawOptimalFocus = baseFocus + 1000.0 * offsetXR * (1.0 - defaultDistance / clampedZ);
             clampedFocus = Math.max(-300, Math.min(300, Math.round(rawOptimalFocus)));
             
-            const msg = "Geo-AF Proportional Math - distance: " + defaultDistance + ", displayZ: " + displayZ + ", fov: " + fov + ", magnification: " + magnification + " -> Suggested Focus: " + clampedFocus + " (raw: " + rawOptimalFocus + ")";
+            const msg = "Geo-AF Physical Math - distance: " + defaultDistance + ", displayZ: " + displayZ + " -> Suggested Focus: " + clampedFocus;
             debugLog("[JS] " + msg);
         } catch (e) {
             const msg = "Geo-AF math error (handled): " + e;
             debugLog("[JS] " + msg);
             
             // フォールバック
-            const rawOptimalFocus = -20.0 * (displayZ - 3.0) + (currentDepth - 30.0) * 1.2;
-            clampedFocus = Math.max(-300, Math.min(300, Math.round(rawOptimalFocus)));
+            const baseFocus = -60.0 - (currentDepth - 30.0) * 2.0;
+            clampedFocus = Math.max(-300, Math.min(300, Math.round(baseFocus)));
         }
         
-        // 3. Swiftへのパラメータ書き戻し
+        baseFocus = clampedFocus;
+        currentFocus = 0;
+        
+        // 3. Swiftへのパラメータ書き戻し（UIステレオウィンドウ表示は 0 にリセット）
         if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
             window.webkit.messageHandlers.paramUpdate.postMessage({
-                focus: clampedFocus,
+                focus: 0,
                 depth: currentDepth
             });
         }
         
-        _updateParallax(clampedFocus, currentDepth);
+        _updateParallax(0, currentDepth);
         requestUpdate();
         
-        return clampedFocus;
+        return 0;
     }
     window.CalculateCenterAutoFocus = CalculateCenterAutoFocus;
 
@@ -675,15 +691,17 @@
             }
 
             // 4. ステレオウィンドウ（フォーカス）の自動整合
-            // SplatStereo のステレオ視差式 (dltx = 60 + focus + (depth - 30) * 2) において、
+            // SplatStereo のステレオ視差式 (dltx = 60 + baseFocus + focus + (depth - 30) * 2) において、
             // ターゲット距離 (zSubject) で視差ゼロ（ピント合致）となる条件は dltx = 0。
-            // したがって focus = -60.0 - (depth - 30.0) * 2.0
+            // したがって baseFocus = -60.0 - (depth - 30.0) * 2.0、UI focus = 0
             const optimalFocus = -60.0 - (currentDepth - 30.0) * 2.0;
-            _updateParallax(optimalFocus, currentDepth);
+            baseFocus = optimalFocus;
+            currentFocus = 0;
+            _updateParallax(0, currentDepth);
             
-            debugLog("[JS] AutoMatchSourceView - Camera set to: pos=(0, 0, 0), target=(0, 0, " + zSubject.toFixed(2) + "), fov=" + clampedFov + ", focus=" + optimalFocus);
+            debugLog("[JS] AutoMatchSourceView - Camera set to: pos=(0, 0, 0), target=(0, 0, " + zSubject.toFixed(2) + "), fov=" + clampedFov + ", baseFocus=" + optimalFocus);
             
-            // 5. Swift へカメラパラメータと最適化FOV・フォーカスを書き戻す
+            // 5. Swift へカメラパラメータと最適化FOV・フォーカス(0)を書き戻す
             if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paramUpdate) {
                 window.webkit.messageHandlers.paramUpdate.postMessage({
                     cameraPosition: [0, 0, 0],
@@ -692,7 +710,7 @@
                     cameraTheta: 180,
                     cameraPhi: 90,
                     fov: clampedFov,
-                    focus: optimalFocus,
+                    focus: 0,
                     autoViewMatch: true
                 });
             }

@@ -46,6 +46,30 @@
 "model_offset_y" = "Model Offset (Up/Down)";
 "viewer_focus_label %lld" = "Stereo Window: (%lld)";
 "viewer_depth_label %lld" = "Viewer: Stereo Base (%lld)";
+"stereo_safety_title" = "Parallax Ergonomics";
+"stereo_safety_limit" = "Safety Limiter (1.0° Limit)";
+"stereo_safety_limit_help" = "Limits angular disparity within Percival's zone of comfort (max ~1.0°) to prevent visual fatigue and diplopia.";
+"stereo_zone_comfortable" = "Comfort";
+"stereo_zone_moderate" = "Moderate";
+"stereo_zone_excessive" = "Excessive";
+"stereo_excessive_warning" = "Excessive Parallax (Reduce Base)";
+"stereo_divergence_warning" = "Divergence Risk (Bring Focus Forward)";
+"stereo_golden_ratio_auto_btn" = "✨ Golden Ratio Auto";
+"stereo_golden_ratio_auto_help" = "Analyzes scene depth and optimizes both Window and Base to the configured pop-out ratio and Percival's zone of comfort (±0.73°).";
+"stereo_golden_ratio_focus_only" = "🎯 Window Only";
+"stereo_golden_ratio_focus_help" = "Automatically aligns stereo window (Focus) to the configured pop-out ratio zero parallax plane while preserving current stereo base.";
+"stereo_auto_window_adjustment_btn" = "🎯 Auto Stereo Window";
+"stereo_auto_window_adjustment_help" = "Automatically aligns the stereo window (Focus) to the zero parallax plane based on the configured pop-out ratio, while preserving the current stereo base.";
+"stereo_popout_ratio" = "Pop-out Ratio";
+"stereo_popout_ratio_help" = "Configures the stereo window (Zero Parallax Plane). 0% (default) sets the subject front at screen level (0% front : 100% back), positive values pop out forward (up to +100%), and negative values push into screen depth (up to -100%).";
+"stereo_warning_help" = "Disparity exceeds recommended comfort limit (±1.0°), which may cause visual fatigue and diplopia.";
+"stereo_divergence_warning_help" = "The stereo window is pushed too far back, risking divergence (hyperdivergence) where background separation exceeds interpupillary distance. Consider bringing Focus forward.";
+"stereo_dfw_title" = "Floating Window (DFW)";
+"stereo_dfw_off" = "Off";
+"stereo_dfw_auto" = "Auto";
+"stereo_dfw_fixed" = "Fixed";
+"stereo_dfw_width" = "Width:";
+"stereo_dfw_help" = "Synthesizes an asymmetric virtual proscenium mask on screen edges to eliminate window violations and retinal rivalry from protruding objects.";
 "stereo_border_settings" = "Border Settings";
 "stereo_border_size" = "Border Size";
 "stereo_border_color" = "Border Color";
@@ -229,7 +253,7 @@
 "menu_show_all" = "Show All Sections";
 "menu_collapse_all" = "Collapse All Sections";
 "menu_navigate_viewer" = "Go to Display Settings";
-"menu_navigate_keyframe" = "Go to Camera & Stereo Settings";
+"menu_navigate_keyframe" = "Go to Stereo & Camera Settings";
 "menu_navigate_video" = "Go to Motion Settings";
 "menu_navigate_image" = "Go to Export Settings";
 "menu_toggle_fullscreen" = "Enter Full Screen";
@@ -295,7 +319,7 @@
 "video_speed" = "Speed";
 
 /* Keyframe Settings */
-"keyframe_settings_section" = "Keyframe: Camera & Stereo";
+"keyframe_settings_section" = "Keyframe: Stereo & Camera";
 "keyframe_motion_section" = "Keyframe: Motion";
 "export_section" = "Export";
 "show_timeline" = "Show Timeline";
@@ -398,7 +422,7 @@
 
 /* Navigation Bar Button Titles (Shortened) */
 "viewer_controls_short" = "Display Settings";
-"keyframe_settings_section_short" = "Camera & Stereo";
+"keyframe_settings_section_short" = "Stereo & Camera";
 "keyframe_motion_section_short" = "Motion";
 "export_section_short" = "Export";
 
@@ -410,7 +434,7 @@
 "menu_paste_timing" = "Paste Timing";
 
 /* Sidebar Localization */
-"keyframe_camera_stereo_params" = "Camera & Stereo Parameters";
+"keyframe_camera_stereo_params" = "Stereo & Camera Parameters";
 "auto_stereo_window_adjustment" = "Auto Stereo Window Adjustment";
 "auto_stereo_window_adjustment_help" = "Executes 'Auto Stereo Window Adjustment' to match the stereo window (window plane) exactly to the depth of the subject in the center of the screen.";
 "status_loading_model" = "Loading model...";
@@ -481,6 +505,21 @@
 /* Camera View Controls */
 "btn_reset_source_view" = "Reset to Source View";
 "btn_reset_source_view_help" = "Restores camera position, FOV, and stereo settings to the original source view.";
+
+/* Cinema Rig Mode (案件4) */
+"stereo_cinema_rig_title" = "Cinema Rig Info (Physical mm / m)";
+"stereo_cinema_rig_enable" = "Physical Off-Axis Projection";
+"stereo_cinema_rig_enable_help" = "Pure parallel-axis off-axis projection identical to professional 3D cinema camera rigs, with zero keystone distortion.";
+"stereo_rig_interaxial" = "Interaxial Distance:";
+"stereo_rig_interaxial_help" = "Physical separation between left and right camera centers in millimeters (mm), linked to stereo base.";
+"stereo_rig_convergence" = "Convergence Distance (ZPP):";
+"stereo_rig_convergence_help" = "Distance to the zero-parallax screen plane in meters (m), linked to stereo window.";
+"stereo_rig_match_subject" = "Match Subject";
+"stereo_rig_match_subject_help" = "Automatically aligns the zero-parallax plane to the nearest subject depth.";
+"stereo_rig_lens" = "Focal Length (35mm Equiv):";
+"stereo_rig_lens_help" = "35mm full-frame equivalent focal length, seamlessly synchronized with camera FOV.";
+"stereo_rig_bercovitz_btn" = "✨ Bercovitz Auto Rig (Optimize)";
+"stereo_rig_bercovitz_help" = "Calculates and applies the optimal interaxial distance and convergence based on Bercovitz's 3D cinema formula to satisfy Percival's zone of comfort.";
 
 
 

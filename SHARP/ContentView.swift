@@ -57,6 +57,11 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var shakeAmount: Double = 0.5
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
+    var stereoPopOutRatio: Double? = nil
+    var isCinemaRigMode: Bool? = nil
+    var rigInteraxial: Double? = nil
+    var rigConvergenceDistance: Double? = nil
+    var rigFocalLength: Double? = nil
     
     // リアルタイム陰影（ライティング）設定
     var lightingEnabled: Bool?
@@ -71,7 +76,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var brightness: Double?
     var contrast: Double?
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -101,6 +106,11 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.shakeAmount = shakeAmount
         self.swingPivot = swingPivot
         self.isLocked = isLocked
+        self.stereoPopOutRatio = stereoPopOutRatio
+        self.isCinemaRigMode = isCinemaRigMode
+        self.rigInteraxial = rigInteraxial
+        self.rigConvergenceDistance = rigConvergenceDistance
+        self.rigFocalLength = rigFocalLength
         
         self.lightingEnabled = lightingEnabled
         self.lightAzimuth = lightAzimuth
@@ -115,7 +125,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, isLocked
+        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, isLocked, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
         case restoreBlackPoint, brightness, contrast
     }
@@ -131,6 +141,11 @@ struct Bookmark: Identifiable, Codable, Equatable {
         roll = try container.decode(Double.self, forKey: .roll)
         focus = try container.decode(Double.self, forKey: .focus)
         depth = try container.decode(Double.self, forKey: .depth)
+        stereoPopOutRatio = try container.decodeIfPresent(Double.self, forKey: .stereoPopOutRatio)
+        isCinemaRigMode = try container.decodeIfPresent(Bool.self, forKey: .isCinemaRigMode)
+        rigInteraxial = try container.decodeIfPresent(Double.self, forKey: .rigInteraxial)
+        rigConvergenceDistance = try container.decodeIfPresent(Double.self, forKey: .rigConvergenceDistance)
+        rigFocalLength = try container.decodeIfPresent(Double.self, forKey: .rigFocalLength)
         duration = try container.decodeIfPresent(Double.self, forKey: .duration) ?? 5.0
         waitTime = try container.decodeIfPresent(Double.self, forKey: .waitTime) ?? 0.0
         interpolation = try container.decodeIfPresent(String.self, forKey: .interpolation) ?? "smooth"
@@ -175,6 +190,11 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(roll, forKey: .roll)
         try container.encode(focus, forKey: .focus)
         try container.encode(depth, forKey: .depth)
+        try container.encodeIfPresent(stereoPopOutRatio, forKey: .stereoPopOutRatio)
+        try container.encodeIfPresent(isCinemaRigMode, forKey: .isCinemaRigMode)
+        try container.encodeIfPresent(rigInteraxial, forKey: .rigInteraxial)
+        try container.encodeIfPresent(rigConvergenceDistance, forKey: .rigConvergenceDistance)
+        try container.encodeIfPresent(rigFocalLength, forKey: .rigFocalLength)
         try container.encode(duration, forKey: .duration)
         try container.encode(waitTime, forKey: .waitTime)
         try container.encode(interpolation, forKey: .interpolation)
@@ -220,6 +240,14 @@ struct ProjectSettings: Codable {
     let displayMode: Int
     let stereoBorderSize: Double
     let stereoBorderColor: String
+    let stereoSafetyLimitEnabled: Bool?
+    let dfwMode: Int?
+    let dfwAmount: Double?
+    let stereoPopOutRatio: Double?
+    let isCinemaRigMode: Bool?
+    let rigInteraxial: Double?
+    let rigConvergenceDistance: Double?
+    let rigFocalLength: Double?
     let fov: Double
     let isSwapped: Bool
     let modelOffset: Double
@@ -234,11 +262,11 @@ struct ProjectSettings: Codable {
     let lightIntensity: Double
 
     enum CodingKeys: String, CodingKey {
-        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY, modelScale
+        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, stereoSafetyLimitEnabled, dfwMode, dfwAmount, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY, modelScale
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, modelScale: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, stereoSafetyLimitEnabled: Bool? = nil, dfwMode: Int? = nil, dfwAmount: Double? = nil, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, modelScale: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -249,6 +277,14 @@ struct ProjectSettings: Codable {
         self.displayMode = displayMode
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
+        self.stereoSafetyLimitEnabled = stereoSafetyLimitEnabled
+        self.dfwMode = dfwMode
+        self.dfwAmount = dfwAmount
+        self.stereoPopOutRatio = stereoPopOutRatio
+        self.isCinemaRigMode = isCinemaRigMode
+        self.rigInteraxial = rigInteraxial
+        self.rigConvergenceDistance = rigConvergenceDistance
+        self.rigFocalLength = rigFocalLength
         self.fov = fov
         self.isSwapped = isSwapped
         self.modelOffset = modelOffset
@@ -274,6 +310,14 @@ struct ProjectSettings: Codable {
         displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 0
         stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 2.0
         stereoBorderColor = try container.decodeIfPresent(String.self, forKey: .stereoBorderColor) ?? "#000000FF"
+        stereoSafetyLimitEnabled = try container.decodeIfPresent(Bool.self, forKey: .stereoSafetyLimitEnabled)
+        dfwMode = try container.decodeIfPresent(Int.self, forKey: .dfwMode)
+        dfwAmount = try container.decodeIfPresent(Double.self, forKey: .dfwAmount)
+        stereoPopOutRatio = try container.decodeIfPresent(Double.self, forKey: .stereoPopOutRatio)
+        isCinemaRigMode = try container.decodeIfPresent(Bool.self, forKey: .isCinemaRigMode)
+        rigInteraxial = try container.decodeIfPresent(Double.self, forKey: .rigInteraxial)
+        rigConvergenceDistance = try container.decodeIfPresent(Double.self, forKey: .rigConvergenceDistance)
+        rigFocalLength = try container.decodeIfPresent(Double.self, forKey: .rigFocalLength)
         fov = try container.decodeIfPresent(Double.self, forKey: .fov) ?? 35.0
         isSwapped = try container.decodeIfPresent(Bool.self, forKey: .isSwapped) ?? false
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
@@ -384,6 +428,7 @@ struct ContentView: View {
     @State fileprivate var wasActuallyInteracted = false // Tracks genuine physical user drag/scroll events
     @State fileprivate var autoSaveEnabled = false // Master switch to temporarily suspend auto-saving during boot/loading stabilization
     @State fileprivate var isModelPositionExpanded = false
+    @State fileprivate var isCinemaRigExpanded = false
     
     // Video Export States
     @StateObject fileprivate var videoExporter = VideoExporter()
@@ -407,8 +452,12 @@ struct ContentView: View {
     @State fileprivate var captureBookmarkSignal: Int = 0 // Added
     @State fileprivate var shouldBypassDebounce: Bool = false
     @State fileprivate var autofocusSignal: Int = 0 // Added
+    @State fileprivate var autoDepthBudgetSignal: Int = 0 // 20:80 Golden Ratio Auto Depth Budget signal
     @State fileprivate var autoViewMatchSignal: Int = 0 // Auto View Match signal
+    @State fileprivate var autoBercovitzSignal: Int = 0 // Bercovitz Cinema Rig Auto signal
+    @State fileprivate var matchSubjectSignal: Int = 0 // Match Subject Distance signal
     @State fileprivate var isAutofocusActive = false
+    @State fileprivate var isAutoDepthBudgetActive = false
     @State fileprivate var zoomInSignal = false // Added
     @State fileprivate var zoomOutSignal = false // Added
 
@@ -494,8 +543,8 @@ struct ContentView: View {
                 sidebarView()
                     .environment(\.dynamicTypeSize, settings.useLargeTextMode ? .accessibility3 : .medium)
                     .inspectorColumnWidth(
-                        min: settings.useLargeTextMode ? 320 : 280,
-                        ideal: settings.useLargeTextMode ? 340 : 300,
+                        min: settings.useLargeTextMode ? 330 : 310,
+                        ideal: settings.useLargeTextMode ? 340 : 310,
                         max: settings.useLargeTextMode ? 450 : 400
                     )
             }
@@ -787,7 +836,7 @@ struct ContentView: View {
                                 .tint(.darkBlue)
                                 .disabled(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5)
                                 .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5 ? 0.5 : 1.0)
-                                .customTooltip(String(localized: "swap_lr") + " (X)", offsetY: 32)
+                                .help(String(localized: "swap_lr") + " (X)")
                                 
                                 Divider()
                                 
@@ -797,7 +846,7 @@ struct ContentView: View {
                                 }
                                 .toggleStyle(.switch)
                                 .tint(.darkBlue)
-                                .customTooltip(String(localized: "show_timeline") + " (⌘T)", offsetY: -28)
+                                .help(String(localized: "show_timeline") + " (⌘T)")
                             }
                         }
                         .disabled(settings.isModelLoading)
@@ -815,23 +864,6 @@ struct ContentView: View {
                                     .foregroundColor(.orange)
                                     .padding(.bottom, 4)
                                 }
-                                
-                                Button(action: {
-                                    exportPrepareSignal += 1
-                                    captureBookmarkSignal += 1
-                                }) {
-                                    Label("video_bookmark_add", systemImage: "plus.app.fill")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.brightPurple)
-                                .help(String(localized: "menu_add_keyframe") + " (⌘K)")
-                                .disabled(isPreviewing)
-                                .opacity(isPreviewing ? 0.6 : 1.0)
-                                
-                                
-                                Divider()
-                                    .padding(.vertical, 4)
                                 
                                 bookmarkCameraInspectorView
                                     .disabled(isPreviewing || selectedBookmarkIds.count > 1)
@@ -1138,6 +1170,16 @@ struct ContentView: View {
                         let has = !newValue.isEmpty
                         if settings.hasBookmarks != has {
                             settings.hasBookmarks = has
+                        }
+                        // フェイルセーフ: モデルがロードされているのにキーフレームが0個になった場合、現在の視点で自動再キャプチャして復旧
+                        if newValue.isEmpty && settings.isModelLoaded && !settings.isModelLoading && isShowingPLYPreview {
+                            print("[Swift] WARNING: Bookmarks became empty while model is loaded. Auto-recovering initial keyframe...")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                if self.bookmarks.isEmpty && self.settings.isModelLoaded && !self.settings.isModelLoading {
+                                    self.isAutoCapturingInitialKeyframe = true
+                                    self.captureBookmarkSignal += 1
+                                }
+                            }
                         }
                     }
 
@@ -1522,6 +1564,29 @@ struct ContentView: View {
                     // インスペクターのスライダー値や各パラメータを復元キーフレームに再同期
                     settings.focus = preselected.focus
                     settings.depth = preselected.depth
+                    if let ratio = preselected.stereoPopOutRatio {
+                        settings.stereoPopOutRatio = ratio
+                    } else {
+                        settings.stereoPopOutRatio = 0.0
+                    }
+                    if let isRig = preselected.isCinemaRigMode {
+                        settings.isCinemaRigMode = isRig
+                    } else {
+                        settings.isCinemaRigMode = false
+                    }
+                    if let interaxial = preselected.rigInteraxial {
+                        settings.rigInteraxial = interaxial
+                    } else {
+                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(preselected.depth)
+                    }
+                    if let conv = preselected.rigConvergenceDistance {
+                        settings.rigConvergenceDistance = conv
+                    }
+                    if let focal = preselected.rigFocalLength {
+                        settings.rigFocalLength = focal
+                    } else {
+                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(preselected.fov)
+                    }
                     settings.roll = preselected.roll
                     settings.fov = preselected.fov
                     settings.modelOffset = preselected.modelOffset
@@ -1561,8 +1626,22 @@ struct ContentView: View {
         .onChange(of: runner.isProcessing) { _, newValue in
             AppSettings.shared.isGenerating3DGS = newValue
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in
+            self.settings.updateUndoRedoState(from: self.undoManager)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { _ in
+            self.settings.updateUndoRedoState(from: self.undoManager)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidCloseUndoGroup)) { _ in
+            self.settings.updateUndoRedoState(from: self.undoManager)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .undoApplyBookmarks)) { notification in
             if let newBookmarks = notification.object as? [Bookmark] {
+                // セーフガード: モデルが読み込まれている状態でキーフレームを0個に消去しようとするUndoは無視する
+                if newBookmarks.isEmpty && (self.settings.isModelLoaded || self.isShowingPLYPreview) {
+                    print("[Swift] WARNING: Intercepted undo that would leave bookmarks empty while model is loaded. Ignoring to prevent UI freeze.")
+                    return
+                }
                 self.applyBookmarkChange(newBookmarks)
             }
         }
@@ -1605,8 +1684,9 @@ struct ContentView: View {
             }
         }
         .onChange(of: settings.focus) { oldValue, newValue in
-            if isAutofocusActive {
-                isAutofocusActive = false
+            if isAutofocusActive || isAutoDepthBudgetActive {
+                if isAutofocusActive { isAutofocusActive = false }
+                self.syncSelectedKeyframeFromGlobalSettings()
                 let um = undoManager
                 let s = settings
                 if oldValue != newValue {
@@ -1616,6 +1696,25 @@ struct ContentView: View {
                         target.isDirty = true
                         um?.registerUndo(withTarget: target) { t in
                             t.focus = curr
+                            t.isDirty = true
+                        }
+                    }
+                }
+            }
+        }
+        .onChange(of: settings.depth) { oldValue, newValue in
+            if isAutoDepthBudgetActive {
+                isAutoDepthBudgetActive = false
+                self.syncSelectedKeyframeFromGlobalSettings()
+                let um = undoManager
+                let s = settings
+                if oldValue != newValue {
+                    um?.registerUndo(withTarget: s) { target in
+                        let curr = target.depth
+                        target.depth = oldValue
+                        target.isDirty = true
+                        um?.registerUndo(withTarget: target) { t in
+                            t.depth = curr
                             t.isDirty = true
                         }
                     }
@@ -2592,6 +2691,9 @@ struct ContentView: View {
     }
     
     fileprivate func resetProjectAndSettingsToDefaults(unloadModel: Bool) {
+        // Undo履歴を完全にクリアして古いプロジェクトの操作が誤爆するのを防ぐ
+        undoManager?.removeAllActions()
+        
         // 1. マウス操作・カメラ視点・モデル変位のリセット
         cameraX = 0.0
         cameraY = 0.0
@@ -2608,8 +2710,10 @@ struct ContentView: View {
         // 2. サイドバー表示設定 (Display)
         settings.stereoMode = 4
         settings.displayMode = 0
-        settings.focus = 0.0
         settings.depth = 12.0
+        settings.focus = -60.0 - (settings.depth - 30.0) * 2.0 // = -24.0 (被写体ピント合致)
+        settings.isCinemaRigMode = false
+        settings.stereoPopOutRatio = 0.0
         settings.fov = 35.0
         settings.roll = 0.0
         settings.isSwapped = false
@@ -2701,10 +2805,14 @@ struct ContentView: View {
         
         DispatchQueue.main.async {
             self.settings.isDirty = false
+            self.undoManager?.removeAllActions()
+            self.settings.updateUndoRedoState(from: self.undoManager)
         }
     }
     
     private func newProject() {
+        undoManager?.removeAllActions()
+        settings.updateUndoRedoState(from: undoManager)
         resetProjectAndSettingsToDefaults(unloadModel: true)
     }
     
@@ -2762,6 +2870,14 @@ struct ContentView: View {
             displayMode: settings.displayMode,
             stereoBorderSize: settings.stereoBorderSize,
             stereoBorderColor: settings.stereoBorderColor,
+            stereoSafetyLimitEnabled: settings.stereoSafetyLimitEnabled,
+            dfwMode: settings.dfwMode,
+            dfwAmount: settings.dfwAmount,
+            stereoPopOutRatio: settings.stereoPopOutRatio,
+            isCinemaRigMode: settings.isCinemaRigMode,
+            rigInteraxial: settings.rigInteraxial,
+            rigConvergenceDistance: settings.rigConvergenceDistance,
+            rigFocalLength: settings.rigFocalLength,
             fov: settings.fov,
             isSwapped: settings.isSwapped,
             modelOffset: settings.modelOffset,
@@ -2814,20 +2930,43 @@ struct ContentView: View {
             
             stopPreview(resetProgress: true)
             resetViewer()
+            undoManager?.removeAllActions()
             missingPLYPath = nil
             settings.isModelFileMissing = false
             
             // Restore settings
             settings.stereoMode = project.settings.stereoMode
-            settings.focus = project.settings.focus
             settings.depth = project.settings.depth
             settings.roll = project.settings.roll
+            settings.focus = project.settings.focus
+            settings.stereoPopOutRatio = project.settings.stereoPopOutRatio ?? 0.0
             settings.bgMode = project.settings.bgMode
             settings.backgroundColor = project.settings.backgroundColor
             settings.backgroundColorBottom = project.settings.backgroundColorBottom
             settings.displayMode = project.settings.displayMode
             settings.stereoBorderSize = project.settings.stereoBorderSize
             settings.stereoBorderColor = project.settings.stereoBorderColor
+            settings.stereoSafetyLimitEnabled = project.settings.stereoSafetyLimitEnabled ?? false
+            if let dfwMode = project.settings.dfwMode { settings.dfwMode = dfwMode }
+            if let dfwAmount = project.settings.dfwAmount { settings.dfwAmount = dfwAmount }
+            if let isRig = project.settings.isCinemaRigMode {
+                settings.isCinemaRigMode = isRig
+            } else {
+                settings.isCinemaRigMode = false
+            }
+            if let interaxial = project.settings.rigInteraxial {
+                settings.rigInteraxial = interaxial
+            } else {
+                settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(settings.depth)
+            }
+            if let conv = project.settings.rigConvergenceDistance {
+                settings.rigConvergenceDistance = conv
+            }
+            if let focal = project.settings.rigFocalLength {
+                settings.rigFocalLength = focal
+            } else {
+                settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(settings.fov)
+            }
             settings.fov = project.settings.fov
             settings.isSwapped = project.settings.isSwapped
             
@@ -2894,6 +3033,8 @@ struct ContentView: View {
             settings.currentProjectPath = url.path
             DispatchQueue.main.async {
                 self.settings.isDirty = false
+                self.undoManager?.removeAllActions()
+                self.settings.updateUndoRedoState(from: self.undoManager)
             }
             hasAutoCapturedInitial = false
             autoSaveEnabled = false
@@ -2913,6 +3054,8 @@ struct ContentView: View {
             if isProject {
                 self.loadProject(url: url)
             } else if is3DGS {
+                self.undoManager?.removeAllActions()
+                self.settings.updateUndoRedoState(from: self.undoManager)
                 self.settings.isModelLoading = true
                 self.outputPLYURL = url
                 self.missingPLYPath = nil
@@ -2922,6 +3065,8 @@ struct ContentView: View {
                 if shouldReset {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
+                self.undoManager?.removeAllActions()
+                self.settings.updateUndoRedoState(from: self.undoManager)
                 // 新しい3DGSを表示する際、設定に応じてAIモデルを確実に解放
                 self.runner.releaseModelsIfConfigured()
             } else if isImage {
@@ -4359,6 +4504,7 @@ extension View {
     @ViewBuilder
     private func applyCameraDirtyCheck(parent: ContentView) -> some View {
         self
+            .onChange(of: parent.settings.stereoPopOutRatio) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.focus) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.depth) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.roll) { _, _ in parent.settings.isDirty = true }
@@ -4390,7 +4536,7 @@ extension View {
 
 extension ContentView {
     private func applyBookmarkChange(_ newBookmarks: [Bookmark], registerUndo: Bool = true) {
-        if registerUndo {
+        if registerUndo && !bookmarks.isEmpty {
             let oldBookmarks = bookmarks
             undoManager?.registerUndo(withTarget: undoManager!) { _ in
                 NotificationCenter.default.post(name: .undoApplyBookmarks, object: oldBookmarks)
@@ -4420,6 +4566,29 @@ extension ContentView {
             if let id = self.selectedBookmarkId, let bookmark = newBookmarks.first(where: { $0.id == id }) {
                 self.settings.focus = bookmark.focus
                 self.settings.depth = bookmark.depth
+                if let ratio = bookmark.stereoPopOutRatio {
+                    self.settings.stereoPopOutRatio = ratio
+                } else {
+                    self.settings.stereoPopOutRatio = 0.0
+                }
+                if let isRig = bookmark.isCinemaRigMode {
+                    self.settings.isCinemaRigMode = isRig
+                } else {
+                    self.settings.isCinemaRigMode = false
+                }
+                if let interaxial = bookmark.rigInteraxial {
+                    self.settings.rigInteraxial = interaxial
+                } else {
+                    self.settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(bookmark.depth)
+                }
+                if let conv = bookmark.rigConvergenceDistance {
+                    self.settings.rigConvergenceDistance = conv
+                }
+                if let focal = bookmark.rigFocalLength {
+                    self.settings.rigFocalLength = focal
+                } else {
+                    self.settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(bookmark.fov)
+                }
                 self.settings.roll = bookmark.roll
                 self.settings.fov = bookmark.fov
                 self.settings.modelOffset = bookmark.modelOffset
@@ -4532,7 +4701,8 @@ extension ContentView {
         } else {
             newBookmarks.append(bookmark)
         }
-        applyBookmarkChange(newBookmarks, registerUndo: registerUndo)
+        let canRegisterUndo = registerUndo && !bookmarks.isEmpty
+        applyBookmarkChange(newBookmarks, registerUndo: canRegisterUndo)
     }
 
     fileprivate func duplicateBookmark(id: UUID) {
@@ -4576,6 +4746,11 @@ extension ContentView {
                 brightness: newBookmark.brightness,
                 contrast: newBookmark.contrast
             )
+            newBookmark.stereoPopOutRatio = bookmarks[idx].stereoPopOutRatio
+            newBookmark.isCinemaRigMode = bookmarks[idx].isCinemaRigMode
+            newBookmark.rigInteraxial = bookmarks[idx].rigInteraxial
+            newBookmark.rigConvergenceDistance = bookmarks[idx].rigConvergenceDistance
+            newBookmark.rigFocalLength = bookmarks[idx].rigFocalLength
             addBookmark(newBookmark, after: idx)
             
             // Select the newly created bookmark
@@ -4653,6 +4828,29 @@ extension ContentView {
             
             self.settings.focus = primary.focus
             self.settings.depth = primary.depth
+            if let ratio = primary.stereoPopOutRatio {
+                self.settings.stereoPopOutRatio = ratio
+            } else {
+                self.settings.stereoPopOutRatio = 0.0
+            }
+            if let isRig = primary.isCinemaRigMode {
+                self.settings.isCinemaRigMode = isRig
+            } else {
+                self.settings.isCinemaRigMode = false
+            }
+            if let interaxial = primary.rigInteraxial {
+                self.settings.rigInteraxial = interaxial
+            } else {
+                self.settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(primary.depth)
+            }
+            if let conv = primary.rigConvergenceDistance {
+                self.settings.rigConvergenceDistance = conv
+            }
+            if let focal = primary.rigFocalLength {
+                self.settings.rigFocalLength = focal
+            } else {
+                self.settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(primary.fov)
+            }
             self.settings.roll = primary.roll
             self.settings.fov = primary.fov
             self.settings.modelOffset = primary.modelOffset
@@ -4710,7 +4908,7 @@ extension ContentView {
             let old = bookmarks[idx]
             
             // Create a new bookmark using the ORIGINAL ID but NEW visual content
-            let updated = Bookmark(
+            var updated = Bookmark(
                 id: id,
                 thumbnail: content.thumbnail,
                 position: content.position,
@@ -4749,6 +4947,11 @@ extension ContentView {
                 brightness: content.brightness,
                 contrast: content.contrast
             )
+            updated.stereoPopOutRatio = content.stereoPopOutRatio ?? old.stereoPopOutRatio
+            updated.isCinemaRigMode = content.isCinemaRigMode ?? old.isCinemaRigMode
+            updated.rigInteraxial = content.rigInteraxial ?? old.rigInteraxial
+            updated.rigConvergenceDistance = content.rigConvergenceDistance ?? old.rigConvergenceDistance
+            updated.rigFocalLength = content.rigFocalLength ?? old.rigFocalLength
             
             var newBookmarks = bookmarks
             newBookmarks[idx] = updated
@@ -4773,6 +4976,11 @@ extension ContentView {
         guard let id = selectedBookmarkId, let idx = bookmarks.firstIndex(where: { $0.id == id }) else { return }
         bookmarks[idx].focus = settings.focus
         bookmarks[idx].depth = settings.depth
+        bookmarks[idx].stereoPopOutRatio = settings.stereoPopOutRatio
+        bookmarks[idx].isCinemaRigMode = settings.isCinemaRigMode
+        bookmarks[idx].rigInteraxial = settings.rigInteraxial
+        bookmarks[idx].rigConvergenceDistance = settings.rigConvergenceDistance
+        bookmarks[idx].rigFocalLength = settings.rigFocalLength
         bookmarks[idx].fov = settings.fov
         bookmarks[idx].roll = settings.roll
         bookmarks[idx].modelOffset = settings.modelOffset
@@ -4794,6 +5002,54 @@ extension ContentView {
         
         triggerKeyframeFlash(id: id)
         settings.isDirty = true
+    }
+
+    /// 「20:80 黄金比」インテリジェント・オートデプスバジェット（Focus と Depth の同時最適化）
+    fileprivate func applyGoldenRatioAutoBudget() {
+        startSliderUndo(for: "focus", value: settings.focus)
+        startSliderUndo(for: "depth", value: settings.depth)
+        isAutoDepthBudgetActive = true
+        autoDepthBudgetSignal += 1
+        
+        let currentSignal = autoDepthBudgetSignal
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if isAutoDepthBudgetActive && autoDepthBudgetSignal == currentSignal {
+                isAutoDepthBudgetActive = false
+            }
+        }
+    }
+
+    /// 「自動ステレオウィンドウ調整」実行
+    fileprivate func applyCenterAutoFocus() {
+        startSliderUndo(for: "focus", value: settings.focus)
+        
+        isAutofocusActive = true
+        autofocusSignal += 1
+        
+        let currentSignal = autofocusSignal
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if isAutofocusActive && autofocusSignal == currentSignal {
+                isAutofocusActive = false
+            }
+        }
+        
+        syncSelectedKeyframeFromGlobalSettings()
+    }
+
+    /// 案件4: Bercovitz（ベルコヴィッツ）方程式に基づく最適基線長・収束距離の自動算出
+    fileprivate func applyBercovitzAutoRig() {
+        startSliderUndo(for: "rigInteraxial", value: settings.rigInteraxial)
+        startSliderUndo(for: "depth", value: settings.depth)
+        settings.isCinemaRigMode = true
+        autoBercovitzSignal += 1
+        syncSelectedKeyframeFromGlobalSettings()
+    }
+
+    /// 案件4: ゼロ視差面（Convergence）を中央被写体の実深度に合致
+    fileprivate func matchRigConvergenceToSubject() {
+        startSliderUndo(for: "rigConvergenceDistance", value: settings.rigConvergenceDistance)
+        matchSubjectSignal += 1
+        syncSelectedKeyframeFromGlobalSettings()
     }
 
     private var bookmarkTimelineView: some View {
@@ -4993,6 +5249,7 @@ extension ContentView {
         .padding(.horizontal)
         .padding(.bottom, 24) // Restored normal padding
         .shadow(color: .black.opacity(0.4), radius: 15, x: 0, y: 10)
+        .frame(minWidth: settings.useLargeTextMode ? 330 : 310)
     }
     
     // MARK: - Branding Header
@@ -5138,62 +5395,20 @@ extension ContentView {
                 let isLocked = bookmarks[idx].isLocked
                 
                 VStack(alignment: .leading, spacing: 12) {
-                    // A. カメラ ＆ 立体感パラメータ
+                    // A. 立体感 ＆ カメラパラメータ
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("keyframe_camera_stereo_params")
-                            .appSemanticFont(.subheadline, weight: .bold)
-                            .foregroundColor(.primary)
-                            .padding(.bottom, 2)
-                        
                         // Stereo specific controls (Focus & Depth) are disabled in 2D mode
                         Group {
-                            // Reset to Source View button
-                            Button(action: {
-                                settings.modelOffset = 0.0
-                                settings.modelOffsetX = 0.0
-                                settings.modelOffsetY = 0.0
-                                settings.modelScale = 1.0
-                                settings.roll = 0.0
-                                cameraTheta = 180.0
-                                cameraPhi = 90.0
-                                if let id = selectedBookmarkId {
-                                    updatingBookmarkId = id
-                                    shouldBypassDebounce = true
-                                    exportPrepareSignal += 1
-                                    captureBookmarkSignal += 1
-                                }
-                                autoViewMatchSignal += 1
-                            }) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "camera.viewfinder")
-                                        .font(.system(size: 11, weight: .bold))
-                                    Text("btn_reset_source_view")
-                                        .font(.system(size: 11, weight: .bold))
-                                }
-                                .foregroundColor(.orange)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .frame(maxWidth: .infinity)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(Color.orange.opacity(0.1))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 6)
-                                                .stroke(Color.orange.opacity(0.4), lineWidth: 1)
-                                        )
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .help(Text("btn_reset_source_view_help"))
-                            .padding(.bottom, 4)
                             VStack(alignment: .leading, spacing: 4) {
+                                let defaultFocus = -60.0 - (settings.depth - 30.0) * 2.0
                                 HStack {
                                     Text("viewer_focus")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
+                                        .help(String(localized: "viewer_focus") + " (⌘[ / ⌘])")
                                     Spacer()
-                                    ResetButton(isModified: settings.focus != 0.0) {
-                                        settings.focus = 0.0
+                                    ResetButton(isModified: abs(settings.focus - defaultFocus) > 0.5) {
+                                        settings.focus = defaultFocus
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                     NumericInput(value: $settings.focus, range: -300...300, format: "%.0f") {
@@ -5210,11 +5425,9 @@ extension ContentView {
                                 .tint(.brightPurple)
                                 
                                 Button(action: {
-                                     // AF実行前の focus の値を退避してフラグをONにする
                                      isAutofocusActive = true
                                      autofocusSignal += 1
                                      
-                                     // 1.5秒後に自動的にフラグを戻すセーフティリセット
                                      let currentSignal = autofocusSignal
                                      DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                          if isAutofocusActive && autofocusSignal == currentSignal {
@@ -5247,29 +5460,64 @@ extension ContentView {
                             .customTooltip(String(localized: "viewer_focus") + " (⌘[ / ⌘])", offsetY: -28)
                             
                             VStack(alignment: .leading, spacing: 4) {
+                                let maxDepthRange: Double = settings.stereoSafetyLimitEnabled ? StereoErgonomics.safetyLimitMaxDepth : 200.0
                                 HStack {
                                     Text("viewer_depth")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
+                                        .help(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])")
                                     Spacer()
                                     ResetButton(isModified: settings.depth != 12.0) {
                                         settings.depth = 12.0
+                                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(12.0)
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                    NumericInput(value: $settings.depth, range: 0...200, format: "%.0f") {
+                                    NumericInput(
+                                        value: Binding(
+                                            get: { settings.depth },
+                                            set: { newVal in
+                                                settings.depth = newVal
+                                                settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
+                                            }
+                                        ),
+                                        range: 0...maxDepthRange,
+                                        format: "%.0f"
+                                    ) {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
-                                Slider(value: $settings.depth, in: 0...200, step: 1, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "depth", value: settings.depth) }
-                                    else { 
-                                        endSliderUndo(for: "depth", property: \.depth)
-                                        syncSelectedKeyframeFromGlobalSettings()
+                                Slider(
+                                    value: Binding(
+                                        get: { settings.depth },
+                                        set: { newVal in
+                                            settings.depth = newVal
+                                            settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
+                                        }
+                                    ),
+                                    in: 0...maxDepthRange,
+                                    step: 1,
+                                    onEditingChanged: { editing in
+                                        if editing { startSliderUndo(for: "depth", value: settings.depth) }
+                                        else { 
+                                            endSliderUndo(for: "depth", property: \.depth)
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
                                     }
-                                })
+                                )
                                 .tint(.brightPurple)
+                                
+                                // 人間工学的視差セーフティ・インジケーター & パーシバル快適帯域ゲージ
+                                StereoSafetyIndicatorView(settings: settings, onSettingsChanged: {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                })
+                                .padding(.top, 2)
+                                
+                                // 動的フローティング・ウィンドウ (DFW) コントロール
+                                StereoFloatingWindowControlView(settings: settings) {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                                .padding(.top, 4)
                             }
-                            .customTooltip(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])", offsetY: -28)
                         }
                         
                         // General controls (Zoom, Roll)
@@ -5280,6 +5528,7 @@ extension ContentView {
                                     Text("viewer_zoom")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
+                                        .help(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)")
                                     Spacer()
                                     ResetButton(isModified: settings.fov != 35.0) {
                                         settings.fov = 35.0
@@ -5304,7 +5553,6 @@ extension ContentView {
                                 })
                                 .tint(.brightPurple)
                             }
-                            .customTooltip(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)", offsetY: -28)
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 let cameraThetaBinding = Binding<Double>(
@@ -5500,6 +5748,47 @@ extension ContentView {
                                 })
                                 .tint(.brightPurple)
                             }
+
+                            // Reset to Source View button
+                            Button(action: {
+                                settings.modelOffset = 0.0
+                                settings.modelOffsetX = 0.0
+                                settings.modelOffsetY = 0.0
+                                settings.modelScale = 1.0
+                                settings.roll = 0.0
+                                cameraTheta = 180.0
+                                cameraPhi = 90.0
+                                if let id = selectedBookmarkId {
+                                    updatingBookmarkId = id
+                                    shouldBypassDebounce = true
+                                    exportPrepareSignal += 1
+                                    captureBookmarkSignal += 1
+                                }
+                                autoViewMatchSignal += 1
+                            }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "camera.viewfinder")
+                                        .font(.system(size: 11, weight: .bold))
+                                    Text("btn_reset_source_view")
+                                        .font(.system(size: 11, weight: .bold))
+                                }
+                                .foregroundColor(.orange)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(Color.orange.opacity(0.1))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .stroke(Color.orange.opacity(0.4), lineWidth: 1)
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .help(Text("btn_reset_source_view_help"))
+                            .padding(.top, 4)
+                            .padding(.bottom, 2)
                             
                             DisclosureGroup(isExpanded: $isModelPositionExpanded) {
                                 VStack(alignment: .leading, spacing: 12) {
@@ -5508,6 +5797,7 @@ extension ContentView {
                                             Text("model_offset")
                                                 .appSemanticFont(.headline, weight: .bold)
                                                 .foregroundColor(.primary)
+                                                .help(String(localized: "model_offset") + " (⌃⌘[ / ⌃⌘])")
                                             Spacer()
                                             ResetButton(isModified: settings.modelOffset != 0.0) {
                                                 settings.modelOffset = 0.0
@@ -5547,7 +5837,6 @@ extension ContentView {
                                         })
                                         .tint(.brightPurple)
                                     }
-                                    .customTooltip(String(localized: "model_offset") + " (⌃⌘[ / ⌃⌘])", offsetY: -28)
                                     
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
@@ -5693,64 +5982,6 @@ extension ContentView {
                         }
                     }
                     .padding(.bottom, 8)
-                    
-                    Divider()
-                        .padding(.vertical, 4)
-                    
-                    // E. 絶対座標表示
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("coordinates_title")
-                            .appSemanticFont(.headline, weight: .bold)
-                            .foregroundColor(.primary)
-                            .padding(.bottom, 2)
-                        
-                        let displayX = cameraX
-                        let displayY = abs(cameraY - 0.10) < 0.001 ? 0.0 : cameraY
-                        let displayZ = (cameraZ < -1.5) ? (cameraZ + 3.00) : cameraZ
-                        
-                        let displayH: Double = {
-                            var h = cameraTheta - 180.0
-                            while h > 180.0 { h -= 360.0 }
-                            while h < -180.0 { h += 360.0 }
-                            return h
-                        }()
-                        
-                        let displayV: Double = {
-                            let initialPhi = 90.0
-                            return cameraPhi - initialPhi
-                        }()
-                        
-                        HStack {
-                            Text("coordinates_camera")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", displayX, displayY, displayZ))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                        
-                        HStack {
-                            Text("coordinates_swing")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "H: %.1f°  V: %.1f°  R: %.1f°", displayH, displayV, settings.roll))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                        
-                        HStack {
-                            Text("coordinates_model")
-                                .appSemanticFont(.footnote, weight: .bold)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Text(String(format: "X: %.2f  Y: %.2f  Z: %.2f", settings.modelOffsetX, settings.modelOffsetY, settings.modelOffset))
-                                .appSystemFont(size: 10, design: .monospaced)
-                                .foregroundColor(.primary)
-                        }
-                    }
-                    .padding(.bottom, 6)
                     
                     Divider()
                         .padding(.vertical, 4)
@@ -7097,7 +7328,8 @@ struct NumericInput: View {
     }
     
     private func apply() {
-        if let val = Double(textValue) {
+        let cleanText = textValue.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
+        if let val = Double(cleanText) {
             let clamped = max(range.lowerBound, min(range.upperBound, val))
             let oldValue = value
             if oldValue != clamped {
@@ -7133,7 +7365,7 @@ struct NumericInput: View {
             AppSettings.shared.isDirty = true
             onCommit()
             
-            if let target = um {
+            if let um = um {
                 registerUndo(from: oldValue, to: newValue)
             }
         }
@@ -7201,7 +7433,8 @@ extension ContentView {
             }
         } else {
             let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
-            let shouldRegister = !isAutoCapturingInitialKeyframe
+            // セーフガード: 初期キーフレーム自動キャプチャ中、または現在のbookmarksが空（＝最初のキーフレーム）の場合はUndo登録しない
+            let shouldRegister = !isAutoCapturingInitialKeyframe && !bookmarks.isEmpty
             addBookmark(bookmark, after: idx, registerUndo: shouldRegister)
             if isAutoCapturingInitialKeyframe {
                 isAutoCapturingInitialKeyframe = false
@@ -7230,7 +7463,7 @@ extension ContentView {
                     stereoMode: settings.stereoMode,
                     focus: $settings.focus,
                     fov: $settings.fov,
-                    depth: settings.depth,
+                    depth: $settings.depth,
                     isSwapped: settings.isSwapped,
                     roll: settings.roll,
                     cameraX: $cameraX,
@@ -7247,6 +7480,12 @@ extension ContentView {
                     isTimelineVisible: !bookmarks.isEmpty && !isPreviewing && settings.isShowingTimeline && !isFullScreenPreview,
                     stereoBorderSize: settings.stereoBorderSize,
                     stereoBorderColor: settings.stereoBorderColor,
+                    dfwMode: settings.dfwMode,
+                    dfwAmount: settings.dfwAmount,
+                    popOutRatio: $settings.stereoPopOutRatio,
+                    isCinemaRigMode: settings.isCinemaRigMode,
+                    rigInteraxial: $settings.rigInteraxial,
+                    rigConvergenceDistance: $settings.rigConvergenceDistance,
                     backgroundColor: settings.backgroundColor,
                     backgroundColorBottom: settings.backgroundColorBottom,
                     bgMode: settings.bgMode,
@@ -7267,7 +7506,10 @@ extension ContentView {
                     selectedBookmarkId: selectedBookmarkId,
                     captureBookmarkSignal: captureBookmarkSignal,
                     autofocusSignal: autofocusSignal,
+                    autoDepthBudgetSignal: autoDepthBudgetSignal,
                     autoViewMatchSignal: autoViewMatchSignal,
+                    autoBercovitzSignal: autoBercovitzSignal,
+                    matchSubjectSignal: matchSubjectSignal,
                     saveImageSignal: saveImageSignal,
                     exportSpatialPhoto: exportSpatialPhoto,
                     exportPortraitPhoto: exportPortraitPhoto,
@@ -7284,6 +7526,8 @@ extension ContentView {
                     isLoopSequence: config.isLoopSequence,
                     totalSequenceDuration: config.totalSequenceDuration,
                     exportRepeats: Int(config.repeats),
+                    isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
+                    isInteracting: $isInteractingWithPreview,
                     onBookmarkCaptured: { bookmark in
                         handleCapturedBookmark(bookmark)
                     },

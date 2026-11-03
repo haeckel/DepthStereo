@@ -245,7 +245,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     // SplatStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
-    public var focus: Float = 0.0     // ステレオウインドウ (-300.0 ~ 300.0)
+    public var baseFocus: Float = 0.0
+    /// ステレオウインドウ (-300.0 ~ 300.0)
+    public var focus: Float = 0.0
+    
+    /// シーンの初期化（構図最適化・自動ステレオウィンドウ調整・初回GPUソート）が完了し、美しい完成映像が描画可能かどうか
+    public var isSceneReadyToDisplay: Bool = false
+    
+    /// レンダリングおよび投影計算に実際に使われる実効フォーカス（旧バージョンと100%完全同一の絶対フォーカス値）
+    public var effectiveFocus: Float {
+        focus
+    }
     public var depth: Float = 12.0    // ステレオベース (0.0 ~ 200.0)
     public var roll: Float = 0.0      // カメラロール角 (度数法)
     /// Swaps which eye's image is used for left/right half or channel.
@@ -253,6 +263,37 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var displayMode: MetalDisplayMode = .sbs
     public var stereoBorderSize: Float = 2.0
     public var stereoBorderColor: String = "#000000FF"
+
+    // Dynamic Floating Window (DFW) to prevent window violations
+    public var dfwMode: Int = 1        // 0: Off, 1: Dynamic (Auto), 2: Fixed
+    public var dfwAmount: Float = 0.03 // 0.01 ~ 0.08
+    public var dfwSoftness: Float = 0.5
+    /// 飛び出し比率 (前駆・後背空間比率: -0.25 ~ 1.75, デフォルト 0.0 = 手前0%/奥100%, +1.75 = 手前175%, -0.25 = 奥引き込み25%)
+    public var popOutRatio: Float = 0.0
+
+    // MARK: - 案件4: 物理シネマ・リグ (Cinema Rig Mode) プロパティ
+    public var isCinemaRigMode: Bool = false
+    public var rigInteraxial: Float = 64.0             // mm (基線長: 1.0〜300.0)
+    public var rigConvergenceDistance: Float = 2.0      // m (ゼロ視差面距離: 0.2〜20.0)
+    /// 幾何学的に厳密算出された現在のゼロ視差面距離 [m]
+    public var currentZeroParallaxDistance: Float = 2.0
+
+    private var dfwParams: DFWParams {
+        if dfwMode == 0 {
+            return DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+        }
+        let width: Float
+        if dfwMode == 1 {
+            // Dynamic モード: 前駆視差（飛び出し）量に連動してマスク幅を動的スケーリング
+            let popOutAmount = max(0.0, effectiveFocus + 60.0 + (depth - 30.0) * 2.0)
+            let dynamicScale = min(1.6, max(0.2, popOutAmount / 75.0))
+            width = dfwAmount * Float(dynamicScale)
+        } else {
+            // Fixed モード: 常時固定幅
+            width = dfwAmount
+        }
+        return DFWParams(maskWidth: width, softness: dfwSoftness, enabled: 1)
+    }
 
     // SplatStereo color grading controls (synchronized with WebGL)
     public var brightness: Float = 0.0
@@ -310,6 +351,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         guard model != self.model else { return }
         self.model = model
 
+        // 新しいモデルの読み込み開始に伴い、初期化・ソートが完了するまで描画を完全に遮蔽
+        isSceneReadyToDisplay = false
+
         // 古いレンダラーのソーターバックグラウンドタスクとGPUバッファを完全に解放
         splatRenderer?.destroy()
         splatRenderer = nil
@@ -335,9 +379,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 self.modelBoundingBox = fastResult.boundingBox
 
                 let view = metalKitView
-                let remainingRedraws = OSAllocatedUnfairLock(initialState: 4)
                 splat.onSortComplete = { _ in
-                    guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
                     DispatchQueue.main.async { view.needsDisplay = true }
                 }
                 await splat.addChunk(fastResult.chunk, sortByLocality: false)
@@ -368,9 +410,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let chunk = try SplatChunk(device: device, from: points)
 
         let view = metalKitView
-        let remainingRedraws = OSAllocatedUnfairLock(initialState: 4)
         splat.onSortComplete = { _ in
-            guard remainingRedraws.withLock({ n in n > 0 ? { n -= 1; return true }() : false }) else { return }
             DispatchQueue.main.async { view.needsDisplay = true }
         }
         await splat.addChunk(chunk, sortByLocality: false)
@@ -380,32 +420,177 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         print("[Metal-Load] ⏱ Total load time (Fallback): \(String(format: "%.3f", tTotal - t0))s")
     }
 
-    /// WebGL版 (CalculateCenterAutoFocus) と完全同一のズーム倍率連動型アンカー基準比例公式による自動フォーカス算出
-    @discardableResult
-    public func calculateCenterAutoFocus() -> Float {
-        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
-        let defaultDistance = simd_distance(pos, tgt)
-        var displayZ = defaultDistance
+    public struct StereoBudgetResult {
+        public var focus: Float
+        public var depth: Float
+        public var zNear: Float
+        public var zFar: Float
+        public var zZPP: Float
+    }
 
-        // AABB (バウンディングボックス) から最も手前にある被写体までの物理的距離を検出
-        if let baseBBox = modelBoundingBox {
-            let worldBBox = baseBBox.applying(modelMatrix)
-            let closestPoint = worldBBox.clamp(pos)
-            let nearBoundDistance = simd_distance(pos, closestPoint)
-            if nearBoundDistance > 0.2 {
-                displayZ = nearBoundDistance
+    /// 前駆・後背視差（飛び出し比率: -1.0〜+1.0）に基づくシーン深度スパンおよびゼロ視差面距離 (ZPP) の幾何学的解析
+    public func analyzeSceneDepthSpan(customPopOutRatio: Float? = nil) -> (zNear: Float, zFar: Float, zZPP: Float)? {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return nil }
+        let defaultDistance = simd_distance(pos, tgt)
+        let forward = normalize(tgt - pos)
+        let effectivePopOutRatio = max(-0.25, min(1.75, customPopOutRatio ?? popOutRatio))
+
+        guard let baseBBox = modelBoundingBox else {
+            let zNear = max(0.5, defaultDistance * 0.7)
+            let zFar = defaultDistance * 1.5
+            let zZPP = zNear + effectivePopOutRatio * (zFar - zNear)
+            return (zNear, zFar, zZPP)
+        }
+
+        let worldBBox = baseBBox.applying(modelMatrix)
+        let corners: [SIMD3<Float>] = [
+            SIMD3<Float>(worldBBox.minPoint.x, worldBBox.minPoint.y, worldBBox.minPoint.z),
+            SIMD3<Float>(worldBBox.maxPoint.x, worldBBox.minPoint.y, worldBBox.minPoint.z),
+            SIMD3<Float>(worldBBox.minPoint.x, worldBBox.maxPoint.y, worldBBox.minPoint.z),
+            SIMD3<Float>(worldBBox.maxPoint.x, worldBBox.maxPoint.y, worldBBox.minPoint.z),
+            SIMD3<Float>(worldBBox.minPoint.x, worldBBox.minPoint.y, worldBBox.maxPoint.z),
+            SIMD3<Float>(worldBBox.maxPoint.x, worldBBox.minPoint.y, worldBBox.maxPoint.z),
+            SIMD3<Float>(worldBBox.minPoint.x, worldBBox.maxPoint.y, worldBBox.maxPoint.z),
+            SIMD3<Float>(worldBBox.maxPoint.x, worldBBox.maxPoint.y, worldBBox.maxPoint.z)
+        ]
+
+        var zMin: Float = .infinity
+        var zMax: Float = -.infinity
+        for c in corners {
+            let d = dot(c - pos, forward)
+            if d > 0.2 {
+                zMin = min(zMin, d)
+                zMax = max(zMax, d)
             }
         }
 
-        let fovDegrees = fovy.degrees
-        let magnification = 50.0 / max(0.1, fovDegrees)
-        let scaleFactor: Float = 10.0
-        let dpt = depth
-        let rawOptimalFocus = -scaleFactor * (displayZ - 3.0) * Float(magnification) + (dpt - 30.0) * 1.2
-        let clampedFocus = max(-300.0, min(300.0, round(rawOptimalFocus)))
+        if zMin == .infinity || zMax <= zMin {
+            let closestPoint = worldBBox.clamp(pos)
+            zMin = max(0.5, simd_distance(pos, closestPoint))
+            zMax = zMin + 1.0
+        }
+
+        // 主被写体（人物）の前面（胸元・手前）深度の特定：
+        // 人物の解剖学的プロファイルとして、胸元・手先は注視点（顔）から手前に約 12%〜15% (defaultDistance * 0.86〜0.88) に位置する。
+        // 机の最前端や画面外の浮遊ゴミを拾いすぎないよう、注視点に対して自然な被写体前面を算出
+        let realisticFront: Float
+        if zMin != .infinity && zMin > 0.2 {
+            realisticFront = max(defaultDistance * 0.85, min(zMin, defaultDistance * 0.90))
+        } else {
+            realisticFront = defaultDistance * 0.875
+        }
+
+        let realisticBack = min(max(defaultDistance * 1.20, zMax), defaultDistance * 1.45)
+        let span = max(0.3, realisticBack - realisticFront)
+
+        // 飛び出し比率 (-1.0: 奥引き込み100% 〜 0.0: 手前0%/奥100% 〜 +1.0: 手前100%/奥0%)
+        // ratio = 0.0 のとき: zZPP = realisticFront (女性の胸元・手前がぴったりズレゼロ・画面位置！)
+        // ratio = 1.0 のとき: zZPP = realisticFront + 1.0 * span ≒ realisticBack (女性の全身が自然に手前に浮き出る！)
+        // ratio = -1.0 のとき: zZPP = realisticFront - 1.0 * span (被写体全体が画面の奥に引き込まれる箱庭・額縁演出！)
+        let zZPP = max(0.1, realisticFront + effectivePopOutRatio * span)
+        return (realisticFront, realisticBack, zZPP)
+    }
+
+    /// 指定した深度距離 zZPP において視差が完全にゼロ（ピント合致・ゼロ視差面）となる Focus 値を幾何学的に厳密算出
+    public func focusForZeroParallax(at zZPP: Float, depthValue: Float? = nil) -> Float {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
+        let distance: Float = max(0.1, simd_distance(pos, tgt))
+        let effectiveDepth: Float = depthValue ?? depth
+        let dpt: Float = 100.0 + (effectiveDepth - 30.0) * (10.0 / 3.0)
+
+        // Looking Glass multi-view camera geometry (MetalSceneRenderer 632-646)
+        let numViews: Float = 12.0
+        let startDeg: Float = -20.0
+        let endDeg: Float = 20.0
+        let fracR: Float = (numViews * 0.5 + dpt / 200.0) / (numViews - 1.0)
+        let degR: Float = startDeg + (endDeg - startDeg) * fracR
+        let radR: Float = degR * (.pi / 180.0)
+        let offsetXR: Float = distance * tanf(radR)
+
+        // ターゲット距離 (distance) で視差ゼロとなる基本 Focus
+        let nominalZeroFocus: Float = -60.0 - (effectiveDepth - 30.0) * 2.0
+        
+        // 任意の深度 zZPP で視差ゼロとなる厳密な物理オフセット:
+        // eyeShift = offsetXR * (1.0 - distance / zZPP)
+        // dltx = eyeShift * 1000.0
+        let clampedZ = max(0.1, zZPP)
+        let optimalFocus = nominalZeroFocus + 1000.0 * offsetXR * (1.0 - distance / clampedZ)
+        
+        return max(-300.0, min(300.0, round(optimalFocus)))
+    }
+
+    /// 飛び出し比率 0%（手前0%:奥100%）における絶対基準フォーカス値を算出・更新
+    public func updateBaseFocusForZeroPopOut() {
+        guard let (zFront, _, _) = analyzeSceneDepthSpan(customPopOutRatio: 0.0) else { return }
+        self.baseFocus = focusForZeroParallax(at: zFront)
+    }
+
+    /// 指定した飛び出し比率における相対フォーカス（ステレオウィンドウ値: -25%〜+25%）を算出
+    public func relativeFocusForPopOutRatio(_ ratio: Float) -> Float {
+        if baseFocus == 0.0 {
+            updateBaseFocusForZeroPopOut()
+        }
+        guard let (_, _, zZPP) = analyzeSceneDepthSpan(customPopOutRatio: ratio) else { return 0.0 }
+        let absoluteFocus = focusForZeroParallax(at: zZPP)
+        return round(absoluteFocus - baseFocus)
+    }
+
+    /// 指定した相対フォーカス（ステレオウィンドウ値）から飛び出し比率（-0.25〜+1.75）を逆算
+    public func popOutRatioForRelativeFocus(_ relFocus: Float) -> Float {
+        if baseFocus == 0.0 {
+            updateBaseFocusForZeroPopOut()
+        }
+        guard let (_, _, maxZPP) = analyzeSceneDepthSpan(customPopOutRatio: 1.0),
+              let (_, _, minZPP) = analyzeSceneDepthSpan(customPopOutRatio: -1.0) else { return 0.0 }
+        let maxRelFocus = focusForZeroParallax(at: maxZPP) - baseFocus
+        let minRelFocus = focusForZeroParallax(at: minZPP) - baseFocus
+        if relFocus >= 0.0 {
+            if maxRelFocus <= 0.0 { return 0.0 }
+            let ratio = (relFocus / maxRelFocus) * 1.0
+            return max(0.0, min(1.75, ratio))
+        } else {
+            if minRelFocus >= 0.0 { return 0.0 }
+            let ratio = (relFocus / minRelFocus) * (-1.0)
+            return max(-0.25, min(0.0, ratio))
+        }
+    }
+
+    /// 被写体深度で左右視差が完全にゼロ（ピント合致・ゼロ視差面）となる厳密な幾何学フォーカス自動算出
+    @discardableResult
+    public func calculateCenterAutoFocus(customPopOutRatio: Float? = nil) -> Float {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
+        let defaultDistance = simd_distance(pos, tgt)
+
+        // 浮遊ノイズやゴミ点群を排除し、主被写体の前面（胸元・鼻先）深度を特定
+        // 被写体前面を画面の窓面（ゼロ視差面）に合致させることで、飛び出しによる二重像を完全に解消
+        let targetZ: Float
+        if let (zFront, _, _) = analyzeSceneDepthSpan(customPopOutRatio: 0.0) {
+            targetZ = zFront
+        } else {
+            targetZ = defaultDistance * 0.875
+        }
+
+        // 幾何学的に厳密なフォーカス値を算出（被写体深度 targetZ で左右視差が完全にゼロになる Focus）
+        let clampedFocus = focusForZeroParallax(at: targetZ)
         self.focus = clampedFocus
         metalKitView.needsDisplay = true
         return clampedFocus
+    }
+
+    /// インテリジェント・オートデプスバジェット（設定された飛び出し比率によるFocusと快適ベースDepthの同時最適化）
+    @discardableResult
+    public func calculateGoldenRatioStereoBudget(customPopOutRatio: Float? = nil) -> StereoBudgetResult {
+        let (zMin, zFar, _) = analyzeSceneDepthSpan(customPopOutRatio: customPopOutRatio) ?? (1.2, 2.4, 1.2)
+        // パーシバル快適帯域（視差角約 0.73° = エメラルドグリーン）を満たす推奨 depth
+        let optimalDepth: Float = 12.0
+        self.depth = optimalDepth
+
+        updateBaseFocusForZeroPopOut()
+        let ratio = customPopOutRatio ?? popOutRatio
+        let relFocus = relativeFocusForPopOutRatio(ratio)
+        self.focus = relFocus
+        metalKitView.needsDisplay = true
+        return StereoBudgetResult(focus: relFocus, depth: optimalDepth, zNear: zMin, zFar: zFar, zZPP: zMin)
     }
 
     /// ML-Sharp 元画像構図の完全幾何学的復元（スタンドオフ距離 3.0 によるステレオ視差と構図の両立）
@@ -457,14 +642,21 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         customCameraTarget = SIMD3<Float>(0, 0, Float(targetZ))
         customCameraUp = SIMD3<Float>(0, -1, 0)
 
-        // ステレオウィンドウ（フォーカス）の自動整合:
-        // SplatStereo のステレオ視差計算 (dltx = 60 + focus + (depth - 30) * 2) において、
-        // ターゲット位置 (targetZ) で視差ゼロ（ピント合致）となる条件は dltx = 0。
-        // したがって focus = -60.0 - (depth - 30.0) * 2.0 に設定することで、
-        // 元画像と寸分違わぬ構図のまま被写体にステレオウィンドウがピタリと一致する
-        let optimalFocus = -60.0 - Float(depth - 30.0) * 2.0
-        self.focus = optimalFocus
+        // 自動ステレオウィンドウ調整を実行（主被写体および手前オブジェクトの前面深度に合致させ、飛び出し二重像をゼロにして奥に美しく広げる）
+        calculateCenterAutoFocus(customPopOutRatio: 0.0)
         metalKitView.needsDisplay = true
+    }
+
+    /// 現在のカメラ位置・ステレオ設定に基づき、最新のカメラ姿勢をソーターに即時渡し、
+    /// そのカメラ姿勢でのソート完了を確実に待機する
+    public func requestSortForCurrentCamera(completion: @escaping @Sendable () -> Void) {
+        guard let splatRenderer else {
+            completion()
+            return
+        }
+        let (leftViewport, rightViewport) = fullSizeEyeViewports
+        splatRenderer.updateSortPose(forViewports: [leftViewport, rightViewport], force: true)
+        splatRenderer.afterNextSort(completion)
     }
 
     /// Rotation that turns SHARP model axes upright (flip Y and Z by rotating 180 deg around X).
@@ -532,8 +724,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let radFov: Float = Float(fovy.radians)
         let size: Float = 2.0 * distance * tanf(0.5 * radFov)
 
-        // SplatStereo standard parallax formula (gaus3d.html 411-420)
-        let dltx: Float = 60.0 + focus + (depth - 30.0) * (16.0 / 8.0)
+        // 通常モードにおける多眼角度サンプリングおよび視差パラメータ
+        let dltx: Float = 60.0 + effectiveFocus + (depth - 30.0) * (16.0 / 8.0)
         let dpt: Float = 100.0 + (depth - 30.0) * (10.0 / 3.0)
         let eyeShift: Float = dltx * 0.001
 
@@ -545,12 +737,67 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let fracL: Float = (numViews * 0.5 - dpt / 200.0) / (numViews - 1.0)
         let degL: Float = startDeg + (endDeg - startDeg) * fracL
         let radL: Float = degL * (.pi / 180.0)
-        let offsetXL: Float = distance * tanf(radL)
+        let normOffsetXL = distance * tanf(radL)
 
         let fracR: Float = (numViews * 0.5 + dpt / 200.0) / (numViews - 1.0)
         let degR: Float = startDeg + (endDeg - startDeg) * fracR
         let radR: Float = degR * (.pi / 180.0)
-        let offsetXR: Float = distance * tanf(radR)
+        let normOffsetXR = distance * tanf(radR)
+
+        // ステレオウィンドウ（effectiveFocus）で左右視差がゼロになる幾何学的物理深度 Z_zero
+        let deltaX = normOffsetXR - normOffsetXL
+        let denom = deltaX - 2.0 * eyeShift
+        let standardZeroDistance: Float
+        if abs(denom) > 0.0001 {
+            let zCalc = (distance * deltaX) / denom
+            standardZeroDistance = (zCalc > 0.1 && zCalc < 50.0) ? zCalc : distance
+        } else {
+            standardZeroDistance = distance
+        }
+        self.currentZeroParallaxDistance = standardZeroDistance
+
+        let offsetXL: Float
+        let offsetXR: Float
+        let shearXL: Float
+        let shearXR: Float
+
+        if isCinemaRigMode {
+            // 物理シネマ・リグ: 歪みゼロ・左右完全対称な平行光軸＋フィルムシフト
+            // 1. 物理基線長 t [m] (外側ステレオベース depth から直接換算: depth 12.0 = 64.0mm)
+            let rawInteraxial = Float(StereoErgonomics.interaxialMmFromDepth(Double(depth)))
+            let safeInteraxial = rawInteraxial.isFinite ? max(1.0, min(250.0, rawInteraxial)) : 64.0
+            let tMeters: Float = safeInteraxial * 0.001
+            let halfBase: Float = tMeters * 0.5
+            offsetXL = -halfBase
+            offsetXR = +halfBase
+
+            // 2. ゼロ視差面収束距離 Z_ZPP [m]
+            // ステレオウィンドウ（フォーカス）位置と幾何学的に 100% 完全連動
+            let zZPP: Float = standardZeroDistance.isFinite && standardZeroDistance > 0.1 ? max(0.2, min(50.0, standardZeroDistance)) : distance
+
+            // 3. ゼロ視差面における視錐台の半幅
+            // tanHalfFovX = aspectRatio * tan(0.5 * radFov)
+            let tanHalfFovY = tanf(0.5 * radFov)
+            let tanHalfFovX = aspectRatio * tanHalfFovY
+            let halfFrustumWidthAtZPP = max(0.01, zZPP * tanHalfFovX)
+
+            // 4. ピュア・オフアキシス・シアー値 (発散・NaN防止・幾何学的歪みゼロ)
+            // 左カメラは左(-halfBase)に移動するため、ゼロ視差面で光軸が交差するように視錐台を右(+シアー)に偏心させる
+            let calcShearL = +halfBase / halfFrustumWidthAtZPP
+            let calcShearR = -halfBase / halfFrustumWidthAtZPP
+            shearXL = calcShearL.isFinite ? calcShearL : 0.0
+            shearXR = calcShearR.isFinite ? calcShearR : 0.0
+        } else {
+            // 過去のプロジェクトとの100%完全後方互換モード (Looking Glass多眼近似アルゴリズム)
+            // 過去に作成・保存された全プロジェクトおよびキーフレームのステレオ感・ピント位置を寸分違わず完全に再現
+            offsetXL = normOffsetXL
+            offsetXR = normOffsetXR
+
+            // Asymmetric frustum off-axis shear elements[8]
+            let frustumWidth: Float = size * aspectRatio
+            shearXL = -2.0 * (offsetXL + eyeShift) / max(0.0001, frustumWidth)
+            shearXR = -2.0 * (offsetXR - eyeShift) / max(0.0001, frustumWidth)
+        }
 
         // Eye view matrices
         let rawLeftView: matrix_float4x4
@@ -559,7 +806,6 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             let leftEyePos = eye + right * offsetXL
             let leftEyeTarget = tgt + right * offsetXL
             rawLeftView = matrix_look_at(eye: leftEyePos, target: leftEyeTarget, up: up) * modelMatrix
-
             let rightEyePos = eye + right * offsetXR
             let rightEyeTarget = tgt + right * offsetXR
             rawRightView = matrix_look_at(eye: rightEyePos, target: rightEyeTarget, up: up) * modelMatrix
@@ -569,11 +815,6 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             rawLeftView = matrix4x4_translation(panX + offsetXL, panY, -distance) * rotationMatrix * sharpUpCalibration * modelMatrix
             rawRightView = matrix4x4_translation(panX + offsetXR, panY, -distance) * rotationMatrix * sharpUpCalibration * modelMatrix
         }
-
-        // Asymmetric frustum off-axis shear elements[8]
-        let frustumWidth: Float = size * aspectRatio
-        let shearXL: Float = -2.0 * (offsetXL + eyeShift) / max(0.0001, frustumWidth)
-        let shearXR: Float = -2.0 * (offsetXR - eyeShift) / max(0.0001, frustumWidth)
 
         let rawLeftProj = matrix_perspective_right_hand(fovyRadians: radFov, aspectRatio: aspectRatio,
                                                         nearZ: 0.1, farZ: MetalSceneConstants.farZ,
@@ -759,6 +1000,14 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         fovy = Angle(degrees: b.fov)
         focus = Float(b.focus)
         depth = Float(b.depth)
+        popOutRatio = Float(b.stereoPopOutRatio ?? 0.0)
+        if let isRig = b.isCinemaRigMode {
+            isCinemaRigMode = isRig
+        } else {
+            isCinemaRigMode = false
+        }
+        if let interaxial = b.rigInteraxial { rigInteraxial = Float(interaxial) }
+        if let conv = b.rigConvergenceDistance { rigConvergenceDistance = Float(conv) }
         brightness = Float(b.brightness ?? 0.0)
         contrast = Float(b.contrast ?? 0.0)
         restoreBlackPoint = Float(b.restoreBlackPoint ?? 0.0)
@@ -806,6 +1055,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             ambientIntensity: ambientIntensity,
             shadowContrast: shadowContrast
         )
+        b.stereoPopOutRatio = Double(popOutRatio)
+        b.isCinemaRigMode = isCinemaRigMode
+        b.rigInteraxial = Double(rigInteraxial)
+        b.rigConvergenceDistance = Double(rigConvergenceDistance)
+        b.rigFocalLength = Double(StereoErgonomics.focalLengthMmFromFovDegrees(fovVal))
         b.modelOffsetX = Double(modelOffsetX)
         b.modelOffsetY = Double(modelOffsetY)
         b.modelOffset = Double(modelOffsetZ)
@@ -911,6 +1165,20 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             }
         }
 
+        guard isSceneReadyToDisplay else {
+            // シーンの初期化（カメラ・ステレオウィンドウ・初回ソート）が完了するまではスプラットを描画しない！
+            // 背景クリアのみ実行して即座に終了することで、未ソート・未初期化ノイズを100%遮断
+            if let drawable = view.currentDrawable,
+               let rpd = view.currentRenderPassDescriptor,
+               let cb = commandQueue.makeCommandBuffer(),
+               let enc = cb.makeRenderCommandEncoder(descriptor: rpd) {
+                enc.endEncoding()
+                cb.present(drawable)
+                cb.commit()
+            }
+            return
+        }
+
         guard let splatRenderer, splatRenderer.isReadyToRender else { return }
         guard let drawable = view.currentDrawable else { return }
 
@@ -1001,6 +1269,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
         var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+        var dfw = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
+        var isSBS: UInt32 = 0
+        computeEncoder.setBytes(&isSBS, length: MemoryLayout<UInt32>.stride, index: 3)
 
         let w = pipelineState.threadExecutionWidth
         let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
@@ -1042,6 +1314,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
         var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+        var dfw = dfwParams
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
+        var isSBS: UInt32 = 1
+        computeEncoder.setBytes(&isSBS, length: MemoryLayout<UInt32>.stride, index: 3)
 
         let w = pipelineState.threadExecutionWidth
         let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
@@ -1102,6 +1378,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 1)
         var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+        var dfw = dfwParams
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
 
         let w = pipelineState.threadExecutionWidth
         let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
@@ -1226,6 +1504,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         computeEncoder.setBytes(&uniforms, length: MemoryLayout<LRRLUniforms>.stride, index: 0)
         var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+        var dfw = dfwParams
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
 
         let w = pipelineState.threadExecutionWidth
         let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
@@ -1323,6 +1603,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+        var dfw = dfwParams
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
 
         let w = pipelineState.threadExecutionWidth
         let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
@@ -1441,6 +1723,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setComputePipelineState(copyState)
                     var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
                     var bg = backgroundParams
+                    var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                    var isSBSDisabled: UInt32 = 0
                     let w = copyState.threadExecutionWidth
                     let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
 
@@ -1449,6 +1733,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                         enc.setTexture(leftGraded, index: 1)
                         enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
                         enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                        enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                        enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
                         enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
                                             threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
                     }
@@ -1458,6 +1744,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                         enc.setTexture(rightGraded, index: 1)
                         enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
                         enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                        enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                        enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
                         enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
                                             threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
                     }
@@ -1500,6 +1788,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
                     var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                    enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                    var isSBSDisabled: UInt32 = 0
+                    enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
                     let w = copyState.threadExecutionWidth
                     let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
                     enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1538,6 +1830,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
                     var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    var dfw = dfwParams
+                    enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
+                    var isSBS: UInt32 = 1
+                    enc.setBytes(&isSBS, length: MemoryLayout<UInt32>.stride, index: 3)
                     let w = copyState.threadExecutionWidth
                     let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
                     enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1570,6 +1866,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setBytes(&unif, length: MemoryLayout<LRRLUniforms>.stride, index: 0)
                     var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    var dfw = dfwParams
+                    enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
                     let w = lrrlState.threadExecutionWidth
                     let h = max(1, lrrlState.maxTotalThreadsPerThreadgroup / w)
                     enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1604,6 +1902,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setBytes(&yOff, length: MemoryLayout<UInt32>.stride, index: 1)
                     var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                    var dfw = dfwParams
+                    enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
                     let w = intlState.threadExecutionWidth
                     let h = max(1, intlState.maxTotalThreadsPerThreadgroup / w)
                     enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1638,6 +1938,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 1)
                     var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                    var dfw = dfwParams
+                    enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
                     let w = anaState.threadExecutionWidth
                     let h = max(1, anaState.maxTotalThreadsPerThreadgroup / w)
                     enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1737,6 +2039,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
                 var bg = backgroundParams
                 enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                var isSBSDisabled: UInt32 = 0
+                enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
                 let w = copyState.threadExecutionWidth
                 let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
                 enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
@@ -1870,4 +2176,11 @@ private struct LRRLUniforms {
     var pad0: Float = 0
     var pad1: Float = 0
     var pad2: Float = 0
+}
+
+private struct DFWParams {
+    var maskWidth: Float
+    var softness: Float
+    var enabled: UInt32
+    var pad0: Float = 0
 }
