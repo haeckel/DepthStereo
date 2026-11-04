@@ -543,13 +543,14 @@
 
 /* 3DGS Generation Engine */
 "label_generation_engine" = "3DGS 生成モデル";
-"badge_standard_fast" = "標準 / 高速";
-"badge_high_fidelity" = "高品位 / 表面整列";
+"badge_standard_fast" = "動画・風景向き / 約1秒";
+"badge_high_fidelity" = "静止画ステレオ向き / 約35秒";
 "engine_sharp_name" = "SHARP (標準)";
-"engine_sharp_sub" = "約1秒 / メトリック空間";
+"engine_sharp_sub" = "動画・風景向き / 約1秒";
+"engine_sharp_hint" = "【動画・スイングアニメーション・屋外風景向け】約1秒でメトリック空間を安定復元。カメラが動く映像や遠景のあるシーンに最適です。";
 "engine_infinisplat_name" = "InfiniSplat (高品位)";
-"engine_infinisplat_sub" = "約30秒 / 表面整列高密度";
-"engine_infinisplat_hint" = "人物や急斜面のひび割れを防ぎ、表面を高密度に復元します。（※手前と遠景の距離差が大きいシーンは標準モデル推奨）";
+"engine_infinisplat_sub" = "静止画ステレオ写真向き / 約35秒";
+"engine_infinisplat_hint" = "【静止画ステレオ写真・室内ポートレート・レンチキュラー印刷向け】じっくり見つめても人物輪郭のひび割れやトゲが出ない高密度表面を復元。（※遠景のある屋外風景はSHARP推奨）";
 "generate_button_infinisplat" = "高品位3DGS生成";
 "msg_infinisplat_starting" = "InfiniSplat プロセスを起動中...";
 "msg_infinisplat_loading_model" = "モデル読み込み中 (Depth Pro + DINOv3)...";
@@ -568,6 +569,6 @@
 "infinisplat_downloading" = "InfiniSplat モデルをダウンロード中...";
 "infinisplat_memory_notice" = "推論完了時にプロセスを終了し、全メモリを即時自動解放します";
 "settings_infinisplat_title" = "InfiniSplat (高品位・表面整列 3DGS)";
-"settings_infinisplat_desc" = "人物や曲面周囲のひび割れを防ぐ次世代3DGSモデルです。推論時のみ独立プロセス（Python）で実行され、生成完了時にメモリを100%自動返却します。";
+"settings_infinisplat_desc" = "【静止画ステレオ写真・ポートレート向け】人物や曲面周囲のひび割れを防ぐ次世代3DGSモデルです。推論時のみ独立プロセス（Python）で実行され、生成完了時にメモリを100%自動返却します。";
 "settings_infinisplat_status_ready" = "インストール済み (MPS対応 / 重み3.1GB)";
 "settings_infinisplat_status_not_ready" = "未インストール (オンデマンド)";

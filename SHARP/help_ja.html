@@ -1150,9 +1150,11 @@ footer {
                     <div class="highlight-box" style="margin-top: 15px; border-left: 4px solid #9b59b6;">
                         <strong>■ v2.1.1 アップデート内容 [最新機能] - 次世代 3DGS デュアル生成エンジン（SHARP vs InfiniSplat）</strong>
                         <p>・<strong>次世代モデル「InfiniSplat (高品位 / 表面整列)」の正式統合</strong>: 従来の高速標準モデル「SHARP」に加え、ZJU3DV（SIGGRAPH Asia 2026）による最新の表面整列 3DGS 生成モデル「InfiniSplat v1」を正式搭載。GUIの「3DGS生成」画面からワンクリックで切り替えて生成可能になりました。<br>
-                        ・<strong>【重要】SHARP と InfiniSplat の違い・使い分けガイド</strong>:<br>
-                        &nbsp;&nbsp;⚡️ <strong>SHARP（標準 / 高速）</strong>: 処理時間約1秒。カメラ視点からの実寸距離を直接予測するメトリック空間出力。風景・屋外スナップ・遠景のある日常写真に圧倒的な幾何学的安定性を誇ります。<br>
-                        &nbsp;&nbsp;💎 <strong>InfiniSplat（高品位 / 表面整列）</strong>: 処理時間約30〜35秒（Apple Silicon MPS対応）。深度推定（Depth Pro）＋表面積比例サンプリング＋陰関数MLPにより、人物ポートレートやフィギュア・立体物の急斜面・輪郭部分における「ひび割れ（クラック）やギザギザ」を完全に防ぎ、陶器のように滑らかで高密度な3D表面を復元します。（※手前と遠景の距離差が極端に大きい屋外風景ではSHARP推奨）。<br>
+                        ・<strong>【最重要】動画向き（SHARP） vs 静止画ステレオ写真向き（InfiniSplat）の使い分けガイド</strong>:<br>
+                        &nbsp;&nbsp;🎬 <strong>動画・スイングアニメーション・屋外風景には【⚡️ SHARP（標準）】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;処理時間約1秒。カメラ視点からの実寸距離を直接予測するメトリック空間出力。カメラが動く動画やスイングモーションでは微細な粗が動体視力で自然に馴染み、遠景や地平線・空があるシーンでも幾何学的破綻を起こさず安定した3D空間を構築します。<br>
+                        &nbsp;&nbsp;🖼️ <strong>静止画ステレオ写真・室内ポートレート・印刷には【💎 InfiniSplat（高品位）】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;処理時間約30〜35秒（Apple Silicon MPS対応）。3DメガネやVRゴーグル、レンチキュラー印刷などの静止画ステレオ写真では、動かない被写体の輪郭をじっくり見つめるため、SHARP特有の「輪郭のひび割れやトゲ」が両眼不一致の疲れを生みます。InfiniSplat は表面積比例サンプリングと陰関数MLPにより、人物の顔・髪・肩の境界を陶器やフィギュアのように滑らかな面として復元。静止画としての圧倒的な実在感と上質さを提供します。（※手前と遠景の距離差が極端に大きい屋外風景ではSHARP推奨）。<br>
                         ・<strong>モデルの安全な運用・ダウンロード挙動（完全ユーザー主導）</strong>:<br>
                         &nbsp;&nbsp;InfiniSplat のモデル重み（infinisplat_rgb.ckpt）は約 3.14 GB と大容量のため、<strong>「手動（ボタンクリック）」時のみダウンロード</strong>されます。アプリが勝手にバックグラウンドで大容量通信を行うことは一切ありません。<br>
                         ・<strong>モデル保存先の一元化と完全なメモリ自動解放</strong>:<br>

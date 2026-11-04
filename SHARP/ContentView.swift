@@ -3849,7 +3849,20 @@ struct AIGenerationSheet: View {
             }
             
             // エンジン別のヒント説明 & モデル情報
-            if settings.generationEngine == 1 {
+            if settings.generationEngine == 0 {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundColor(.blue)
+                        .padding(.top, 1)
+                    Text("engine_sharp_hint")
+                        .font(.system(size: 9.5, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
+            } else if settings.generationEngine == 1 {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "info.circle.fill")

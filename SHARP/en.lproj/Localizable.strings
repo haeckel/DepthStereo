@@ -543,13 +543,14 @@
 
 /* 3DGS Generation Engine */
 "label_generation_engine" = "3DGS Generation Model";
-"badge_standard_fast" = "Standard / Fast";
-"badge_high_fidelity" = "High-Fidelity / Surface-Aligned";
+"badge_standard_fast" = "Video & Motion / ~1s";
+"badge_high_fidelity" = "Stereo Photo & Print / ~35s";
 "engine_sharp_name" = "SHARP (Standard)";
-"engine_sharp_sub" = "~1s / Metric Space";
+"engine_sharp_sub" = "For Video & Landscape / ~1s";
+"engine_sharp_hint" = "[Best for Video, Motion & Landscapes] Reconstructs true metric space in ~1s. Highly stable for camera motion and outdoor scenes.";
 "engine_infinisplat_name" = "InfiniSplat (High-Fidelity)";
-"engine_infinisplat_sub" = "~30s / Surface-Aligned Dense";
-"engine_infinisplat_hint" = "Prevents cracks on silhouettes and steep slopes with dense surface reconstruction. (Standard model recommended for wide depth-gap scenes.)";
+"engine_infinisplat_sub" = "For Still Stereo Photo / ~35s";
+"engine_infinisplat_hint" = "[Best for Still Stereo Photos, Portraits & Print] Eliminates silhouette tearing and ragged cracks for close-up inspection. (SHARP recommended for wide open landscapes).";
 "generate_button_infinisplat" = "Generate High-Fidelity 3DGS";
 "msg_infinisplat_starting" = "Starting InfiniSplat process...";
 "msg_infinisplat_loading_model" = "Loading models (Depth Pro + DINOv3)...";
@@ -568,6 +569,6 @@
 "infinisplat_downloading" = "Downloading InfiniSplat weights...";
 "infinisplat_memory_notice" = "Process terminates & frees all RAM/VRAM immediately upon completion";
 "settings_infinisplat_title" = "InfiniSplat (High-Fidelity / Surface-Aligned 3DGS)";
-"settings_infinisplat_desc" = "Next-gen 3DGS model preventing silhouette cracking. Runs as an isolated Python process and frees 100% memory upon completion.";
+"settings_infinisplat_desc" = "[Best for Still Stereo Photos & Portraits] Next-gen 3DGS model preventing silhouette cracking. Runs as an isolated Python process and frees 100% memory upon completion.";
 "settings_infinisplat_status_ready" = "Installed (Apple Silicon MPS / 3.1GB weights)";
 "settings_infinisplat_status_not_ready" = "Not installed (On-demand)";

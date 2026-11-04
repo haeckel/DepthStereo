@@ -14,9 +14,9 @@ By leveraging Apple's cutting-edge **SHARP** technology, the state-of-the-art **
 
 ### 💎 Dual 3DGS Generation Engine: SHARP vs InfiniSplat (v2.1.1)
 - **Native Dual Engine Integration**: One-click switching between **⚡️ SHARP (Standard / Fast)** and **💎 InfiniSplat (High-Fidelity / Surface-Aligned)** directly within the 3DGS generation interface.
-- **Engine Selection & Trade-Off Matrix**:
-  - **⚡️ SHARP (Standard)**: Reconstructs 3DGS scenes in ~1 second via CoreML in true metric space. Ideal for outdoor landscapes, distant backgrounds, and everyday scenes requiring high geometric fidelity across depth planes.
-  - **💎 InfiniSplat (High-Fidelity)**: Leverages Apple's Depth Pro and implicit surface-area-proportional sampling in ~30-35s (Apple Silicon MPS). Completely eliminates silhouette tearing, ragged contours, and steep-slope cracking on indoor portraits, figurines, and close-up subjects. *(Recommended to use SHARP for wide open outdoor scenes).*
+- **Engine Selection & Trade-Off Matrix (Video vs Still Stereo Photo)**:
+  - 🎬 **For Video, Swing Animation & Landscapes: Choose 【⚡️ SHARP (Standard)】**: Reconstructs 3DGS scenes in ~1 second via CoreML in true metric space. Minor edge artifacts are naturally masked by dynamic camera motion perception, providing rock-solid stability for outdoor scenes, horizons, and wide depth-range environments.
+  - 🖼️ **For Still Stereo Photos, Portraits & Print: Choose 【💎 InfiniSplat (High-Fidelity)】**: Leverages Apple's Depth Pro and implicit surface-area-proportional sampling in ~30-35s (Apple Silicon MPS). When inspecting static stereoscopic pictures (via 3D glasses, VR headsets, or lenticular print), viewers closely scrutinize frozen silhouettes where SHARP's pixel grid cracks cause severe visual fatigue. InfiniSplat completely eliminates silhouette tearing and cracks, restoring continuous, figurine-smooth 3D surfaces on human faces and clothing. *(Recommended to use SHARP for wide open outdoor scenes).*
 - **Strict User-Initiated Download Model**:
   - InfiniSplat weights (`infinisplat_rgb.ckpt`, ~3.14 GB) are downloaded **strictly when the user clicks the Download button**. No automated background downloads or network telemetry.
 - **Unified Model Management & Automatic Memory Reclamation**:
