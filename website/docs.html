@@ -64,18 +64,32 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-ja">
-                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.1.0)</div>
+                <div class="lang-switch-info">日本語マニュアル / Japanese Manual (v2.1.1)</div>
                 
                 <!-- 1. イントロダクション -->
                 <section id="intro-ja">
                     <h2>1. イントロダクション</h2>
-                    <p>SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」および Apple Silicon Native Metal レンダリング技術を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。</p>
+                    <p>SplatStereoへようこそ。本Appは、Appleの最新AI技術「SHARP」および次世代表面整列モデル「InfiniSplat」、そして Apple Silicon Native Metal レンダリング技術を活用し、1枚の静止画から高精細な3D Gaussian Splatting (3DGS) 空間を生成・編集・動画出力するためのステレオ愛好者向けツールです。</p>
                     <div class="highlight-box">
-                        <strong>■ SHARP テクノロジー</strong>
-                        <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。標準的なApple Silicon Mac上で、1枚の画像から1秒未満で3D空間を構築します。</p>
+                        <strong>■ SHARP & 次世代 3DGS テクノロジー</strong>
+                        <p>Appleの研究チームが開発した最新のCoreMLモデル「SHARP」および、急斜面のひび割れを防ぐ次世代モデル「InfiniSplat v1」に対応。本アプリにはAIモデル自体は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。用途に応じて「高速標準 (SHARP)」と「高品位 (InfiniSplat)」を自由に切り替えてご利用いただけます。</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px; border-left: 4px solid #9b59b6;">
+                        <strong>■ 最新バージョン (v2.1.1) の新機能・強化ポイント - 次世代 3DGS デュアル生成エンジン（SHARP vs InfiniSplat）</strong>
+                        <p>・<strong>次世代モデル「InfiniSplat (高品位 / 表面整列)」の正式統合</strong>: 従来の高速標準モデル「SHARP」に加え、ZJU3DV（SIGGRAPH Asia 2026）による最新の表面整列 3DGS 生成モデル「InfiniSplat v1」を正式搭載。GUIの「3DGS生成」画面からワンクリックで切り替えて生成可能になりました。<br>
+                        ・<strong>【最重要】動画向き（SHARP） vs 静止画ステレオ写真向き（InfiniSplat）の使い分けガイド</strong>:<br>
+                        &nbsp;&nbsp;🎬 <strong>動画・スイングアニメーション・屋外風景には【⚡️ SHARP（標準）】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;処理時間約1秒。カメラ視点からの実寸距離を直接予測するメトリック空間出力。カメラが動く動画やスイングモーションでは微細な粗が動体視力で自然に馴染み、遠景や地平線・空があるシーンでも幾何学的破綻を起こさず安定した3D空間を構築します。<br>
+                        &nbsp;&nbsp;🖼️ <strong>静止画ステレオ写真・室内ポートレート・印刷には【💎 InfiniSplat（高品位）】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;処理時間約30〜35秒（Apple Silicon MPS対応）。3DメガネやVRゴーグル、レンチキュラー印刷などの静止画ステレオ写真では、動かない被写体の輪郭をじっくり見つめるため、SHARP特有の「輪郭のひび割れやトゲ」が両眼不一致の疲れを生みます。InfiniSplat は表面積比例サンプリングと陰関数MLPにより、人物の顔・髪・肩の境界を陶器やフィギュアのように滑らかな面として復元。静止画としての圧倒的な実在感と上質さを提供します。（※手前と遠景の距離差が極端に大きい屋外風景ではSHARP推奨）。<br>
+                        ・<strong>モデルの安全な運用・ダウンロード挙動（完全ユーザー主導）</strong>:<br>
+                        &nbsp;&nbsp;InfiniSplat のモデル重み（infinisplat_rgb.ckpt）は約 3.14 GB と大容量のため、<strong>「手動（ボタンクリック）」時のみダウンロード</strong>されます。アプリが勝手にバックグラウンドで大容量通信を行うことは一切ありません。<br>
+                        ・<strong>モデル保存先の一元化と完全なメモリ自動解放</strong>:<br>
+                        &nbsp;&nbsp;他のモデル（SHARP, LaMa, DDColor）と同じ共通ディレクトリ（<code>~/Library/Application Support/SplatStereo/Models/</code>）に保存・運用を統一。独立プロセス（Python）として隔離実行されるため、<strong>推論完了と同時にプロセスが終了し、使用した全メモリ（RAM/VRAM 約10〜12GB）は即座に OS へ 100% 自動返却</strong>されます。アプリ本体のメモリを一切圧迫しません。<br>
+                        ・<strong>生成画面 & 環境設定画面でのモデル明示</strong>: モデルファイル名・実サイズ（3.14 GB）、保存場所パス、「Finderで表示」ボタン、手動フォルダ選択ボタン、ダウンロード進捗バーを完備。</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ 最新バージョン (v2.1.0) の新機能・強化ポイント</strong>
+                        <strong>■ v2.1.0 アップデート内容</strong>
                         <p>・<strong>初期読み込み時の「自動ステレオウィンドウ調整」＆スマート表示</strong>: .ply読み込み時、中央被写体の奥行き深度を解析してステレオウィンドウを自動合致。飛び出し過多による二重像を防止し、奥に美しく広がる自然な3D構図を即座に復元。<br>
                         ・<strong>モデル読み込み時のスマート画面表示（ノイズの完全根絶）</strong>: 画面中央のポップアップカードを撤廃。正確なカメラ姿勢での本深度ソートが完了するまで未ソートバッファの描画を完全遮断（hasCompletedFirstSort ガード）し、最初から手前〜奥まで完璧に整ったクリアで美しい立体映像がパッと立ち上がるスマート表示を実現。<br>
                         ・<strong>人間工学セーフティ・インジケーター</strong>: リアルタイム視差角（°）および調節・輻輳不一致（ジオプター D）の計測と、パーシバル快適帯（エメラルドグリーン）の動的インジケーターおよび安全リミッターを搭載。<br>

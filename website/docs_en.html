@@ -64,18 +64,32 @@
 
         <main class="docs-content">
             <div class="lang-section" id="docs-en">
-                <div class="lang-switch-info">English Manual (v2.1.0)</div>
+                <div class="lang-switch-info">English Manual (v2.1.1)</div>
                 
                 <!-- 1. Introduction -->
                 <section id="intro-en">
                     <h2>1. Introduction</h2>
-                    <p>Welcome to SplatStereo. This application leverages Apple's latest AI technology "SHARP" and Apple Silicon Native Metal rendering to let you generate, edit, and export high-definition 3D Gaussian Splatting (3DGS) scenes from a single static image.</p>
+                    <p>Welcome to SplatStereo. This application leverages Apple's cutting-edge "SHARP" model, the next-generation surface-aligned "InfiniSplat" architecture, and Apple Silicon Native Metal rendering to let you generate, edit, and export high-definition 3D Gaussian Splatting (3DGS) scenes from a single static image.</p>
                     <div class="highlight-box">
-                        <strong>■ SHARP Technology</strong>
-                        <p>Supports "SHARP," the cutting-edge CoreML model developed by Apple's research team. The AI model is not bundled with this application; it utilizes a "Bring Your Own Model" (BYOM) approach where users download the model themselves. It reconstructs rich 3D spaces from a single image in less than a second on standard Apple Silicon Macs.</p>
+                        <strong>■ SHARP & Next-Gen 3DGS Technology</strong>
+                        <p>Supports both Apple's ultra-fast CoreML model "SHARP" and the state-of-the-art crack-free model "InfiniSplat v1". AI models are not bundled with the application; it utilizes a "Bring Your Own Model" (BYOM) workflow where users download weights on demand. Switch seamlessly between "Fast Standard (SHARP)" and "High-Fidelity (InfiniSplat)" depending on your subject matter.</p>
+                    </div>
+                    <div class="highlight-box" style="margin-top: 15px; border-left: 4px solid #9b59b6;">
+                        <strong>■ Latest Version (v2.1.1) Update Highlights - Dual 3DGS Generation Engine (SHARP vs InfiniSplat)</strong>
+                        <p>・<strong>Next-Gen "InfiniSplat (High-Fidelity / Surface-Aligned)" Integrated</strong>: In addition to the fast standard SHARP model, SplatStereo now natively integrates "InfiniSplat v1" by ZJU3DV (SIGGRAPH Asia 2026), selectable with one click from the 3DGS generation sheet.<br>
+                        ・<strong>[Crucial Guide] Video & Motion (SHARP) vs Still Stereo Photo (InfiniSplat)</strong>:<br>
+                        &nbsp;&nbsp;🎬 <strong>For Video, Swing Animation & Landscapes: Choose 【⚡️ SHARP (Standard)】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;~1s inference. Predicts real-world metric space directly from the camera perspective. When the camera is in motion, minor silhouette artifacts are naturally smoothed out by human motion perception. Highly stable for wide open landscapes, horizons, and outdoor backgrounds without geometric distortion.<br>
+                        &nbsp;&nbsp;🖼️ <strong>For Still Stereo Photos, Portraits & Print: Choose 【💎 InfiniSplat (High-Fidelity)】</strong><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;~30-35s inference (Apple Silicon MPS accelerated). When inspecting still stereoscopic images (via 3D glasses, VR headsets, or lenticular print), viewers scrutinize frozen silhouettes in detail. The pixel grid cracks and spikes of SHARP cause binocular rivalry and visual fatigue. InfiniSplat uses surface-area-proportional sampling and an implicit neural field MLP to reconstruct continuous, figurine-smooth contours on human faces, hair, and clothing, delivering unmatched realism and tactile depth. (SHARP is recommended for wide open outdoor scenes).<br>
+                        ・<strong>Strict User-Initiated Download Behavior</strong>:<br>
+                        &nbsp;&nbsp;Due to its ~3.14 GB file size, <strong>InfiniSplat weights (infinisplat_rgb.ckpt) are downloaded strictly on demand when clicking the download button</strong>. The application never initiates background downloads without explicit user request.<br>
+                        ・<strong>Unified Model Storage & 100% Automatic Memory Reclamation</strong>:<br>
+                        &nbsp;&nbsp;Standardized storage within the unified directory (<code>~/Library/Application Support/SplatStereo/Models/</code>) alongside SHARP, LaMa, and DDColor. Runs as an isolated Python subprocess; <strong>upon completion, the process terminates and returns 100% of memory (10-12 GB RAM/VRAM) to the OS immediately</strong>, causing zero resident bloat in SplatStereo.<br>
+                        ・<strong>Telemetry & Management in UI & Settings</strong>: Real-time display of model filename, verified file size (~3.14 GB), storage path, "Reveal in Finder" button, manual folder picker, and download progress bar.</p>
                     </div>
                     <div class="highlight-box" style="margin-top: 15px;">
-                        <strong>■ Latest Version (v2.1.0) Update Highlights</strong>
+                        <strong>■ v2.1.0 Update Highlights</strong>
                         <p>・<strong>Automatic Stereo Window Alignment on Initial Load & Smart Display</strong>: Automatically detects and matches subject depth on loading .ply files. Eliminates excessive convergence / double imaging and instantly frames scenes within comfortable depth.<br>
                         ・<strong>Smart Scene Activation with Zero Pre-Sort Visual Glitches</strong>: Completely removed popup card overlays. Introduces a strict hardware sort guard (hasCompletedFirstSort) preventing unsorted buffer delivery until initial depth sorting at the exact camera viewpoint is 100% complete, ensuring scenes appear instantly with pristine visual clarity.<br>
                         ・<strong>Ergonomic Stereoscopic Safety Indicator</strong>: Real-time telemetry monitoring angular disparity (degrees) and vergence-accommodation conflict (diopters D) alongside a dynamic Percival comfort zone gauge (emerald green) and safety limiter.<br>

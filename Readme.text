@@ -1,3 +1,37 @@
+SplatStereo v2.1.1 リリースノート / Release Notes (2026.11.04)
+
+【v2.1.1 新機能・改善点】
+- 次世代モデル「InfiniSplat (高品位 / 表面整列)」の正式統合：
+  従来の高速標準モデル「SHARP」に加え、ZJU3DV（SIGGRAPH Asia 2026）による最新の表面整列 3DGS 生成モデル「InfiniSplat v1」を正式搭載。GUIの「3DGS生成」画面からワンクリックで切り替えて生成可能になりました。
+- 【最重要】動画向き（SHARP） vs 静止画ステレオ写真向き（InfiniSplat）の使い分けガイド：
+  ・🎬 動画・スイングアニメーション・屋外風景には【⚡️ SHARP（標準）】
+    処理時間約1秒。カメラ視点からの実寸距離を直接予測するメトリック空間出力。カメラが動く動画やスイングモーションでは微細な粗が動体視力で自然に馴染み、遠景や地平線・空があるシーンでも幾何学的破綻を起こさず安定した3D空間を構築します。
+  ・🖼️ 静止画ステレオ写真・室内ポートレート・印刷には【💎 InfiniSplat（高品位）】
+    処理時間約30〜35秒（Apple Silicon MPS対応）。3DメガネやVRゴーグル、レンチキュラー印刷などの静止画ステレオ写真では、動かない被写体の輪郭をじっくり見つめるため、SHARP特有の「輪郭のひび割れやトゲ」が両眼不一致の疲れを生みます。InfiniSplat は表面積比例サンプリングと陰関数MLPにより、人物の顔・髪・肩の境界を陶器やフィギュアのように滑らかな面として復元。静止画としての圧倒的な実在感と上質さを提供します。（※手前と遠景の距離差が極端に大きい屋外風景ではSHARP推奨）。
+- モデルの安全な運用・ダウンロード挙動（完全ユーザー主導）：
+  InfiniSplat のモデル重み（infinisplat_rgb.ckpt）は約 3.14 GB と大容量のため、「手動（ボタンクリック）」時のみダウンロードされます。アプリが勝手にバックグラウンドで大容量通信を行うことは一切ありません。
+- モデル保存先の一元化と完全なメモリ自動解放：
+  他のモデル（SHARP, LaMa, DDColor）と同じ共通ディレクトリ（~/Library/Application Support/SplatStereo/Models/）に保存・運用を統一。独立プロセス（Python）として隔離実行されるため、推論完了と同時にプロセスが終了し、使用した全メモリ（RAM/VRAM 約10〜12GB）は即座に OS へ 100% 自動返却されます。アプリ本体のメモリを一切圧迫しません。
+- 生成画面 & 環境設定画面でのモデル明示：
+  モデルファイル名・実サイズ（3.14 GB）、保存場所パス、「Finderで表示」ボタン、手動フォルダ選択ボタン、ダウンロード進捗バーを完備。
+
+[v2.1.1 New Features & Improvements]
+- Dual 3DGS Generation Engine (SHARP & InfiniSplat Integrated):
+  In addition to the fast standard SHARP model, SplatStereo now natively integrates "InfiniSplat v1" by ZJU3DV (SIGGRAPH Asia 2026), selectable with one click from the 3DGS generation sheet.
+- [Crucial Guide] Video & Motion (SHARP) vs Still Stereo Photo (InfiniSplat):
+  - 🎬 For Video, Swing Animation & Landscapes: Choose 【⚡️ SHARP (Standard)】
+    ~1s inference. Predicts real-world metric space directly from the camera perspective. When the camera is in motion, minor silhouette artifacts are naturally smoothed out by human motion perception. Highly stable for wide open landscapes, horizons, and outdoor backgrounds without geometric distortion.
+  - 🖼️ For Still Stereo Photos, Portraits & Print: Choose 【💎 InfiniSplat (High-Fidelity)】
+    ~30-35s inference (Apple Silicon MPS accelerated). When inspecting still stereoscopic images (via 3D glasses, VR headsets, or lenticular print), viewers scrutinize frozen silhouettes in detail. The pixel grid cracks and spikes of SHARP cause binocular rivalry and visual fatigue. InfiniSplat uses surface-area-proportional sampling and an implicit neural field MLP to reconstruct continuous, figurine-smooth contours on human faces, hair, and clothing, delivering unmatched realism and tactile depth. (SHARP is recommended for wide open outdoor scenes).
+- Strict User-Initiated Download Behavior:
+  Due to its ~3.14 GB file size, InfiniSplat weights (infinisplat_rgb.ckpt) are downloaded strictly on demand when clicking the download button. The application never initiates background downloads without explicit user request.
+- Unified Model Storage & 100% Automatic Memory Reclamation:
+  Standardized storage within the unified directory (~/Library/Application Support/SplatStereo/Models/) alongside SHARP, LaMa, and DDColor. Runs as an isolated Python subprocess; upon completion, the process terminates and returns 100% of memory (10-12 GB RAM/VRAM) to the OS immediately, causing zero resident bloat in SplatStereo.
+- Telemetry & Management in UI & Settings:
+  Real-time display of model filename, verified file size (~3.14 GB), storage path, "Reveal in Finder" button, manual folder picker, and download progress bar.
+
+--------------------------------------------------
+
 SplatStereo v2.1.0 リリースノート / Release Notes (2026.11.04)
 
 【v2.1.0 新機能・改善点】
