@@ -23,6 +23,7 @@
 		B10000022A00000100000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000022A00000100000001 /* ContentView.swift */; };
 		B10000032A00000100000001 /* SHARPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000032A00000100000001 /* SHARPApp.swift */; };
 		B10000042A00000100000001 /* SHARPModelRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000042A00000100000001 /* SHARPModelRunner.swift */; };
+		B10000042A00000100000099 /* InfiniSplatRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000042A00000100000099 /* InfiniSplatRunner.swift */; };
 		B10000052A00000100000001 /* WebViewPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000052A00000100000001 /* WebViewPreview.swift */; };
 		B10000062A00000100000001 /* VideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000082A00000100000001 /* VideoExporter.swift */; };
 		B10000072A00000100000001 /* VideoExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000092A00000100000001 /* VideoExportSheet.swift */; };
@@ -132,6 +133,7 @@
 		F10000022A00000100000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F10000032A00000100000001 /* SHARPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SHARPApp.swift; sourceTree = "<group>"; };
 		F10000042A00000100000001 /* SHARPModelRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SHARPModelRunner.swift; sourceTree = "<group>"; };
+		F10000042A00000100000099 /* InfiniSplatRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfiniSplatRunner.swift; sourceTree = "<group>"; };
 		F10000052A00000100000001 /* WebViewPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewPreview.swift; sourceTree = "<group>"; };
 		F10000072A00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000082A00000100000001 /* VideoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExporter.swift; sourceTree = "<group>"; };
@@ -289,6 +291,7 @@
 				F10000022A00000100000001 /* ContentView.swift */,
 				F10000012A00000100000001 /* AppSettings.swift */,
 				F10000042A00000100000001 /* SHARPModelRunner.swift */,
+				F10000042A00000100000099 /* InfiniSplatRunner.swift */,
 				F10000102A00000100000001 /* OutpaintRunner.swift */,
 				F10000112A00000100000001 /* EmbeddingGemmaService.swift */,
 				F10000122A00000100000001 /* CoreMLSDInpaintRunner.swift */,
@@ -475,6 +478,7 @@
 				1E66986D2F87B1BC005944B1 /* BatchProcessor.swift in Sources */,
 				B10000012A00000100000001 /* AppSettings.swift in Sources */,
 				B10000042A00000100000001 /* SHARPModelRunner.swift in Sources */,
+				B10000042A00000100000099 /* InfiniSplatRunner.swift in Sources */,
 				B10000102A00000100000001 /* OutpaintRunner.swift in Sources */,
 				B10000112A00000100000001 /* EmbeddingGemmaService.swift in Sources */,
 				B10000122A00000100000001 /* CoreMLSDInpaintRunner.swift in Sources */,
@@ -517,7 +521,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.1.0;
+				CURRENT_PROJECT_VERSION = 2.1.1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -527,7 +531,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -543,7 +547,7 @@
 				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.1.0;
+				CURRENT_PROJECT_VERSION = 2.1.1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
@@ -553,7 +557,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -701,7 +705,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.1.0;
+				CURRENT_PROJECT_VERSION = 2.1.1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -711,7 +715,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -731,7 +735,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.1.0;
+				CURRENT_PROJECT_VERSION = 2.1.1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -741,7 +745,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
 				PRODUCT_NAME = SplatStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";

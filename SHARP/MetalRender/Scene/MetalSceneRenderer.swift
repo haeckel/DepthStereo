@@ -1411,7 +1411,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             let depthDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: depthFormat,
                                                                            width: width, height: height,
                                                                            mipmapped: false)
-            depthDescriptor.usage = [.renderTarget]
+            depthDescriptor.usage = [.renderTarget, .shaderRead]
             depthDescriptor.storageMode = .private
             leftEyeDepthTexture = device.makeTexture(descriptor: depthDescriptor)
             rightEyeDepthTexture = device.makeTexture(descriptor: depthDescriptor)
@@ -2073,6 +2073,127 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let colorImg = gradedTex.makeNSImage() ?? leftTex.makeNSImage()
         let depthImg = rightTex.makeNSImage()
         return (colorImg, depthImg)
+    }
+
+    // MARK: - Point-and-Click Pivot (Click Depth Eyedropper)
+
+    /// クリックされたビュー座標 (viewPoint) における被写体深度をサンプリングし、
+    /// その被写体を回転軸とするための最適なスイング支点 (swingPivot: -1.0 ... 1.0) を算出
+    public func samplePivotAt(viewPoint: CGPoint, viewSize: CGSize) -> Float? {
+        guard let pos = customCameraPosition, let tgt = customCameraTarget else { return nil }
+        guard let depthTex = leftEyeDepthTexture else { return nil }
+        guard viewSize.width > 0 && viewSize.height > 0 else { return nil }
+
+        let texW = depthTex.width
+        let texH = depthTex.height
+        guard texW > 0, texH > 0 else { return nil }
+
+        // 表示モードに応じた正規化座標の計算
+        let normX: Float
+        let normY: Float = Float((viewSize.height - viewPoint.y) / viewSize.height) // Cocoa下原点からMetal上原点へ反転
+
+        if displayMode == .sbs {
+            let halfW = viewSize.width * 0.5
+            if viewPoint.x < halfW {
+                // 左目側
+                normX = Float(viewPoint.x / halfW)
+            } else {
+                // 右目側
+                normX = Float((viewPoint.x - halfW) / halfW)
+            }
+        } else {
+            normX = Float(viewPoint.x / viewSize.width)
+        }
+
+        guard normX >= 0.0 && normX <= 1.0 && normY >= 0.0 && normY <= 1.0 else { return nil }
+
+        let targetPixelX = max(0, min(texW - 1, Int(normX * Float(texW))))
+        let targetPixelY = max(0, min(texH - 1, Int(normY * Float(texH))))
+
+        // クリック位置を中心に 5x5 近傍（sampleRadius = 2）の深度をまとめて GPU から shared buffer へ転送
+        let sampleRadius = 2
+        let sampleSize = sampleRadius * 2 + 1
+        let originX = max(0, min(texW - sampleSize, targetPixelX - sampleRadius))
+        let originY = max(0, min(texH - sampleSize, targetPixelY - sampleRadius))
+        let bytesPerRow = sampleSize * MemoryLayout<Float>.size
+        let totalBytes = bytesPerRow * sampleSize
+
+        guard let sharedBuffer = device.makeBuffer(length: totalBytes, options: .storageModeShared),
+              let cmdBuf = commandQueue.makeCommandBuffer(),
+              let blitEnc = cmdBuf.makeBlitCommandEncoder() else {
+            return nil
+        }
+
+        blitEnc.copy(from: depthTex,
+                     sourceSlice: 0,
+                     sourceLevel: 0,
+                     sourceOrigin: MTLOrigin(x: originX, y: originY, z: 0),
+                     sourceSize: MTLSize(width: sampleSize, height: sampleSize, depth: 1),
+                     to: sharedBuffer,
+                     destinationOffset: 0,
+                     destinationBytesPerRow: bytesPerRow,
+                     destinationBytesPerImage: totalBytes)
+        blitEnc.endEncoding()
+        cmdBuf.commit()
+        cmdBuf.waitUntilCompleted()
+
+        let rawFloats = sharedBuffer.contents().bindMemory(to: Float.self, capacity: sampleSize * sampleSize)
+
+        // 中心ピクセルを優先しつつ、有効な深度（> 0.0001 かつ < 0.9999）を探す
+        let centerIdx = sampleRadius * sampleSize + sampleRadius
+        let centerZ = rawFloats[centerIdx]
+        var selectedZ: Float? = nil
+
+        if centerZ > 0.0001 && centerZ < 0.9999 {
+            selectedZ = centerZ
+        } else {
+            // 中心が虚空（背景や微細な隙間）の場合、近傍から中心に近い有効深度を探索
+            var bestDistSq: Float = .infinity
+            for ry in 0..<sampleSize {
+                for rx in 0..<sampleSize {
+                    let val = rawFloats[ry * sampleSize + rx]
+                    if val > 0.0001 && val < 0.9999 {
+                        let dx = Float(rx - sampleRadius)
+                        let dy = Float(ry - sampleRadius)
+                        let distSq = dx * dx + dy * dy
+                        if distSq < bestDistSq {
+                            bestDistSq = distSq
+                            selectedZ = val
+                        }
+                    }
+                }
+            }
+        }
+
+        guard let validZ = selectedZ else { return nil }
+
+        // Metal 深度プロジェクション逆算式:
+        // zNDC ∈ [0, 1]
+        // distanceToCamera = (nearZ * farZ) / (farZ - zNDC * (farZ - nearZ))
+        let nearZ: Float = 0.1
+        let farZ: Float = MetalSceneConstants.farZ
+        let denom = farZ - validZ * (farZ - nearZ)
+        guard denom > 0.00001 else { return nil }
+        let distanceToCamera = (nearZ * farZ) / denom
+
+        // ターゲット距離からの前後オフセット
+        let camDist = simd_distance(pos, tgt)
+        let deltaDist = distanceToCamera - camDist
+
+        // スイングピボット幾何学逆関数 (Inverse Mapping)
+        let s: Float
+        if deltaDist < 0.0 {
+            // 手前側: deltaDist = s * 0.8 * camDist (s < 0)
+            let rawS = deltaDist / (0.8 * max(0.1, camDist))
+            s = max(-1.0, min(0.0, rawS))
+        } else {
+            // 奥側: deltaDist = pow(s, 1.5) * camDist * 20.0 (s >= 0)
+            let ratio = deltaDist / (20.0 * max(0.1, camDist))
+            let rawS = powf(max(0.0, ratio), 1.0 / 1.5)
+            s = max(0.0, min(1.0, rawS))
+        }
+
+        return roundf(s * 100.0) / 100.0
     }
 }
 

@@ -80,7 +80,21 @@ private class CustomScrollableMTKView: MTKView {
     var onScrollWheel: ((NSEvent) -> Void)?
     var onArrowKeyPan: ((Float, Float) -> Void)?
     var onURLDropped: ((URL) -> Void)?
+    var onMouseDown: ((NSEvent) -> Bool)?
     var isTimelineVisible: Bool = false
+    var isEyedropperActive: Bool = false {
+        didSet {
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+
+    override func resetCursorRects() {
+        if isEyedropperActive {
+            addCursorRect(bounds, cursor: .crosshair)
+        } else {
+            super.resetCursorRects()
+        }
+    }
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -96,6 +110,9 @@ private class CustomScrollableMTKView: MTKView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        if let onMouseDown, onMouseDown(event) {
+            return
+        }
         super.mouseDown(with: event)
     }
 
@@ -216,6 +233,7 @@ struct MetalSceneView: NSViewRepresentable {
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
+    var isPivotEyedropperActive: Bool = false
     @Binding var autoSaveEnabled: Bool
     @Binding var isAutoCapturingInitialKeyframe: Bool
     @Binding var isInteracting: Bool
@@ -225,6 +243,7 @@ struct MetalSceneView: NSViewRepresentable {
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
     var onPlaybackFinished: (() -> Void)?
+    var onPivotSampled: ((Double, CGPoint) -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
@@ -294,13 +313,15 @@ struct MetalSceneView: NSViewRepresentable {
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
+         isPivotEyedropperActive: Bool = false,
          isAutoCapturingInitialKeyframe: Binding<Bool> = .constant(false),
          isInteracting: Binding<Bool> = .constant(false),
          onFPSUpdate: ((Int) -> Void)? = nil,
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
          onAutoSaveTriggered: (() -> Void)? = nil,
-         onPlaybackFinished: (() -> Void)? = nil) {
+         onPlaybackFinished: (() -> Void)? = nil,
+         onPivotSampled: ((Double, CGPoint) -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self._focus = focus
@@ -371,11 +392,13 @@ struct MetalSceneView: NSViewRepresentable {
         self.isLoopSequence = isLoopSequence
         self.totalSequenceDuration = totalSequenceDuration
         self.exportRepeats = exportRepeats
+        self.isPivotEyedropperActive = isPivotEyedropperActive
         self.onFPSUpdate = onFPSUpdate
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
         self.onAutoSaveTriggered = onAutoSaveTriggered
         self.onPlaybackFinished = onPlaybackFinished
+        self.onPivotSampled = onPivotSampled
     }
 
     @MainActor
@@ -960,12 +983,33 @@ struct MetalSceneView: NSViewRepresentable {
             onURLDropped?(url)
         }
 
+        metalKitView.onMouseDown = { [weak coordinator] event in
+            guard let coord = coordinator, let parent = coord.parent, let renderer = coord.renderer else { return false }
+            let modifiers = event.modifierFlags
+            if parent.isPivotEyedropperActive || modifiers.contains(.option) {
+                let mtkView = renderer.metalKitView
+                let locInView = mtkView.convert(event.locationInWindow, from: nil)
+                let viewSize = mtkView.bounds.size
+                if let sampledPivot = renderer.samplePivotAt(viewPoint: locInView, viewSize: viewSize) {
+                    let swiftUILoc = CGPoint(x: locInView.x, y: viewSize.height - locInView.y)
+                    DispatchQueue.main.async { [weak coordinator] in
+                        coordinator?.parent?.onPivotSampled?(Double(sampledPivot), swiftUILoc)
+                    }
+                    return true
+                }
+            }
+            return false
+        }
+
         return metalKitView
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
         if let customView = view as? CustomScrollableMTKView {
             customView.isTimelineVisible = isTimelineVisible
+            if customView.isEyedropperActive != isPivotEyedropperActive {
+                customView.isEyedropperActive = isPivotEyedropperActive
+            }
         }
         context.coordinator.parent = self
         guard let renderer = context.coordinator.renderer else { return }
@@ -1095,7 +1139,7 @@ struct MetalSceneView: NSViewRepresentable {
         // Handle match subject distance signal
         if matchSubjectSignal > context.coordinator.lastMatchSubjectSignal {
             context.coordinator.lastMatchSubjectSignal = matchSubjectSignal
-            let (zNear, zBack, _) = renderer.analyzeSceneDepthSpan(customPopOutRatio: 0.0) ?? (1.5, 2.5, 1.5)
+            let (zNear, _, _) = renderer.analyzeSceneDepthSpan(customPopOutRatio: 0.0) ?? (1.5, 2.5, 1.5)
             let newConv = Double(zNear)
             context.coordinator.lastRigConvergenceDistance = newConv
             renderer.rigConvergenceDistance = Float(newConv)
@@ -1525,14 +1569,20 @@ struct MetalSceneContainerView: View {
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
+    @Binding var isPivotEyedropperActive: Bool
     @Binding var autoSaveEnabled: Bool
     @Binding var isAutoCapturingInitialKeyframe: Bool
     @Binding var isInteracting: Bool
+
+    @State private var rippleLocation: CGPoint? = nil
+    @State private var rippleScale: CGFloat = 0.2
+    @State private var rippleOpacity: Double = 0.0
 
     var onBookmarkCaptured: ((Bookmark) -> Void)?
     var onURLDropped: ((URL) -> Void)?
     var onAutoSaveTriggered: (() -> Void)?
     var onPlaybackFinished: (() -> Void)?
+    var onPivotSampled: ((Double, CGPoint) -> Void)?
 
     init(modelURL: URL?,
          stereoMode: Int,
@@ -1601,12 +1651,14 @@ struct MetalSceneContainerView: View {
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
+         isPivotEyedropperActive: Binding<Bool> = .constant(false),
          isAutoCapturingInitialKeyframe: Binding<Bool> = .constant(false),
          isInteracting: Binding<Bool> = .constant(false),
          onBookmarkCaptured: ((Bookmark) -> Void)? = nil,
          onURLDropped: ((URL) -> Void)? = nil,
          onAutoSaveTriggered: (() -> Void)? = nil,
-         onPlaybackFinished: (() -> Void)? = nil) {
+         onPlaybackFinished: (() -> Void)? = nil,
+         onPivotSampled: ((Double, CGPoint) -> Void)? = nil) {
         self.modelURL = modelURL
         self.stereoMode = stereoMode
         self._focus = focus
@@ -1676,10 +1728,12 @@ struct MetalSceneContainerView: View {
         self.isLoopSequence = isLoopSequence
         self.totalSequenceDuration = totalSequenceDuration
         self.exportRepeats = exportRepeats
+        self._isPivotEyedropperActive = isPivotEyedropperActive
         self.onBookmarkCaptured = onBookmarkCaptured
         self.onURLDropped = onURLDropped
         self.onAutoSaveTriggered = onAutoSaveTriggered
         self.onPlaybackFinished = onPlaybackFinished
+        self.onPivotSampled = onPivotSampled
     }
 
     public var body: some View {
@@ -1752,6 +1806,7 @@ struct MetalSceneContainerView: View {
                 isLoopSequence: isLoopSequence,
                 totalSequenceDuration: totalSequenceDuration,
                 exportRepeats: exportRepeats,
+                isPivotEyedropperActive: isPivotEyedropperActive,
                 isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
                 isInteracting: $isInteracting,
                 onFPSUpdate: { fps in
@@ -1760,8 +1815,41 @@ struct MetalSceneContainerView: View {
                 onBookmarkCaptured: onBookmarkCaptured,
                 onURLDropped: onURLDropped,
                 onAutoSaveTriggered: onAutoSaveTriggered,
-                onPlaybackFinished: onPlaybackFinished
+                onPlaybackFinished: onPlaybackFinished,
+                onPivotSampled: { sampledPivot, loc in
+                    rippleLocation = loc
+                    rippleScale = 0.2
+                    rippleOpacity = 1.0
+                    withAnimation(.easeOut(duration: 0.55)) {
+                        rippleScale = 1.6
+                        rippleOpacity = 0.0
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        if rippleOpacity == 0.0 {
+                            rippleLocation = nil
+                        }
+                    }
+                    onPivotSampled?(sampledPivot, loc)
+                }
             )
+
+            // クリック深度スポイトの波紋エフェクト (Ripple Effect)
+            if let loc = rippleLocation {
+                ZStack {
+                    Circle()
+                        .stroke(Color.brightPurple, lineWidth: 2.5)
+                        .frame(width: 44, height: 44)
+                        .scaleEffect(rippleScale)
+                        .opacity(rippleOpacity)
+                    
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 8, height: 8)
+                        .opacity(rippleOpacity)
+                }
+                .position(loc)
+                .allowsHitTesting(false)
+            }
 
             if showFPS {
                 Text("FPS: \(currentFPS)")

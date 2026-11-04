@@ -946,6 +946,118 @@ struct AppSettingsView: View {
                         }
                         .padding(14)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.04)))
+                        
+                        Divider()
+                            .padding(.vertical, 4)
+                        
+                        // MARK: - InfiniSplat Section
+                        let infiniRunner = InfiniSplatRunner.shared
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "sparkles")
+                                    .font(.title2)
+                                    .foregroundColor(.purple)
+                                    .frame(width: 32)
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("settings_infinisplat_title")
+                                        .font(.headline)
+                                    
+                                    Text(infiniRunner.isEnvironmentReady ? "settings_infinisplat_status_ready" : "settings_infinisplat_status_not_ready")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(infiniRunner.isEnvironmentReady ? .palestineGreen : .orange)
+                                }
+                            }
+                            
+                            Text("settings_infinisplat_desc")
+                                .font(.system(.subheadline, design: .rounded))
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            
+                            // InfiniSplat Model File Info
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label("model_path", systemImage: "folder.fill")
+                                    .font(.system(.subheadline, design: .rounded).bold())
+                                
+                                HStack(spacing: 12) {
+                                    HStack {
+                                        Image(systemName: "internaldrive.fill")
+                                            .foregroundColor(.purple.opacity(0.8))
+                                        
+                                        if let ckpt = infiniRunner.checkpointURL {
+                                            let sizeStr = infiniRunner.checkpointFileSizeString.map { " (\($0))" } ?? ""
+                                            Text("\(ckpt.lastPathComponent)\(sizeStr)")
+                                                .lineLimit(1)
+                                                .truncationMode(.middle)
+                                                .font(.system(.subheadline, design: .monospaced))
+                                                .foregroundColor(.purple)
+                                                .fontWeight(.medium)
+                                        } else {
+                                            Text("not_selected")
+                                                .font(.system(.subheadline, design: .rounded))
+                                                .foregroundColor(.secondary)
+                                        }
+                                        
+                                        Spacer()
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 38)
+                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.05), lineWidth: 1))
+                                    
+                                    Button(action: { infiniRunner.selectCustomDirectory() }) {
+                                        Text("select_button")
+                                            .font(.system(.subheadline, design: .rounded).bold())
+                                            .padding(.horizontal, 12)
+                                            .frame(height: 38)
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                                
+                                if infiniRunner.checkpointURL != nil {
+                                    Button(action: {
+                                        infiniRunner.revealInFinder()
+                                    }) {
+                                        Label("reveal_in_finder", systemImage: "magnifyingglass")
+                                            .font(.system(.subheadline, design: .rounded))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .foregroundColor(.blue)
+                                    .padding(.leading, 4)
+                                } else {
+                                    if infiniRunner.isDownloadingModel {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ProgressView(value: infiniRunner.downloadProgress)
+                                                .progressViewStyle(.linear)
+                                                .tint(.purple)
+                                            Text(infiniRunner.downloadStatusMessage)
+                                                .font(.system(.caption, design: .rounded))
+                                                .foregroundColor(.secondary)
+                                        }
+                                        .padding(.top, 4)
+                                    } else {
+                                        Button(action: {
+                                            Task {
+                                                try? await infiniRunner.downloadCheckpoint()
+                                            }
+                                        }) {
+                                            Label("btn_infinisplat_download", systemImage: "arrow.down.circle")
+                                                .font(.system(.subheadline, design: .rounded).bold())
+                                                .frame(maxWidth: .infinity)
+                                                .frame(height: 36)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.purple)
+                                        .padding(.top, 4)
+                                    }
+                                }
+                            }
+                            .padding(14)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
+                        }
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.purple.opacity(0.03)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.purple.opacity(0.12), lineWidth: 1))
                     }
                     .padding(20)
                     .padding(.bottom, 24)
@@ -1117,12 +1229,12 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 2.1.0 (2.1.0)")
+                    Text("Version 2.1.1 (2.1.1)")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
                     
-                    Text("Apple Silicon Native | Powered by SHARP")
+                    Text("Apple Silicon Native | Dual 3DGS Engine (SHARP & InfiniSplat)")
                         .font(.system(.caption, design: .rounded))
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)

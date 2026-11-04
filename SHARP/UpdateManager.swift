@@ -2,14 +2,23 @@ import SwiftUI
 import Combine
 import os
 
-/// アプリケーションのアップデートチェックと情報管理を行うシングルトンクラス
-class UpdateManager: ObservableObject {
+/// アプリケーションのアップデートチェックと情報管理、およびアプリ内ダウンロードを行うシングルトンクラス
+class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     static let shared = UpdateManager()
     
     @Published var isChecking = false
     @Published var updateAvailable = false
     @Published var latestMetadata: UpdateMetadata?
     @Published var errorMessage: String?
+    
+    // アプリ内ダウンロード進行管理用
+    @Published var isDownloading = false
+    @Published var downloadProgress: Double = 0.0
+    @Published var downloadBytesString: String = ""
+    @Published var downloadStatusText: String = ""
+    
+    private var downloadTask: URLSessionDownloadTask?
+    private var downloadSession: URLSession?
     
     private var cancellables = Set<AnyCancellable>()
     private let logger = Logger(subsystem: "jp.p-media.SplatStereo", category: "UpdateManager")
@@ -33,7 +42,9 @@ class UpdateManager: ObservableObject {
         }
     }
     
-    private init() {}
+    private override init() {
+        super.init()
+    }
     
     /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.0.0 をフォールバック)
     var currentVersion: String {
@@ -133,6 +144,121 @@ class UpdateManager: ObservableObject {
         UserDefaults.standard.set(version, forKey: "SplatStereo_SkippedVersion")
         self.updateAvailable = false
     }
+    
+    // MARK: - アプリ内ダウンロード機能
+    
+    /// アプリ内でDMGインストーラの直接ダウンロードを開始する
+    func startDownload() {
+        guard !isDownloading else { return }
+        guard let urlStr = latestMetadata?.downloadUrl, let url = URL(string: urlStr) else {
+            logger.error("startDownload: Invalid download URL.")
+            errorMessage = "Invalid download URL"
+            return
+        }
+        
+        isDownloading = true
+        downloadProgress = 0.0
+        downloadBytesString = ""
+        downloadStatusText = String(localized: "update_downloading")
+        errorMessage = nil
+        
+        let config = URLSessionConfiguration.default
+        let session = URLSession(configuration: config, delegate: self, delegateQueue: OperationQueue.main)
+        self.downloadSession = session
+        
+        let task = session.downloadTask(with: url)
+        self.downloadTask = task
+        task.resume()
+        logger.info("startDownload: Started downloading from \(urlStr)")
+    }
+    
+    /// ダウンロード処理をキャンセルする
+    func cancelDownload() {
+        logger.info("cancelDownload: User cancelled download.")
+        downloadTask?.cancel()
+        downloadTask = nil
+        downloadSession?.invalidateAndCancel()
+        downloadSession = nil
+        isDownloading = false
+        downloadProgress = 0.0
+        downloadBytesString = ""
+        downloadStatusText = ""
+    }
+    
+    // MARK: - URLSessionDownloadDelegate
+    
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        DispatchQueue.main.async {
+            if totalBytesExpectedToWrite > 0 {
+                self.downloadProgress = min(1.0, max(0.0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+                let writtenMB = Double(totalBytesWritten) / (1024.0 * 1024.0)
+                let totalMB = Double(totalBytesExpectedToWrite) / (1024.0 * 1024.0)
+                self.downloadBytesString = String(format: "%.1f MB / %.1f MB", writtenMB, totalMB)
+            } else {
+                let writtenMB = Double(totalBytesWritten) / (1024.0 * 1024.0)
+                self.downloadBytesString = String(format: "%.1f MB", writtenMB)
+            }
+        }
+    }
+    
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        logger.info("didFinishDownloadingTo: Temporary download file at \(location.path)")
+        
+        guard let downloadsDir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+            DispatchQueue.main.async {
+                self.isDownloading = false
+                self.errorMessage = "Could not locate Downloads directory."
+            }
+            return
+        }
+        
+        let fileName = downloadTask.originalRequest?.url?.lastPathComponent ?? "SplatStereo.dmg"
+        let destinationURL = downloadsDir.appendingPathComponent(fileName)
+        
+        do {
+            if FileManager.default.fileExists(atPath: destinationURL.path) {
+                try FileManager.default.removeItem(at: destinationURL)
+            }
+            try FileManager.default.moveItem(at: location, to: destinationURL)
+            logger.info("Moved downloaded file to: \(destinationURL.path)")
+        } catch {
+            logger.error("Failed to move downloaded file: \(error.localizedDescription)")
+            DispatchQueue.main.async {
+                self.isDownloading = false
+                self.errorMessage = error.localizedDescription
+            }
+            return
+        }
+        
+        DispatchQueue.main.async {
+            self.downloadProgress = 1.0
+            self.downloadStatusText = String(localized: "update_opening_installer")
+            
+            // DMG ファイルをマウントして開く
+            self.logger.info("Opening downloaded DMG: \(destinationURL.path)")
+            NSWorkspace.shared.open(destinationURL)
+            
+            // FinderでDMGウィンドウが開き、フォーカスが移動する時間を確保してから安全にアプリを終了
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                NSApplication.shared.terminate(nil)
+            }
+        }
+    }
+    
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error = error {
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+                // ユーザーによる意図的なキャンセル
+                return
+            }
+            logger.error("urlSession didCompleteWithError: \(error.localizedDescription)")
+            DispatchQueue.main.async {
+                self.isDownloading = false
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
 }
 
 /// アップデート情報を表示するシートUI（美麗なパレスチナ国旗グラデーションおよびダークモード対応）
@@ -223,79 +349,142 @@ struct UpdateNotificationSheet: View {
             
             // アクションボタン（パレスチナ国旗カラー＆マイクロインタラクション）
             VStack(spacing: 10) {
-                // 今すぐダウンロード（パレスチナ・グリーン）
-                Button(action: {
-                    if let urlStr = manager.latestMetadata?.downloadUrl, let url = URL(string: urlStr) {
-                        NSWorkspace.shared.open(url)
+                if manager.isDownloading {
+                    // アプリ内ダウンロード進行中表示（プログレスバー＆キャンセル）
+                    VStack(spacing: 8) {
+                        HStack {
+                            Text(manager.downloadStatusText.isEmpty ? String(localized: "update_downloading") : manager.downloadStatusText)
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                            Spacer()
+                            Text("\(Int(manager.downloadProgress * 100))%")
+                                .font(.system(.subheadline, design: .monospaced))
+                                .fontWeight(.bold)
+                                .foregroundColor(.palestineGreen)
+                        }
+                        
+                        // カスタムプログレスバー
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(Color.white.opacity(0.12))
+                                    .frame(height: 10)
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(LinearGradient(
+                                        colors: [.palestineGreen, Color(red: 0.3, green: 0.85, blue: 0.5)],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(width: max(0, min(geo.size.width * CGFloat(manager.downloadProgress), geo.size.width)), height: 10)
+                                    .animation(.linear(duration: 0.1), value: manager.downloadProgress)
+                            }
+                        }
+                        .frame(height: 10)
+                        
+                        HStack {
+                            if !manager.downloadBytesString.isEmpty {
+                                Text(manager.downloadBytesString)
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(.white.opacity(0.6))
+                            }
+                            Spacer()
+                            Button(action: {
+                                manager.cancelDownload()
+                            }) {
+                                Text(String(localized: "update_cancel"))
+                                    .font(.system(.caption, design: .rounded))
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.palestineRed.opacity(0.9))
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    dismiss()
-                }) {
-                    HStack {
-                        Spacer()
-                        Image(systemName: "arrow.down.to.line.circle.fill")
-                            .font(.headline)
-                        Text(String(localized: "update_btn_install"))
-                            .font(.system(.headline, design: .rounded))
-                            .fontWeight(.bold)
-                        Spacer()
-                    }
-                    .foregroundColor(.white)
-                    .frame(height: 40)
-                    .background(
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.05)))
+                    .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(isHoveringInstall ? Color.palestineGreen.opacity(0.85) : Color.palestineGreen)
-                            .shadow(color: Color.palestineGreen.opacity(0.3), radius: isHoveringInstall ? 8 : 4, x: 0, y: 2)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
                     )
-                    .scaleEffect(isHoveringInstall ? 1.01 : 1.0)
-                    .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringInstall)
-                }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    isHoveringInstall = hovering
-                }
-                
-                HStack(spacing: 12) {
-                    // 後で（セカンダリ・ダークグレー）
+                } else {
+                    // 今すぐダウンロード（パレスチナ・グリーン）
                     Button(action: {
-                        dismiss()
+                        manager.startDownload()
                     }) {
-                        Text(String(localized: "update_btn_later"))
-                            .font(.system(.subheadline, design: .rounded))
-                            .fontWeight(.medium)
-                            .foregroundColor(.white.opacity(0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(isHoveringLater ? Color.white.opacity(0.1) : Color.white.opacity(0.06))
-                            )
+                        HStack {
+                            Spacer()
+                            Image(systemName: "arrow.down.to.line.circle.fill")
+                                .font(.headline)
+                            Text(String(localized: "update_btn_install"))
+                                .font(.system(.headline, design: .rounded))
+                                .fontWeight(.bold)
+                            Spacer()
+                        }
+                        .foregroundColor(.white)
+                        .frame(height: 40)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(isHoveringInstall ? Color.palestineGreen.opacity(0.85) : Color.palestineGreen)
+                                .shadow(color: Color.palestineGreen.opacity(0.3), radius: isHoveringInstall ? 8 : 4, x: 0, y: 2)
+                        )
+                        .scaleEffect(isHoveringInstall ? 1.01 : 1.0)
+                        .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringInstall)
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering in
-                        isHoveringLater = hovering
+                        isHoveringInstall = hovering
                     }
                     
-                    // 今回は無視（警告・パレスチナレッド）
-                    Button(action: {
-                        if let meta = manager.latestMetadata {
-                            manager.skipVersion(meta.latestVersion)
-                        }
-                        dismiss()
-                    }) {
-                        Text(String(localized: "update_btn_skip"))
-                            .font(.system(.subheadline, design: .rounded))
-                            .fontWeight(.medium)
-                            .foregroundColor(.palestineRed.opacity(isHoveringSkip ? 1.0 : 0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(isHoveringSkip ? Color.palestineRed.opacity(0.12) : Color.white.opacity(0.06))
-                            )
+                    if let err = manager.errorMessage {
+                        Text(err)
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(.palestineRed)
+                            .lineLimit(2)
                     }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        isHoveringSkip = hovering
+                    
+                    HStack(spacing: 12) {
+                        // 後で（セカンダリ・ダークグレー）
+                        Button(action: {
+                            dismiss()
+                        }) {
+                            Text(String(localized: "update_btn_later"))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.medium)
+                                .foregroundColor(.white.opacity(0.8))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 36)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(isHoveringLater ? Color.white.opacity(0.1) : Color.white.opacity(0.06))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            isHoveringLater = hovering
+                        }
+                        
+                        // 今回は無視（警告・パレスチナレッド）
+                        Button(action: {
+                            if let meta = manager.latestMetadata {
+                                manager.skipVersion(meta.latestVersion)
+                            }
+                            dismiss()
+                        }) {
+                            Text(String(localized: "update_btn_skip"))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.medium)
+                                .foregroundColor(.palestineRed.opacity(isHoveringSkip ? 1.0 : 0.8))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 36)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(isHoveringSkip ? Color.palestineRed.opacity(0.12) : Color.white.opacity(0.06))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            isHoveringSkip = hovering
+                        }
                     }
                 }
             }

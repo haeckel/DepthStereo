@@ -1,16 +1,28 @@
 # SplatStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.1.0-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-2.1.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
 
 **MotionSplat (SplatStereo)** is a professional macOS application for generating, visualizing, and animating **3D Gaussian Splatting (3DGS)** environments from a single static image. 
 
-By leveraging Apple's cutting-edge **SHARP** technology and a completely native **Apple Silicon Metal** graphics engine, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
+By leveraging Apple's cutting-edge **SHARP** technology, the state-of-the-art **InfiniSplat** surface-aligned architecture, and a completely native **Apple Silicon Metal** graphics engine, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
 
 ---
 
 ## 🚀 Key Features
+
+### 💎 Dual 3DGS Generation Engine: SHARP vs InfiniSplat (v2.1.1)
+- **Native Dual Engine Integration**: One-click switching between **⚡️ SHARP (Standard / Fast)** and **💎 InfiniSplat (High-Fidelity / Surface-Aligned)** directly within the 3DGS generation interface.
+- **Engine Selection & Trade-Off Matrix**:
+  - **⚡️ SHARP (Standard)**: Reconstructs 3DGS scenes in ~1 second via CoreML in true metric space. Ideal for outdoor landscapes, distant backgrounds, and everyday scenes requiring high geometric fidelity across depth planes.
+  - **💎 InfiniSplat (High-Fidelity)**: Leverages Apple's Depth Pro and implicit surface-area-proportional sampling in ~30-35s (Apple Silicon MPS). Completely eliminates silhouette tearing, ragged contours, and steep-slope cracking on indoor portraits, figurines, and close-up subjects. *(Recommended to use SHARP for wide open outdoor scenes).*
+- **Strict User-Initiated Download Model**:
+  - InfiniSplat weights (`infinisplat_rgb.ckpt`, ~3.14 GB) are downloaded **strictly when the user clicks the Download button**. No automated background downloads or network telemetry.
+- **Unified Model Management & Automatic Memory Reclamation**:
+  - All neural models (SHARP, LaMa, DDColor, InfiniSplat) reside uniformly in `~/Library/Application Support/SplatStereo/Models/`.
+  - InfiniSplat executes within an isolated, sandboxed Python subprocess with zero debugger environment pollution. Upon PLY generation, **the subprocess terminates and frees 100% of memory (10-12 GB RAM/VRAM) immediately back to macOS**.
+  - In-app telemetry displays model file size (~3.14 GB), storage location, and an instant "Reveal in Finder" shortcut.
 
 ### 📐 Auto-Convergence, Ergonomic Safety & Smart Scene Loading (v2.1.0)
 - **Automatic Stereo Window Alignment on Initial Load**: Detects and aligns the zero-parallax plane (convergence) to the subject's depth upon opening .ply models, preventing excessive pop-out and double-image fatigue immediately.

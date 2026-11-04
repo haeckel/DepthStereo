@@ -81,6 +81,10 @@ class AppSettings: ObservableObject {
     // Rendering Engine: false = WebGL (Standard), true = Metal (High-Fidelity Native, Default)
     @AppStorage("useMetalRenderer") var useMetalRenderer: Bool = true
     
+    // 3DGS Generation Engine: 0 = SHARP (Standard / Fast), 1 = InfiniSplat (High-Fidelity / Surface-Aligned)
+    @AppStorage("generationEngine") var generationEngine: Int = 0
+    @AppStorage("infinisplatModelPath") var infinisplatModelPath: String = ""
+    
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
     @AppStorage("outpaintDirection") var outpaintDirection: Int = 0 // 0: Both (全体), 1: Horizontal (横のみ), 2: Vertical (縦のみ), 3: Top (上のみ), 4: Bottom (下のみ), 5: Left (左のみ), 6: Right (右のみ)

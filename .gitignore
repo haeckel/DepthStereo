@@ -13,6 +13,7 @@ DerivedData/
 *.perspectivev3
 !default.perspectivev3
 xcuserdata/
+external/
 *.xccheckout
 *.moved-aside
 DerivedData
@@ -24,6 +25,7 @@ DerivedData
 .build/
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .swiftpm/xcode/xcuserdata/
+external/
 
 # Misc
 *.txt

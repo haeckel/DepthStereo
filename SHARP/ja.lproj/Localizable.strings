@@ -283,6 +283,14 @@
 "video_swing_pivot_front" = "手前";
 "video_swing_pivot_center" = "中央";
 "video_swing_pivot_back" = "奥";
+"video_swing_pivot_subject" = "被写体";
+"video_swing_pivot_camera_side" = "カメラ側";
+"video_swing_pivot_background_side" = "背景側";
+"video_swing_pivot_front_preset" = "手前 (前面)";
+"video_swing_pivot_center_preset" = "中央 (注視点)";
+"video_swing_pivot_back_preset" = "奥 (背景)";
+"video_swing_pivot_eyedropper_help" = "クリック深度スポイト: プレビュー上の被写体をクリックして回転軸を設定（Option+クリックでも可能）";
+"video_swing_pivot_eyedropper_active" = "スポイト中: プレビュー画面の回転軸にしたい位置をクリックしてください";
 "video_axis_horizontal" = "水平";
 "video_axis_vertical" = "垂直";
 "video_repeats" = "リピート回数";
@@ -411,6 +419,10 @@
 "update_btn_install" = "今すぐダウンロード";
 "update_btn_later" = "後で";
 "update_btn_skip" = "このバージョンを無視";
+"update_downloading" = "ダウンロード中...";
+"update_opening_installer" = "インストーラを開いています...";
+"update_cancel" = "キャンセル";
+"update_error_download" = "ダウンロードに失敗しました";
 
 /* About Window */
 "menu_about" = "SplatStereo について";
@@ -528,3 +540,34 @@
 "release_models_after_generation_label" = "3DGS生成後にAIモデルを解放（メモリ優先）";
 "release_models_after_generation_description" = "オンにすると、生成画面を閉じた時点でSHARP・周辺拡張などのAIモデル（約2〜3GB）を解放し、メモリを返却します。次回生成時はモデルの再読み込みで数秒〜十数秒かかります。オフにするとモデルを常駐させ、連続生成を高速化します。";
 "release_models_now_button" = "常駐中のAIモデルを今すぐ解放";
+
+/* 3DGS Generation Engine */
+"label_generation_engine" = "3DGS 生成モデル";
+"badge_standard_fast" = "標準 / 高速";
+"badge_high_fidelity" = "高品位 / 表面整列";
+"engine_sharp_name" = "SHARP (標準)";
+"engine_sharp_sub" = "約1秒 / メトリック空間";
+"engine_infinisplat_name" = "InfiniSplat (高品位)";
+"engine_infinisplat_sub" = "約30秒 / 表面整列高密度";
+"engine_infinisplat_hint" = "人物や急斜面のひび割れを防ぎ、表面を高密度に復元します。（※手前と遠景の距離差が大きいシーンは標準モデル推奨）";
+"generate_button_infinisplat" = "高品位3DGS生成";
+"msg_infinisplat_starting" = "InfiniSplat プロセスを起動中...";
+"msg_infinisplat_loading_model" = "モデル読み込み中 (Depth Pro + DINOv3)...";
+"msg_infinisplat_exporting_ply" = "表面サンプリング & 3DGS生成中...";
+"msg_infinisplat_finalizing" = "PLYファイルを保存中...";
+"err_infinisplat_not_ready" = "InfiniSplat の実行環境またはモデルが見つかりません。";
+"engine_infinisplat_ready" = "環境準備完了 (MPS対応 / 重み3.1GB検出済み)";
+"infinisplat_not_ready_title" = "InfiniSplat のモデルまたは環境が未準備です";
+"infinisplat_status_ready" = "InfiniSplat の環境とモデルは利用可能です。";
+"infinisplat_status_not_found" = "InfiniSplat の環境（.venv）およびモデル（infinisplat_rgb.ckpt）が見つかりません。";
+"infinisplat_status_no_python" = "Python 仮想環境（.venv/bin/python）が見つかりません。";
+"infinisplat_status_no_ckpt" = "モデル重み（infinisplat_rgb.ckpt 約3.14GB）が見つかりません。";
+"infinisplat_select_folder_message" = "InfiniSplat のフォルダまたは infinisplat_rgb.ckpt を選択してください";
+"btn_infinisplat_download" = "モデルをダウンロード (約3.1GB)";
+"btn_infinisplat_select_folder" = "フォルダを手動指定...";
+"infinisplat_downloading" = "InfiniSplat モデルをダウンロード中...";
+"infinisplat_memory_notice" = "推論完了時にプロセスを終了し、全メモリを即時自動解放します";
+"settings_infinisplat_title" = "InfiniSplat (高品位・表面整列 3DGS)";
+"settings_infinisplat_desc" = "人物や曲面周囲のひび割れを防ぐ次世代3DGSモデルです。推論時のみ独立プロセス（Python）で実行され、生成完了時にメモリを100%自動返却します。";
+"settings_infinisplat_status_ready" = "インストール済み (MPS対応 / 重み3.1GB)";
+"settings_infinisplat_status_not_ready" = "未インストール (オンデマンド)";

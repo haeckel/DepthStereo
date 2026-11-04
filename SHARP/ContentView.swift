@@ -445,6 +445,7 @@ struct ContentView: View {
     @State fileprivate var exportShakeAmount: Double = 0.5 // Added for handheld shake amount
     @State fileprivate var exportMoveAxis: String = "horizontal" // horizontal or vertical
     @State fileprivate var exportSwingPivot: Double = 0.0
+    @State private var isPivotEyedropperActive: Bool = false
     @State fileprivate var exportRepeats: Int = 1 // Added for cycle count
     @State fileprivate var exportShakeSpeed: Int = 5
     @State fileprivate var exportUseShake: Bool = false
@@ -3090,6 +3091,7 @@ struct ContentView: View {
 struct AIGenerationSheet: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject var runner: SHARPModelRunner
+    @ObservedObject var infiniRunner = InfiniSplatRunner.shared
     @StateObject private var settings = AppSettings.shared
     
     @Binding var inputImageURL: URL?
@@ -3143,6 +3145,7 @@ struct AIGenerationSheet: View {
         .onDisappear {
             cancelOutpaintPreview()
             clearOutpaintPreview()
+            infiniRunner.cancel()
             // 設定「生成後にAIモデルを解放」が有効ならシートを閉じた時点で全モデルを解放
             runner.releaseModelsIfConfigured()
         }
@@ -3438,6 +3441,9 @@ struct AIGenerationSheet: View {
                     .padding(10)
                     .background(Color.blue.opacity(0.06))
                     .cornerRadius(10)
+                    
+                    // 3DGS 生成モデル選択 (SHARP vs InfiniSplat)
+                    generationEngineSection
                     
                     modelWarningSection
                     
@@ -3746,9 +3752,189 @@ struct AIGenerationSheet: View {
         .background(Color(NSColor.windowBackgroundColor))
     }
     
+    // MARK: - Generation Engine Selection (SHARP vs InfiniSplat)
+    
+    private var generationEngineSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("label_generation_engine", systemImage: "cpu.fill")
+                    .font(.system(.caption, design: .rounded).bold())
+                    .foregroundColor(.primary)
+                
+                Spacer()
+                
+                if settings.generationEngine == 1 {
+                    Text("badge_high_fidelity")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.purple)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.purple.opacity(0.12)))
+                } else {
+                    Text("badge_standard_fast")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.blue.opacity(0.12)))
+                }
+            }
+            
+            HStack(spacing: 8) {
+                // 1. 標準 (SHARP)
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        settings.generationEngine = 0
+                    }
+                }) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "bolt.fill")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(settings.generationEngine == 0 ? .blue : .secondary)
+                            Text("engine_sharp_name")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundColor(settings.generationEngine == 0 ? .primary : .secondary)
+                        }
+                        Text("engine_sharp_sub")
+                            .font(.system(size: 9.5, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(settings.generationEngine == 0 ? Color.blue.opacity(0.12) : Color.secondary.opacity(0.06))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(settings.generationEngine == 0 ? Color.blue.opacity(0.6) : Color.clear, lineWidth: 1.5)
+                    )
+                }
+                .buttonStyle(.plain)
+                
+                // 2. 高品位 (InfiniSplat)
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        settings.generationEngine = 1
+                    }
+                }) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(settings.generationEngine == 1 ? .purple : .secondary)
+                            Text("engine_infinisplat_name")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundColor(settings.generationEngine == 1 ? .primary : .secondary)
+                        }
+                        Text("engine_infinisplat_sub")
+                            .font(.system(size: 9.5, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(settings.generationEngine == 1 ? Color.purple.opacity(0.12) : Color.secondary.opacity(0.06))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(settings.generationEngine == 1 ? Color.purple.opacity(0.6) : Color.clear, lineWidth: 1.5)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            
+            // エンジン別のヒント説明 & モデル情報
+            if settings.generationEngine == 1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "info.circle.fill")
+                            .font(.system(size: 10))
+                            .foregroundColor(.purple)
+                            .padding(.top, 1)
+                        Text("engine_infinisplat_hint")
+                            .font(.system(size: 9.5, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    
+                    if infiniRunner.isEnvironmentReady {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 5) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.green)
+                                Text("engine_infinisplat_ready")
+                                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                    .foregroundColor(.primary)
+                            }
+                            
+                            // モデルファイル名・サイズ・Finder表示
+                            HStack(spacing: 6) {
+                                Image(systemName: "internaldrive.fill")
+                                    .font(.system(size: 9))
+                                    .foregroundColor(.secondary)
+                                
+                                if let size = infiniRunner.checkpointFileSizeString {
+                                    Text("infinisplat_rgb.ckpt (\(size))")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundColor(.secondary)
+                                } else {
+                                    Text("infinisplat_rgb.ckpt")
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    infiniRunner.revealInFinder()
+                                }) {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "magnifyingglass")
+                                        Text("reveal_in_finder")
+                                    }
+                                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                                    .foregroundColor(.blue)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.08)))
+                            
+                            // メモリ自動解放の明記
+                            HStack(spacing: 4) {
+                                Image(systemName: "leaf.fill")
+                                    .font(.system(size: 8.5))
+                                    .foregroundColor(.green)
+                                Text("infinisplat_memory_notice")
+                                    .font(.system(size: 8.5, design: .rounded))
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(.horizontal, 2)
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
+            }
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color(NSColor.controlBackgroundColor).opacity(0.5))
+        )
+    }
+    
     private var modelWarningSection: some View {
         Group {
-            if !settings.isAIModelInstalled {
+            if settings.generationEngine == 0 && !settings.isAIModelInstalled {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -3766,6 +3952,73 @@ struct AIGenerationSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.2), lineWidth: 1))
+            } else if settings.generationEngine == 1 && !infiniRunner.isEnvironmentReady {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                        Text("infinisplat_not_ready_title")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundColor(.primary)
+                    }
+                    
+                    Text(infiniRunner.statusSummary)
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundColor(.secondary)
+                    
+                    if infiniRunner.isDownloadingModel {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ProgressView(value: infiniRunner.downloadProgress)
+                                .progressViewStyle(.linear)
+                                .tint(.purple)
+                            Text(infiniRunner.downloadStatusMessage)
+                                .font(.system(size: 10, design: .rounded))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.top, 4)
+                    } else {
+                        HStack(spacing: 8) {
+                            if infiniRunner.checkpointURL == nil {
+                                Button(action: {
+                                    Task {
+                                        try? await infiniRunner.downloadCheckpoint()
+                                    }
+                                }) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "arrow.down.circle.fill")
+                                        Text("btn_infinisplat_download")
+                                    }
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Capsule().fill(Color.purple))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            
+                            Button(action: {
+                                infiniRunner.selectCustomDirectory()
+                            }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "folder")
+                                    Text("btn_infinisplat_select_folder")
+                                }
+                                .font(.system(size: 11, design: .rounded))
+                                .foregroundColor(.primary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color(NSColor.controlColor)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, 4)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.2), lineWidth: 1))
             }
         }
     }
@@ -3774,20 +4027,23 @@ struct AIGenerationSheet: View {
         VStack(spacing: 10) {
             let isOutpaintModeActive = settings.outpaintMode != 0
             let needsOutpaint = isOutpaintModeActive && outpaintPreviewResult == nil
+            let isInfiniSplat = settings.generationEngine == 1
+            let isGenerating = runner.isProcessing || infiniRunner.isProcessing
+            let currentProgressMessage = isInfiniSplat ? infiniRunner.progressMessage : runner.progressMessage
             
-            if runner.isProcessing {
+            if isGenerating {
                 VStack(spacing: 6) {
                     ProgressView(value: 0.5)
                         .progressViewStyle(.linear)
-                        .tint(.blue)
+                        .tint(isInfiniSplat ? Color.purple : Color.blue)
                     
-                    Text(runner.progressMessage)
+                    Text(currentProgressMessage)
                         .font(.system(size: 11, design: .rounded))
-                        .foregroundColor(.blue)
+                        .foregroundColor(isInfiniSplat ? Color.purple : Color.blue)
                         .italic()
                         .lineLimit(1)
                     
-                    if !runner.isModelLoaded {
+                    if !isInfiniSplat && !runner.isModelLoaded {
                         Text("msg_first_time_notice")
                             .font(.system(size: 10, design: .rounded))
                             .foregroundColor(.orange)
@@ -3831,11 +4087,14 @@ struct AIGenerationSheet: View {
             }
             
             let isButtonDisabled: Bool = {
-                if runner.isProcessing || isGeneratingOutpaintPreview || inputImageURL == nil {
+                if isGenerating || isGeneratingOutpaintPreview || infiniRunner.isDownloadingModel || inputImageURL == nil {
                     return true
                 }
                 if needsOutpaint {
                     return false
+                }
+                if isInfiniSplat {
+                    return !infiniRunner.isEnvironmentReady
                 }
                 return settings.modelPath.isEmpty
             }()
@@ -3855,6 +4114,12 @@ struct AIGenerationSheet: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
+                        } else if isInfiniSplat {
+                            LinearGradient(
+                                colors: [Color(red: 0.55, green: 0.35, blue: 0.95), Color.purple],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         } else {
                             LinearGradient(
                                 colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
@@ -3867,18 +4132,23 @@ struct AIGenerationSheet: View {
                     }
                     
                     HStack(spacing: 8) {
-                        if runner.isProcessing || isGeneratingOutpaintPreview {
+                        if isGenerating || isGeneratingOutpaintPreview {
                             ProgressView().controlSize(.small).brightness(1.0)
                         } else if needsOutpaint {
                             Image(systemName: "wand.and.stars")
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(isButtonDisabled ? .secondary : .white)
+                        } else if isInfiniSplat {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(isButtonDisabled ? .secondary : .white)
                         }
                         
                         let buttonTextKey: String = {
-                            if runner.isProcessing { return "processing" }
+                            if isGenerating { return "processing" }
                             if isGeneratingOutpaintPreview { return "btn_expanding_image" }
                             if needsOutpaint { return "btn_expand_image" }
+                            if isInfiniSplat { return "generate_button_infinisplat" }
                             return "generate_button"
                         }()
                         
@@ -3890,7 +4160,7 @@ struct AIGenerationSheet: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
                 .cornerRadius(10)
-                .shadow(color: isButtonDisabled ? .clear : (needsOutpaint ? Color.purple.opacity(0.3) : Color.blue.opacity(0.3)), radius: 6, x: 0, y: 3)
+                .shadow(color: isButtonDisabled ? .clear : (needsOutpaint || isInfiniSplat ? Color.purple.opacity(0.3) : Color.blue.opacity(0.3)), radius: 6, x: 0, y: 3)
             }
             .buttonStyle(.plain)
             .disabled(isButtonDisabled)
@@ -4062,10 +4332,19 @@ struct AIGenerationSheet: View {
         inferenceTask?.cancel()
         inferenceTask = nil
         runner.isProcessing = false
+        infiniRunner.cancel()
     }
     
     private func runInference() {
-        guard let imageURL = inputImageURL, let modelURL = settings.modelURL else { return }
+        guard let imageURL = inputImageURL else { return }
+        let isInfiniSplat = settings.generationEngine == 1
+        
+        if !isInfiniSplat && settings.modelURL == nil { return }
+        if isInfiniSplat && !infiniRunner.isEnvironmentReady {
+            errorMessage = String(localized: "err_infinisplat_not_ready")
+            return
+        }
+        
         let savePanel = NSSavePanel()
         savePanel.allowedContentTypes = [UTType(filenameExtension: "ply")!]
         savePanel.nameFieldStringValue = imageURL.deletingPathExtension().lastPathComponent + ".ply"
@@ -4078,50 +4357,92 @@ struct AIGenerationSheet: View {
         let completion: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .OK, let outputURL = savePanel.url else { return }
             
-            // ① 保存決定直後にメインスレッドで瞬時にUIを「処理中」「準備実行中...」にする
-            self.runner.isProcessing = true
-            self.runner.progressMessage = String(localized: "msg_preparing_execution")
-            
-            // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
-            self.inferenceTask = Task {
-                do {
-                    // (A) モデルのロード＆コンパイルは通常の非同期で実行
-                    try await self.runner.loadModel(at: modelURL)
-                    
-                    // (B) プレビュー確認済みの2D周辺拡張画像（confirmedOutpaintURL）をそのまま元画像として SHARP 推論＆PLY保存を実行
-                    let blackPoint = self.settings.blackPoint
-                    let detachedTask = Task.detached(priority: .userInitiated) { [weak runner = self.runner] in
-                        guard let runner = runner else { return }
-                        try await runner.process(
-                            imageURL: imageURL,
-                            outputPath: outputURL,
-                            precomputedOutpaintURL: confirmedOutpaintURL,
-                            blackPoint: blackPoint
-                        )
+            if isInfiniSplat {
+                // InfiniSplat 高品位生成の実行
+                self.infiniRunner.isProcessing = true
+                self.infiniRunner.progressMessage = String(localized: "msg_preparing_execution")
+                
+                self.inferenceTask = Task {
+                    do {
+                        let detachedTask = Task.detached(priority: .userInitiated) { [weak infiniRunner = self.infiniRunner] in
+                            guard let infiniRunner = infiniRunner else { return }
+                            try await infiniRunner.process(
+                                imageURL: imageURL,
+                                outputPath: outputURL,
+                                precomputedOutpaintURL: confirmedOutpaintURL
+                            )
+                        }
+                        
+                        try await withTaskCancellationHandler {
+                            detachedTask.cancel()
+                            self.infiniRunner.cancel()
+                        } operation: {
+                            try await detachedTask.value
+                        }
+                        
+                        await MainActor.run {
+                            self.onCompletion(outputURL)
+                            self.inferenceTask = nil
+                            self.clearOutpaintPreview()
+                            self.dismiss()
+                        }
+                    } catch {
+                        await MainActor.run {
+                            self.infiniRunner.isProcessing = false
+                            self.inferenceTask = nil
+                            if !(error is CancellationError) {
+                                self.errorMessage = error.localizedDescription
+                            }
+                        }
                     }
-                    
-                    // 親タスクがキャンセルされたら、バックグラウンドの detachedTask も追随して安全にキャンセルする
-                    try await withTaskCancellationHandler {
-                        detachedTask.cancel()
-                    } operation: {
-                        try await detachedTask.value
-                    }
-                    
-                    await MainActor.run {
-                        // 3DGS生成・保存完了直後にAIモデルを即座に解放
-                        self.runner.releaseModelsIfConfigured()
-                        self.onCompletion(outputURL)
-                        self.inferenceTask = nil
-                        self.clearOutpaintPreview()
-                        self.dismiss()
-                    }
-                } catch {
-                    await MainActor.run {
-                        self.runner.isProcessing = false
-                        self.inferenceTask = nil
-                        self.runner.releaseModelsIfConfigured()
-                        if !(error is CancellationError) {
-                            self.errorMessage = error.localizedDescription
+                }
+            } else {
+                guard let modelURL = self.settings.modelURL else { return }
+                // ① 保存決定直後にメインスレッドで瞬時にUIを「処理中」「準備実行中...」にする
+                self.runner.isProcessing = true
+                self.runner.progressMessage = String(localized: "msg_preparing_execution")
+                
+                // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
+                self.inferenceTask = Task {
+                    do {
+                        // (A) モデルのロード＆コンパイルは通常の非同期で実行
+                        try await self.runner.loadModel(at: modelURL)
+                        
+                        // (B) プレビュー確認済みの2D周辺拡張画像（confirmedOutpaintURL）をそのまま元画像として SHARP 推論＆PLY保存を実行
+                        let blackPoint = self.settings.blackPoint
+                        let detachedTask = Task.detached(priority: .userInitiated) { [weak runner = self.runner] in
+                            guard let runner = runner else { return }
+                            try await runner.process(
+                                imageURL: imageURL,
+                                outputPath: outputURL,
+                                precomputedOutpaintURL: confirmedOutpaintURL,
+                                blackPoint: blackPoint
+                            )
+                        }
+                        
+                        // 親タスクがキャンセルされたら、バックグラウンドの detachedTask も追随して安全にキャンセルする
+                        try await withTaskCancellationHandler {
+                            detachedTask.cancel()
+                        } operation: {
+                            try await detachedTask.value
+                        }
+                        
+                        await MainActor.run {
+                            // 3DGS生成・保存完了直後にAIモデルを即座に解放
+                            self.runner.releaseModelsIfConfigured()
+                            self.onCompletion(outputURL)
+                            self.inferenceTask = nil
+                            self.clearOutpaintPreview()
+                            self.dismiss()
+                        }
+                    } catch {
+                        await MainActor.run {
+                            self.runner.isProcessing = false
+                            self.inferenceTask = nil
+                            self.runner.releaseModelsIfConfigured()
+                            if !(error is CancellationError) {
+                                self.errorMessage = error.localizedDescription
+                            }
                         }
                     }
                 }
@@ -5688,12 +6009,34 @@ extension ContentView {
                                 .tint(.brightPurple)
                             }
                             
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text("video_swing_pivot")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
+                                    
+                                    Button(action: {
+                                        withAnimation(.easeInOut(duration: 0.15)) {
+                                            isPivotEyedropperActive.toggle()
+                                        }
+                                    }) {
+                                        Image(systemName: "eyedropper.halffull")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(isPivotEyedropperActive ? .white : .secondary)
+                                            .padding(4)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 4)
+                                                    .fill(isPivotEyedropperActive ? Color.brightPurple : Color.clear)
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 4)
+                                                    .stroke(isPivotEyedropperActive ? Color.brightPurple : Color.primary.opacity(0.12), lineWidth: 1)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(isPivotEyedropperActive ? "video_swing_pivot_eyedropper_active" : "video_swing_pivot_eyedropper_help")
+
                                     ResetButton(isModified: exportSwingPivot != 0.0) {
                                         let oldVal = exportSwingPivot
                                         exportSwingPivot = 0.0
@@ -5706,6 +6049,39 @@ extension ContentView {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
+                                
+                                // 深度断面ゲージ HUD (案A: 視覚化ゲージ & プリセット)
+                                SwingPivotDepthGaugeView(
+                                    value: $exportSwingPivot,
+                                    onEditingChanged: { editing in
+                                        if editing {
+                                            startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot)
+                                        } else {
+                                            if let oldValue = initialSliderValues["exportSwingPivot"] {
+                                                let newValue = exportSwingPivot
+                                                if oldValue != newValue {
+                                                    self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
+                                                }
+                                                initialSliderValues.removeValue(forKey: "exportSwingPivot")
+                                            }
+                                            syncSelectedKeyframeFromGlobalSettings()
+                                        }
+                                    },
+                                    onCommit: {
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    },
+                                    onSelectPreset: { presetValue in
+                                        let oldVal = exportSwingPivot
+                                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                                            exportSwingPivot = presetValue
+                                        }
+                                        if oldVal != presetValue {
+                                            registerExportSwingPivotUndo(from: oldVal, to: presetValue)
+                                        }
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                )
+                                
                                 Slider(value: $exportSwingPivot, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
                                     else {
@@ -5982,52 +6358,6 @@ extension ContentView {
                         }
                     }
                     .padding(.bottom, 8)
-                    
-                    Divider()
-                        .padding(.vertical, 4)
-
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            duplicateBookmark(id: selectedId)
-                        }) {
-                            Label("bookmark_duplicate_btn", systemImage: "plus.square.on.square")
-                                .appSemanticFont(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.brightPurple)
-
-                        Button(role: .destructive, action: {
-                            if !selectedBookmarkIds.isEmpty {
-                                // Calculate new selection before deleting
-                                let firstSelectedIndex = bookmarks.firstIndex(where: { selectedBookmarkIds.contains($0.id) }) ?? 0
-                                
-                                var newBookmarks = bookmarks
-                                newBookmarks.removeAll(where: { selectedBookmarkIds.contains($0.id) })
-                                
-                                if !newBookmarks.isEmpty {
-                                    let newIndex = min(firstSelectedIndex, newBookmarks.count - 1)
-                                    let nextToSelect = newBookmarks[newIndex]
-                                    selectedBookmarkId = nextToSelect.id
-                                    selectedBookmarkIds = [nextToSelect.id]
-                                    jumpToBookmark = nextToSelect
-                                } else {
-                                    selectedBookmarkId = nil
-                                    selectedBookmarkIds = []
-                                }
-                                
-                                applyBookmarkChange(newBookmarks)
-                            }
-                        }) {
-                            Label("bookmark_delete_btn", systemImage: "trash")
-                                .appSemanticFont(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-                        Spacer()
-                    }
                 }
                 .disabled(isLocked)
                 .opacity(isLocked ? 0.6 : 1.0)
@@ -7526,6 +7856,7 @@ extension ContentView {
                     isLoopSequence: config.isLoopSequence,
                     totalSequenceDuration: config.totalSequenceDuration,
                     exportRepeats: Int(config.repeats),
+                    isPivotEyedropperActive: $isPivotEyedropperActive,
                     isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
                     isInteracting: $isInteractingWithPreview,
                     onBookmarkCaptured: { bookmark in
@@ -7549,6 +7880,17 @@ extension ContentView {
                     onPlaybackFinished: {
                         isPreviewing = false
                         isIndividualExportMode = false
+                    },
+                    onPivotSampled: { newPivot, _ in
+                        let oldVal = exportSwingPivot
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                            exportSwingPivot = newPivot
+                        }
+                        if oldVal != newPivot {
+                            registerExportSwingPivotUndo(from: oldVal, to: newPivot)
+                        }
+                        syncSelectedKeyframeFromGlobalSettings()
+                        isPivotEyedropperActive = false
                     }
                 )
             } else {
@@ -7826,6 +8168,193 @@ struct ResetButton: View {
         .buttonStyle(.plain)
         .disabled(!isModified)
         .help("デフォルト値にリセット")
+    }
+}
+
+
+// MARK: - Swing Pivot Depth Gauge HUD View
+
+struct SwingPivotDepthGaugeView: View {
+    @Binding var value: Double // -1.0 ... 1.0
+    var onEditingChanged: ((Bool) -> Void)? = nil
+    var onCommit: (() -> Void)? = nil
+    var onSelectPreset: ((Double) -> Void)? = nil
+    
+    @State private var isDragging: Bool = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // 1. ガイドヘッダー（手前・被写体・奥）: 白文字＆大きめフォント
+            HStack {
+                // 左: 手前 (カメラ側)
+                HStack(spacing: 4) {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 10))
+                    Text("video_swing_pivot_front")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundColor(.primary)
+                
+                Spacer()
+                
+                // 中央: 被写体
+                HStack(spacing: 3) {
+                    Image(systemName: "cube.transparent")
+                        .font(.system(size: 10))
+                    Text("video_swing_pivot_subject")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .foregroundColor(.brightPurple)
+                
+                Spacer()
+                
+                // 右: 奥 (背景側)
+                HStack(spacing: 4) {
+                    Text("video_swing_pivot_back")
+                        .font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "mountain.2.fill")
+                        .font(.system(size: 10))
+                }
+                .foregroundColor(.primary)
+            }
+            .padding(.horizontal, 4)
+            
+            // 2. 深度断面トラック (HUD Gauge)
+            GeometryReader { geometry in
+                let width = max(10, geometry.size.width)
+                let height: CGFloat = 22
+                let clampedVal = min(1.0, max(-1.0, value))
+                let normalizedX = CGFloat((clampedVal + 1.0) / 2.0)
+                let markerX = max(6, min(width - 6, normalizedX * width))
+                
+                ZStack(alignment: .leading) {
+                    // 背景トラック
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(NSColor.controlBackgroundColor))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(Color.primary.opacity(0.18), lineWidth: 1)
+                        )
+                    
+                    // 被写体領域（モデル領域: -0.6 〜 +0.35 相当のゾーン）
+                    let modelStartX = width * CGFloat((-0.6 + 1.0) / 2.0)
+                    let modelEndX = width * CGFloat((0.35 + 1.0) / 2.0)
+                    let modelWidth = max(0, modelEndX - modelStartX)
+                    
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.brightPurple.opacity(0.18), Color.brightPurple.opacity(0.30), Color.brightPurple.opacity(0.18)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4)
+                                .strokeBorder(Color.brightPurple.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 2]))
+                        )
+                        .frame(width: modelWidth, height: height - 4)
+                        .offset(x: modelStartX)
+                    
+                    // 中央・注視点ガイドライン (0.0: Center)
+                    let centerX = width * 0.5
+                    Path { path in
+                        path.move(to: CGPoint(x: centerX, y: 2))
+                        path.addLine(to: CGPoint(x: centerX, y: height - 2))
+                    }
+                    .stroke(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+                    
+                    // 現在のピボット位置マーカー (発光ピン & 縦ライン)
+                    Path { path in
+                        path.move(to: CGPoint(x: markerX, y: 0))
+                        path.addLine(to: CGPoint(x: markerX, y: height))
+                    }
+                    .stroke(Color.brightPurple, lineWidth: 2)
+                    
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 12, height: 12)
+                        .overlay(
+                            Circle()
+                                .stroke(Color.brightPurple, lineWidth: 2.5)
+                        )
+                        .shadow(color: Color.brightPurple.opacity(0.8), radius: 4, x: 0, y: 0)
+                        .position(x: markerX, y: height / 2)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { gesture in
+                            if !isDragging {
+                                isDragging = true
+                                onEditingChanged?(true)
+                            }
+                            let norm = max(0, min(1, gesture.location.x / width))
+                            let newVal = Double(norm * 2.0 - 1.0)
+                            value = (newVal * 100).rounded() / 100
+                        }
+                        .onEnded { _ in
+                            isDragging = false
+                            onEditingChanged?(false)
+                            onCommit?()
+                        }
+                )
+            }
+            .frame(height: 22)
+            
+            // 3. クイックプリセットボタン (手前・中央・奥) - 白文字＆大きめフォント
+            HStack(spacing: 6) {
+                presetButton(
+                    title: "video_swing_pivot_front_preset",
+                    icon: "arrow.left.to.line",
+                    targetValue: -0.5,
+                    isActive: abs(value - (-0.5)) < 0.05
+                )
+                
+                presetButton(
+                    title: "video_swing_pivot_center_preset",
+                    icon: "scope",
+                    targetValue: 0.0,
+                    isActive: abs(value) < 0.05
+                )
+                
+                presetButton(
+                    title: "video_swing_pivot_back_preset",
+                    icon: "arrow.right.to.line",
+                    targetValue: 0.4,
+                    isActive: abs(value - 0.4) < 0.05
+                )
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func presetButton(title: LocalizedStringKey, icon: String, targetValue: Double, isActive: Bool) -> some View {
+        Button(action: {
+            onSelectPreset?(targetValue)
+        }) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isActive ? Color.brightPurple.opacity(0.25) : Color(NSColor.controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5)
+                    .stroke(isActive ? Color.brightPurple : Color.primary.opacity(0.18), lineWidth: 1)
+            )
+            .foregroundColor(isActive ? Color.brightPurple : .primary)
+        }
+        .buttonStyle(.plain)
     }
 }
 
