@@ -87,3 +87,13 @@ The resolution-free high-precision extrapolation and peripheral outpainting engi
 - Source: [advimman/lama](https://github.com/advimman/lama) (Copyright (c) 2021 Samsung Research)
 - Core ML Package: [mlboydaisuke/LaMa-CoreML](https://huggingface.co/mlboydaisuke/LaMa-CoreML)
 - License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+---
+
+## 6. InfiniSplat
+
+The high-fidelity surface-aligned 3D Gaussian Splatting synthesis engine incorporates models and algorithms from **[InfiniSplat](https://github.com/zju3dv/InfiniSplat)** (SIGGRAPH Asia 2026), developed by the ZJU3DV Group at Zhejiang University:
+- Source: [zju3dv/InfiniSplat](https://github.com/zju3dv/InfiniSplat)
+- Copyright: Copyright (c) 2026 ZJU3DV Group at Zhejiang University
+- License: Project Registration License (PRL) v1.0 (Permitted free of charge for academic research, education, evaluation, and personal non-commercial use)
+
