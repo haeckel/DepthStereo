@@ -99,17 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let currentLang = localStorage.getItem('preferred-lang') || 'ja';
-    let isOlderUpdatesOpen = false;
-
-    const updateToggleBtnText = (lang) => {
-        const key = isOlderUpdatesOpen ? 'upd-hide-older' : 'upd-show-older';
-        const text = translations[lang] && translations[lang][key] 
-            ? translations[lang][key] 
-            : (isOlderUpdatesOpen ? '過去の更新履歴を閉じる' : '過去の更新履歴を表示する (v1.x)');
-        document.querySelectorAll('.toggle-older-text').forEach(el => {
-            el.textContent = text;
-        });
-    };
 
     const updateContent = (lang) => {
         document.querySelectorAll('[data-i18n]').forEach(element => {
@@ -154,7 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
         
         document.documentElement.lang = lang;
         localStorage.setItem('preferred-lang', lang);
-        updateToggleBtnText(lang);
     };
 
     const langToggleBtn = document.getElementById('lang-toggle');
@@ -204,46 +192,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
 
-
-    // Toggle older updates (v1.x)
-    const toggleOlderBtn = document.getElementById('toggleOlderUpdatesBtn');
-    const toggleOlderBtnBottom = document.getElementById('toggleOlderUpdatesBottomBtn');
-    const olderUpdates = document.getElementById('olderUpdates');
-
-    const toggleOlderUpdates = () => {
-        if (!olderUpdates) return;
-        isOlderUpdatesOpen = !isOlderUpdatesOpen;
-        if (isOlderUpdatesOpen) {
-            olderUpdates.style.display = 'block';
-            olderUpdates.classList.add('open');
-            toggleOlderBtn?.classList.add('open');
-            toggleOlderBtn?.setAttribute('aria-expanded', 'true');
-            toggleOlderBtnBottom?.classList.add('open');
-            toggleOlderBtnBottom?.setAttribute('aria-expanded', 'true');
-        } else {
-            olderUpdates.style.display = 'none';
-            olderUpdates.classList.remove('open');
-            toggleOlderBtn?.classList.remove('open');
-            toggleOlderBtn?.setAttribute('aria-expanded', 'false');
-            toggleOlderBtnBottom?.classList.remove('open');
-            toggleOlderBtnBottom?.setAttribute('aria-expanded', 'false');
-            // 閉じた際にトグルボタン位置へスムーズにスクロール
-            if (toggleOlderBtn) {
-                const rect = toggleOlderBtn.getBoundingClientRect();
-                if (rect.top < 0 || rect.bottom > window.innerHeight) {
-                    toggleOlderBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }
-        }
-        updateToggleBtnText(currentLang);
-    };
-
-    if (toggleOlderBtn) {
-        toggleOlderBtn.addEventListener('click', toggleOlderUpdates);
-    }
-    if (toggleOlderBtnBottom) {
-        toggleOlderBtnBottom.addEventListener('click', toggleOlderUpdates);
-    }
 
     console.log('DepthStereo landing page active with dynamic CounterAPI support.');
 });
