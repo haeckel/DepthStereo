@@ -14,10 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
             'hero-subtitle': 'DepthStereo は、1枚の2D写真から先端AIが高精度な奥行きを自動解析し、無劣化2.5D立体視・スイング視差・Apple Vision Pro空間ビデオを生成する macOS 専用アプリケーションです。',
             'about-desc': 'DepthStereo は、最先端の単眼深度推定AI技術（Apple Depth Pro / Depth Anything V2）を活用し、元写真の解像度とディテールを100%無劣化で保ったまま高品質な立体視（ステレオスコピック）と空間ビデオ（MV-HEVC）を制作・鑑賞することに特化した、macOS専用のクリエイティブスタジオです。',
             'btn-try-free': '無料で試す',
-            'story-badge': 'Development Story',
-            'story-title': 'AIと二人三脚で挑んだ、<br>奇妙で愛おしい開発の裏側。',
-            'story-description': 'Macアプリ「DepthStereo」をAI任せの「バイブコーディング」で開発した結果、作者の身に何が起きたのか？ ドタバタな更新履歴の裏に隠された、AIとの対話と情熱が織りなす開発エピソードをお届けします。',
-            'story-btn-text': '開発ストーリーを読む (note)',
             'feat-header-title': '研ぎ澄まされた機能',
             'feat-header-subtitle': 'AI とグラフィックス技術の結晶が、クリエイティビティを加速させます。',
             'feat-1-title': '1枚の写真から無劣化2.5D空間へ',
@@ -65,10 +61,6 @@ document.addEventListener('DOMContentLoaded', () => {
             'hero-subtitle': 'DepthStereo transforms standard 2D photos into high-fidelity stereoscopic 3D scenes, Wigglegram swings, and Apple Vision Pro Spatial Videos using advanced AI monocular depth estimation.',
             'about-desc': 'DepthStereo harnesses cutting-edge AI depth models (Apple Depth Pro & Depth Anything V2) to craft pristine stereoscopic 3D and immersive Spatial Video (MV-HEVC) while preserving 100% of original photo clarity and resolution.',
             'btn-try-free': 'Try for Free',
-            'story-badge': 'Development Story',
-            'story-title': 'Behind the Scenes of Building DepthStereo with AI.',
-            'story-description': 'How an AI-driven development journey produced DepthStereo. An authentic look into conversations, iterations, and passion that built this stereoscopic tool.',
-            'story-btn-text': 'Read Story (note)',
             'feat-header-title': 'Refined Features',
             'feat-header-subtitle': 'Where AI depth meets native Metal graphics performance.',
             'feat-1-title': 'Single Photo to Pristine 2.5D',
@@ -153,11 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Update documentation link based on language
         document.querySelectorAll('[data-i18n="foot-doc"]').forEach(link => {
             link.href = lang === 'ja' ? 'docs.html' : 'docs_en.html';
-        });
-        
-        // Update story link based on language
-        document.querySelectorAll('.btn-story').forEach(link => {
-            link.href = lang === 'ja' ? 'https://note.com/haeckel/n/na40e7c213262?sub_rt=share_sb' : 'https://note.com/haeckel/n/na40e7c213262?hl=en';
         });
         
         const langToggle = document.getElementById('lang-toggle');
