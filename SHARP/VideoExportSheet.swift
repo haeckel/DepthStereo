@@ -68,7 +68,7 @@ struct VideoExportSheet: View {
         }
     }
     
-    // This is called when a frame is captured by WebViewPreview or MetalSceneView
+    // This is called when a frame is captured by MetalSceneView
     func handleFrameCaptured(image: NSImage) {
         if exporter.isExporting {
             exporter.appendFrame(image: image)

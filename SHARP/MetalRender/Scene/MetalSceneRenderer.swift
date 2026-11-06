@@ -48,7 +48,7 @@ public struct MetalBoundingBox: Sendable {
 @MainActor
 public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private static let log =
-        Logger(subsystem: Bundle.main.bundleIdentifier ?? "SplatStereo",
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "DepthStereo",
                category: "MetalSceneRenderer")
 
     enum RendererError: Error {
@@ -61,7 +61,18 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     public var model: URL?
     public var splatRenderer: SplatRenderer?
+    public var depthMeshRenderer: DepthMeshRenderer?
+    public var depthParameters = DepthMeshRenderer.DepthParameters()
     public private(set) var modelBoundingBox: MetalBoundingBox? = nil
+    private var cachedCompositeLibrary: MTLLibrary? = nil
+
+    public static let supportedImageExtensions: Set<String> = [
+        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp"
+    ]
+
+    public static func isImageFile(_ url: URL) -> Bool {
+        supportedImageExtensions.contains(url.pathExtension.lowercased())
+    }
 
     private let inFlightSemaphore = DispatchSemaphore(value: MetalSceneConstants.maxSimultaneousRenders)
 
@@ -71,6 +82,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var pitch: Angle = .zero
     public var distance: Float = -MetalSceneConstants.modelCenterZ
     public var fovy: Angle = MetalSceneConstants.fovy
+    public var baseOptimalFov: Double = 35.0
     public var panX: Float = 0
     public var panY: Float = 0
 
@@ -79,7 +91,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var customCameraTarget: SIMD3<Float>? = SIMD3<Float>(0, 0, 0)
     public var customCameraUp: SIMD3<Float>? = SIMD3<Float>(0, -1, 0)
 
-    // Model transforms (from SplatStereo settings)
+    // Model transforms (from DepthStereo settings)
     public var modelOffsetX: Float = 0
     public var modelOffsetY: Float = 0
     public var modelOffsetZ: Float = 0
@@ -131,6 +143,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var isLoopSequence: Bool = true
     public var didFinishPlaybackNaturally: Bool = false
     public var onPlaybackFinished: (() -> Void)? = nil
+    public var defaultVideoPreset: String = "swing"
     public var isPlaying: Bool = false {
         didSet {
             if isPlaying != oldValue {
@@ -241,10 +254,15 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             modelOffsetZ = state.modelOffsetZ
             modelScale = state.modelScale
             metalKitView.needsDisplay = true
+        } else {
+            customCameraPosition = SIMD3<Float>(0, 0, -3.0)
+            customCameraTarget = SIMD3<Float>(0, 0, 0)
+            customCameraUp = SIMD3<Float>(0, -1, 0)
+            metalKitView.needsDisplay = true
         }
     }
 
-    // SplatStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
+    // DepthStereo stereoscopic controls (synchronized with WebGL Three.js StereoCamera2)
     public var baseFocus: Float = 0.0
     /// ステレオウインドウ (-300.0 ~ 300.0)
     public var focus: Float = 0.0
@@ -295,7 +313,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return DFWParams(maskWidth: width, softness: dfwSoftness, enabled: 1)
     }
 
-    // SplatStereo color grading controls (synchronized with WebGL)
+    // DepthStereo color grading controls (synchronized with WebGL)
     public var brightness: Float = 0.0
     public var contrast: Float = 0.0
     public var restoreBlackPoint: Float = 0.0
@@ -357,11 +375,38 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         // 古いレンダラーのソーターバックグラウンドタスクとGPUバッファを完全に解放
         splatRenderer?.destroy()
         splatRenderer = nil
+        depthMeshRenderer = nil
         modelBoundingBox = nil
         guard let model else { return }
 
         let t0 = CFAbsoluteTimeGetCurrent()
         print("[Metal-Load] ⏱ Start loading: \(model.lastPathComponent)")
+
+        // 0. 2D画像ファイル（JPEG/PNG/HEIC/TIFF/WebP等）が直接渡された場合は DepthStereo (2.5D DepthMesh) パイプラインを起動
+        if Self.isImageFile(model) {
+            let inference = try await DepthAnythingRunner.shared.inferDepth(
+                from: model,
+                preferEmbeddedHEIC: AppSettings.shared.preferEmbeddedHEICDepth
+            )
+            let depthMesh = try DepthMeshRenderer(
+                device: device,
+                colorFormat: metalKitView.colorPixelFormat,
+                depthFormat: metalKitView.depthStencilPixelFormat
+            )
+            try depthMesh.loadScene(
+                colorImage: inference.colorImage,
+                disparityValues: inference.disparityValues,
+                depthWidth: inference.depthWidth,
+                depthHeight: inference.depthHeight
+            )
+            self.depthMeshRenderer = depthMesh
+            self.modelBoundingBox = depthMesh.boundingBox
+            self.isSceneReadyToDisplay = true
+            metalKitView.needsDisplay = true
+            let tTotal = CFAbsoluteTimeGetCurrent()
+            print("[DepthStereo-Load] ⚡️ Loaded 2D image + Depth (\(inference.sourceType.rawValue)) in \(String(format: "%.3f", tTotal - t0))s")
+            return
+        }
 
         let splat = try SplatRenderer(device: device,
                                       colorFormat: metalKitView.colorPixelFormat,
@@ -435,6 +480,16 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let forward = normalize(tgt - pos)
         let effectivePopOutRatio = max(-0.25, min(1.75, customPopOutRatio ?? popOutRatio))
 
+        if let depthStats = depthMeshRenderer?.statistics {
+            let zFront = max(0.3, depthStats.zSubjectFront)
+            let zBack = max(zFront + 0.2, depthStats.zFar)
+            let invFront = 1.0 / zFront
+            let invBack = 1.0 / zBack
+            let invZPP = invFront - effectivePopOutRatio * (invFront - invBack)
+            let zZPP = 1.0 / max(0.02, min(5.0, invZPP))
+            return (zFront, zBack, zZPP)
+        }
+
         guard let baseBBox = modelBoundingBox else {
             let zNear = max(0.5, defaultDistance * 0.7)
             let zFar = defaultDistance * 1.5
@@ -493,6 +548,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     /// 指定した深度距離 zZPP において視差が完全にゼロ（ピント合致・ゼロ視差面）となる Focus 値を幾何学的に厳密算出
     public func focusForZeroParallax(at zZPP: Float, depthValue: Float? = nil) -> Float {
+        if depthMeshRenderer != nil {
+            // DepthMakerMac (depthto3d.js) 基準: 手前接地 (ゼロ視差面) は focus = 0.0
+            return 0.0
+        }
         guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
         let distance: Float = max(0.1, simd_distance(pos, tgt))
         let effectiveDepth: Float = depthValue ?? depth
@@ -558,6 +617,12 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     /// 被写体深度で左右視差が完全にゼロ（ピント合致・ゼロ視差面）となる厳密な幾何学フォーカス自動算出
     @discardableResult
     public func calculateCenterAutoFocus(customPopOutRatio: Float? = nil) -> Float {
+        if depthMeshRenderer != nil {
+            // DepthMakerMac 完全互換: 最前面被写体が画面ウィンドウに完全ピント接地する基準フォーカスは 0.0
+            self.focus = 0.0
+            metalKitView.needsDisplay = true
+            return 0.0
+        }
         guard let pos = customCameraPosition, let tgt = customCameraTarget else { return focus }
         let defaultDistance = simd_distance(pos, tgt)
 
@@ -605,6 +670,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         // モデルのバウンディングボックスから被写体の深度およびアスペクト比を特定
         let (targetZ, modelAspect): (Double, Double) = {
+            if let depthStats = depthMeshRenderer?.statistics {
+                let tZ = Double(max(0.4, depthStats.zSubjectFront))
+                let asp = Double(depthStats.imageAspect)
+                return (tZ, asp > 0.1 ? asp : (aspect > 0 ? aspect : 16.0 / 9.0))
+            }
             if let bbox = modelBoundingBox {
                 let w = max(0.01, bbox.maxPoint.x - bbox.minPoint.x)
                 let h = max(0.01, bbox.maxPoint.y - bbox.minPoint.y)
@@ -636,6 +706,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
         let clampedFov = max(10.0, min(100.0, optimalFovDeg))
 
+        baseOptimalFov = clampedFov
         fovy = Angle(degrees: clampedFov)
         // 元画像カメラ位置は原点 (0, 0, 0)、注視点は被写体深度 (0, 0, targetZ)
         customCameraPosition = SIMD3<Float>(0, 0, 0)
@@ -710,15 +781,15 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    private struct SplatStereoCameraPair {
+    private struct DepthStereoCameraPair {
         let leftView: matrix_float4x4
         let rightView: matrix_float4x4
         let leftProj: matrix_float4x4
         let rightProj: matrix_float4x4
     }
 
-    /// Computes left and right eye cameras using SplatStereo's exact WebGL/Three.js StereoCamera2 algorithm.
-    private func computeSplatStereoCameras(aspectRatio: Float) -> SplatStereoCameraPair {
+    /// Computes left and right eye cameras using DepthStereo's exact WebGL/Three.js StereoCamera2 algorithm.
+    private func computeDepthStereoCameras(aspectRatio: Float) -> DepthStereoCameraPair {
         let (eye, tgt, up, right, _) = baseCameraVectors
         let distance: Float = max(0.1, length(tgt - eye))
         let radFov: Float = Float(fovy.radians)
@@ -829,7 +900,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let leftProj = swapEyes ? rawRightProj : rawLeftProj
         let rightProj = swapEyes ? rawLeftProj : rawRightProj
 
-        return SplatStereoCameraPair(leftView: leftView, rightView: rightView, leftProj: leftProj, rightProj: rightProj)
+        return DepthStereoCameraPair(leftView: leftView, rightView: rightView, leftProj: leftProj, rightProj: rightProj)
     }
 
     private var centerViewport: SplatRenderer.ViewportDescriptor {
@@ -858,7 +929,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private var sideBySideViewports: [SplatRenderer.ViewportDescriptor] {
         let halfWidth = drawableSize.width / 2.0
         let singleEyeAspect = Float(halfWidth / max(1.0, drawableSize.height))
-        let pair = computeSplatStereoCameras(aspectRatio: singleEyeAspect)
+        let pair = computeDepthStereoCameras(aspectRatio: singleEyeAspect)
         let screenSize = SIMD2(x: Int(halfWidth), y: Int(drawableSize.height))
         let leftViewport = MTLViewport(originX: 0, originY: 0, width: halfWidth, height: drawableSize.height, znear: 0, zfar: 1)
         let rightViewport = MTLViewport(originX: halfWidth, originY: 0, width: halfWidth, height: drawableSize.height, znear: 0, zfar: 1)
@@ -871,7 +942,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     private var fullSizeEyeViewports: (left: SplatRenderer.ViewportDescriptor, right: SplatRenderer.ViewportDescriptor) {
         let fullAspect = Float(drawableSize.width / max(1.0, drawableSize.height))
-        let pair = computeSplatStereoCameras(aspectRatio: fullAspect)
+        let pair = computeDepthStereoCameras(aspectRatio: fullAspect)
         let screenSize = SIMD2(x: Int(drawableSize.width), y: Int(drawableSize.height))
         let viewport = MTLViewport(originX: 0, originY: 0, width: drawableSize.width, height: drawableSize.height, znear: 0, zfar: 1)
         return (
@@ -973,6 +1044,61 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             y: Double(pos.y),
             z: Double(pos.z)
         )
+    }
+
+    /// 2.5D DIBR レンダリング用カメラモーション（水平/垂直視差スイング、ズーム、パン、ロール）
+    public var currentCameraMotion: (motionX: Float, motionY: Float, zoom: Float, panX: Float, panY: Float, roll: Float) {
+        let camState = currentCameraState
+        // 水平回転角の基準は 180.0 度 (正面)
+        var deltaThetaDeg = camState.theta - 180.0
+        if deltaThetaDeg > 180.0 { deltaThetaDeg -= 360.0 }
+        if deltaThetaDeg < -180.0 { deltaThetaDeg += 360.0 }
+        let radX = Float(deltaThetaDeg * .pi / 180.0)
+
+        // 垂直チルト角の基準は 90.0 度 (水平)
+        let deltaPhiDeg = camState.phi - 90.0
+        let radY = Float(deltaPhiDeg * .pi / 180.0)
+
+        // 視差係数への変換:
+        // 通常の立体視差 depth (デフォルト12.0) に対するスイング感度
+        let motionX = sinf(radX) * 120.0
+        let motionY = sinf(radY) * 120.0
+
+        // ズーム倍率およびパン対象位置
+        let pos: SIMD3<Float>
+        let tgt: SIMD3<Float>
+        let zoom: Float
+        if depthMeshRenderer != nil {
+            // 2.5D DIBR レンダラー:
+            // 初期表示（fovy == baseOptimalFov）では zoom = 1.0 (等倍 / 元画像全体ピッタリ収容)。
+            // ユーザーがズームスライダーまたはピンチを動かした比率 (baseOptimalFov / fovy) に応じて拡大縮小
+            pos = customCameraPosition ?? SIMD3<Float>(0, 0, 0)
+            tgt = customCameraTarget ?? SIMD3<Float>(0, 0, 1.0)
+            let rel = pos - tgt
+            let currentDist = max(0.001, length(rel))
+            let baseDist = Float(depthMeshRenderer?.statistics?.zSubjectFront ?? 1.0)
+            let distFactor = baseDist / currentDist
+            let baseFov = Float(baseOptimalFov > 1.0 ? baseOptimalFov : 35.0)
+            let fovFactor = tanf(baseFov * .pi / 360.0) / tanf(max(0.001, Float(fovy.radians * 0.5)))
+            zoom = max(0.05, min(100.0, distFactor * fovFactor * modelScale))
+        } else {
+            // 3DGS (SHARP / InfiniSplat) レンダラー
+            pos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
+            tgt = customCameraTarget ?? SIMD3<Float>(panX, panY, 0)
+            let rel = pos - tgt
+            let currentDist = max(0.001, length(rel))
+            let distFactor = 3.0 / currentDist
+            let fovFactor = tanf(Float(25.0 * .pi / 360.0)) / tanf(max(0.01, Float(fovy.radians * 0.5)))
+            zoom = max(0.05, min(10.0, distFactor * fovFactor * modelScale))
+        }
+
+        // パンオフセット
+        let pX = (tgt.x + modelOffsetX) * 0.1
+        let pY = (tgt.y + modelOffsetY) * 0.1
+
+        let rollRad = roll * Float.pi / 180.0
+
+        return (motionX: motionX, motionY: motionY, zoom: zoom, panX: pX, panY: pY, roll: rollRad)
     }
 
     public func adjustDistance(byFactor factor: Float) {
@@ -1116,12 +1242,35 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
 
         // Native bookmark animation evaluation at display refresh rate (60/120fps)
-        if isPlaying && !bookmarks.isEmpty {
+        if isPlaying {
             let dt = lastFrameTimestamp.map { now.timeIntervalSince($0) } ?? (1.0 / 60.0)
             lastFrameTimestamp = now
             currentPlaybackTime += dt * playbackSpeed
 
-            let cycleDuration = BookmarkAnimationEngine.oneCycleDuration(for: bookmarks, isLoop: isLoopSequence)
+            let effectiveBookmarks: [Bookmark] = {
+                if !bookmarks.isEmpty {
+                    return bookmarks
+                }
+                let curPos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
+                let curTarget = customCameraTarget ?? SIMD3<Float>(panX, panY, 0)
+                let curUp = customCameraUp ?? SIMD3<Float>(0, -1, 0)
+                return [Bookmark(
+                    id: UUID(),
+                    position: [Double(curPos.x), Double(curPos.y), Double(curPos.z)],
+                    target: [Double(curTarget.x), Double(curTarget.y), Double(curTarget.z)],
+                    up: [Double(curUp.x), Double(curUp.y), Double(curUp.z)],
+                    fov: fovy.degrees,
+                    roll: Double(roll),
+                    focus: Double(focus),
+                    depth: Double(depth),
+                    duration: 3.0,
+                    videoPreset: defaultVideoPreset,
+                    swingPivot: Double(swingPivot),
+                    stereoPopOutRatio: Double(popOutRatio)
+                )]
+            }()
+
+            let cycleDuration = BookmarkAnimationEngine.oneCycleDuration(for: effectiveBookmarks, isLoop: isLoopSequence)
             var reachedNonLoopEnd = false
             if !isLoopSequence && cycleDuration > 0 && currentPlaybackTime >= cycleDuration {
                 currentPlaybackTime = cycleDuration
@@ -1130,7 +1279,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
             let state = BookmarkAnimationEngine.evaluate(
                 at: currentPlaybackTime,
-                bookmarks: bookmarks,
+                bookmarks: effectiveBookmarks,
                 isLoop: isLoopSequence
             )
             customCameraPosition = state.position
@@ -1179,7 +1328,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             return
         }
 
-        guard let splatRenderer, splatRenderer.isReadyToRender else { return }
+        let isReady = (depthMeshRenderer?.isReadyToRender == true) || (splatRenderer?.isReadyToRender == true)
+        guard isReady else { return }
         guard let drawable = view.currentDrawable else { return }
 
         guard inFlightSemaphore.wait(timeout: .now()) == .success else {
@@ -1199,30 +1349,30 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         let didRender: Bool
         do {
-            switch displayMode {
+            // デプスマップ確認モード（Turbo深度 / 白黒Disparity）選択時は、
+            // アナグリフやSBS等の立体視合成を通さず、純粋な正面2Dビューでデプスマップ自体を鮮明に表示する
+            let effectiveDisplayMode: MetalDisplayMode = (depthMeshRenderer != nil && depthParameters.visualizationMode != 0)
+                ? .twoD
+                : displayMode
+            switch effectiveDisplayMode {
             case .twoD:
-                didRender = try render2D(splatRenderer: splatRenderer,
-                                         view: view,
+                didRender = try render2D(view: view,
                                          drawableTexture: drawable.texture,
                                          to: commandBuffer)
             case .sbs:
-                didRender = try renderSBS(splatRenderer: splatRenderer,
-                                          view: view,
+                didRender = try renderSBS(view: view,
                                           drawableTexture: drawable.texture,
                                           to: commandBuffer)
             case .lrrl:
-                didRender = try renderLRRL(splatRenderer: splatRenderer,
-                                           view: view,
+                didRender = try renderLRRL(view: view,
                                            drawableTexture: drawable.texture,
                                            to: commandBuffer)
             case .interlaced:
-                didRender = try renderInterlaced(splatRenderer: splatRenderer,
-                                                 view: view,
+                didRender = try renderInterlaced(view: view,
                                                  drawableTexture: drawable.texture,
                                                  to: commandBuffer)
             case .grayAnaglyph, .colorAnaglyph, .duboisAnaglyph:
-                didRender = try renderAnaglyph(splatRenderer: splatRenderer,
-                                               view: view,
+                didRender = try renderAnaglyph(view: view,
                                                drawableTexture: drawable.texture,
                                                to: commandBuffer)
             }
@@ -1238,23 +1388,64 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         commandBuffer.commit()
     }
 
-    private func render2D(splatRenderer: SplatRenderer,
-                          view: MTKView,
+    private func renderSceneViewports(
+        _ viewports: [SplatRenderer.ViewportDescriptor],
+        colorTexture: MTLTexture,
+        depthTexture: MTLTexture?,
+        sortReferenceViewports: [SplatRenderer.ViewportDescriptor]? = nil,
+        depthModeParameters: SplatRenderer.DepthModeParameters? = nil,
+        stereoEyeMode: DepthMeshRenderer.StereoEyeMode = .center2D,
+        to commandBuffer: MTLCommandBuffer
+    ) throws -> Bool {
+        if let depthMesh = depthMeshRenderer, depthMesh.isReadyToRender {
+            let motion = currentCameraMotion
+            return depthMesh.render(
+                viewports: viewports,
+                colorTexture: colorTexture,
+                depthTexture: depthTexture,
+                depthParams: depthParameters,
+                lighting: depthModeParameters == nil ? lightingParameters : nil,
+                portraitDepthMode: depthModeParameters != nil,
+                stereoBase: depth,
+                stereoWindow: effectiveFocus,
+                swapEyes: swapEyes,
+                stereoEyeMode: stereoEyeMode,
+                cameraMotionX: motion.motionX,
+                cameraMotionY: motion.motionY,
+                cameraZoom: motion.zoom,
+                cameraPanX: motion.panX,
+                cameraPanY: motion.panY,
+                cameraRoll: motion.roll,
+                to: commandBuffer
+            )
+        }
+        guard let splatRenderer else { return false }
+        return try splatRenderer.render(
+            viewports: viewports,
+            colorTexture: colorTexture,
+            colorStoreAction: .store,
+            depthTexture: depthTexture,
+            rasterizationRateMap: nil,
+            renderTargetArrayLength: 0,
+            sortReferenceViewports: sortReferenceViewports,
+            updateSortPose: !isPlaying,
+            splatStep: playbackSplatStep,
+            lighting: depthModeParameters == nil ? lightingParameters : nil,
+            depthParameters: depthModeParameters,
+            to: commandBuffer
+        )
+    }
+
+    private func render2D(view: MTKView,
                           drawableTexture: MTLTexture,
                           to commandBuffer: MTLCommandBuffer) throws -> Bool {
         ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
         guard let leftEyeColorTexture, let leftEyeDepthTexture else { return false }
 
-        let (leftViewport, _) = fullSizeEyeViewports
-        let rendered = try splatRenderer.render(viewports: [leftViewport],
+        let rendered = try renderSceneViewports([centerViewport],
                                                 colorTexture: leftEyeColorTexture,
-                                                colorStoreAction: .store,
                                                 depthTexture: leftEyeDepthTexture,
-                                                rasterizationRateMap: nil,
-                                                renderTargetArrayLength: 0,
-                                                updateSortPose: !isPlaying,
-                                                splatStep: playbackSplatStep,
-                                                lighting: lightingParameters,
+                                                stereoEyeMode: .center2D,
                                                 to: commandBuffer)
         guard rendered else { return false }
 
@@ -1284,22 +1475,16 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return true
     }
 
-    private func renderSBS(splatRenderer: SplatRenderer,
-                           view: MTKView,
+    private func renderSBS(view: MTKView,
                            drawableTexture: MTLTexture,
                            to commandBuffer: MTLCommandBuffer) throws -> Bool {
         ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
         guard let leftEyeColorTexture, let leftEyeDepthTexture else { return false }
 
-        let rendered = try splatRenderer.render(viewports: sideBySideViewports,
+        let rendered = try renderSceneViewports(sideBySideViewports,
                                                 colorTexture: leftEyeColorTexture,
-                                                colorStoreAction: .store,
                                                 depthTexture: leftEyeDepthTexture,
-                                                rasterizationRateMap: nil,
-                                                renderTargetArrayLength: 0,
-                                                updateSortPose: !isPlaying,
-                                                splatStep: playbackSplatStep,
-                                                lighting: lightingParameters,
+                                                stereoEyeMode: .sideBySide,
                                                 to: commandBuffer)
         guard rendered else { return false }
 
@@ -1329,8 +1514,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return true
     }
 
-    private func renderAnaglyph(splatRenderer: SplatRenderer,
-                                view: MTKView,
+    private func renderAnaglyph(view: MTKView,
                                 drawableTexture: MTLTexture,
                                 to commandBuffer: MTLCommandBuffer) throws -> Bool {
         ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
@@ -1339,27 +1523,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         let (leftViewport, rightViewport) = fullSizeEyeViewports
 
-        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+        let renderedLeft = try renderSceneViewports([leftViewport],
                                                     colorTexture: leftEyeColorTexture,
-                                                    colorStoreAction: .store,
                                                     depthTexture: leftEyeDepthTexture,
-                                                    rasterizationRateMap: nil,
-                                                    renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
-                                                    updateSortPose: !isPlaying,
-                                                    splatStep: playbackSplatStep,
-                                                    lighting: lightingParameters,
+                                                    stereoEyeMode: .leftEye,
                                                     to: commandBuffer)
-        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+        let renderedRight = try renderSceneViewports([rightViewport],
                                                      colorTexture: rightEyeColorTexture,
-                                                     colorStoreAction: .store,
                                                      depthTexture: rightEyeDepthTexture,
-                                                     rasterizationRateMap: nil,
-                                                     renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
-                                                     updateSortPose: !isPlaying,
-                                                     splatStep: playbackSplatStep,
-                                                     lighting: lightingParameters,
+                                                     stereoEyeMode: .rightEye,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }
 
@@ -1418,9 +1592,26 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         }
     }
 
+    private func compositeLibrary() -> MTLLibrary? {
+        if let lib = splatRenderer?.library { return lib }
+        if let cached = cachedCompositeLibrary { return cached }
+        if let defaultLib = device.makeDefaultLibrary() {
+            cachedCompositeLibrary = defaultLib
+            return defaultLib
+        }
+        if let url = Bundle.main.url(forResource: "AnaglyphComposite", withExtension: "metal") ??
+                     Bundle.main.url(forResource: "AnaglyphComposite.metal", withExtension: nil),
+           let source = try? String(contentsOf: url, encoding: .utf8),
+           let compiled = try? device.makeLibrary(source: source, options: nil) {
+            cachedCompositeLibrary = compiled
+            return compiled
+        }
+        return nil
+    }
+
     private func copyPipelineState() throws -> MTLComputePipelineState {
         if let existing = copyComputePipelineState { return existing }
-        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+        guard let library = compositeLibrary(),
               let function = library.makeFunction(name: "copyComposite") else {
             throw RendererError.anaglyphShaderNotFound
         }
@@ -1431,7 +1622,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     private func anaglyphPipelineState() throws -> MTLComputePipelineState {
         if let existing = anaglyphComputePipelineState { return existing }
-        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+        guard let library = compositeLibrary(),
               let function = library.makeFunction(name: "anaglyphComposite") else {
             throw RendererError.anaglyphShaderNotFound
         }
@@ -1442,7 +1633,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     private func lrrlPipelineState() throws -> MTLComputePipelineState {
         if let existing = lrrlComputePipelineState { return existing }
-        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+        guard let library = compositeLibrary(),
               let function = library.makeFunction(name: "lrrlComposite") else {
             throw RendererError.anaglyphShaderNotFound
         }
@@ -1451,8 +1642,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return state
     }
 
-    private func renderLRRL(splatRenderer: SplatRenderer,
-                            view: MTKView,
+    private func renderLRRL(view: MTKView,
                             drawableTexture: MTLTexture,
                             to commandBuffer: MTLCommandBuffer) throws -> Bool {
         ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
@@ -1461,27 +1651,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         let (leftViewport, rightViewport) = fullSizeEyeViewports
 
-        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+        let renderedLeft = try renderSceneViewports([leftViewport],
                                                     colorTexture: leftEyeColorTexture,
-                                                    colorStoreAction: .store,
                                                     depthTexture: leftEyeDepthTexture,
-                                                    rasterizationRateMap: nil,
-                                                    renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
-                                                    updateSortPose: !isPlaying,
-                                                    splatStep: playbackSplatStep,
-                                                    lighting: lightingParameters,
+                                                    stereoEyeMode: .leftEye,
                                                     to: commandBuffer)
-        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+        let renderedRight = try renderSceneViewports([rightViewport],
                                                      colorTexture: rightEyeColorTexture,
-                                                     colorStoreAction: .store,
                                                      depthTexture: rightEyeDepthTexture,
-                                                     rasterizationRateMap: nil,
-                                                     renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
-                                                     updateSortPose: !isPlaying,
-                                                     splatStep: playbackSplatStep,
-                                                     lighting: lightingParameters,
+                                                     stereoEyeMode: .rightEye,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }
 
@@ -1544,7 +1724,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     private func interlacedPipelineState() throws -> MTLComputePipelineState {
         if let existing = interlacedComputePipelineState { return existing }
-        guard let library = splatRenderer?.library ?? device.makeDefaultLibrary(),
+        guard let library = compositeLibrary(),
               let function = library.makeFunction(name: "interlacedComposite") else {
             throw RendererError.anaglyphShaderNotFound
         }
@@ -1553,8 +1733,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return state
     }
 
-    private func renderInterlaced(splatRenderer: SplatRenderer,
-                                  view: MTKView,
+    private func renderInterlaced(view: MTKView,
                                   drawableTexture: MTLTexture,
                                   to commandBuffer: MTLCommandBuffer) throws -> Bool {
         ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
@@ -1563,27 +1742,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         let (leftViewport, rightViewport) = fullSizeEyeViewports
 
-        let renderedLeft = try splatRenderer.render(viewports: [leftViewport],
+        let renderedLeft = try renderSceneViewports([leftViewport],
                                                     colorTexture: leftEyeColorTexture,
-                                                    colorStoreAction: .store,
                                                     depthTexture: leftEyeDepthTexture,
-                                                    rasterizationRateMap: nil,
-                                                    renderTargetArrayLength: 0,
                                                     sortReferenceViewports: [leftViewport, rightViewport],
-                                                    updateSortPose: !isPlaying,
-                                                    splatStep: playbackSplatStep,
-                                                    lighting: lightingParameters,
+                                                    stereoEyeMode: .leftEye,
                                                     to: commandBuffer)
-        let renderedRight = try splatRenderer.render(viewports: [rightViewport],
+        let renderedRight = try renderSceneViewports([rightViewport],
                                                      colorTexture: rightEyeColorTexture,
-                                                     colorStoreAction: .store,
                                                      depthTexture: rightEyeDepthTexture,
-                                                     rasterizationRateMap: nil,
-                                                     renderTargetArrayLength: 0,
                                                      sortReferenceViewports: [leftViewport, rightViewport],
-                                                     updateSortPose: !isPlaying,
-                                                     splatStep: playbackSplatStep,
-                                                     lighting: lightingParameters,
+                                                     stereoEyeMode: .rightEye,
                                                      to: commandBuffer)
         guard renderedLeft, renderedRight else { return false }
 
@@ -1659,7 +1828,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     public func renderSnapshot(targetSize: CGSize? = nil, isSpatial: Bool = false, force2D: Bool = false) -> (image: NSImage?, leftEye: NSImage?, rightEye: NSImage?) {
-        guard let splatRenderer else { return (nil, nil, nil) }
+        guard depthMeshRenderer != nil || splatRenderer != nil else { return (nil, nil, nil) }
         let size = targetSize ?? (drawableSize.width > 0 ? drawableSize : CGSize(width: 1920, height: 1080))
         let width = Int(size.width)
         let height = Int(size.height)
@@ -1678,8 +1847,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         let aspect = Float(size.width / max(1.0, size.height))
         let halfAspect = Float((size.width / 2.0) / max(1.0, size.height))
-        let pairSBS = computeSplatStereoCameras(aspectRatio: halfAspect)
-        let pairFull = computeSplatStereoCameras(aspectRatio: aspect)
+        let pairSBS = computeDepthStereoCameras(aspectRatio: halfAspect)
+        let pairFull = computeDepthStereoCameras(aspectRatio: aspect)
 
         do {
             if isSpatial {
@@ -1695,27 +1864,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     viewMatrix: pairFull.rightView,
                     screenSize: SIMD2(x: width, y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport],
+                _ = try renderSceneViewports([leftViewport],
                                              colorTexture: leftTex,
-                                             colorStoreAction: .store,
                                              depthTexture: leftDepth,
-                                             rasterizationRateMap: nil,
-                                             renderTargetArrayLength: 0,
-                                             accessTimeout: 1.0,
-                                             sortTimeout: 1.0,
                                              sortReferenceViewports: [leftViewport, rightViewport],
-                                             lighting: lightingParameters,
+                                             stereoEyeMode: .leftEye,
                                              to: commandBuffer)
-                _ = try splatRenderer.render(viewports: [rightViewport],
+                _ = try renderSceneViewports([rightViewport],
                                              colorTexture: rightTex,
-                                             colorStoreAction: .store,
                                              depthTexture: rightDepth,
-                                             rasterizationRateMap: nil,
-                                             renderTargetArrayLength: 0,
-                                             accessTimeout: 1.0,
-                                             sortTimeout: 1.0,
                                              sortReferenceViewports: [leftViewport, rightViewport],
-                                             lighting: lightingParameters,
+                                             stereoEyeMode: .rightEye,
                                              to: commandBuffer)
 
                 let copyState = try copyPipelineState()
@@ -1763,21 +1922,33 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             let effectiveMode = force2D ? MetalDisplayMode.twoD : displayMode
             switch effectiveMode {
             case .twoD:
-                let leftViewport = SplatRenderer.ViewportDescriptor(
+                let (eye, tgt, up, _, _) = baseCameraVectors
+                let centerViewMatrix: matrix_float4x4
+                if customCameraPosition != nil {
+                    centerViewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+                } else {
+                    let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                        * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+                    let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+                    centerViewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+                }
+                let centerProjMatrix = matrix_perspective_right_hand(
+                    fovyRadians: Float(fovy.radians),
+                    aspectRatio: aspect,
+                    nearZ: 0.1,
+                    farZ: MetalSceneConstants.farZ,
+                    shearX: 0
+                )
+                let centerVP = SplatRenderer.ViewportDescriptor(
                     viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
-                    projectionMatrix: pairFull.leftProj,
-                    viewMatrix: pairFull.leftView,
+                    projectionMatrix: centerProjMatrix,
+                    viewMatrix: centerViewMatrix,
                     screenSize: SIMD2(x: width, y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport],
+                _ = try renderSceneViewports([centerVP],
                                              colorTexture: leftTex,
-                                             colorStoreAction: .store,
                                              depthTexture: leftDepth,
-                                             rasterizationRateMap: nil,
-                                             renderTargetArrayLength: 0,
-                                             accessTimeout: 1.0,
-                                             sortTimeout: 1.0,
-                                             lighting: lightingParameters,
+                                             stereoEyeMode: .center2D,
                                              to: commandBuffer)
                 let copyState = try copyPipelineState()
                 if let enc = commandBuffer.makeComputeCommandEncoder() {
@@ -1813,13 +1984,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     viewMatrix: pairSBS.rightView,
                     screenSize: SIMD2(x: Int(halfW), y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport, rightViewport],
+                _ = try renderSceneViewports([leftViewport, rightViewport],
                                              colorTexture: leftTex,
-                                             colorStoreAction: .store,
                                              depthTexture: leftDepth,
-                                             rasterizationRateMap: nil,
-                                             renderTargetArrayLength: 0,
-                                             lighting: lightingParameters,
+                                             stereoEyeMode: .sideBySide,
                                              to: commandBuffer)
                 let copyState = try copyPipelineState()
                 if let enc = commandBuffer.makeComputeCommandEncoder() {
@@ -1854,8 +2022,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     viewMatrix: pairFull.rightView,
                     screenSize: SIMD2(x: width, y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
-                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try renderSceneViewports([leftViewport], colorTexture: leftTex, depthTexture: leftDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .leftEye, to: commandBuffer)
+                _ = try renderSceneViewports([rightViewport], colorTexture: rightTex, depthTexture: rightDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .rightEye, to: commandBuffer)
                 let lrrlState = try lrrlPipelineState()
                 if let enc = commandBuffer.makeComputeCommandEncoder() {
                     enc.setComputePipelineState(lrrlState)
@@ -1888,8 +2056,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     viewMatrix: pairFull.rightView,
                     screenSize: SIMD2(x: width, y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
-                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try renderSceneViewports([leftViewport], colorTexture: leftTex, depthTexture: leftDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .leftEye, to: commandBuffer)
+                _ = try renderSceneViewports([rightViewport], colorTexture: rightTex, depthTexture: rightDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .rightEye, to: commandBuffer)
                 let intlState = try interlacedPipelineState()
                 if let enc = commandBuffer.makeComputeCommandEncoder() {
                     enc.setComputePipelineState(intlState)
@@ -1924,8 +2092,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     viewMatrix: pairFull.rightView,
                     screenSize: SIMD2(x: width, y: height)
                 )
-                _ = try splatRenderer.render(viewports: [leftViewport], colorTexture: leftTex, colorStoreAction: .store, depthTexture: leftDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
-                _ = try splatRenderer.render(viewports: [rightViewport], colorTexture: rightTex, colorStoreAction: .store, depthTexture: rightDepth, rasterizationRateMap: nil, renderTargetArrayLength: 0, sortReferenceViewports: [leftViewport, rightViewport], lighting: lightingParameters, to: commandBuffer)
+                _ = try renderSceneViewports([leftViewport], colorTexture: leftTex, depthTexture: leftDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .leftEye, to: commandBuffer)
+                _ = try renderSceneViewports([rightViewport], colorTexture: rightTex, depthTexture: rightDepth, sortReferenceViewports: [leftViewport, rightViewport], stereoEyeMode: .rightEye, to: commandBuffer)
                 let anaState = try anaglyphPipelineState()
                 if let enc = commandBuffer.makeComputeCommandEncoder() {
                     enc.setComputePipelineState(anaState)
@@ -1964,7 +2132,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     /// Renders a single-eye color image and matching normalized grayscale depth map for Portrait Photo (HEIC) export.
     /// Uses a pure center camera (shearX = 0, no stereo eye offset) matching WebGL gaus3d.html GetPortraitImageDataURLs behavior.
     public func renderPortraitSnapshot(targetSize: CGSize? = nil) -> (color: NSImage?, depth: NSImage?) {
-        guard let splatRenderer else { return (nil, nil) }
+        guard depthMeshRenderer != nil || splatRenderer != nil else { return (nil, nil) }
         let size = targetSize ?? CGSize(width: 4032, height: 3024)
         let width = Int(size.width)
         let height = Int(size.height)
@@ -2017,16 +2185,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         do {
             // 1. Color pass with lighting
-            _ = try splatRenderer.render(viewports: [viewport],
+            _ = try renderSceneViewports([viewport],
                                          colorTexture: leftTex,
-                                         colorStoreAction: .store,
                                          depthTexture: leftDepth,
-                                         rasterizationRateMap: nil,
-                                         renderTargetArrayLength: 0,
-                                         accessTimeout: 1.0,
-                                         sortTimeout: 1.0,
-                                         lighting: lightingParameters,
-                                         depthParameters: nil,
+                                         depthModeParameters: nil,
                                          to: commandBuffer)
 
             // Apply color grading to color pass
@@ -2051,16 +2213,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             }
 
             // 2. Depth pass (grayscale normalized disparity [1.0 near, 0.0 far], clear color black)
-            _ = try splatRenderer.render(viewports: [viewport],
+            _ = try renderSceneViewports([viewport],
                                          colorTexture: rightTex,
-                                         colorStoreAction: .store,
                                          depthTexture: rightDepth,
-                                         rasterizationRateMap: nil,
-                                         renderTargetArrayLength: 0,
-                                         accessTimeout: 1.0,
-                                         sortTimeout: 1.0,
-                                         lighting: nil,
-                                         depthParameters: SplatRenderer.DepthModeParameters(near: depthNear, far: depthFar),
+                                         depthModeParameters: SplatRenderer.DepthModeParameters(near: depthNear, far: depthFar),
                                          to: commandBuffer)
         } catch {
             print("[MetalSceneRenderer] Portrait Snapshot render error: \(error)")

@@ -31,14 +31,13 @@ struct StereoErgonomics {
     }
     
     /// ステレオベース（depth: 0.0〜200.0）から片眼視差角（度数法）を算出
-    /// gaus3d.html / MetalSceneRenderer のステレオカメラ式に厳密準拠:
-    /// dpt = 100.0 + (depth - 30.0) * (10.0 / 3.0)
-    /// δ = max(0, dpt * (2.0 / 110.0))
-    /// (depth: 12.0 => δ ≈ 0.73°, depth: 30.0 => δ ≈ 1.82°)
+    /// DepthMakerMac キャリブレーション準拠:
+    /// スライダー depth = 20 のとき δ ≈ 0.24° (極めて快適な自然立体視)
+    /// depth = 60 のとき δ ≈ 0.72° (パーシバル快適帯域内: エメラルドグリーン)
+    /// depth = 100 のとき δ ≈ 1.20° (許容限界帯域)
     static func computeDisparityAngle(depth: Double) -> Double {
         if depth <= 0.0 { return 0.0 }
-        let dpt = 100.0 + (depth - 30.0) * (10.0 / 3.0)
-        let angleDeg = max(0.0, dpt * (2.0 / 110.0))
+        let angleDeg = max(0.0, depth * 0.012)
         return angleDeg
     }
     

@@ -1,6 +1,6 @@
 //
 // AboutView.swift
-// SplatStereo
+// DepthStereo
 //
 // Created by Model on 2026-05-17.
 //

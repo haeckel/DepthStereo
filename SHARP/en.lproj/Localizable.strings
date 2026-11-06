@@ -1,5 +1,5 @@
 /* Settings */
-"settings_title" = "SplatStereo Settings";
+"settings_title" = "DepthStereo Settings";
 "untitled_project" = "Untitled";
 "model_path" = "Model Path";
 "not_selected" = "Not Selected";
@@ -15,7 +15,7 @@
 /* Viewer Controls */
 "viewer_controls" = "Global Display Settings";
 "viewer_type" = "Viewer type";
-"viewer_sharp" = "SplatStereo";
+"viewer_sharp" = "DepthStereo";
 "aspect_ratio" = "Aspect Ratio";
 "viewer_general" = "General";
 "stereo_mode" = "Display Mode";
@@ -190,7 +190,7 @@
 "menu_save_project_as" = "Save As...";
 "menu_save_project_copy" = "Save a Copy...";
 "menu_revert_project" = "Revert";
-"menu_open_3dgs" = "Load 3DGS...";
+"menu_open_3dgs" = "Open Image or 3D Model...";
 "menu_generate_3dgs" = "Generate 3DGS...";
 "menu_export_video" = "Export Video...";
 "menu_export_selected_video" = "Export Selected Video...";
@@ -210,7 +210,7 @@
 "menu_toggle_preview" = "Play / Stop";
 "menu_preview_selected" = "Play Selected";
 "menu_stop_preview" = "Stop";
-"menu_help" = "SplatStereo Help";
+"menu_help" = "DepthStereo Help";
 "menu_online_manual" = "Online Manual...";
 "menu_playback" = "Playback";
 "menu_navigation" = "Navigation";
@@ -355,7 +355,7 @@
 "video_rendering_msg" = "Rendering Video...";
 "video_cancel_export" = "Cancel Export";
 "video_frame_captured" = "Frame Captured";
-"premium_subtitle" = "AI-Powered Cinematic 3D Video Production";
+"premium_subtitle" = "High-Fidelity 2.5D Stereoscopic & Spatial Video Studio";
 
 "unsaved_changes_title" = "Do you want to save the changes made to the project?";
 "unsaved_changes_message" = "Your changes will be lost if you don't save them.";
@@ -364,33 +364,33 @@
 "cancel_button" = "Cancel";
 
 /* Quick Start Guide */
-"guide_step_1_title" = "Import Source";
-"guide_step_1_desc" = "Prepare images or 3D models";
-"guide_step_2_title" = "AI Scene Studio";
-"guide_step_2_desc" = "AI reconstructs the 3D space";
-"guide_step_3_title" = "Camera Direction";
-"guide_step_3_desc" = "Design movement with keyframes";
-"guide_step_4_title" = "Video Production";
-"guide_step_4_desc" = "Render pro-quality 4K videos";
+"guide_step_1_title" = "Import Photo";
+"guide_step_1_desc" = "Drag & drop any 2D photo";
+"guide_step_2_title" = "AI Depth Map";
+"guide_step_2_desc" = "Auto-infer high-precision depth";
+"guide_step_3_title" = "Stereo & Parallax";
+"guide_step_3_desc" = "Tune parallax, swing & views";
+"guide_step_4_title" = "Spatial Video Export";
+"guide_step_4_desc" = "Apple Vision Pro & 4K video";
 
 "relink_button" = "Relink...";
 "file_missing" = "File missing";
 "zoom_sensitivity_description" = "Zoom sensitivity affects how responsive the mouse wheel and trackpad are when zooming in the 3D viewer.";
 
 /* Interactive Tutorial Popovers */
-"tutorial_step1_title" = "Import Source";
-"tutorial_step1_detail" = "In SplatStereo, you can import various 3DGS files (.ply, .splat, .spz, .ksplat). However, for optimal performance and compatibility, we highly recommend using .ply files generated directly by this app.\n\n[How to Operate]\n1. Simply drag and drop your 3DGS files directly into this window.\n2. Or, click the 'Load' button in the toolbar or click below to choose a file.";
-"tutorial_step1_action" = "Open 3DGS File...";
+"tutorial_step1_title" = "Import Photo";
+"tutorial_step1_detail" = "DepthStereo lets you import standard 2D photos (JPEG, PNG, HEIC, TIFF, WebP, etc.) to immediately create stereoscopic 3D scenes.\n\n[How to Operate]\n1. Simply drag and drop an image file directly into this window.\n2. Or click the button below to choose an image.";
+"tutorial_step1_action" = "Open Image File...";
 
-"tutorial_step2_title" = "AI Scene Studio";
-"tutorial_step2_detail" = "AI infers shape and depth from a single flat 2D image, generating a realistic 3D scene in seconds. The generated file is loaded into the project automatically.\n\n[How to Operate]\n1. Drag and drop any 2D image into this window to open the generator sheet.\n2. Or, click the 'Generate 3DGS' button in the toolbar or click below to choose an image and start generation.";
-"tutorial_step2_action" = "Start 3D Generation...";
+"tutorial_step2_title" = "AI Depth Map";
+"tutorial_step2_detail" = "State-of-the-art AI models (Apple Depth Pro / Depth Anything V2) automatically estimate pixel-accurate depth maps from single images.\n\n[Features]\n- Apple Depth Pro: Ultra-high-resolution 1536px surface mesh.\n- Depth Anything V2: Fast, robust, and lightweight depth estimation.\n- Fine-tune depth gamma and contrast anytime from the inspector.";
+"tutorial_step2_action" = "Select Photo & Infer Depth...";
 
-"tutorial_step3_title" = "Camera Direction";
-"tutorial_step3_detail" = "Once your 3D data is loaded, you can freely design camera paths and various visual effects.\n\n[How to Operate]\n1. Rotate, pan, and zoom to adjust your viewpoint using the mouse or trackpad.\n2. Click the 'Add Keyframe (⌘K)' button in the inspector on the right to save the viewpoint to the timeline.\n3. Add multiple keyframes to create a smooth, beautiful camera path.";
+"tutorial_step3_title" = "Stereo & Parallax";
+"tutorial_step3_detail" = "Preview and adjust 3D stereoscopic depth in real time.\n\n[Stereo Modes]\n- Swing (Wigglegram): Preview natural depth with subtle back-and-forth motion.\n- Anaglyph: Red-Cyan 3D glasses preview.\n- Side-by-Side: Compatible with VR headsets and cross/parallel viewing.\n- Keyframes: Design smooth cinematic camera paths along the timeline.";
 
-"tutorial_step4_title" = "Video Production";
-"tutorial_step4_detail" = "You can render your designed camera animation into high-resolution (up to 4K) videos.\n\n[Features]\n- Supports exporting stereoscopic 'Spatial Video (MV-HEVC)' compatible with Apple Vision Pro.\n- Even without keyframes, you can quickly apply ready-to-use pro cinematic camera presets such as Orbit, Pan, or Swing.";
+"tutorial_step4_title" = "Spatial Video Export";
+"tutorial_step4_detail" = "Export your stereoscopic creations into industry-standard spatial formats.\n\n[Export Formats]\n- Apple Vision Pro Spatial Video (MV-HEVC)\n- Side-by-Side (SBS) Stereo 3D Video\n- Anaglyph 3D Video\n- Ultra-HD 4K Video rendering";
 
 "show_fps_label" = "Show Preview FPS";
 "show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
@@ -423,9 +423,12 @@
 "update_opening_installer" = "Opening installer...";
 "update_cancel" = "Cancel";
 "update_error_download" = "Download failed";
+"update_check_error_title" = "Update Check Error";
+"update_already_latest" = "DepthStereo is up to date";
 
-/* About Window */
-"menu_about" = "About SplatStereo";
+/* About Window & Update */
+"menu_about" = "About DepthStereo";
+"menu_check_for_updates" = "Check for Updates…";
 
 /* License & Disclaimer */
 "settings_license_title" = "[Important] AI Model License Agreement";

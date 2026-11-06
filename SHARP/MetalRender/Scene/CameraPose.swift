@@ -31,5 +31,5 @@ public struct CameraPose: Sendable {
 }
 
 public extension Notification.Name {
-    static let cameraPoseUpdated = Notification.Name("SplatStereoCameraPoseUpdated")
+    static let cameraPoseUpdated = Notification.Name("DepthStereoCameraPoseUpdated")
 }

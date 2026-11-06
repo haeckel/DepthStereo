@@ -1,100 +1,34 @@
-# SplatStereo 🌌
+# DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-2.1.1-brightgreen.svg)](https://github.com/haeckel/MotionSplat)
+[![Version](https://img.shields.io/badge/version-0.0.2-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
-[![Technology](https://img.shields.io/badge/tech-3DGS%20%7C%20Metal%20%7C%20CoreML%20%7C%20SwiftUI-blue.svg)](https://github.com/haeckel/MotionSplat)
+[![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20Apple%20Depth%20Pro%20%7C%20Metal-blue.svg)](https://depthstereo.p-media.jp/)
 
-**MotionSplat (SplatStereo)** is a professional macOS application for generating, visualizing, and animating **3D Gaussian Splatting (3DGS)** environments from a single static image. 
+**DepthStereo** is a professional macOS application for transforming standard 2D photographs into pristine, high-fidelity stereoscopic 3D and Apple Vision Pro Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.
 
-By leveraging Apple's cutting-edge **SHARP** technology, the state-of-the-art **InfiniSplat** surface-aligned architecture, and a completely native **Apple Silicon Metal** graphics engine, it allows creators to reconstruct photorealistic 3D spaces and export cinematic video sequences with advanced stereo (3D) support.
+Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degrade source textures, **DepthStereo keeps your original high-resolution photo 100% crisp and uncompromised**, dynamically driving an ultra-dense 2.5D surface mesh via pixel-accurate AI depth maps.
 
 ---
 
 ## 🚀 Key Features
 
-### 💎 Dual 3DGS Generation Engine: SHARP vs InfiniSplat (v2.1.1)
-- **Native Dual Engine Integration**: One-click switching between **⚡️ SHARP (Standard / Fast)** and **💎 InfiniSplat (High-Fidelity / Surface-Aligned)** directly within the 3DGS generation interface.
-- **Engine Selection & Trade-Off Matrix (Video vs Still Stereo Photo)**:
-  - 🎬 **For Video, Swing Animation & Landscapes: Choose 【⚡️ SHARP (Standard)】**: Reconstructs 3DGS scenes in ~1 second via CoreML in true metric space. Minor edge artifacts are naturally masked by dynamic camera motion perception, providing rock-solid stability for outdoor scenes, horizons, and wide depth-range environments.
-  - 🖼️ **For Still Stereo Photos, Portraits & Print: Choose 【💎 InfiniSplat (High-Fidelity)】**: Leverages Apple's Depth Pro and implicit surface-area-proportional sampling in ~30-35s (Apple Silicon MPS). When inspecting static stereoscopic pictures (via 3D glasses, VR headsets, or lenticular print), viewers closely scrutinize frozen silhouettes where SHARP's pixel grid cracks cause severe visual fatigue. InfiniSplat completely eliminates silhouette tearing and cracks, restoring continuous, figurine-smooth 3D surfaces on human faces and clothing. *(Recommended to use SHARP for wide open outdoor scenes).*
-- **Strict User-Initiated Download Model**:
-  - InfiniSplat weights (`infinisplat_rgb.ckpt`, ~3.14 GB) are downloaded **strictly when the user clicks the Download button**. No automated background downloads or network telemetry.
-- **Unified Model Management & Automatic Memory Reclamation**:
-  - All neural models (SHARP, LaMa, DDColor, InfiniSplat) reside uniformly in `~/Library/Application Support/SplatStereo/Models/`.
-  - InfiniSplat executes within an isolated, sandboxed Python subprocess with zero debugger environment pollution. Upon PLY generation, **the subprocess terminates and frees 100% of memory (10-12 GB RAM/VRAM) immediately back to macOS**.
-  - In-app telemetry displays model file size (~3.14 GB), storage location, and an instant "Reveal in Finder" shortcut.
+### 🧠 Dual AI Depth Estimation Engine
+- **Apple Depth Pro**: Resolves fine details, hair strands, and metric depth up to 1536×1536 resolution with zero-shot generalization.
+- **Depth Anything V2**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
+- **Strict On-Demand Download & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are only downloaded upon explicit request. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
 
-### 📐 Auto-Convergence, Ergonomic Safety & Smart Scene Loading (v2.1.0)
-- **Automatic Stereo Window Alignment on Initial Load**: Detects and aligns the zero-parallax plane (convergence) to the subject's depth upon opening .ply models, preventing excessive pop-out and double-image fatigue immediately.
-- **Glitch-Free Smart Scene Display**: Eradicated pre-sort visual artifacts by enforcing hardware sort synchronization (`hasCompletedFirstSort`) before unhiding viewports, ensuring immediate, pristine 3D clarity.
-- **Ergonomic Stereoscopic Safety Indicator**: Real-time angular disparity (degrees) and vergence-accommodation conflict (diopters D) monitoring alongside a dynamic Percival comfort zone gauge (emerald green) and safety limiter.
-- **Dynamic Floating Window (DFW)**: Intelligent proscenium masking (Off / Auto / Fixed) preventing stereoscopic window violations at frame edges.
-- **Physical Cinema Rig Telemetry**: Real-world camera rig interaxial (mm) and convergence (m) telemetry calculated strictly via Bercovitz stereoscopic geometry.
-- **100% Backward Compatibility**: Perfectly preserves legacy keyframe coordinate systems and Stereo Window / Stereo Base calibration ranges.
+### ⚡️ Apple Silicon Native Metal Engine
+- **True 2-Layer LDI (Layered Depth Image) Pipeline**: Automatically separates foreground RGBA with alpha matting and reconstructs pristine clean-plate background textures via multi-scale Push-Pull Inpainting, eliminating texture streaking behind foreground subjects.
+- **Reprojection Consistency Occlusion Shield**: Mathematically verifies forward-backward projection consistency in Metal shaders to eliminate occlusion edge tearing and ghosting.
+- **Direct GPU Rasterization**: High-density 2.5D surface mesh deformation running at silky-smooth 60fps+ ProMotion refresh rates with bilinear depth ray-marching.
+- **Pristine Image Quality**: Original pixels, text, and facial details remain 100% sharp without blur, spikiness, or neural artifacts.
+- **Ergonomic Stereoscopic Safety**: Real-time angular disparity telemetry, Percival zone of comfort compliance (emerald indicator), and dynamic floating window (DFW) proscenium masking.
 
-### 🧠 Intelligent Memory Optimization & Zero-Leak 3DGS Pipeline (v2.0.9)
-- **Automatic Post-Generation AI Model Unloading (Memory-Priority Mode)**: Automatically unloads heavy Core ML models (SHARP, LaMa, DDColor, Gemma Vision) immediately after 3DGS synthesis and PLY export. App resident memory smoothly drops from ~4.8 GB back to the baseline ~790 MB, ensuring ultra-stable performance on memory-constrained systems.
-- **Configurable Memory Preferences**: Added a toggle switch in Settings (`Command + ,`) > "AI Models" to choose between "Release AI models after generation (Memory Priority, Default ON)" and "Keep resident in memory (Speed Priority)" for repeated batch generation. Includes an instant "Release AI Models Now" manual cache clearing button.
-- **Zero-Leak Splat Sorting & Memory Management**: Eliminated legacy background sorting loop leaks in `SplatSorter` and old renderer instances during model transitions.
-- **Zero-Heap Allocation Vector Unprojection**: Completely eliminated over 42 million heap memory allocations (`malloc`) in Gaussian 3D unprojection by converting coordinate transforms to pure stack-allocated scalar math.
-- **High-Throughput PLY Serializer**: Optimized binary PLY construction with preallocated contiguous buffer copying, eliminating over 32 million `Data.append` calls and drastically accelerating PLY file writing.
-
-### 🌈 AI Monochrome Colorization & Pristine 3DGS Synthesis (v2.0.8)
-- **Zero-Loss Neural Colorization (DDColor CoreML + Vision Hybrid)**: Colorize black-and-white and sepia photos with 100% resolution & sharpness retention (Luminance Lock: $ channel preservation) using state-of-the-art deep learning (DDColor Tiny CoreML from ICCV 2023). Accurately distinguishes people, hair, skin, metallic camera bodies, granite walls, skies, foliage, and water.
-- **Capsule-Core Geometry & Fine Skintone Enhancement**: Integrated smooth capsule-core distance extrapolation to achieve 100% natural, lifelike skintone on profile ears, earlobes, and camera-holding hands without haloing onto dark hair or metallic surfaces. Completely fixed upside-down lip coordinate rendering.
-- **Direct 3DGS (.ply) & Outpainting Generation**: Extrapolate wide margins (16:9, etc.) via LaMa CoreML directly on vibrant colorized imagery, synthesizing cinematic 3D Gaussian Splatting environments in one seamless step.
-- **Open-Source License Compliance (Apache 2.0)**: Fully verified and documented Apache 2.0 licensing for DDColor and LaMa neural models in `THIRD_PARTY_NOTICES.md`.
-
-### 🎨 Pristine LaMa AI Outpainting & Ergonomic Stereoscopy (v2.0.7)
-- **Ultra-Pristine Resolution-Free Outpainting**: Completely eliminated tiled patchwork artifacts (e.g., hallucinated wheat fields, dark night skies, or reddish sunsets) caused by square SD 1.5 compression on vertical/slit margins. Directly adopts full-resolution LaMa CoreML extrapolation, seamlessly extending natural skies and ground with zero seams or distortion in ~3 seconds.
-- **Full Stereo Control Accessibility & Ergonomic Baseline (`12.0`)**: Unlocked Stereo Window and Stereo Baseline controls in 2D single-view mode. Calibrated default stereo baseline to 12.0 (angular disparity ±0.73°), strictly following Percival's zone of comfort (within ±1.0°) for effortless, fatigue-free 3D immersion.
-- **Keyframe Editing & Numeric Input Workflow**: Refined playback/export duration calculations for loop sequences, stabilized parameter preservation during keyframe navigation, and integrated instant focus dismissal on Enter/Esc to restore keyboard shortcuts.
-
-### 👁️ Ergonomic Baseline & Natural AI Outpainting (v2.0.6)
-- **Ergonomic Default Stereo Baseline (`12.0`)**: Calibrated default stereo depth from 30.0 (±1.82°) to 12.0 (±0.73° angular disparity), strictly adhering to Percival's zone of comfort (±1.0°) and cinematic safety standards (±0.5°–0.8°) for effortless, fatigue-free 3D immersion. Stereo Window and Baseline controls remain fully accessible across all view modes.
-- **Instant Numeric Input Keyboard Shortcut Handoff**: Pressing Enter/Return in numeric input fields instantly commits values and dismisses text focus, allowing playback (Spacebar) and navigation shortcuts to trigger immediately.
-- **Background-Only Clean AI Outpainting**: Eliminated human figure hallucination when expanding to wide aspect ratios (16:9). Permanently excludes people/crowds from prompts while integrating curated scene prompt banks.
-- **Rock-Solid Sequence Playback & Inverse Black Point**: Refined loop modulo duration calculations and added exact linear inverse transformation (`restoreLinearChannel`) for pristine PLY export fidelity.
-
-### 📐 Geometric Source Framing & Bidirectional Swing Pivot (v2.0.5)
-- **Foreground-to-Background Swing Pivot (`-1.0 to +1.0`)**: Expanded Swing Pivot controls to cover `-1.0 to +1.0` (default `0.0`), shifting the rotation center up to 80% closer toward the camera on the negative side so close-up foreground subjects can be anchored right on their front surface across both Metal and WebGL.
-- **Unified Swing Viewpoint & Metal Stability**: Unified vertical swing baseline (`initialPhi = 90.0°`), eliminated unintended camera shifts when adjusting Swing Pivot in Metal mode, and synchronized horizontal/vertical swing sliders with active Swing Pivot and keyframe Undo/Redo states.
-- **Full Keyframe Synchronization (v2.0.4)**: Triggering "Reset to Source View" seamlessly updates and saves the camera origin `(0, 0, 0)`, gaze target, exact FOV, stereo focus (`-60`), model offsets, and fresh thumbnails directly into the active keyframe.
-- **True Origin Alignment**: Positions camera at the authentic ML-Sharp origin `(0, 0, 0)` to reproduce exact 100% source photo perspective without clipping or distortion.
-- **Dynamic Contain FOV**: Automatically calculates the exact field of view fitting any display aspect ratio so that heads, feet, and surroundings never get cropped.
-- **Auto Stereo Window Locking**: Mathematically derives the zero-parallax plane (`focus = -60`) matching the primary subject distance immediately upon import.
-- **Extended Zoom Range (100.0x)**: Inspect micro-details and fine disparity with up to 100x telephoto magnification across sliders, gestures, and inputs.
-- **Smart Keyframe Selection Playback**: Selecting two or more keyframes automatically toggles the playback button into a dedicated loop preview mode (▶⃝).
-
-### ⚡ Apple Silicon Native Metal Engine (v2.0.1)
-- **Direct GPU Rasterization**: Native MetalKit pipeline delivering silky-smooth 60/120fps ProMotion stereoscopic preview without browser or WebKit overhead.
-- **Ultra-Fast Binary PLY Loader (v2.0.1)**: Custom `FastSplatPLYReader` delivers 50–100x loading speedup, streaming 18M+ point models directly into GPU buffers in seconds.
-- **High-Performance 30+ FPS Playback (v2.0.1)**: Adaptive GPU subsampling and sort freezing guarantee silky-smooth preview animations even with massive point clouds.
-- **Unified 35.0° FOV & Zero Vignetting (v2.0.1)**: Aligned base FOV across Metal and WebGL, completely eliminating edge cutoffs and circular boundary vignetting in 1:1, square, and anaglyph views.
-- **Real-Time Half-Lambert Shading**: Automatic normal estimation with adjustable light azimuth, elevation, intensity, ambient fill, and shadow contrast.
-- **Metal Background Blending**: Real-time solid color and gradient background rendering via compute shaders.
-- **Polarized 3D Enhancements**: Fullscreen scanline phase synchronization and Left/Right eye swapping.
-- **Native Offline Exporter**: High-speed, crystal-clear offline rendering for images, animations, Spatial Photos, and Spatial Videos.
-
-### 🧠 SHARP AI Generation & Outpainting
-- **Single Image to 3D**: Generate high-fidelity 3DGS models from one photo in seconds.
-- **AI Peripheral Outpainting**: Expand image boundaries in 7 distinct directions (All, Horizontal, Vertical, Top Only, Bottom Only, Left Only, Right Only) using LaMa CoreML (Fast Fourier Convolution Inpainting) to eliminate edge clipping during camera swings and wide-angle motions.
-- **Reset to Source View (v2.0.4)**: Pixel-perfect geometric framing reconstruction strictly aligned with camera origin, aspect ratio, optimal stereo window, and instant keyframe synchronization.
-- **Optimized for Apple Silicon**: Lightning-fast inference using CoreML and Metal.
-- **Black Recovery Mode**: Advanced adjustment to prevent gaps in dark areas (shadows, clothing).
-
-### 🕶️ Advanced Stereo Vision
-- **Multiple Viewing Modes**: Side-by-Side (SBS, Half SBS), LRRL, Dubois Anaglyph, Color/Gray Anaglyph, and Interlaced.
-- **Expanded Stereo Window**: Dynamic stereo convergence adjustment extended to [-300, +300] for extreme pop-out and push-back effects.
-- **Interactive Controls**: Fine-tune focus distance and parallax depth in real-time.
-- **Stereo Realist Homage**: A refined UI/UX inspired by the classic 1950s Stereo Realist camera.
-
-### 🎬 Cinematic Animation & Export
-- **Keyframe Editor**: Precision control over camera coordinates, rotation, zoom, and stereo settings.
-- **Dynamic Shading & Lighting**: Custom lighting parameters (intensity, direction, ambient) can be saved per keyframe and interpolated smoothly during playback.
-- **Advanced Easing**: Smooth camera path control with Ease In/Out, Elastic, Bounce, Step, and Bullet Time options.
-- **Animation Presets**: Built-in styles like *Circular Swing*, *Handheld* (natural shake), and *Orbit*.
-- **Professional Export**: High-resolution video output (up to 4K/60fps) via AVFoundation.
+### 🥽 Stereoscopic & Spatial Video Export
+- **Apple Vision Pro Spatial Video**: Native MV-HEVC encoding for direct viewing in the Apple Vision Pro Photos app.
+- **Multiple Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Dubois Anaglyph, Color/Gray Anaglyph, Interlaced, and Wigglegram Swings.
+- **High-Resolution Video Export**: 4K 60fps stereo rendering with timeline keyframe camera paths.
+- **Unified `.dstereo` Project Format**: Preserves depth maps, camera animation paths, and stereo calibration non-destructively, complete with custom Finder thumbnails and Quick Look integration.
 
 ---
 
@@ -102,35 +36,33 @@ By leveraging Apple's cutting-edge **SHARP** technology, the state-of-the-art **
 
 | Component | Technology |
 | :--- | :--- |
-| **Framework** | SwiftUI (App Logic & UI) |
-| **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders / MetalSplatter) |
-| **Fallback Rendering**| WebGL 2.0 / Three.js (via WKWebView) |
-| **AI Inference** | CoreML (Apple SHARP, DDColor Colorization, LaMa Outpainting) |
-| **Video Engine** | AVFoundation |
+| **Framework** | SwiftUI & AppKit (macOS Native) |
+| **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders) |
+| **AI Inference** | Apple Depth Pro (Apple ML Research), Depth Anything V2, DDColor, LaMa |
+| **Video Engine** | AVFoundation (Apple MV-HEVC Spatial Video & ProRes/H.264/HEVC) |
 | **OS Support** | macOS 14.0+ (Apple Silicon Required) |
 
 ---
 
 ## 📦 Installation
 
-1. **Download**: Get the latest `SplatStereo.dmg` from the [official site](https://splatstereo.p-media.jp/).
-2. **Install**: Drag `SplatStereo.app` to your `Applications` folder.
-3. **Launch**: Double-click to open. The app is fully notarized by Apple for a secure experience.
-4. **AI Setup**: Go to `Settings (⌘,) > AI Model` to download the required model data (approx. 2.67GB).
+1. **Download**: Get the latest `DepthStereo.dmg` from the [Official Website](https://depthstereo.p-media.jp/).
+2. **Install**: Drag `DepthStereo.app` to your `Applications` folder.
+3. **Launch**: Double-click to open. DepthStereo is notarized by Apple and launches securely.
+4. **AI Models**: Click the AI model button when importing a photo to download the desired depth engine on demand.
 
 ---
 
-## 📖 Documentation
+## 📖 Documentation & Support
 
-- [**User Manual (日本語)**](docs/manual_ja.md): Detailed usage guide and shortcuts.
-- [**Technical Specification**](docs/specification.md): Architectural details and technical roadmap.
-- [**Third-Party Notices**](THIRD_PARTY_NOTICES.md): Open-source licenses (MetalSplatter MIT License, Three.js, etc.).
+- [**Official Website**](https://depthstereo.p-media.jp/)
+- [**Online Documentation (日本語)**](https://depthstereo.p-media.jp/docs.html)
+- [**Online Documentation (English)**](https://depthstereo.p-media.jp/docs_en.html)
+- [**Third-Party Notices**](THIRD_PARTY_NOTICES.md)
 
 ---
 
-## 🤝 Contribution & License
+## 🤝 License
 
-This project is currently a private development. For inquiries or support, please visit the [Official Website](https://splatstereo.p-media.jp/).
-
-© 2026 SplatStereo Project. All rights reserved.
-Inspired by the timeless design of the Stereo Realist.
+© 2026 DepthStereo Project. All rights reserved.
+Inspired by the timeless design of classic stereoscopic photography.

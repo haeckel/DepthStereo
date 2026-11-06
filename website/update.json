@@ -1,10 +1,10 @@
 {
-  "latest_version": "2.1.1",
-  "release_date": "2026/11/04",
-  "download_url": "https://splatstereo.p-media.jp/SplatStereo.dmg",
+  "latest_version": "0.0.2",
+  "release_date": "2026/11/07",
+  "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【SplatStereo 2.1.1 アップデート】\n・次世代モデル「InfiniSplat (高品位 / 表面整列)」の正式統合：従来の高速標準モデル「SHARP」に加え、最新の表面整列 3DGS 生成モデル「InfiniSplat v1」を正式搭載。生成シートからワンクリックで切り替えて生成可能になりました。\n・【最重要】動画向き（SHARP） vs 静止画ステレオ写真向き（InfiniSplat）の使い分けガイド：\n  🎬 動画・スイングアニメーション・屋外風景には【⚡️ SHARP（標準）】（約1秒 / メトリック空間直接予測 / 動体視力で自然に馴染み遠景も安定）\n  🖼️ 静止画ステレオ写真・室内ポートレート・印刷には【💎 InfiniSplat（高品位）】（約35秒 / 表面積比例サンプリング＋陰関数MLP / 輪郭のひび割れやトゲを防ぎ圧倒的な実在感）\n・安全なモデル運用とダウンロード挙動：InfiniSplat重み（約3.14GB）は大容量のため手動ボタンクリック時のみ取得。勝手なバックグラウンド通信は一切なし。\n・モデル保存先の一元化と100%メモリ自動返却：共通ディレクトリ（~/Library/Application Support/SplatStereo/Models/）へ統一。推論完了と同時に独立プロセスが終了し、RAM/VRAM（約10〜12GB）を即座にOSへ完全返却。",
-    "en": "[SplatStereo 2.1.1 Update]\n- Dual 3DGS Generation Engine (SHARP & InfiniSplat Integrated): Integrated ZJU3DV's state-of-the-art surface-aligned 3DGS model alongside fast standard SHARP.\n- [Crucial Guide] Video/Motion (SHARP) vs Still Stereo Photo (InfiniSplat):\n  🎬 Video, Swing Animation & Landscapes: 【⚡️ SHARP (Standard)】 (~1s / Metric space / highly stable for wide open scenes and motion)\n  🖼️ Still Stereo Photos, Portraits & Print: 【💎 InfiniSplat (High-Fidelity)】 (~35s / Surface-area sampling & implicit MLP / eliminates silhouette cracks and spikes for pristine tactile depth)\n- Strict On-Demand Download: Due to ~3.14 GB size, InfiniSplat weights are downloaded strictly upon clicking the download button. Zero unrequested background network activity.\n- Unified Storage & 100% Automatic Memory Reclamation: Stored in the shared directory (~/Library/Application Support/SplatStereo/Models/). Runs as an isolated subprocess and releases 100% of RAM/VRAM back to macOS immediately upon completion."
+    "ja": "【DepthStereo 0.0.2 アップデート】\n・真の2層LDI（Layered Depth Image）エッジ保護パイプラインを実装。前景RGBAとクリーンプレート完全背景の自動分離・合成に対応。\n・MSLシェーダーにおける「再投影一貫性チェック」により、オクルージョン境界のテクスチャ引き伸ばし（Streaking）を根本根絶。\n・マルチスケール Push-Pull Inpainting の高品質バイリニア補間により、拡大表示時の背景ブロックモザイクを解消。\n・ズーム拡大時の深度レイマーチングを最適化し、等高線段差・モアレのない滑らかな立体視レンダリングを実現。",
+    "en": "[DepthStereo 0.0.2 Update]\n- Implemented true 2-layer LDI (Layered Depth Image) edge protection pipeline with automatic foreground RGBA and clean-plate background separation.\n- Reprojection consistency check in MSL shader completely eliminates occlusion edge streaking.\n- High-quality bilinear interpolation in multi-scale Push-Pull Inpainting eliminates background block artifacts under extreme zoom.\n- Optimized depth ray-marching to eliminate contour banding and moire patterns during high zoom magnification."
   },
-  "minimum_supported_version": "1.0.0"
+  "minimum_supported_version": "0.0.1"
 }

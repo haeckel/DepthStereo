@@ -40,11 +40,11 @@ struct HelpView: View {
                     }
                 }
         }
-        .navigationTitle(isJapanese ? "SplatStereo ヘルプ" : "SplatStereo Help")
+        .navigationTitle(isJapanese ? "DepthStereo ヘルプ" : "DepthStereo Help")
         .onAppear {
             // Find the window and disable state restoration so it doesn't auto-open next launch
             DispatchQueue.main.async {
-                let helpTitle = isJapanese ? "SplatStereo ヘルプ" : "SplatStereo Help"
+                let helpTitle = isJapanese ? "DepthStereo ヘルプ" : "DepthStereo Help"
                 if let window = NSApplication.shared.windows.first(where: { $0.title == helpTitle }) {
                     window.isRestorable = false
                 }

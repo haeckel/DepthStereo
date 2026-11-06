@@ -1,6 +1,6 @@
 # Third-Party Notices & Licenses
 
-SplatStereo incorporates open-source software and components. This document provides notice of the third-party components and their respective open-source licenses used in this application.
+DepthStereo incorporates open-source software and components. This document provides notice of the third-party components and their respective open-source licenses used in this application.
 
 ---
 

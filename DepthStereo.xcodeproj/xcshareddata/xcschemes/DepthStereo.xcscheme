@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2710"
+   LastUpgradeVersion = "2720"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "T10000012A00000100000001"
-               BuildableName = "SplatStereo.app"
-               BlueprintName = "SplatStereo"
-               ReferencedContainer = "container:SplatStereo.xcodeproj">
+               BuildableName = "DepthStereo.app"
+               BlueprintName = "DepthStereo"
+               ReferencedContainer = "container:DepthStereo.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -46,9 +46,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "T10000012A00000100000001"
-            BuildableName = "SplatStereo.app"
-            BlueprintName = "SplatStereo"
-            ReferencedContainer = "container:SplatStereo.xcodeproj">
+            BuildableName = "DepthStereo.app"
+            BlueprintName = "DepthStereo"
+            ReferencedContainer = "container:DepthStereo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -63,9 +63,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "T10000012A00000100000001"
-            BuildableName = "SplatStereo.app"
-            BlueprintName = "SplatStereo"
-            ReferencedContainer = "container:SplatStereo.xcodeproj">
+            BuildableName = "DepthStereo.app"
+            BlueprintName = "DepthStereo"
+            ReferencedContainer = "container:DepthStereo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

@@ -94,22 +94,44 @@ final class OutpaintRunner {
     
     // MARK: - Default Model Location & Auto-Discovery
     
-    /// デフォルトの `LaMa.mlpackage` 保存パス (`~/Library/Application Support/SplatStereo/Models/LaMa.mlpackage`)
+    /// デフォルトの `LaMa.mlpackage` 保存パス (`~/Library/Application Support/DepthStereo/Models/LaMa.mlpackage`)
     var defaultLaMaPackageURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport
+        let newURL = appSupport
+            .appendingPathComponent("DepthStereo", isDirectory: true)
+            .appendingPathComponent("Models", isDirectory: true)
+            .appendingPathComponent("LaMa.mlpackage", isDirectory: true)
+        if FileManager.default.fileExists(atPath: newURL.path) {
+            return newURL
+        }
+        let legacyURL = appSupport
             .appendingPathComponent("SplatStereo", isDirectory: true)
             .appendingPathComponent("Models", isDirectory: true)
             .appendingPathComponent("LaMa.mlpackage", isDirectory: true)
+        if FileManager.default.fileExists(atPath: legacyURL.path) {
+            return legacyURL
+        }
+        return newURL
     }
     
     /// コンパイル済み `LaMa.mlmodelc` キャッシュパス
     private var cachedCompiledLaMaURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport
+        let newURL = appSupport
+            .appendingPathComponent("DepthStereo", isDirectory: true)
+            .appendingPathComponent("Models", isDirectory: true)
+            .appendingPathComponent("LaMa.mlmodelc", isDirectory: true)
+        if FileManager.default.fileExists(atPath: newURL.path) {
+            return newURL
+        }
+        let legacyURL = appSupport
             .appendingPathComponent("SplatStereo", isDirectory: true)
             .appendingPathComponent("Models", isDirectory: true)
             .appendingPathComponent("LaMa.mlmodelc", isDirectory: true)
+        if FileManager.default.fileExists(atPath: legacyURL.path) {
+            return legacyURL
+        }
+        return newURL
     }
     
     /// 利用可能な LaMa CoreML モデルのパスを解決し、存在しない場合は Hugging Face から自動取得を試みる
@@ -502,7 +524,7 @@ final class OutpaintRunner {
         try Task.checkCancellation()
         
         // 4. 一時PNGファイルとして保存（プレビューおよびSHARP入力用）
-        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("SplatStereoOutpaintPreview", isDirectory: true)
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("DepthStereoOutpaintPreview", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let baseName = sourceImageURL.deletingPathExtension().lastPathComponent
         let marginPct = Int((marginRatio * 100).rounded())

@@ -17,14 +17,12 @@
 		1E66986F2F87C13A005944B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1E66986E2F87C13A005944B1 /* Assets.xcassets */; };
 		1E6698722F87D000005944B1 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6698712F87D000005944B1 /* HelpView.swift */; };
 		1E99F0042F88E10100980760 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E99F0012F88E10100980760 /* ThumbnailProvider.swift */; };
-		1E99F0052F88E10100980760 /* SplatStereoThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		1EFF20502F84DCFA00AFD812 /* three.core.js in Resources */ = {isa = PBXBuildFile; fileRef = 1EFF204F2F84DCFA00AFD812 /* three.core.js */; };
+		1E99F0052F88E10100980760 /* DepthStereoThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000012A00000100000001 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000012A00000100000001 /* AppSettings.swift */; };
 		B10000022A00000100000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000022A00000100000001 /* ContentView.swift */; };
 		B10000032A00000100000001 /* SHARPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000032A00000100000001 /* SHARPApp.swift */; };
 		B10000042A00000100000001 /* SHARPModelRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000042A00000100000001 /* SHARPModelRunner.swift */; };
 		B10000042A00000100000099 /* InfiniSplatRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000042A00000100000099 /* InfiniSplatRunner.swift */; };
-		B10000052A00000100000001 /* WebViewPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000052A00000100000001 /* WebViewPreview.swift */; };
 		B10000062A00000100000001 /* VideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000082A00000100000001 /* VideoExporter.swift */; };
 		B10000072A00000100000001 /* VideoExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000092A00000100000001 /* VideoExportSheet.swift */; };
 		B10000102A00000100000001 /* OutpaintRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000102A00000100000001 /* OutpaintRunner.swift */; };
@@ -33,10 +31,8 @@
 		B10000132A00000100000001 /* SemanticColorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000132A00000100000001 /* SemanticColorizer.swift */; };
 		B10000142A00000100000001 /* DDColorRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000142A00000100000001 /* DDColorRunner.swift */; };
 		B10000152A00000100000001 /* StereoErgonomics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000152A00000100000001 /* StereoErgonomics.swift */; };
-		B20000012A00000100000001 /* gaus3d.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000012A00000100000001 /* gaus3d.html */; };
-		B20000022A00000100000001 /* three.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000022A00000100000001 /* three.module.js */; };
-		B20000032A00000100000001 /* spark.module.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000032A00000100000001 /* spark.module.js */; };
-		B20000042A00000100000001 /* OrbitControls3d.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000042A00000100000001 /* OrbitControls3d.js */; };
+		B10000162A00000100000001 /* DepthAnythingRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000162A00000100000001 /* DepthAnythingRunner.swift */; };
+		B10000172A00000100000001 /* DepthInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000172A00000100000001 /* DepthInspectorView.swift */; };
 		B20000052A00000100000001 /* help_en.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000052A00000100000001 /* help_en.html */; };
 		B20000062A00000100000001 /* help_ja.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000062A00000100000001 /* help_ja.html */; };
 		B20000072A00000100000001 /* portrait_template.heic in Resources */ = {isa = PBXBuildFile; fileRef = F20000072A00000100000001 /* portrait_template.heic */; };
@@ -86,6 +82,7 @@
 		B30029052A00000100000001 /* MetalRender/Scene/CameraPose.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30029052A00000100000001 /* MetalRender/Scene/CameraPose.swift */; };
 		B30029062A00000100000001 /* MetalRender/Scene/BookmarkAnimationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30029062A00000100000001 /* MetalRender/Scene/BookmarkAnimationEngine.swift */; };
 		B3002A012A00000100000001 /* MetalRender/Scene/MetalSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3002A012A00000100000001 /* MetalRender/Scene/MetalSceneView.swift */; };
+		B3002B012A00000100000001 /* MetalRender/Scene/DepthMeshRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3002B012A00000100000001 /* MetalRender/Scene/DepthMeshRenderer.swift */; };
 		B30099012A00000100000001 /* MetalRender/Util/CompatMutex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30099012A00000100000001 /* MetalRender/Util/CompatMutex.swift */; };
 /* End PBXBuildFile section */
 
@@ -95,7 +92,7 @@
 			containerPortal = P10000012A00000100000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 1E99F0072F88E10100980760;
-			remoteInfo = SplatStereoThumbnail;
+			remoteInfo = DepthStereoThumbnail;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -106,7 +103,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				1E99F0052F88E10100980760 /* SplatStereoThumbnail.appex in Embed Foundation Extensions */,
+				1E99F0052F88E10100980760 /* DepthStereoThumbnail.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -126,15 +123,13 @@
 		1E6698712F87D000005944B1 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		1E99F0012F88E10100980760 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
 		1E99F0022F88E10100980760 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SplatStereoThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		1EFF204F2F84DCFA00AFD812 /* three.core.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.core.js; sourceTree = "<group>"; };
-		A10000012A00000100000001 /* SplatStereo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SplatStereo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DepthStereoThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000012A00000100000001 /* DepthStereo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DepthStereo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F10000012A00000100000001 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F10000022A00000100000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F10000032A00000100000001 /* SHARPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SHARPApp.swift; sourceTree = "<group>"; };
 		F10000042A00000100000001 /* SHARPModelRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SHARPModelRunner.swift; sourceTree = "<group>"; };
 		F10000042A00000100000099 /* InfiniSplatRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfiniSplatRunner.swift; sourceTree = "<group>"; };
-		F10000052A00000100000001 /* WebViewPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewPreview.swift; sourceTree = "<group>"; };
 		F10000072A00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000082A00000100000001 /* VideoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExporter.swift; sourceTree = "<group>"; };
 		F10000092A00000100000001 /* VideoExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExportSheet.swift; sourceTree = "<group>"; };
@@ -144,10 +139,8 @@
 		F10000132A00000100000001 /* SemanticColorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticColorizer.swift; sourceTree = "<group>"; };
 		F10000142A00000100000001 /* DDColorRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DDColorRunner.swift; sourceTree = "<group>"; };
 		F10000152A00000100000001 /* StereoErgonomics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoErgonomics.swift; sourceTree = "<group>"; };
-		F20000012A00000100000001 /* gaus3d.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = gaus3d.html; sourceTree = "<group>"; };
-		F20000022A00000100000001 /* three.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.module.js; sourceTree = "<group>"; };
-		F20000032A00000100000001 /* spark.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = spark.module.js; sourceTree = "<group>"; };
-		F20000042A00000100000001 /* OrbitControls3d.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = OrbitControls3d.js; sourceTree = "<group>"; };
+		F10000162A00000100000001 /* DepthAnythingRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DepthAnythingRunner.swift; sourceTree = "<group>"; };
+		F10000172A00000100000001 /* DepthInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DepthInspectorView.swift; sourceTree = "<group>"; };
 		F20000052A00000100000001 /* help_en.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = help_en.html; sourceTree = "<group>"; };
 		F20000062A00000100000001 /* help_ja.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = help_ja.html; sourceTree = "<group>"; };
 		F20000072A00000100000001 /* portrait_template.heic */ = {isa = PBXFileReference; lastKnownFileType = image.heic; path = portrait_template.heic; sourceTree = "<group>"; };
@@ -197,24 +190,25 @@
 		F30029052A00000100000001 /* MetalRender/Scene/CameraPose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalRender/Scene/CameraPose.swift; sourceTree = "<group>"; };
 		F30029062A00000100000001 /* MetalRender/Scene/BookmarkAnimationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalRender/Scene/BookmarkAnimationEngine.swift; sourceTree = "<group>"; };
 		F3002A012A00000100000001 /* MetalRender/Scene/MetalSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalRender/Scene/MetalSceneView.swift; sourceTree = "<group>"; };
+		F3002B012A00000100000001 /* MetalRender/Scene/DepthMeshRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalRender/Scene/DepthMeshRenderer.swift; sourceTree = "<group>"; };
 		F30099012A00000100000001 /* MetalRender/Util/CompatMutex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalRender/Util/CompatMutex.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		1E99F0062F88E10100980760 /* SplatStereoThumbnail */ = {
+		1E99F0062F88E10100980760 /* DepthStereoThumbnail */ = {
 			isa = PBXGroup;
 			children = (
 				1E99F0012F88E10100980760 /* ThumbnailProvider.swift */,
 				1E99F0022F88E10100980760 /* Info.plist */,
 			);
-			path = SplatStereoThumbnail;
+			path = DepthStereoThumbnail;
 			sourceTree = "<group>";
 		};
 		F10000062A00000100000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000012A00000100000001 /* SplatStereo.app */,
-				1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */,
+				A10000012A00000100000001 /* DepthStereo.app */,
+				1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -223,7 +217,7 @@
 			isa = PBXGroup;
 			children = (
 				G10000022A00000100000001 /* SHARP */,
-				1E99F0062F88E10100980760 /* SplatStereoThumbnail */,
+				1E99F0062F88E10100980760 /* DepthStereoThumbnail */,
 				F10000062A00000100000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -277,6 +271,7 @@
 				F30029052A00000100000001 /* MetalRender/Scene/CameraPose.swift */,
 				F30029062A00000100000001 /* MetalRender/Scene/BookmarkAnimationEngine.swift */,
 				F3002A012A00000100000001 /* MetalRender/Scene/MetalSceneView.swift */,
+				F3002B012A00000100000001 /* MetalRender/Scene/DepthMeshRenderer.swift */,
 				1E66986E2F87C13A005944B1 /* Assets.xcassets */,
 				1E66986A2F87B1BC005944B1 /* BatchConversionSheet.swift */,
 				1E66986B2F87B1BC005944B1 /* BatchProcessor.swift */,
@@ -285,7 +280,6 @@
 				1E0C94422F8786F400980761 /* SpatialPhotoExporter.swift */,
 				1E0C94A02F8786F400980761 /* PortraitPhotoExporter.swift */,
 				1E0C943C2F8780F700980760 /* Localizable.strings */,
-				1EFF204F2F84DCFA00AFD812 /* three.core.js */,
 				F10000032A00000100000001 /* SHARPApp.swift */,
 				1E6698712F87D000005944B1 /* HelpView.swift */,
 				F10000022A00000100000001 /* ContentView.swift */,
@@ -298,18 +292,15 @@
 				F10000132A00000100000001 /* SemanticColorizer.swift */,
 				F10000142A00000100000001 /* DDColorRunner.swift */,
 				F10000152A00000100000001 /* StereoErgonomics.swift */,
+				F10000162A00000100000001 /* DepthAnythingRunner.swift */,
+				F10000172A00000100000001 /* DepthInspectorView.swift */,
 				F20000102A00000100000001 /* outpaint_prompt_bank.json */,
-				F10000052A00000100000001 /* WebViewPreview.swift */,
 				F10000082A00000100000001 /* VideoExporter.swift */,
 				F10000092A00000100000001 /* VideoExportSheet.swift */,
 				F10000072A00000100000001 /* Info.plist */,
-				F20000012A00000100000001 /* gaus3d.html */,
 				F20000072A00000100000001 /* portrait_template.heic */,
 				F20000052A00000100000001 /* help_en.html */,
 				F20000062A00000100000001 /* help_ja.html */,
-				F20000022A00000100000001 /* three.module.js */,
-				F20000032A00000100000001 /* spark.module.js */,
-				F20000042A00000100000001 /* OrbitControls3d.js */,
 			);
 			path = SHARP;
 			sourceTree = "<group>";
@@ -317,9 +308,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		1E99F0072F88E10100980760 /* SplatStereoThumbnail */ = {
+		1E99F0072F88E10100980760 /* DepthStereoThumbnail */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "SplatStereoThumbnail" */;
+			buildConfigurationList = 1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "DepthStereoThumbnail" */;
 			buildPhases = (
 				1E99F00B2F88E10100980760 /* Sources */,
 			);
@@ -327,14 +318,14 @@
 			);
 			dependencies = (
 			);
-			name = SplatStereoThumbnail;
-			productName = SplatStereoThumbnail;
-			productReference = 1E99F0032F88E10100980760 /* SplatStereoThumbnail.appex */;
+			name = DepthStereoThumbnail;
+			productName = DepthStereoThumbnail;
+			productReference = 1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		T10000012A00000100000001 /* SplatStereo */ = {
+		T10000012A00000100000001 /* DepthStereo */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "SplatStereo" */;
+			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "DepthStereo" */;
 			buildPhases = (
 				S10000012A00000100000001 /* Sources */,
 				R10000012A00000100000001 /* Resources */,
@@ -345,9 +336,9 @@
 			dependencies = (
 				1E99F0132F88E10100980760 /* PBXTargetDependency */,
 			);
-			name = SplatStereo;
+			name = DepthStereo;
 			productName = SHARP;
-			productReference = A10000012A00000100000001 /* SplatStereo.app */;
+			productReference = A10000012A00000100000001 /* DepthStereo.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -367,7 +358,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C10000012A00000100000001 /* Build configuration list for PBXProject "SplatStereo" */;
+			buildConfigurationList = C10000012A00000100000001 /* Build configuration list for PBXProject "DepthStereo" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -381,8 +372,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				T10000012A00000100000001 /* SplatStereo */,
-				1E99F0072F88E10100980760 /* SplatStereoThumbnail */,
+				T10000012A00000100000001 /* DepthStereo */,
+				1E99F0072F88E10100980760 /* DepthStereoThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -392,16 +383,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B20000012A00000100000001 /* gaus3d.html in Resources */,
 				B20000072A00000100000001 /* portrait_template.heic in Resources */,
 				B20000052A00000100000001 /* help_en.html in Resources */,
 				B20000062A00000100000001 /* help_ja.html in Resources */,
 				1E0C943F2F8780F700980760 /* Localizable.strings in Resources */,
-				1EFF20502F84DCFA00AFD812 /* three.core.js in Resources */,
-				B20000022A00000100000001 /* three.module.js in Resources */,
 				1E66986F2F87C13A005944B1 /* Assets.xcassets in Resources */,
-				B20000032A00000100000001 /* spark.module.js in Resources */,
-				B20000042A00000100000001 /* OrbitControls3d.js in Resources */,
 				B20000102A00000100000001 /* outpaint_prompt_bank.json in Resources */,
 				B30010012A00000100000001 /* MetalRender/MetalSplatter/Resources/ShaderCommon.h in Resources */,
 				B30012012A00000100000001 /* MetalRender/MetalSplatter/Resources/SplatProcessing.h in Resources */,
@@ -467,6 +453,7 @@
 				B30029052A00000100000001 /* MetalRender/Scene/CameraPose.swift in Sources */,
 				B30029062A00000100000001 /* MetalRender/Scene/BookmarkAnimationEngine.swift in Sources */,
 				B3002A012A00000100000001 /* MetalRender/Scene/MetalSceneView.swift in Sources */,
+				B3002B012A00000100000001 /* MetalRender/Scene/DepthMeshRenderer.swift in Sources */,
 				B10000032A00000100000001 /* SHARPApp.swift in Sources */,
 				1E6698722F87D000005944B1 /* HelpView.swift in Sources */,
 				B10000022A00000100000001 /* ContentView.swift in Sources */,
@@ -485,7 +472,8 @@
 				B10000132A00000100000001 /* SemanticColorizer.swift in Sources */,
 				B10000142A00000100000001 /* DDColorRunner.swift in Sources */,
 				B10000152A00000100000001 /* StereoErgonomics.swift in Sources */,
-				B10000052A00000100000001 /* WebViewPreview.swift in Sources */,
+				B10000162A00000100000001 /* DepthAnythingRunner.swift in Sources */,
+				B10000172A00000100000001 /* DepthInspectorView.swift in Sources */,
 				B10000062A00000100000001 /* VideoExporter.swift in Sources */,
 				B10000072A00000100000001 /* VideoExportSheet.swift in Sources */,
 			);
@@ -496,7 +484,7 @@
 /* Begin PBXTargetDependency section */
 		1E99F0132F88E10100980760 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 1E99F0072F88E10100980760 /* SplatStereoThumbnail */;
+			target = 1E99F0072F88E10100980760 /* DepthStereoThumbnail */;
 			targetProxy = 1E99F0122F88E10100980760 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -518,25 +506,24 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
-				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DepthStereoThumbnail/DepthStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.1.1;
+				CURRENT_PROJECT_VERSION = 0.0.2;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
+				INFOPLIST_FILE = DepthStereoThumbnail/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
+				MARKETING_VERSION = 0.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo.DepthStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				VALID_ARCHS = arm64;
 			};
 			name = Debug;
 		};
@@ -544,25 +531,24 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
-				CODE_SIGN_ENTITLEMENTS = SplatStereoThumbnail/SplatStereoThumbnail.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DepthStereoThumbnail/DepthStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2.1.1;
+				CURRENT_PROJECT_VERSION = 0.0.2;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = SplatStereoThumbnail/Info.plist;
+				INFOPLIST_FILE = DepthStereoThumbnail/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo.SplatStereoThumbnail;
+				MARKETING_VERSION = 0.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo.DepthStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				VALID_ARCHS = arm64;
 			};
 			name = Release;
 		};
@@ -570,7 +556,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -607,7 +593,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -630,7 +616,6 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				VALID_ARCHS = arm64;
 			};
 			name = Debug;
 		};
@@ -638,7 +623,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -675,7 +660,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -691,7 +676,6 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				VALID_ARCHS = arm64;
 			};
 			name = Release;
 		};
@@ -701,11 +685,11 @@
 				ARCHS = "$(ARCHS_STANDARD)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.1.1;
+				CURRENT_PROJECT_VERSION = 0.0.2;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -715,13 +699,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
-				PRODUCT_NAME = SplatStereo;
+				MARKETING_VERSION = 0.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo;
+				PRODUCT_NAME = DepthStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
 				SWIFT_VERSION = 5.0;
-				VALID_ARCHS = arm64;
 			};
 			name = Debug;
 		};
@@ -731,11 +714,11 @@
 				ARCHS = "$(ARCHS_STANDARD)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.1.1;
+				CURRENT_PROJECT_VERSION = 0.0.2;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -745,20 +728,19 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 2.1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.SplatStereo;
-				PRODUCT_NAME = SplatStereo;
+				MARKETING_VERSION = 0.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo;
+				PRODUCT_NAME = DepthStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
 				SWIFT_VERSION = 5.0;
-				VALID_ARCHS = arm64;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "SplatStereoThumbnail" */ = {
+		1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "DepthStereoThumbnail" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1E99F0092F88E10100980760 /* Debug */,
@@ -767,7 +749,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C10000012A00000100000001 /* Build configuration list for PBXProject "SplatStereo" */ = {
+		C10000012A00000100000001 /* Build configuration list for PBXProject "DepthStereo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BC0000012A00000100000001 /* Debug */,
@@ -776,7 +758,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "SplatStereo" */ = {
+		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "DepthStereo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BC0000032A00000100000001 /* Debug */,

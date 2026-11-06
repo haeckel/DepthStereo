@@ -102,7 +102,7 @@ nav {
     margin-right: 5px;
 }
 
-.logo span.splat { color: #ffffff; }
+.logo span.depth { color: #ffffff; }
 .logo span.stereo { color: var(--accent-green); }
 
 .nav-links {
@@ -309,7 +309,7 @@ nav {
     animation: heroNameFadeIn 1s ease-out both;
 }
 
-.hero-app-name span.splat {
+.hero-app-name span.depth {
     color: #ffffff;
     filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.4)); /* シャドウを強化 */
 }

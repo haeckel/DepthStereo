@@ -25,12 +25,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UserDefaults.standard.set(2.20, forKey: "ambientIntensity")
             UserDefaults.standard.set(true, forKey: "didMigrateLightingBalancedDefaults_v8")
         }
-
-        // Set useMetalRenderer to true by default
-        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultTrue_v2") {
-            UserDefaults.standard.set(true, forKey: "useMetalRenderer")
-            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultTrue_v2")
-        }
         
         // メニューバー展開時（ユーザーがメニューをクリックした時）にUndo/Redo状態を同期
         NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { _ in
@@ -46,7 +40,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         print("[Swift] applicationWillTerminate: Triggering GPU cleanup...")
-        // Notify Coordinator to call CleanupEngine() + load about:blank
+        // Notify views to release GPU resources
         NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
     }
 
@@ -57,7 +51,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return .terminateCancel
         }
 
-        // Fire GPU cleanup first (Coordinator observes willTerminateNotification)
+        // Fire GPU cleanup notification
         NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
 
         // Give WebKit + HydraRenderingService ~0.5 s to flush Metal buffers.
@@ -83,8 +77,6 @@ class MenuModel: ObservableObject {
     @Published var isShowingInspector: Bool = true
     @Published var isPreviewing: Bool = false
     @Published var isExportingVideo: Bool = false
-    @Published var isGenerating3DGS: Bool = false
-    @Published var isBatchProcessing: Bool = false
     @Published var canUndo: Bool = false
     @Published var canRedo: Bool = false
     
@@ -146,14 +138,6 @@ class MenuModel: ObservableObject {
             .removeDuplicates()
             .assign(to: &$isExportingVideo)
             
-        settings.$isGenerating3DGS
-            .removeDuplicates()
-            .assign(to: &$isGenerating3DGS)
-            
-        settings.$isBatchProcessing
-            .removeDuplicates()
-            .assign(to: &$isBatchProcessing)
-            
         settings.$canUndo
             .removeDuplicates()
             .assign(to: &$canUndo)
@@ -165,7 +149,7 @@ class MenuModel: ObservableObject {
 }
 
 @main
-struct SplatStereoApp: App {
+struct DepthStereoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var menuModel = MenuModel()
     @Environment(\.openWindow) private var openWindow
@@ -176,14 +160,15 @@ struct SplatStereoApp: App {
     }
     
     var body: some Scene {
-        Window("SplatStereo", id: "main") {
+        Window("DepthStereo", id: "main") {
             ContentView()
                 .preferredColorScheme(.dark)
+                .frame(minWidth: 1024, minHeight: 680)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1024, height: 720)
+        .defaultSize(width: 1200, height: 800)
 
-        WindowGroup("SplatStereo Help", id: "help") {
+        WindowGroup("DepthStereo Help", id: "help") {
             let locale = Locale.current
             let isJapanese = locale.language.languageCode?.identifier == "ja"
             HelpView(isJapanese: isJapanese)
@@ -192,7 +177,7 @@ struct SplatStereoApp: App {
         .defaultSize(width: 800, height: 600)
         .handlesExternalEvents(matching: [])
 
-        Window("About SplatStereo", id: "about") {
+        Window("About DepthStereo", id: "about") {
             AboutView()
                 .preferredColorScheme(.dark)
         }
@@ -210,6 +195,9 @@ struct SplatStereoApp: App {
                     Button("menu_about") {
                         openWindow(id: "about")
                     }
+                    Button("menu_check_for_updates") {
+                        UpdateManager.shared.checkForUpdates(isUserInitiated: true)
+                    }
                 }
                 
                 CommandGroup(replacing: .undoRedo) {
@@ -217,13 +205,13 @@ struct SplatStereoApp: App {
                     NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
                 }
                 .keyboardShortcut("z", modifiers: .command)
-                .disabled(!menuModel.canUndo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.canUndo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_redo") {
                     NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!menuModel.canRedo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.canRedo || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
             
             CommandGroup(replacing: .pasteboard) {
@@ -231,24 +219,24 @@ struct SplatStereoApp: App {
                     NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
                 }
                 .keyboardShortcut("x", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_copy") {
                     NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
                 }
                 .keyboardShortcut("c", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_paste") {
                     NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
                 }
                 .keyboardShortcut("v", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_delete") {
                     NSApp.sendAction(#selector(NSText.delete(_:)), to: nil, from: nil)
                 }
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
                 
@@ -256,7 +244,7 @@ struct SplatStereoApp: App {
                     NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
                 }
                 .keyboardShortcut("a", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
             
             CommandGroup(replacing: .newItem) {
@@ -264,33 +252,21 @@ struct SplatStereoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerNewProject"), object: nil)
                 }
                 .keyboardShortcut("n", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_load_project") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerLoadProject"), object: nil)
                 }
                 .keyboardShortcut("o", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
-                
-                Button("menu_generate_3dgs") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerGeneration"), object: nil)
-                }
-                .keyboardShortcut("g", modifiers: .command)
-                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
                 
                 Button("menu_open_3dgs") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerOpen"), object: nil)
                 }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
-                
-                Button("menu_batch_generate") {
-                    NotificationCenter.default.post(name: NSNotification.Name("TriggerBatch"), object: nil)
-                }
-                .keyboardShortcut("b", modifiers: .command)
-                .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
             
             CommandGroup(replacing: .saveItem) {
@@ -298,25 +274,25 @@ struct SplatStereoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProject"), object: nil)
                 }
                 .keyboardShortcut("s", modifiers: .command)
-                .disabled(!menuModel.isProjectActive || !menuModel.isDirty || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || !menuModel.isDirty || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_save_project_as") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectAs"), object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_save_project_copy") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerSaveProjectCopy"), object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_revert_project") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerRevertProject"), object: nil)
                 }
                 .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(0xF70F)!)), modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
             
             CommandGroup(after: .importExport) {
@@ -324,19 +300,19 @@ struct SplatStereoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerExport"), object: nil)
                 }
                 .keyboardShortcut("e", modifiers: .command)
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_export_selected_video") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerExportSelected"), object: nil)
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_save_snapshot") {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveImage"), object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option, .shift])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
             }
             
             }
@@ -351,7 +327,7 @@ struct SplatStereoApp: App {
                     set: { AppSettings.shared.isShowingTimeline = $0 }
                 ))
                 .keyboardShortcut("t", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
                 
@@ -359,13 +335,13 @@ struct SplatStereoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomIn"), object: nil)
                 }
                 .keyboardShortcut("+", modifiers: .command)
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Button("menu_zoom_out") {
                     NotificationCenter.default.post(name: NSNotification.Name("TriggerZoomOut"), object: nil)
                 }
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
                 
@@ -402,7 +378,7 @@ struct SplatStereoApp: App {
                     }
                     .keyboardShortcut("0", modifiers: [.command, .option])
                 }
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
                 
@@ -419,7 +395,7 @@ struct SplatStereoApp: App {
                     Text("stereo_interlaced").tag(5)
                     Text("stereo_2d").tag(6)
                 }
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Picker(String(localized: "aspect_ratio"), selection: Binding(
                     get: { menuModel.displayMode },
@@ -433,7 +409,7 @@ struct SplatStereoApp: App {
                     Text("aspect_9_16").tag(6)
                     Text("aspect_custom").tag(5)
                 }
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Divider()
                 
@@ -442,7 +418,7 @@ struct SplatStereoApp: App {
                     set: { AppSettings.shared.isSwapped = $0 }
                 ))
                 .keyboardShortcut("x", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1 && menuModel.stereoMode != 5))
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1 && menuModel.stereoMode != 5))
                 
                 Button("menu_cycle_stereo_mode") {
                     let current = AppSettings.shared.stereoMode
@@ -450,7 +426,7 @@ struct SplatStereoApp: App {
                     AppSettings.shared.stereoMode = next
                 }
                 .keyboardShortcut("s", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
                 
                 CommandMenu(String(localized: "menu_controls")) {
@@ -458,37 +434,37 @@ struct SplatStereoApp: App {
                         AppSettings.shared.stereoPopOutRatio = min(1.75, AppSettings.shared.stereoPopOutRatio + 0.01)
                     }
                     .keyboardShortcut("]", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_focus") {
                         AppSettings.shared.stereoPopOutRatio = max(-0.25, AppSettings.shared.stereoPopOutRatio - 0.01)
                     }
                     .keyboardShortcut("[", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_increase_depth") {
                         AppSettings.shared.depth = min(200, AppSettings.shared.depth + 5)
                     }
                     .keyboardShortcut("]", modifiers: [.command, .option])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_depth") {
                         AppSettings.shared.depth = max(0, AppSettings.shared.depth - 5)
                     }
                     .keyboardShortcut("[", modifiers: [.command, .option])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_increase_model_offset") {
                         AppSettings.shared.modelOffset = min(10.0, AppSettings.shared.modelOffset + 0.1)
                     }
                     .keyboardShortcut("]", modifiers: [.command, .control])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_model_offset") {
                         AppSettings.shared.modelOffset = max(-10.0, AppSettings.shared.modelOffset - 0.1)
                     }
                     .keyboardShortcut("[", modifiers: [.command, .control])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
                 
                 CommandMenu(String(localized: "menu_playback")) {
@@ -496,19 +472,19 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerPreview"), object: nil)
                     }
                     .keyboardShortcut("p", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                     
                     Button("menu_preview_selected") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerPreviewSelected"), object: nil)
                     }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                     
                     Button("menu_stop_preview") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerStopPreview"), object: nil)
                     }
                     .keyboardShortcut(".", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelFileMissing)
+                    .disabled(!menuModel.isProjectActive || menuModel.isExportingVideo || menuModel.isModelFileMissing)
                 }
                 
                 CommandMenu(String(localized: "menu_keyframe")) {
@@ -516,19 +492,19 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("AddKeyframe"), object: nil)
                     }
                     .keyboardShortcut("k", modifiers: .command)
-                    .disabled(!menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isModelLoaded || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_duplicate_keyframe") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerDuplicateKeyframe"), object: nil)
                     }
                     .keyboardShortcut("d", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_update_keyframe") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerUpdateKeyframe"), object: nil)
                     }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Divider()
                     
@@ -536,13 +512,13 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerPrevKeyframe"), object: nil)
                     }
                     .keyboardShortcut(.leftArrow, modifiers: .option)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_next_keyframe") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerNextKeyframe"), object: nil)
                     }
                     .keyboardShortcut(.rightArrow, modifiers: .option)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Divider()
                     
@@ -550,25 +526,25 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerIncreaseDuration"), object: nil)
                     }
                     .keyboardShortcut(.upArrow, modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_duration") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerDecreaseDuration"), object: nil)
                     }
                     .keyboardShortcut(.downArrow, modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_increase_wait") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerIncreaseWait"), object: nil)
                     }
                     .keyboardShortcut(.upArrow, modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_wait") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerDecreaseWait"), object: nil)
                     }
                     .keyboardShortcut(.downArrow, modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Divider()
                     
@@ -576,26 +552,33 @@ struct SplatStereoApp: App {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerCopyTiming"), object: nil)
                     }
                     .keyboardShortcut("c", modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_paste_timing") {
                         NotificationCenter.default.post(name: NSNotification.Name("TriggerPasteTiming"), object: nil)
                     }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
                 
                 CommandGroup(replacing: .help) {
                     Button("menu_help") {
                         openWindow(id: "help")
                     }
-                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     Button("menu_online_manual") {
-                        if let url = URL(string: "https://splatstereo.p-media.jp/docs.html") {
+                        if let url = URL(string: "https://depthstereo.p-media.jp/docs.html") {
                             NSWorkspace.shared.open(url)
                         }
                     }
-                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isGenerating3DGS || menuModel.isBatchProcessing || menuModel.isModelLoading)
+                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    
+                    Divider()
+                    
+                    Button("menu_check_for_updates") {
+                        UpdateManager.shared.checkForUpdates(isUserInitiated: true)
+                    }
+                    .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
             }
         }
@@ -647,18 +630,6 @@ struct AppSettingsView: View {
                     Divider()
                         .padding(.vertical, 4)
                         
-                    Toggle("Metal レンダラーを使用 (推奨・高画質ネイティブ)", isOn: $settings.useMetalRenderer)
-                        .font(.system(.headline, design: .rounded))
-                        .tint(.palestineGreen)
-                    
-                    Text("Apple Silicon GPU で直接ラスタライズを行う高速・低負荷な Metal ネイティブ描画をデフォルトで使用します。オフにすると従来の WebGL 2.0 レンダラーに切り替わります。")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        
-                    Divider()
-                        .padding(.vertical, 4)
-                        
                     VStack(alignment: .leading, spacing: 8) {
                         (Text("preview_resolution_label") + Text(": (\(settings.previewResolutionScale * 100, specifier: "%.0f")%)"))
                             .font(.system(.headline, design: .rounded))
@@ -686,191 +657,139 @@ struct AppSettingsView: View {
             // AI Model Tab
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(alignment: .leading, spacing: 14) {
+                    // MARK: - Depth Estimation Models
                     HStack(spacing: 12) {
-                            Image(systemName: "cpu")
-                                .font(.title2)
-                                .foregroundColor(.palestineGreen)
-                                .frame(width: 32)
+                        Image(systemName: "waveform.path.ecg")
+                            .font(.title2)
+                            .foregroundColor(.palestineGreen)
+                            .frame(width: 32)
+                        
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("深度推定 AI エンジン")
+                                .font(.headline)
                             
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("settings_model")
-                                    .font(.headline)
-                                
-                                let modelExists = !settings.modelPath.isEmpty && FileManager.default.fileExists(atPath: settings.modelPath)
-                                Text(modelExists ? "model_installed" : "model_not_installed")
-                                    .font(.subheadline.bold())
-                                    .foregroundColor(modelExists ? .palestineGreen : .palestineRed)
+                            let ready = DepthAnythingRunner.isDefaultModelInstalled || DepthAnythingRunner.isDepthProInstalled
+                            Text(ready ? "モデル準備完了" : "モデル未インストール")
+                                .font(.subheadline.bold())
+                                .foregroundColor(ready ? .palestineGreen : .orange)
+                        }
+                    }
+                    
+                    Text("2D画像から高精度な深度（Disparity）を推論し、自然な立体視（3Dメッシュ投影 / DIBR）を生成します。")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    
+                    Divider()
+
+                    // Engine Selection & Status
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("使用可能な深度モデル")
+                            .font(.system(.subheadline, design: .rounded).bold())
+
+                        // Apple Depth Pro
+                        HStack {
+                            Image(systemName: "apple.logo")
+                                .foregroundColor(.primary)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Apple Depth Pro (1536px 高精細・極細エッジ)")
+                                    .font(.system(.subheadline, design: .rounded).bold())
+                                Text(DepthAnythingRunner.isDepthProInstalled ? "インストール済み (アクティブ)" : "未検出 (Depth Anything V2にフォールバック)")
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Text(DepthAnythingRunner.isDepthProInstalled ? "利用可能" : "未検出")
+                                .font(.system(.caption, design: .rounded).bold())
+                                .foregroundColor(DepthAnythingRunner.isDepthProInstalled ? .palestineGreen : .secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill((DepthAnythingRunner.isDepthProInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
+                        }
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
+
+                        // Depth Anything V2
+                        HStack {
+                            Image(systemName: "cube.transparent")
+                                .foregroundColor(.blue)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Depth Anything V2 (Core ML / 518px 高速)")
+                                    .font(.system(.subheadline, design: .rounded).bold())
+                                Text(DepthAnythingRunner.isDefaultModelInstalled ? "インストール済み (DepthStereo/Models)" : "約50MB / ワンクリックでダウンロード可能")
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            if DepthAnythingRunner.isDefaultModelInstalled {
+                                Text("利用可能")
+                                    .font(.system(.caption, design: .rounded).bold())
+                                    .foregroundColor(.palestineGreen)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(Color.palestineGreen.opacity(0.12)))
+                            } else {
+                                if downloader.isDownloading {
+                                    ProgressView(value: downloader.progress)
+                                        .frame(width: 60)
+                                } else {
+                                    Button("ダウンロード") {
+                                        downloader.downloadModel { path in
+                                            settings.depthAnythingModelPath = path
+                                        }
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+                                }
                             }
                         }
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
+                    }
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
+
+                    if downloader.isDownloading {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(downloader.statusMessage)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            ProgressView(value: downloader.progress)
+                        }
+                    }
+
+                    if let err = downloader.errorMessage {
+                        Text(err)
+                            .font(.caption)
+                            .foregroundColor(.palestineRed)
+                    }
+
+                    Divider()
+
+                    // Memory Management
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle(String(localized: "release_models_after_generation_label"), isOn: $settings.releaseAIModelsAfterGeneration)
+                            .font(.system(.headline, design: .rounded))
+                            .tint(.palestineGreen)
                         
-                        Text("model_description")
+                        Text("release_models_after_generation_description")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundColor(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         
-                        Divider()
-                        
-                        // Manual Path Selection
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label("model_path", systemImage: "folder.fill")
-                                .font(.system(.subheadline, design: .rounded).bold())
-                            
-                            HStack(spacing: 12) {
-                                HStack {
-                                    Image(systemName: "doc.text.fill")
-                                        .foregroundColor(.blue.opacity(0.7))
-                                    
-                                    Text(settings.modelPath.isEmpty ? String(localized: "not_selected") : URL(fileURLWithPath: settings.modelPath).lastPathComponent)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                        .font(.system(.subheadline, design: .rounded))
-                                        .foregroundColor(settings.modelPath.isEmpty ? .secondary : .blue)
-                                        .fontWeight(.medium)
-                                    
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 12)
-                                .frame(height: 38)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.05), lineWidth: 1))
-                                
-                                Button(action: { selectModel() }) {
-                                    Text("select_button")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                        .padding(.horizontal, 12)
-                                        .frame(height: 38)
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                            
-                            if !settings.modelPath.isEmpty {
-                                Button(action: {
-                                    let url = URL(fileURLWithPath: settings.modelPath)
-                                    NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.deletingLastPathComponent().path)
-                                }) {
-                                    Label("reveal_in_finder", systemImage: "magnifyingglass")
-                                        .font(.system(.subheadline, design: .rounded))
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundColor(.secondary)
-                                .padding(.leading, 4)
-                            }
+                        Button(action: {
+                            NotificationCenter.default.post(name: NSNotification.Name("ReleaseAIModelsRequested"), object: nil)
+                        }) {
+                            Label(String(localized: "release_models_now_button"), systemImage: "arrow.counterclockwise.circle")
                         }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
-                        
-                        Divider()
-                        
-                        // Memory Management
-                        VStack(alignment: .leading, spacing: 8) {
-                            Toggle(String(localized: "release_models_after_generation_label"), isOn: $settings.releaseAIModelsAfterGeneration)
-                                .font(.system(.headline, design: .rounded))
-                                .tint(.palestineGreen)
-                            
-                            Text("release_models_after_generation_description")
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            
-                            Button(action: {
-                                NotificationCenter.default.post(name: NSNotification.Name("ReleaseAIModelsRequested"), object: nil)
-                            }) {
-                                Label(String(localized: "release_models_now_button"), systemImage: "arrow.counterclockwise.circle")
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .padding(.top, 4)
-                        }
-                        
-                        Divider()
-                        
-                        // Download Section
-                        let modelExists = !settings.modelPath.isEmpty && FileManager.default.fileExists(atPath: settings.modelPath)
-                        
-                        if downloader.isDownloading {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text(downloader.statusMessage)
-                                        .font(.subheadline)
-                                        .foregroundColor(.secondary)
-                                    Spacer()
-                                    Text(String(format: "%.1f%%", downloader.progress * 100))
-                                        .font(.subheadline.monospacedDigit().bold())
-                                        .foregroundColor(.palestineGreen)
-                                }
-                                
-                                ProgressView(value: downloader.progress)
-                                    .progressViewStyle(.linear)
-                                    .tint(.palestineGreen)
-                            }
-                        } else {
-                            // License & Disclaimer Notice Block
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("settings_license_title")
-                                    .font(.system(.subheadline, design: .rounded).bold())
-                                    .foregroundColor(.palestineRed)
-                                
-                                Text("settings_license_description")
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundColor(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                
-                                Toggle(isOn: $isLicenseAgreed) {
-                                    Text("settings_license_agree_toggle")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                }
-                                .toggleStyle(.checkbox)
-                                .tint(.palestineGreen)
-                            }
-                            .padding(10)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.palestineRed.opacity(0.05)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.palestineRed.opacity(0.15), lineWidth: 1))
-                            .padding(.bottom, 4)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .padding(.top, 4)
+                    }
 
-                            if modelExists {
-                                Button(action: {
-                                    downloader.downloadModel { path in
-                                        settings.modelPath = path
-                                    }
-                                }) {
-                                    Label("reinstall_model_btn", systemImage: "arrow.clockwise.circle")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 38)
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(.secondary)
-                                .disabled(downloader.isDownloading || !isLicenseAgreed)
-                            } else {
-                                Button(action: {
-                                    downloader.downloadModel { path in
-                                        settings.modelPath = path
-                                    }
-                                }) {
-                                    Label("download_model_btn", systemImage: "arrow.down.circle")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 38)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.palestineGreen)
-                                .disabled(downloader.isDownloading || !isLicenseAgreed)
-                            }
-                        }
-                        
-                        if let error = downloader.errorMessage {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundColor(.palestineRed)
-                                .padding(8)
-                                .background(Color.palestineRed.opacity(0.1))
-                                .cornerRadius(6)
-                        }
-                        
-                        Divider()
-                            .padding(.vertical, 4)
-                        
-                        // MARK: - Automatic AI Models Section (DDColor & LaMa)
+                    Divider()
+                    
+                    // MARK: - Automatic AI Models Section (DDColor & LaMa)
                         VStack(alignment: .leading, spacing: 14) {
                             HStack(spacing: 12) {
                                 Image(systemName: "sparkles")
@@ -946,148 +865,17 @@ struct AppSettingsView: View {
                         }
                         .padding(14)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.04)))
-                        
-                        Divider()
-                            .padding(.vertical, 4)
-                        
-                        // MARK: - InfiniSplat Section
-                        let infiniRunner = InfiniSplatRunner.shared
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "sparkles")
-                                    .font(.title2)
-                                    .foregroundColor(.purple)
-                                    .frame(width: 32)
-                                
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("settings_infinisplat_title")
-                                        .font(.headline)
-                                    
-                                    Text(infiniRunner.isEnvironmentReady ? "settings_infinisplat_status_ready" : "settings_infinisplat_status_not_ready")
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(infiniRunner.isEnvironmentReady ? .palestineGreen : .orange)
-                                }
-                            }
-                            
-                            Text("settings_infinisplat_desc")
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            
-                            // InfiniSplat Model File Info
-                            VStack(alignment: .leading, spacing: 10) {
-                                Label("model_path", systemImage: "folder.fill")
-                                    .font(.system(.subheadline, design: .rounded).bold())
-                                
-                                HStack(spacing: 12) {
-                                    HStack {
-                                        Image(systemName: "internaldrive.fill")
-                                            .foregroundColor(.purple.opacity(0.8))
-                                        
-                                        if let ckpt = infiniRunner.checkpointURL {
-                                            let sizeStr = infiniRunner.checkpointFileSizeString.map { " (\($0))" } ?? ""
-                                            Text("\(ckpt.lastPathComponent)\(sizeStr)")
-                                                .lineLimit(1)
-                                                .truncationMode(.middle)
-                                                .font(.system(.subheadline, design: .monospaced))
-                                                .foregroundColor(.purple)
-                                                .fontWeight(.medium)
-                                        } else {
-                                            Text("not_selected")
-                                                .font(.system(.subheadline, design: .rounded))
-                                                .foregroundColor(.secondary)
-                                        }
-                                        
-                                        Spacer()
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 38)
-                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.05), lineWidth: 1))
-                                    
-                                    Button(action: { infiniRunner.selectCustomDirectory() }) {
-                                        Text("select_button")
-                                            .font(.system(.subheadline, design: .rounded).bold())
-                                            .padding(.horizontal, 12)
-                                            .frame(height: 38)
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                                
-                                if infiniRunner.checkpointURL != nil {
-                                    Button(action: {
-                                        infiniRunner.revealInFinder()
-                                    }) {
-                                        Label("reveal_in_finder", systemImage: "magnifyingglass")
-                                            .font(.system(.subheadline, design: .rounded))
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundColor(.blue)
-                                    .padding(.leading, 4)
-                                } else {
-                                    if infiniRunner.isDownloadingModel {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            ProgressView(value: infiniRunner.downloadProgress)
-                                                .progressViewStyle(.linear)
-                                                .tint(.purple)
-                                            Text(infiniRunner.downloadStatusMessage)
-                                                .font(.system(.caption, design: .rounded))
-                                                .foregroundColor(.secondary)
-                                        }
-                                        .padding(.top, 4)
-                                    } else {
-                                        Button(action: {
-                                            Task {
-                                                try? await infiniRunner.downloadCheckpoint()
-                                            }
-                                        }) {
-                                            Label("btn_infinisplat_download", systemImage: "arrow.down.circle")
-                                                .font(.system(.subheadline, design: .rounded).bold())
-                                                .frame(maxWidth: .infinity)
-                                                .frame(height: 36)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.purple)
-                                        .padding(.top, 4)
-                                    }
-                                }
-                            }
-                            .padding(14)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
-                        }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.purple.opacity(0.03)))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.purple.opacity(0.12), lineWidth: 1))
                     }
                     .padding(20)
                     .padding(.bottom, 24)
                 }
                 .tabItem {
-                Label("settings_model", systemImage: "sparkles.rectangle.stack")
+                    Label("settings_model", systemImage: "sparkles.rectangle.stack")
+                }
             }
-        }
-        .frame(minWidth: 540, idealWidth: 550, maxWidth: 620, minHeight: 660, idealHeight: 760, maxHeight: 920)
-    }
-    
-    private func selectModel() {
-        selectOptionalModel { settings.modelPath = $0 }
-    }
-    
-    private func selectOptionalModel(onSelect: (String) -> Void) {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = true
-        panel.allowedContentTypes = [
-            UTType(filenameExtension: "mlpackage")!,
-            UTType(filenameExtension: "mlmodelc")!,
-            UTType(filenameExtension: "mlmodel")!
-        ]
-        
-        if panel.runModal() == .OK, let url = panel.url {
-            onSelect(url.path)
+            .frame(minWidth: 540, idealWidth: 550, maxWidth: 620, minHeight: 660, idealHeight: 760, maxHeight: 920)
         }
     }
-}
 
 // MARK: - Premium About View
 struct AboutView: View {
@@ -1201,7 +989,7 @@ struct AboutView: View {
                             )
                             .frame(width: 112, height: 112)
                             .overlay(
-                                Text("S")
+                                Text("D")
                                     .font(.system(size: 64, weight: .black, design: .rounded))
                                     .foregroundColor(.white)
                             )
@@ -1211,7 +999,7 @@ struct AboutView: View {
                 // App Title & Subtitle
                 VStack(spacing: 8) {
                     HStack(spacing: 0) {
-                        Text("Splat")
+                        Text("Depth")
                             .font(.system(size: 34, weight: .black, design: .rounded))
                             .foregroundColor(colorScheme == .dark ? .white : .black)
                         Text("Stereo")
@@ -1229,12 +1017,14 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    Text("Version 2.1.1 (2.1.1)")
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.0.2"
+                    Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
                     
-                    Text("Apple Silicon Native | Dual 3DGS Engine (SHARP & InfiniSplat)")
+                    Text("Apple Silicon Native | High-Fidelity 2.5D Depth Stereo Engine")
                         .font(.system(.caption, design: .rounded))
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
@@ -1258,7 +1048,7 @@ struct AboutView: View {
                 Spacer()
                 
                 // Copyright Notice
-                Text("© 2026 SplatStereo Project. All rights reserved.")
+                Text("© 2026 DepthStereo Project. All rights reserved.")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundColor(.secondary.opacity(0.6))
             }

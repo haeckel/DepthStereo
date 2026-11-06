@@ -83,10 +83,13 @@ final class EmbeddingGemmaService {
     
     private func optionalModelSidecarBinURL() -> URL? {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        let candidate = appSupport?
-            .appendingPathComponent("SplatStereo/Models/outpaint_prompt_bank.bin")
-        if let url = candidate, FileManager.default.fileExists(atPath: url.path) {
-            return url
+        if let newURL = appSupport?.appendingPathComponent("DepthStereo/Models/outpaint_prompt_bank.bin"),
+           FileManager.default.fileExists(atPath: newURL.path) {
+            return newURL
+        }
+        if let legacyURL = appSupport?.appendingPathComponent("SplatStereo/Models/outpaint_prompt_bank.bin"),
+           FileManager.default.fileExists(atPath: legacyURL.path) {
+            return legacyURL
         }
         return nil
     }

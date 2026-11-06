@@ -302,7 +302,7 @@ struct ProjectSettings: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         stereoMode = try container.decodeIfPresent(Int.self, forKey: .stereoMode) ?? 4
         focus = try container.decodeIfPresent(Double.self, forKey: .focus) ?? 0.0
-        depth = try container.decodeIfPresent(Double.self, forKey: .depth) ?? 12.0
+        depth = try container.decodeIfPresent(Double.self, forKey: .depth) ?? 20.0
         roll = try container.decodeIfPresent(Double.self, forKey: .roll) ?? 0.0
         bgMode = try container.decodeIfPresent(Int.self, forKey: .bgMode) ?? 0
         backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor) ?? "#000000FF"
@@ -400,11 +400,8 @@ struct ContentView: View {
     @State fileprivate var isAutoCapturingInitialKeyframe = false
     
     // Viewer States
-    @State fileprivate var reloadSignal: Bool = false
-    @State fileprivate var nstSignal: Bool = false
     @State fileprivate var saveImageSignal: Int = 0
     @State fileprivate var isShowingPLYPreview = false
-    @State fileprivate var gpuReleaseSignal: Int = 0  // Incremented to flush GPU memory before scene switch
     @State fileprivate var cameraX: Double = 0.0
     @State fileprivate var cameraY: Double = 0.0
     @State fileprivate var cameraZ: Double = 0.0
@@ -412,9 +409,6 @@ struct ContentView: View {
     @State fileprivate var cameraPhi: Double = 90.0
     
     // Sheet States
-    @State fileprivate var isShowingGenerationSheet = false
-    @State fileprivate var droppedImageURL: URL? = nil
-    @State fileprivate var isShowingBatchSheet = false
     
     // UI States
     @State fileprivate var isAdjustingRoll = false
@@ -459,8 +453,6 @@ struct ContentView: View {
     @State fileprivate var matchSubjectSignal: Int = 0 // Match Subject Distance signal
     @State fileprivate var isAutofocusActive = false
     @State fileprivate var isAutoDepthBudgetActive = false
-    @State fileprivate var zoomInSignal = false // Added
-    @State fileprivate var zoomOutSignal = false // Added
 
     
     // Video Settings
@@ -536,19 +528,23 @@ struct ContentView: View {
 
     // MARK: - Body
     var body: some View {
-        detailView
-            .inspector(isPresented: Binding(
-                get: { settings.isShowingInspector && !isFullScreenPreview },
-                set: { settings.isShowingInspector = $0 }
-            )) {
+        let inspectorWidth: CGFloat = settings.useLargeTextMode ? 450 : 400
+
+        HStack(spacing: 0) {
+            detailView
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if settings.isShowingInspector && !isFullScreenPreview {
+                Divider()
+                    .opacity(0.25)
+
                 sidebarView()
+                    .frame(width: inspectorWidth)
                     .environment(\.dynamicTypeSize, settings.useLargeTextMode ? .accessibility3 : .medium)
-                    .inspectorColumnWidth(
-                        min: settings.useLargeTextMode ? 330 : 310,
-                        ideal: settings.useLargeTextMode ? 340 : 310,
-                        max: settings.useLargeTextMode ? 450 : 400
-                    )
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
+        }
             .toolbar(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
             .toolbarBackground(isFullScreenPreview ? .hidden : .visible, for: .windowToolbar)
         .navigationTitle(settings.currentProjectURL?.lastPathComponent ?? (outputPLYURL?.lastPathComponent ?? String(localized: "toolbar_new_project")))
@@ -778,6 +774,21 @@ struct ContentView: View {
                                     .transition(.opacity)
                                 }
                                 
+                                Divider()
+
+                                // DepthStereo: デプスマップ確認 & Depth Anything V2 エンジン管理
+                                DepthVisualizationSectionView(
+                                    currentModelURL: outputPLYURL,
+                                    onReloadDepthRequested: {
+                                        if let currentURL = outputPLYURL {
+                                            outputPLYURL = nil
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                                self.processDroppedURL(currentURL, shouldReset: false)
+                                            }
+                                        }
+                                    }
+                                )
+
                                 Divider()
                                 
                                 // Background Section
@@ -1262,7 +1273,7 @@ struct ContentView: View {
                     let exportEvenW = (Int(exportRawW) / 2) * 2
                     let computedExportWidth: Double = max(128.0, Double(exportEvenW))
                     let computedExportHeight: Double = max(128.0, exportH)
-                    let previewConfig = WebViewPreviewConfig(
+                    let previewConfig = PreviewExportConfig(
                         exportPreset: exportPreset,
                         orbitAngle: exportOrbitAngle,
                         orbitDirection: Int(exportOrbitDirection),
@@ -1290,7 +1301,7 @@ struct ContentView: View {
 
                     VStack(spacing: 0) {
                         ZStack {
-                            webViewLayer(config: previewConfig)
+                            metalSceneLayer(config: previewConfig)
                             
                             CameraGuideGrid()
                                 .opacity((isAdjustingRoll || isInteractingWithPreview) ? 1 : 0)
@@ -1385,7 +1396,7 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { items, location in
-            let isAnySheetPresented = isShowingGenerationSheet || isShowingBatchSheet || isShowingVideoExportSheet
+            let isAnySheetPresented = isShowingVideoExportSheet
             // シート表示中、プロジェクトファイルが開かれている時、または3DGSモデルが読み込まれている時はドラッグ＆ドロップを禁止
             guard !isAnySheetPresented && settings.currentProjectPath == nil && !settings.isModelLoaded else { return false }
             if let url = items.first {
@@ -1432,22 +1443,7 @@ struct ContentView: View {
                     .labelStyle(.titleAndIcon)
                     .disabled(isPreviewing)
                     
-                    Rectangle()
-                        .fill(Color.white.opacity(0.4))
-                        .frame(width: 1, height: 24)
-                        
-                    // Zone 1: 2D Image to 3DGS Conversion
-                    ControlGroup {
-                        Button(action: { isShowingGenerationSheet = true }) {
-                            Label("toolbar_generate_short", systemImage: "sparkles.rectangle.stack")
-                        }
-                        .customTooltip(String(localized: "toolbar_generate") + " (⌘G)")
-                    } label: {
-                        Text("toolbar_zone_generate")
-                    }
-                    .controlGroupStyle(.automatic)
-                    .labelStyle(.titleAndIcon)
-                    .disabled(settings.isModelLoaded || isPreviewing)
+
 
                     Rectangle()
                         .fill(Color.white.opacity(0.4))
@@ -1624,9 +1620,6 @@ struct ContentView: View {
         .onChange(of: isExportingVideo) { _, newValue in
             AppSettings.shared.isExportingVideo = newValue
         }
-        .onChange(of: runner.isProcessing) { _, newValue in
-            AppSettings.shared.isGenerating3DGS = newValue
-        }
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in
             self.settings.updateUndoRedoState(from: self.undoManager)
         }
@@ -1778,31 +1771,10 @@ struct ContentView: View {
                 
                 // Quick Start Guide - Black Recovery Card
                 HStack(alignment: .top, spacing: 0) {
-                    GuideItemButton(icon: "sparkles.tv", 
-                                    title: "guide_step_2_title", 
-                                    desc: "guide_step_2_desc", 
-                                    color: Color(red: 0.4, green: 0.6, blue: 1.0)) {
-                        isShowingStep2Tutorial = true
-                    }
-                    .popover(isPresented: $isShowingStep2Tutorial, arrowEdge: .bottom) {
-                        tutorialPopoverContent(
-                            title: "tutorial_step2_title",
-                            detail: "tutorial_step2_detail",
-                            actionTitle: "tutorial_step2_action",
-                            icon: "sparkles.tv",
-                            color: Color(red: 0.4, green: 0.6, blue: 1.0)
-                        ) {
-                            isShowingStep2Tutorial = false
-                            isShowingGenerationSheet = true
-                        }
-                    }
-                    
-                    chevronSpacer
-                    
-                    GuideItemButton(icon: "film.stack", 
+                    GuideItemButton(icon: "photo.on.rectangle.angled", 
                                     title: "guide_step_1_title", 
                                     desc: "guide_step_1_desc", 
-                                    color: .blue) {
+                                    color: Color(red: 0.2, green: 0.65, blue: 0.95)) {
                         isShowingStep1Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep1Tutorial, arrowEdge: .bottom) {
@@ -1810,8 +1782,8 @@ struct ContentView: View {
                             title: "tutorial_step1_title",
                             detail: "tutorial_step1_detail",
                             actionTitle: "tutorial_step1_action",
-                            icon: "film.stack",
-                            color: .blue
+                            icon: "photo.on.rectangle.angled",
+                            color: Color(red: 0.2, green: 0.65, blue: 0.95)
                         ) {
                             isShowingStep1Tutorial = false
                             handleUnsavedChanges(before: .selectModel)
@@ -1820,10 +1792,31 @@ struct ContentView: View {
                     
                     chevronSpacer
 
-                    GuideItemButton(icon: "video.and.waveform", 
+                    GuideItemButton(icon: "waveform.path.ecg", 
+                                    title: "guide_step_2_title", 
+                                    desc: "guide_step_2_desc", 
+                                    color: Color(red: 0.2, green: 0.78, blue: 0.55)) {
+                        isShowingStep2Tutorial = true
+                    }
+                    .popover(isPresented: $isShowingStep2Tutorial, arrowEdge: .bottom) {
+                        tutorialPopoverContent(
+                            title: "tutorial_step2_title",
+                            detail: "tutorial_step2_detail",
+                            actionTitle: "tutorial_step2_action",
+                            icon: "waveform.path.ecg",
+                            color: Color(red: 0.2, green: 0.78, blue: 0.55)
+                        ) {
+                            isShowingStep2Tutorial = false
+                            handleUnsavedChanges(before: .selectModel)
+                        }
+                    }
+                    
+                    chevronSpacer
+
+                    GuideItemButton(icon: "eyeglasses", 
                                     title: "guide_step_3_title", 
                                     desc: "guide_step_3_desc", 
-                                    color: .cyan) {
+                                    color: Color(red: 0.3, green: 0.55, blue: 0.95)) {
                         isShowingStep3Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep3Tutorial, arrowEdge: .bottom) {
@@ -1831,17 +1824,17 @@ struct ContentView: View {
                             title: "tutorial_step3_title",
                             detail: "tutorial_step3_detail",
                             actionTitle: nil,
-                            icon: "video.and.waveform",
-                            color: .cyan
+                            icon: "eyeglasses",
+                            color: Color(red: 0.3, green: 0.55, blue: 0.95)
                         )
                     }
 
                     chevronSpacer
 
-                    GuideItemButton(icon: "film.fill", 
+                    GuideItemButton(icon: "visionpro", 
                                     title: "guide_step_4_title", 
                                     desc: "guide_step_4_desc", 
-                                    color: Color(red: 0.3, green: 0.4, blue: 0.8)) {
+                                    color: Color(red: 0.55, green: 0.4, blue: 0.95)) {
                         isShowingStep4Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep4Tutorial, arrowEdge: .bottom) {
@@ -1849,8 +1842,8 @@ struct ContentView: View {
                             title: "tutorial_step4_title",
                             detail: "tutorial_step4_detail",
                             actionTitle: nil,
-                            icon: "film.fill",
-                            color: Color(red: 0.3, green: 0.4, blue: 0.8)
+                            icon: "visionpro",
+                            color: Color(red: 0.55, green: 0.4, blue: 0.95)
                         )
                     }
                 }
@@ -1882,19 +1875,19 @@ struct ContentView: View {
                 )
                 .shadow(color: .black.opacity(0.2), radius: 30, x: 0, y: 20)
             }
-            .padding(.horizontal, 40)
+            .padding(.horizontal, 20)
             
 
             
             VStack(spacing: 6) {
-                Text("Supports .ply, .splat, .spz, .ksplat")
+                Text("Supports .jpg, .png, .heic, .tiff, .webp & .dstereo (DepthStereo Project)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundColor(.secondary.opacity(0.8))
                 
                 // Version or status indicator
                 HStack(spacing: 8) {
                     Circle().fill(.green).frame(width: 6, height: 6)
-                    Text("Ready for AI Processing")
+                    Text("Ready for Depth Stereo")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.secondary.opacity(0.6))
                         .kerning(1.0)
@@ -2637,11 +2630,11 @@ struct ContentView: View {
         
         switch mode {
         case .model:
-            panel.allowedContentTypes = [.ply, .splat, .spz, .ksplat]
+            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat]
         case .project:
-            panel.allowedContentTypes = [.json, UTType(filenameExtension: "ssplat") ?? .json]
+            panel.allowedContentTypes = [.json, UTType(filenameExtension: "dstereo") ?? .json]
         case .all:
-            panel.allowedContentTypes = [.ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "ssplat") ?? .json]
+            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "dstereo") ?? .json]
         }
         
         if panel.runModal() == .OK {
@@ -2711,8 +2704,8 @@ struct ContentView: View {
         // 2. サイドバー表示設定 (Display)
         settings.stereoMode = 4
         settings.displayMode = 0
-        settings.depth = 12.0
-        settings.focus = -60.0 - (settings.depth - 30.0) * 2.0 // = -24.0 (被写体ピント合致)
+        settings.depth = 20.0
+        settings.focus = 0.0 // DepthMakerMac互換: フォーカス面 0.0 (最前面接地)
         settings.isCinemaRigMode = false
         settings.stereoPopOutRatio = 0.0
         settings.fov = 35.0
@@ -2788,7 +2781,6 @@ struct ContentView: View {
         autoSaveEnabled = false
         wasActuallyInteracted = false
         initialSliderValues = [:]
-        gpuReleaseSignal += 1
         
         if isPreviewing {
             previewTimer?.invalidate()
@@ -2829,9 +2821,9 @@ struct ContentView: View {
         guard let outputPLYURL = outputPLYURL else { return }
         
         let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.splatstereo.project")]
+        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent
-        savePanel.nameFieldStringValue = baseName + ".ssplat"
+        savePanel.nameFieldStringValue = baseName + ".dstereo"
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url)
@@ -2842,9 +2834,9 @@ struct ContentView: View {
         guard let outputPLYURL = outputPLYURL else { return }
         
         let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.splatstereo.project")]
+        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
         let baseName = (settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent) + "_copy"
-        savePanel.nameFieldStringValue = baseName + ".ssplat"
+        savePanel.nameFieldStringValue = baseName + ".dstereo"
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url, updateCurrentPath: false)
@@ -3048,13 +3040,14 @@ struct ContentView: View {
     fileprivate func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
-        let isImage = ["png", "jpg", "jpeg", "heic", "webp"].contains(ext)
-        let isProject = ext == "ssplat" || ext == "json"
+        let isImage = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "webp", "bmp"].contains(ext)
+        let isProject = ext == "dstereo" || ext == "json"
         
         DispatchQueue.main.async {
             if isProject {
                 self.loadProject(url: url)
-            } else if is3DGS {
+            } else if is3DGS || isImage {
+                // DepthStereo: 2D画像または3DGSファイルをダイレクトにMetal立体視ビューアーへ読み込む
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
                 self.settings.isModelLoading = true
@@ -3066,1409 +3059,51 @@ struct ContentView: View {
                 if shouldReset {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
+                if isImage {
+                    self.matchDisplayAspectToImage(url: url)
+                }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
-                // 新しい3DGSを表示する際、設定に応じてAIモデルを確実に解放
+                // 新しいシーンを表示する際、設定に応じてAIモデルを確実に解放
                 self.runner.releaseModelsIfConfigured()
-            } else if isImage {
-                // 1. ドラッグIPCから脱出するため非同期化し、まず画像URLを確定させる
-                DispatchQueue.main.async {
-                    self.droppedImageURL = url
-                    // 2. データがUIツリーにコミットされた後、別フレーム（0.2秒後）でシートを開く
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                        self.isShowingGenerationSheet = true
-                    }
-                }
             }
+        }
+    }
+
+    /// 読み込んだ2D画像の縦横比（EXIF Orientation反映後）に合わせてビューアーのアスペクト比設定を自動フィットさせる
+    private func matchDisplayAspectToImage(url: URL) {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let rawW = props[kCGImagePropertyPixelWidth] as? Int,
+              let rawH = props[kCGImagePropertyPixelHeight] as? Int,
+              rawW > 0, rawH > 0 else {
+            return
+        }
+        let orientation = (props[kCGImagePropertyOrientation] as? Int) ?? 1
+        let isTransposed = (5...8).contains(orientation)
+        let w = Double(isTransposed ? rawH : rawW)
+        let h = Double(isTransposed ? rawW : rawH)
+        let aspect = w / h
+
+        if abs(aspect - (16.0 / 9.0)) < 0.03 {
+            settings.displayMode = 1
+        } else if abs(aspect - (4.0 / 3.0)) < 0.03 {
+            settings.displayMode = 2
+        } else if abs(aspect - 1.0) < 0.03 {
+            settings.displayMode = 3
+        } else if abs(aspect - (5.0 / 6.0)) < 0.03 {
+            settings.displayMode = 4
+        } else if abs(aspect - (9.0 / 16.0)) < 0.03 {
+            settings.displayMode = 6
+        } else {
+            settings.customAspectWidth = w
+            settings.customAspectHeight = h
+            settings.displayMode = 5
         }
     }
     
 }
 
-
-// MARK: - AI Generation Sheet
-
-struct AIGenerationSheet: View {
-    @Environment(\.dismiss) var dismiss
-    @ObservedObject var runner: SHARPModelRunner
-    @ObservedObject var infiniRunner = InfiniSplatRunner.shared
-    @StateObject private var settings = AppSettings.shared
-    
-    @Binding var inputImageURL: URL?
-    @State private var errorMessage: String?
-    @State private var inferenceTask: Task<Void, Never>? = nil
-    
-    // 2D 周辺拡張プレビュー状態
-    @State private var outpaintPreviewResult: OutpaintedImageResult? = nil
-    @State private var outpaintPreviewImage: NSImage? = nil
-    @State private var isGeneratingOutpaintPreview: Bool = false
-    @State private var previewModeTab: Int = 1 // 1: 周辺拡張後2D, 0: 元画像
-    @State private var showOutpaintFrameGuide: Bool = true
-    @State private var isMonochromeDetected: Bool = false
-    @State private var outpaintPreviewTask: Task<Void, Never>? = nil
-    
-    // Callback to return the generated PLY URL
-    var onCompletion: (URL) -> Void
-    
-    init(runner: SHARPModelRunner, inputImageURL: Binding<URL?>, onCompletion: @escaping (URL) -> Void) {
-        self.runner = runner
-        self._inputImageURL = inputImageURL
-        self.onCompletion = onCompletion
-    }
-    
-    var body: some View {
-        VStack(spacing: 0) {
-            headerSection
-            
-            Divider()
-            
-            HStack(spacing: 0) {
-                leftPreviewSection
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
-                
-                Divider()
-                
-                rightSettingsSection
-            }
-        }
-        .frame(minWidth: 800, idealWidth: 820, maxWidth: 840, minHeight: 560, idealHeight: 570, maxHeight: 600)
-        .background(Color(NSColor.windowBackgroundColor))
-        .onAppear {
-            settings.outpaintMode = 0
-            checkMonochromeForCurrentInput()
-            if !runner.isModelLoaded && !settings.isAIModelInstalled {
-                loadModel()
-            }
-        }
-        .onDisappear {
-            cancelOutpaintPreview()
-            clearOutpaintPreview()
-            infiniRunner.cancel()
-            // 設定「生成後にAIモデルを解放」が有効ならシートを閉じた時点で全モデルを解放
-            runner.releaseModelsIfConfigured()
-        }
-        .onChange(of: inputImageURL) { _, _ in
-            checkMonochromeForCurrentInput()
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintColorizeMonochrome) { _, _ in
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintMode) { _, newMode in
-            if newMode != 0 {
-                previewModeTab = 1
-            }
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintMargin) { _, _ in
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintDirection) { _, _ in
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintAspectTarget) { _, _ in
-            clearOutpaintPreview()
-        }
-        .onChange(of: settings.outpaintCustomWidth) { _, _ in
-            if settings.outpaintAspectTarget == 5 {
-                clearOutpaintPreview()
-            }
-        }
-        .onChange(of: settings.outpaintCustomHeight) { _, _ in
-            if settings.outpaintAspectTarget == 5 {
-                clearOutpaintPreview()
-            }
-        }
-    }
-    
-    // MARK: - Subviews
-    
-    private var headerSection: some View {
-        HStack {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles.rectangle.stack.fill")
-                    .foregroundStyle(LinearGradient(colors: [.blue, Color(red: 0.6, green: 0.4, blue: 0.9)], startPoint: .top, endPoint: .bottom))
-                    .font(.title3)
-                
-                Text("generate_button")
-                    .font(.system(.headline, design: .rounded))
-            }
-            
-            Spacer()
-            
-            if !runner.isProcessing {
-                Button(action: { dismiss() }) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.secondary)
-                        .padding(6)
-                        .background(Circle().fill(Color.secondary.opacity(0.15)))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.escape, modifiers: [])
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-    }
-    
-    // MARK: - Left Pane: Image Preview
-    
-    private var leftPreviewSection: some View {
-        VStack(spacing: 12) {
-            // 上部情報バー（解像度バッジ）
-            HStack(spacing: 10) {
-                Label("input_files_label", systemImage: "photo.on.rectangle")
-                    .font(.system(.subheadline, design: .rounded).bold())
-                    .foregroundColor(.primary)
-                
-                Spacer()
-                
-                if settings.outpaintMode != 0, let res = outpaintPreviewResult {
-                    Text("\(res.originalWidth)×\(res.originalHeight) ➔ \(res.expandedWidth)×\(res.expandedHeight)")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(Color.blue.opacity(0.12)))
-                }
-            }
-            
-            if let imageURL = inputImageURL, let origImage = NSImage(contentsOf: imageURL) {
-                VStack(spacing: 10) {
-                    if settings.outpaintMode != 0 && outpaintPreviewResult != nil {
-                        HStack(spacing: 10) {
-                            Picker("", selection: $previewModeTab) {
-                                Text("outpaint_preview_tab_expanded").tag(1)
-                                Text("outpaint_preview_tab_original").tag(0)
-                            }
-                            .pickerStyle(.segmented)
-                            .frame(width: 210)
-                            
-                            if previewModeTab == 1 {
-                                Toggle("outpaint_guide_toggle", isOn: $showOutpaintFrameGuide)
-                                    .toggleStyle(.checkbox)
-                                    .font(.system(size: 11, design: .rounded))
-                                    .foregroundColor(.secondary)
-                            }
-                            
-                            Spacer()
-                            
-                            Button(action: saveOutpainted2DImage) {
-                                Label("outpaint_save_2d_btn", systemImage: "square.and.arrow.down")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        }
-                    }
-                    
-                    // プレビュー画像本体
-                    ZStack(alignment: .topTrailing) {
-                        let displayedImage: NSImage = {
-                            if settings.outpaintMode != 0 && previewModeTab == 1, let expImg = outpaintPreviewImage {
-                                return expImg
-                            }
-                            return origImage
-                        }()
-                        
-                        Image(nsImage: displayedImage)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(maxWidth: .infinity, maxHeight: 330)
-                            .overlay {
-                                if settings.outpaintMode != 0 && previewModeTab == 1 && showOutpaintFrameGuide,
-                                   let res = outpaintPreviewResult, res.expandedWidth > 0 && res.expandedHeight > 0 {
-                                    GeometryReader { geo in
-                                        let expW = CGFloat(res.expandedWidth)
-                                        let expH = CGFloat(res.expandedHeight)
-                                        let containerW = geo.size.width
-                                        let containerH = geo.size.height
-                                        
-                                        // contentMode: .fit における実際の画像描画矩形を正確に算出
-                                        let imgRatio = expW / expH
-                                        let containerRatio = containerW / max(1, containerH)
-                                        
-                                        let actualW = (imgRatio > containerRatio) ? containerW : (containerH * imgRatio)
-                                        let actualH = (imgRatio > containerRatio) ? (containerW / imgRatio) : containerH
-                                        
-                                        let offsetX = (containerW - actualW) * 0.5
-                                        let offsetY = (containerH - actualH) * 0.5
-                                        
-                                        let rw = CGFloat(res.originalWidth) / expW
-                                        let rh = CGFloat(res.originalHeight) / expH
-                                        let rx = CGFloat(res.padLeft) / expW
-                                        let ry = CGFloat(res.padTop) / expH
-                                        
-                                        let guideW = actualW * rw
-                                        let guideH = actualH * rh
-                                        let guideCenterX = offsetX + actualW * (rx + rw * 0.5)
-                                        let guideCenterY = offsetY + actualH * (ry + rh * 0.5)
-                                        
-                                        ZStack(alignment: .topLeading) {
-                                            RoundedRectangle(cornerRadius: 4)
-                                                .strokeBorder(
-                                                    Color.cyan.opacity(0.9),
-                                                    style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
-                                                )
-                                                .frame(width: guideW, height: guideH)
-                                                .position(x: guideCenterX, y: guideCenterY)
-                                        }
-                                    }
-                                }
-                            }
-                            .cornerRadius(12)
-                            .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.1), lineWidth: 1))
-                        
-                        if isGeneratingOutpaintPreview {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.black.opacity(0.45))
-                                VStack(spacing: 8) {
-                                    ProgressView()
-                                        .controlSize(.regular)
-                                        .tint(.white)
-                                    Text("outpaint_generating_preview")
-                                        .font(.system(.caption, design: .rounded).bold())
-                                        .foregroundColor(.white)
-                                }
-                                .padding(14)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.6)))
-                            }
-                        }
-                        
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    
-                    // 下部：ステータスバッジ ＆ 画像変更ボタン
-                    HStack {
-                        if settings.outpaintMode != 0 && !isGeneratingOutpaintPreview {
-                            if outpaintPreviewResult != nil {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "checkmark.seal.fill")
-                                        .foregroundColor(.blue)
-                                    Text("outpaint_ready_badge")
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                        .foregroundColor(.blue)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(Color.blue.opacity(0.1)))
-                            } else {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "info.circle.fill")
-                                        .foregroundColor(.orange)
-                                    Text("outpaint_hint_press_expand")
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                        .foregroundColor(.secondary)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(Color.orange.opacity(0.08)))
-                            }
-                        }
-                        
-                        Spacer()
-                        
-                        Button(action: selectImage) {
-                            Label("change_image_button", systemImage: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.blue)
-                        .controlSize(.small)
-                    }
-                }
-            } else {
-                Button(action: selectImage) {
-                    VStack(spacing: 16) {
-                        Image(systemName: "arrow.down.doc.fill")
-                            .font(.system(size: 44))
-                            .foregroundStyle(LinearGradient(colors: [.blue.opacity(0.6), .blue], startPoint: .top, endPoint: .bottom))
-                        
-                        Text("drop_message_image_only")
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 32)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color.blue.opacity(0.03))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(Color.blue.opacity(0.2), style: StrokeStyle(lineWidth: 2, dash: [8]))
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .dropDestination(for: URL.self) { items, location in
-            if let url = items.first {
-                let ext = url.pathExtension.lowercased()
-                if ["png", "jpg", "jpeg", "heic", "webp"].contains(ext) {
-                    self.inputImageURL = url
-                    return true
-                }
-            }
-            return false
-        }
-    }
-    
-    // MARK: - Right Pane: Settings & Generation Action
-    
-    private var rightSettingsSection: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    // 概要説明
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "wand.and.stars")
-                            .foregroundColor(.blue)
-                            .font(.subheadline)
-                            .padding(.top, 2)
-                        
-                        Text("AIGeneration_description")
-                            .font(.system(size: 11, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(10)
-                    .background(Color.blue.opacity(0.06))
-                    .cornerRadius(10)
-                    
-                    // 3DGS 生成モデル選択 (SHARP vs InfiniSplat)
-                    generationEngineSection
-                    
-                    modelWarningSection
-                    
-                    // 周辺拡張 (Outpainting) 設定
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label("outpaint_mode_label", systemImage: "arrow.up.left.and.arrow.down.right")
-                                .font(.system(.caption, design: .rounded).bold())
-                                .foregroundColor(.primary)
-                            
-                            Spacer()
-                            
-                            let badgeText: String = {
-                                guard settings.outpaintMode != 0 else { return "OFF" }
-                                switch settings.outpaintAspectTarget {
-                                case 1: return "16:9"
-                                case 2: return "4:3"
-                                case 3: return "1:1"
-                                case 4: return "5:6"
-                                case 6: return "9:16"
-                                case 5: return String(format: "%.0f:%.0f", settings.outpaintCustomWidth, settings.outpaintCustomHeight)
-                                default:
-                                    let pct = String(format: "+%.0f%%", settings.outpaintMargin * 100)
-                                    switch settings.outpaintDirection {
-                                    case 1: return "\(String(localized: "outpaint_dir_h_short")) \(pct)"
-                                    case 2: return "\(String(localized: "outpaint_dir_v_short")) \(pct)"
-                                    case 3: return "\(String(localized: "outpaint_dir_top_short")) \(pct)"
-                                    case 4: return "\(String(localized: "outpaint_dir_bottom_short")) \(pct)"
-                                    case 5: return "\(String(localized: "outpaint_dir_left_short")) \(pct)"
-                                    case 6: return "\(String(localized: "outpaint_dir_right_short")) \(pct)"
-                                    default: return pct
-                                    }
-                                }
-                            }()
-                            
-                            Text(badgeText)
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                .foregroundColor(settings.outpaintMode == 0 ? .secondary : .blue)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(settings.outpaintMode == 0 ? Color.secondary.opacity(0.1) : Color.blue.opacity(0.1)))
-                        }
-                        
-                        Picker("", selection: Binding<Int>(
-                            get: { settings.outpaintMode == 0 ? 0 : 1 },
-                            set: { settings.outpaintMode = $0 }
-                        )) {
-                            Text("outpaint_mode_off").tag(0)
-                            Text("outpaint_mode_sd").tag(1)
-                        }
-                        .pickerStyle(.segmented)
-                        
-                        if settings.outpaintMode != 0 {
-                            // アスペクト比選択グリッド
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("aspect_ratio")
-                                    .font(.system(size: 11, design: .rounded).bold())
-                                    .foregroundColor(.secondary)
-                                
-                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                                    InspectorGridButton(
-                                        titleKey: "outpaint_aspect_original",
-                                        iconName: nil,
-                                        ratio: 0,
-                                        isSelected: settings.outpaintAspectTarget == 0,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 0
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_16_9",
-                                        iconName: nil,
-                                        ratio: 16.0/9.0,
-                                        isSelected: settings.outpaintAspectTarget == 1,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 1
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_4_3",
-                                        iconName: nil,
-                                        ratio: 4.0/3.0,
-                                        isSelected: settings.outpaintAspectTarget == 2,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 2
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_1_1",
-                                        iconName: nil,
-                                        ratio: 1.0,
-                                        isSelected: settings.outpaintAspectTarget == 3,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 3
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_5_6",
-                                        iconName: nil,
-                                        ratio: 5.0/6.0,
-                                        isSelected: settings.outpaintAspectTarget == 4,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 4
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_9_16",
-                                        iconName: nil,
-                                        ratio: 9.0/16.0,
-                                        isSelected: settings.outpaintAspectTarget == 6,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 6
-                                    }
-                                    InspectorGridButton(
-                                        titleKey: "aspect_custom",
-                                        iconName: nil,
-                                        ratio: -1,
-                                        isSelected: settings.outpaintAspectTarget == 5,
-                                        colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        shadowColor: Color.brightBlue,
-                                        strokeColor: Color.brightBlue
-                                    ) {
-                                        settings.outpaintAspectTarget = 5
-                                    }
-                                }
-                                
-                                if settings.outpaintAspectTarget == 5 {
-                                    HStack(spacing: 8) {
-                                        Text("W:")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundColor(.secondary)
-                                        TextField("", value: $settings.outpaintCustomWidth, format: .number)
-                                            .textFieldStyle(.roundedBorder)
-                                            .frame(width: 50)
-                                            .font(.system(size: 11))
-                                        
-                                        Text("H:")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundColor(.secondary)
-                                        TextField("", value: $settings.outpaintCustomHeight, format: .number)
-                                            .textFieldStyle(.roundedBorder)
-                                            .frame(width: 50)
-                                            .font(.system(size: 11))
-                                        
-                                        Spacer()
-                                    }
-                                    .padding(.top, 2)
-                                }
-                            }
-                            
-                            // 元画像比率のときのみ拡張方向の選択（全体・横のみ・縦のみ・上下左右）とマージンスライダーを表示
-                            if settings.outpaintAspectTarget == 0 {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("outpaint_direction_label")
-                                        .font(.system(size: 11, design: .rounded).bold())
-                                        .foregroundColor(.secondary)
-                                    
-                                    VStack(spacing: 4) {
-                                        HStack(spacing: 4) {
-                                            DirectionButton(titleKey: "outpaint_direction_both", isSelected: settings.outpaintDirection == 0) {
-                                                settings.outpaintDirection = 0
-                                            }
-                                            DirectionButton(titleKey: "outpaint_direction_horizontal", isSelected: settings.outpaintDirection == 1) {
-                                                settings.outpaintDirection = 1
-                                            }
-                                            DirectionButton(titleKey: "outpaint_direction_vertical", isSelected: settings.outpaintDirection == 2) {
-                                                settings.outpaintDirection = 2
-                                            }
-                                        }
-                                        HStack(spacing: 4) {
-                                            DirectionButton(titleKey: "outpaint_direction_top", isSelected: settings.outpaintDirection == 3) {
-                                                settings.outpaintDirection = 3
-                                            }
-                                            DirectionButton(titleKey: "outpaint_direction_bottom", isSelected: settings.outpaintDirection == 4) {
-                                                settings.outpaintDirection = 4
-                                            }
-                                            DirectionButton(titleKey: "outpaint_direction_left", isSelected: settings.outpaintDirection == 5) {
-                                                settings.outpaintDirection = 5
-                                            }
-                                            DirectionButton(titleKey: "outpaint_direction_right", isSelected: settings.outpaintDirection == 6) {
-                                                settings.outpaintDirection = 6
-                                            }
-                                        }
-                                    }
-                                }
-                                
-                                HStack(spacing: 8) {
-                                    Text("outpaint_margin_label")
-                                        .font(.system(size: 11, design: .rounded).bold())
-                                        .foregroundColor(.secondary)
-                                    Slider(
-                                        value: $settings.outpaintMargin,
-                                        in: 0.10...0.30,
-                                        step: 0.05
-                                    )
-                                    .tint(.blue)
-                                    
-                                    Text(String(format: "+%.0f%%", settings.outpaintMargin * 100))
-                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                        .foregroundColor(.secondary)
-                                        .frame(width: 34, alignment: .trailing)
-                                }
-                            }
-                            
-                            // モノクロ写真のカラー化トグル
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack(spacing: 8) {
-                                    Toggle("outpaint_colorize_toggle", isOn: $settings.outpaintColorizeMonochrome)
-                                        .toggleStyle(.checkbox)
-                                        .font(.system(size: 11, design: .rounded).bold())
-                                        .foregroundColor(.primary)
-                                    
-                                    if isMonochromeDetected {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "paintpalette.fill")
-                                                .font(.system(size: 9))
-                                                .foregroundColor(.purple)
-                                            Text("outpaint_monochrome_detected_badge")
-                                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                                .foregroundColor(.purple)
-                                        }
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(Capsule().fill(Color.purple.opacity(0.12)))
-                                    }
-                                }
-                                
-                                if settings.outpaintColorizeMonochrome {
-                                    Text("outpaint_colorize_desc")
-                                        .font(.system(size: 10, design: .rounded))
-                                        .foregroundColor(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .padding(.top, 2)
-                        }
-                        
-                        Text("outpaint_mode_desc")
-                            .font(.system(size: 11, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.04)))
-                    
-                    // 暗部復元モード設定
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label("high_precision_mode", systemImage: "sparkles")
-                                .font(.system(.caption, design: .rounded).bold())
-                                .foregroundColor(.primary)
-                            
-                            Spacer()
-                            
-                            Text(settings.blackPoint == 0 ? "OFF" : String(format: "%.2f", settings.blackPoint))
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                .foregroundColor(.blue)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(Color.blue.opacity(0.1)))
-                        }
-                        
-                        Slider(value: $settings.blackPoint, in: -0.03...0.0, step: 0.01)
-                            .tint(.blue)
-                        
-                        Text("high_precision_desc")
-                            .font(.system(size: 11, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.04)))
-                    
-                    if let error = errorMessage {
-                        Text(error)
-                            .font(.system(.caption, design: .rounded).bold())
-                            .foregroundColor(.red)
-                            .padding(10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.red.opacity(0.1))
-                            .cornerRadius(8)
-                    }
-                }
-                .padding(12)
-            }
-            
-            Divider()
-            
-            // 下部生成アクション
-            footerSection
-        }
-        .frame(width: 300)
-        .background(Color(NSColor.windowBackgroundColor))
-    }
-    
-    // MARK: - Generation Engine Selection (SHARP vs InfiniSplat)
-    
-    private var generationEngineSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("label_generation_engine", systemImage: "cpu.fill")
-                    .font(.system(.caption, design: .rounded).bold())
-                    .foregroundColor(.primary)
-                
-                Spacer()
-                
-                if settings.generationEngine == 1 {
-                    Text("badge_high_fidelity")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.purple)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.purple.opacity(0.12)))
-                } else {
-                    Text("badge_standard_fast")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.blue.opacity(0.12)))
-                }
-            }
-            
-            HStack(spacing: 8) {
-                // 1. 標準 (SHARP)
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        settings.generationEngine = 0
-                    }
-                }) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "bolt.fill")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(settings.generationEngine == 0 ? .blue : .secondary)
-                            Text("engine_sharp_name")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundColor(settings.generationEngine == 0 ? .primary : .secondary)
-                        }
-                        Text("engine_sharp_sub")
-                            .font(.system(size: 9.5, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(settings.generationEngine == 0 ? Color.blue.opacity(0.12) : Color.secondary.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(settings.generationEngine == 0 ? Color.blue.opacity(0.6) : Color.clear, lineWidth: 1.5)
-                    )
-                }
-                .buttonStyle(.plain)
-                
-                // 2. 高品位 (InfiniSplat)
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        settings.generationEngine = 1
-                    }
-                }) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(settings.generationEngine == 1 ? .purple : .secondary)
-                            Text("engine_infinisplat_name")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundColor(settings.generationEngine == 1 ? .primary : .secondary)
-                        }
-                        Text("engine_infinisplat_sub")
-                            .font(.system(size: 9.5, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(settings.generationEngine == 1 ? Color.purple.opacity(0.12) : Color.secondary.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(settings.generationEngine == 1 ? Color.purple.opacity(0.6) : Color.clear, lineWidth: 1.5)
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-            
-            // エンジン別のヒント説明 & モデル情報
-            if settings.generationEngine == 0 {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 10))
-                        .foregroundColor(.blue)
-                        .padding(.top, 1)
-                    Text("engine_sharp_hint")
-                        .font(.system(size: 9.5, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 4)
-                .padding(.top, 2)
-            } else if settings.generationEngine == 1 {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "info.circle.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(.purple)
-                            .padding(.top, 1)
-                        Text("engine_infinisplat_hint")
-                            .font(.system(size: 9.5, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    
-                    if infiniRunner.isEnvironmentReady {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 5) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.green)
-                                Text("engine_infinisplat_ready")
-                                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                                    .foregroundColor(.primary)
-                            }
-                            
-                            // モデルファイル名・サイズ・Finder表示
-                            HStack(spacing: 6) {
-                                Image(systemName: "internaldrive.fill")
-                                    .font(.system(size: 9))
-                                    .foregroundColor(.secondary)
-                                
-                                if let size = infiniRunner.checkpointFileSizeString {
-                                    Text("infinisplat_rgb.ckpt (\(size))")
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundColor(.secondary)
-                                } else {
-                                    Text("infinisplat_rgb.ckpt")
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundColor(.secondary)
-                                }
-                                
-                                Spacer()
-                                
-                                Button(action: {
-                                    infiniRunner.revealInFinder()
-                                }) {
-                                    HStack(spacing: 3) {
-                                        Image(systemName: "magnifyingglass")
-                                        Text("reveal_in_finder")
-                                    }
-                                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
-                                    .foregroundColor(.blue)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.08)))
-                            
-                            // メモリ自動解放の明記
-                            HStack(spacing: 4) {
-                                Image(systemName: "leaf.fill")
-                                    .font(.system(size: 8.5))
-                                    .foregroundColor(.green)
-                                Text("infinisplat_memory_notice")
-                                    .font(.system(size: 8.5, design: .rounded))
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding(.horizontal, 2)
-                        }
-                        .padding(.top, 2)
-                    }
-                }
-                .padding(.horizontal, 4)
-                .padding(.top, 2)
-            }
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color(NSColor.controlBackgroundColor).opacity(0.5))
-        )
-    }
-    
-    private var modelWarningSection: some View {
-        Group {
-            if settings.generationEngine == 0 && !settings.isAIModelInstalled {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text("model_not_installed")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundColor(.primary)
-                    }
-                    
-                    Text("model_description")
-                        .font(.system(size: 11, design: .rounded))
-                        .foregroundColor(.secondary)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.2), lineWidth: 1))
-            } else if settings.generationEngine == 1 && !infiniRunner.isEnvironmentReady {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text("infinisplat_not_ready_title")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundColor(.primary)
-                    }
-                    
-                    Text(infiniRunner.statusSummary)
-                        .font(.system(size: 11, design: .rounded))
-                        .foregroundColor(.secondary)
-                    
-                    if infiniRunner.isDownloadingModel {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ProgressView(value: infiniRunner.downloadProgress)
-                                .progressViewStyle(.linear)
-                                .tint(.purple)
-                            Text(infiniRunner.downloadStatusMessage)
-                                .font(.system(size: 10, design: .rounded))
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.top, 4)
-                    } else {
-                        HStack(spacing: 8) {
-                            if infiniRunner.checkpointURL == nil {
-                                Button(action: {
-                                    Task {
-                                        try? await infiniRunner.downloadCheckpoint()
-                                    }
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "arrow.down.circle.fill")
-                                        Text("btn_infinisplat_download")
-                                    }
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(Color.purple))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            
-                            Button(action: {
-                                infiniRunner.selectCustomDirectory()
-                            }) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "folder")
-                                    Text("btn_infinisplat_select_folder")
-                                }
-                                .font(.system(size: 11, design: .rounded))
-                                .foregroundColor(.primary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(Color(NSColor.controlColor)))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.top, 4)
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.2), lineWidth: 1))
-            }
-        }
-    }
-    
-    private var footerSection: some View {
-        VStack(spacing: 10) {
-            let isOutpaintModeActive = settings.outpaintMode != 0
-            let needsOutpaint = isOutpaintModeActive && outpaintPreviewResult == nil
-            let isInfiniSplat = settings.generationEngine == 1
-            let isGenerating = runner.isProcessing || infiniRunner.isProcessing
-            let currentProgressMessage = isInfiniSplat ? infiniRunner.progressMessage : runner.progressMessage
-            
-            if isGenerating {
-                VStack(spacing: 6) {
-                    ProgressView(value: 0.5)
-                        .progressViewStyle(.linear)
-                        .tint(isInfiniSplat ? Color.purple : Color.blue)
-                    
-                    Text(currentProgressMessage)
-                        .font(.system(size: 11, design: .rounded))
-                        .foregroundColor(isInfiniSplat ? Color.purple : Color.blue)
-                        .italic()
-                        .lineLimit(1)
-                    
-                    if !isInfiniSplat && !runner.isModelLoaded {
-                        Text("msg_first_time_notice")
-                            .font(.system(size: 10, design: .rounded))
-                            .foregroundColor(.orange)
-                            .multilineTextAlignment(.center)
-                    }
-                    
-                    Button(action: cancelInference) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "xmark.circle.fill")
-                            Text("cancel_button")
-                        }
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundColor(.red)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
-                }
-            } else if isGeneratingOutpaintPreview {
-                VStack(spacing: 6) {
-                    ProgressView(value: 0.5)
-                        .progressViewStyle(.linear)
-                        .tint(Color(red: 0.6, green: 0.35, blue: 0.95))
-                    
-                    Text("outpaint_generating_preview")
-                        .font(.system(size: 11, design: .rounded))
-                        .foregroundColor(Color(red: 0.6, green: 0.35, blue: 0.95))
-                        .italic()
-                        .lineLimit(1)
-                    
-                    Button(action: cancelOutpaintPreview) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "xmark.circle.fill")
-                            Text("cancel_button")
-                        }
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundColor(.red)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
-                }
-            }
-            
-            let isButtonDisabled: Bool = {
-                if isGenerating || isGeneratingOutpaintPreview || infiniRunner.isDownloadingModel || inputImageURL == nil {
-                    return true
-                }
-                if needsOutpaint {
-                    return false
-                }
-                if isInfiniSplat {
-                    return !infiniRunner.isEnvironmentReady
-                }
-                return settings.modelPath.isEmpty
-            }()
-            
-            Button(action: {
-                if needsOutpaint {
-                    startOutpaintPreview()
-                } else {
-                    runInference()
-                }
-            }) {
-                ZStack {
-                    if !isButtonDisabled {
-                        if needsOutpaint {
-                            LinearGradient(
-                                colors: [Color.blue, Color(red: 0.55, green: 0.35, blue: 0.95)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        } else if isInfiniSplat {
-                            LinearGradient(
-                                colors: [Color(red: 0.55, green: 0.35, blue: 0.95), Color.purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        } else {
-                            LinearGradient(
-                                colors: [Color.blue, Color(red: 0.3, green: 0.6, blue: 1.0)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        }
-                    } else {
-                        Color.secondary.opacity(0.2)
-                    }
-                    
-                    HStack(spacing: 8) {
-                        if isGenerating || isGeneratingOutpaintPreview {
-                            ProgressView().controlSize(.small).brightness(1.0)
-                        } else if needsOutpaint {
-                            Image(systemName: "wand.and.stars")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundColor(isButtonDisabled ? .secondary : .white)
-                        } else if isInfiniSplat {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundColor(isButtonDisabled ? .secondary : .white)
-                        }
-                        
-                        let buttonTextKey: String = {
-                            if isGenerating { return "processing" }
-                            if isGeneratingOutpaintPreview { return "btn_expanding_image" }
-                            if needsOutpaint { return "btn_expand_image" }
-                            if isInfiniSplat { return "generate_button_infinisplat" }
-                            return "generate_button"
-                        }()
-                        
-                        Text(LocalizedStringKey(buttonTextKey))
-                            .font(.system(.subheadline, design: .rounded).bold())
-                            .foregroundColor(isButtonDisabled ? .secondary : .white)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .cornerRadius(10)
-                .shadow(color: isButtonDisabled ? .clear : (needsOutpaint || isInfiniSplat ? Color.purple.opacity(0.3) : Color.blue.opacity(0.3)), radius: 6, x: 0, y: 3)
-            }
-            .buttonStyle(.plain)
-            .disabled(isButtonDisabled)
-        }
-        .padding(12)
-    }
-    
-    // MARK: - 2D Outpaint Preview Generation & Export
-    
-    private func checkMonochromeForCurrentInput() {
-        guard let url = inputImageURL,
-              let nsImg = NSImage(contentsOf: url),
-              let cgImg = nsImg.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            isMonochromeDetected = false
-            return
-        }
-        let isMono = OutpaintRunner.isMonochromeImage(cgImg)
-        self.isMonochromeDetected = isMono
-        if isMono {
-            settings.outpaintColorizeMonochrome = true
-        }
-    }
-    
-    private func clearOutpaintPreview() {
-        outpaintPreviewTask?.cancel()
-        outpaintPreviewTask = nil
-        outpaintPreviewResult = nil
-        outpaintPreviewImage = nil
-        isGeneratingOutpaintPreview = false
-    }
-    
-    private func cancelOutpaintPreview() {
-        outpaintPreviewTask?.cancel()
-        outpaintPreviewTask = nil
-        isGeneratingOutpaintPreview = false
-    }
-    
-    private func startOutpaintPreview() {
-        outpaintPreviewTask?.cancel()
-        
-        guard let imageURL = inputImageURL else {
-            clearOutpaintPreview()
-            return
-        }
-        
-        let mode = OutpaintEngineMode(rawValue: settings.outpaintMode) ?? .off
-        let direction = OutpaintDirection(rawValue: settings.outpaintDirection) ?? .both
-        let aspectTarget = settings.outpaintAspectTarget
-        let customW = settings.outpaintCustomWidth
-        let customH = settings.outpaintCustomHeight
-        let margin = Float(settings.outpaintMargin)
-        let lamaPath = settings.lamaModelPath
-        let gemmaPath = settings.embeddingGemmaModelPath
-        
-        guard mode != .off else {
-            clearOutpaintPreview()
-            return
-        }
-        
-        let colorize = settings.outpaintColorizeMonochrome
-        
-        isGeneratingOutpaintPreview = true
-        outpaintPreviewTask = Task.detached(priority: .userInitiated) {
-            do {
-                let result = try await OutpaintRunner.shared.generateOutpaintedImage2D(
-                    sourceImageURL: imageURL,
-                    mode: mode,
-                    direction: direction,
-                    aspectTarget: aspectTarget,
-                    customAspectWidth: customW,
-                    customAspectHeight: customH,
-                    marginRatio: margin,
-                    colorizeMonochrome: colorize,
-                    lamaModelPath: lamaPath,
-                    embeddingGemmaPath: gemmaPath
-                )
-                try Task.checkCancellation()
-                let nsImg = NSImage(cgImage: result.cgImage, size: NSSize(width: result.expandedWidth, height: result.expandedHeight))
-                await MainActor.run {
-                    self.outpaintPreviewResult = result
-                    self.outpaintPreviewImage = nsImg
-                    self.isGeneratingOutpaintPreview = false
-                    self.previewModeTab = 1
-                }
-            } catch {
-                if !(error is CancellationError) {
-                    await MainActor.run {
-                        self.isGeneratingOutpaintPreview = false
-                        self.errorMessage = error.localizedDescription
-                    }
-                }
-            }
-        }
-    }
-    
-    private func saveOutpainted2DImage() {
-        guard let res = outpaintPreviewResult, let srcURL = inputImageURL else { return }
-        let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [.png]
-        savePanel.nameFieldStringValue = srcURL.deletingPathExtension().lastPathComponent + "_outpainted.png"
-        
-        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
-        let completion: (NSApplication.ModalResponse) -> Void = { response in
-            guard response == .OK, let destURL = savePanel.url else { return }
-            try? OutpaintRunner.shared.saveCGImageAsPNG(res.cgImage, to: destURL)
-        }
-        
-        if let window = parentWindow {
-            savePanel.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            savePanel.begin(completionHandler: completion)
-        }
-    }
-    
-    private func selectImage() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        
-        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
-        
-        let completion: (NSApplication.ModalResponse) -> Void = { response in
-            if response == .OK {
-                self.inputImageURL = panel.url
-            }
-        }
-        
-        if let window = parentWindow {
-            panel.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            panel.begin(completionHandler: completion)
-        }
-    }
-    
-    private func selectModel() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = true
-        panel.allowedContentTypes = [UTType(filenameExtension: "mlpackage")!, UTType(filenameExtension: "mlmodelc")!, UTType(filenameExtension: "mlmodel")!]
-        
-        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
-        
-        let completion: (NSApplication.ModalResponse) -> Void = { response in
-            if response == .OK, let url = panel.url {
-                self.settings.modelPath = url.path
-                self.loadModel()
-            }
-        }
-        
-        if let window = parentWindow {
-            panel.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            panel.begin(completionHandler: completion)
-        }
-    }
-    
-    private func loadModel() {
-        let path = settings.modelPath
-        guard !path.isEmpty else { return }
-        Task {
-            do {
-                try await runner.loadModel(at: URL(fileURLWithPath: path))
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-        }
-    }
-    
-    private func cancelInference() {
-        inferenceTask?.cancel()
-        inferenceTask = nil
-        runner.isProcessing = false
-        infiniRunner.cancel()
-    }
-    
-    private func runInference() {
-        guard let imageURL = inputImageURL else { return }
-        let isInfiniSplat = settings.generationEngine == 1
-        
-        if !isInfiniSplat && settings.modelURL == nil { return }
-        if isInfiniSplat && !infiniRunner.isEnvironmentReady {
-            errorMessage = String(localized: "err_infinisplat_not_ready")
-            return
-        }
-        
-        let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [UTType(filenameExtension: "ply")!]
-        savePanel.nameFieldStringValue = imageURL.deletingPathExtension().lastPathComponent + ".ply"
-        
-        // プレビューで確認済みの2D周辺拡張画像URL（周辺拡張ON時）
-        let confirmedOutpaintURL: URL? = (settings.outpaintMode != 0) ? outpaintPreviewResult?.tempFileURL : nil
-        
-        let parentWindow = NSApp.windows.first { $0.isVisible && $0.isKeyWindow } ?? NSApp.keyWindow ?? NSApp.windows.first { $0.isVisible }
-        
-        let completion: (NSApplication.ModalResponse) -> Void = { response in
-            guard response == .OK, let outputURL = savePanel.url else { return }
-            
-            if isInfiniSplat {
-                // InfiniSplat 高品位生成の実行
-                self.infiniRunner.isProcessing = true
-                self.infiniRunner.progressMessage = String(localized: "msg_preparing_execution")
-                
-                self.inferenceTask = Task {
-                    do {
-                        let detachedTask = Task.detached(priority: .userInitiated) { [weak infiniRunner = self.infiniRunner] in
-                            guard let infiniRunner = infiniRunner else { return }
-                            try await infiniRunner.process(
-                                imageURL: imageURL,
-                                outputPath: outputURL,
-                                precomputedOutpaintURL: confirmedOutpaintURL
-                            )
-                        }
-                        
-                        try await withTaskCancellationHandler {
-                            detachedTask.cancel()
-                            self.infiniRunner.cancel()
-                        } operation: {
-                            try await detachedTask.value
-                        }
-                        
-                        await MainActor.run {
-                            self.onCompletion(outputURL)
-                            self.inferenceTask = nil
-                            self.clearOutpaintPreview()
-                            self.dismiss()
-                        }
-                    } catch {
-                        await MainActor.run {
-                            self.infiniRunner.isProcessing = false
-                            self.inferenceTask = nil
-                            if !(error is CancellationError) {
-                                self.errorMessage = error.localizedDescription
-                            }
-                        }
-                    }
-                }
-            } else {
-                guard let modelURL = self.settings.modelURL else { return }
-                // ① 保存決定直後にメインスレッドで瞬時にUIを「処理中」「準備実行中...」にする
-                self.runner.isProcessing = true
-                self.runner.progressMessage = String(localized: "msg_preparing_execution")
-                
-                // ② 優先度の高い通常の Task（MainActor非同期）で処理を開始
-                self.inferenceTask = Task {
-                    do {
-                        // (A) モデルのロード＆コンパイルは通常の非同期で実行
-                        try await self.runner.loadModel(at: modelURL)
-                        
-                        // (B) プレビュー確認済みの2D周辺拡張画像（confirmedOutpaintURL）をそのまま元画像として SHARP 推論＆PLY保存を実行
-                        let blackPoint = self.settings.blackPoint
-                        let detachedTask = Task.detached(priority: .userInitiated) { [weak runner = self.runner] in
-                            guard let runner = runner else { return }
-                            try await runner.process(
-                                imageURL: imageURL,
-                                outputPath: outputURL,
-                                precomputedOutpaintURL: confirmedOutpaintURL,
-                                blackPoint: blackPoint
-                            )
-                        }
-                        
-                        // 親タスクがキャンセルされたら、バックグラウンドの detachedTask も追随して安全にキャンセルする
-                        try await withTaskCancellationHandler {
-                            detachedTask.cancel()
-                        } operation: {
-                            try await detachedTask.value
-                        }
-                        
-                        await MainActor.run {
-                            // 3DGS生成・保存完了直後にAIモデルを即座に解放
-                            self.runner.releaseModelsIfConfigured()
-                            self.onCompletion(outputURL)
-                            self.inferenceTask = nil
-                            self.clearOutpaintPreview()
-                            self.dismiss()
-                        }
-                    } catch {
-                        await MainActor.run {
-                            self.runner.isProcessing = false
-                            self.inferenceTask = nil
-                            self.runner.releaseModelsIfConfigured()
-                            if !(error is CancellationError) {
-                                self.errorMessage = error.localizedDescription
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        if let window = parentWindow {
-            savePanel.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            savePanel.begin(completionHandler: completion)
-        }
-    }
-}
 
 // MARK: - Camera Guide Grid
 struct CameraGuideGrid: View {
@@ -4511,17 +3146,6 @@ extension View {
     @ViewBuilder
     func applySheetModifiers(parent: ContentView) -> some View {
         self
-            .sheet(isPresented: parent.$isShowingGenerationSheet, onDismiss: {
-                parent.$droppedImageURL.wrappedValue = nil
-                parent.runner.releaseModelsIfConfigured()
-            }) {
-                AIGenerationSheet(runner: parent.runner, inputImageURL: parent.$droppedImageURL) { url in
-                    parent.processDroppedURL(url, shouldReset: true)
-                }
-            }
-            .sheet(isPresented: parent.$isShowingBatchSheet) {
-                BatchConversionSheet(runner: parent.runner)
-            }
             .background(
                 Color.clear
                     .frame(width: 0, height: 0)
@@ -4546,31 +3170,22 @@ extension View {
     @ViewBuilder
     func applyNotificationModifiers(parent: ContentView) -> some View {
         self
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerGeneration"))) { _ in parent.isShowingGenerationSheet = true }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerBatch"))) { _ in parent.isShowingBatchSheet = true }
+
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveImage"))) { _ in parent.saveImageSignal += 1 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExport"))) { _ in parent.startVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportSelected"))) { _ in parent.startSelectedVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in
-                if parent.settings.useMetalRenderer {
-                    let currentMag = 50.0 / max(0.1, parent.settings.fov)
-                    let newMag = min(100.0, currentMag * 1.1)
-                    parent.settings.fov = 50.0 / max(0.1, newMag)
-                    parent.syncSelectedKeyframeFromGlobalSettings()
-                } else {
-                    parent.zoomInSignal = true
-                }
+                let currentMag = 50.0 / max(0.1, parent.settings.fov)
+                let newMag = min(100.0, currentMag * 1.1)
+                parent.settings.fov = 50.0 / max(0.1, newMag)
+                parent.syncSelectedKeyframeFromGlobalSettings()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomOut"))) { _ in
-                if parent.settings.useMetalRenderer {
-                    let currentMag = 50.0 / max(0.1, parent.settings.fov)
-                    let newMag = max(0.5, currentMag / 1.1)
-                    parent.settings.fov = 50.0 / max(0.1, newMag)
-                    parent.syncSelectedKeyframeFromGlobalSettings()
-                } else {
-                    parent.zoomOutSignal = true
-                }
+                let currentMag = 50.0 / max(0.1, parent.settings.fov)
+                let newMag = max(0.5, currentMag / 1.1)
+                parent.settings.fov = 50.0 / max(0.1, newMag)
+                parent.syncSelectedKeyframeFromGlobalSettings()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleFullScreen"))) { _ in
                 parent.toggleFullScreen()
@@ -4767,7 +3382,7 @@ extension View {
                     parent.isShowingUpdateSheet = true
                 }
             }
-            .alert("アップデート確認エラー", isPresented: Binding(
+            .alert(String(localized: "update_check_error_title", defaultValue: "アップデート確認エラー"), isPresented: Binding(
                 get: { parent.updateManager.errorMessage != nil },
                 set: { if !$0 { parent.updateManager.errorMessage = nil } }
             )) {
@@ -4776,6 +3391,14 @@ extension View {
                 if let error = parent.updateManager.errorMessage {
                     Text(error)
                 }
+            }
+            .alert(String(localized: "update_already_latest", defaultValue: "お使いの DepthStereo は最新です"), isPresented: Binding(
+                get: { parent.updateManager.isUpToDateAlert },
+                set: { parent.updateManager.isUpToDateAlert = $0 }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Version \(parent.updateManager.currentVersion)")
             }
     }
     
@@ -5734,7 +4357,7 @@ extension ContentView {
                         // Stereo specific controls (Focus & Depth) are disabled in 2D mode
                         Group {
                             VStack(alignment: .leading, spacing: 4) {
-                                let defaultFocus = -60.0 - (settings.depth - 30.0) * 2.0
+                                let defaultFocus = 0.0
                                 HStack {
                                     Text("viewer_focus")
                                         .appSemanticFont(.headline, weight: .bold)
@@ -5801,9 +4424,9 @@ extension ContentView {
                                         .foregroundColor(.primary)
                                         .help(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])")
                                     Spacer()
-                                    ResetButton(isModified: settings.depth != 12.0) {
-                                        settings.depth = 12.0
-                                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(12.0)
+                                    ResetButton(isModified: settings.depth != 20.0) {
+                                        settings.depth = 20.0
+                                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(20.0)
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                     NumericInput(
@@ -5851,6 +4474,10 @@ extension ContentView {
                                     syncSelectedKeyframeFromGlobalSettings()
                                 }
                                 .padding(.top, 4)
+
+                                // DepthStereo: デプス・トーンカーブ (丸み・コントラスト・2層LDI輪郭保護)
+                                DepthToneCurveSectionView()
+                                    .padding(.top, 4)
                             }
                         }
                         
@@ -7785,9 +6412,39 @@ extension ContentView {
             selectBookmark(bookmark)
         }
     }
+}
 
-    private func webViewLayer(config: WebViewPreviewConfig) -> some View {
-        let isAnySheetPresented = isShowingGenerationSheet || isShowingBatchSheet || isShowingVideoExportSheet
+// MARK: - Metal Preview Export Configuration
+struct PreviewExportConfig {
+    var exportPreset: String
+    var orbitAngle: Double = 0.0
+    var orbitDirection: Int = 0
+    var moveAmount: Double = 0.0
+    var repeats: Double = 1.0
+    var moveAxis: String = "X"
+    var swingPivot: Double = 0.0
+    var isSmoothTransition: Bool = true
+    var isPlayContinuously: Bool = true
+    var isLoopSequence: Bool = true
+    var exportFrameDrop: Int = 60
+    var useFrameDrop: Bool = false
+    var exportShakeAmount: Double = 0.5
+    var playbackSpeed: Double = 1.0
+    var totalSequenceDuration: Double = 5.0
+    var playbackStartOffset: Double = 0.0
+    var shakeSpeed: Double = 5.0
+    var useShake: Bool = false
+    var exportWidth: Double = 1920
+    var exportHeight: Double = 1080
+    var exportFrameSignal: Int = 0
+    var exportProgress: Double = 0.0
+    var isSpatialVideo: Bool = false
+}
+
+// MARK: - Metal Scene Layer
+extension ContentView {
+    private func metalSceneLayer(config: PreviewExportConfig) -> some View {
+        let isAnySheetPresented = isShowingVideoExportSheet
         
         let bookmarksForMetal: [Bookmark] = {
             if isIndividualExportMode {
@@ -7799,199 +6456,112 @@ extension ContentView {
             return bookmarks
         }()
 
-        return Group {
-            if settings.useMetalRenderer {
-                MetalSceneContainerView(
-                    modelURL: outputPLYURL,
-                    stereoMode: settings.stereoMode,
-                    focus: $settings.focus,
-                    fov: $settings.fov,
-                    depth: $settings.depth,
-                    isSwapped: settings.isSwapped,
-                    roll: settings.roll,
-                    cameraX: $cameraX,
-                    cameraY: $cameraY,
-                    cameraZ: $cameraZ,
-                    cameraTheta: $cameraTheta,
-                    cameraPhi: $cameraPhi,
-                    zoomSensitivity: settings.zoomSensitivity,
-                    modelOffsetX: $settings.modelOffsetX,
-                    modelOffsetY: $settings.modelOffsetY,
-                    modelOffsetZ: $settings.modelOffset,
-                    modelScale: $settings.modelScale,
-                    swingPivot: exportSwingPivot,
-                    isTimelineVisible: !bookmarks.isEmpty && !isPreviewing && settings.isShowingTimeline && !isFullScreenPreview,
-                    stereoBorderSize: settings.stereoBorderSize,
-                    stereoBorderColor: settings.stereoBorderColor,
-                    dfwMode: settings.dfwMode,
-                    dfwAmount: settings.dfwAmount,
-                    popOutRatio: $settings.stereoPopOutRatio,
-                    isCinemaRigMode: settings.isCinemaRigMode,
-                    rigInteraxial: $settings.rigInteraxial,
-                    rigConvergenceDistance: $settings.rigConvergenceDistance,
-                    backgroundColor: settings.backgroundColor,
-                    backgroundColorBottom: settings.backgroundColorBottom,
-                    bgMode: settings.bgMode,
-                    brightness: settings.brightness,
-                    contrast: settings.contrast,
-                    restoreBlackPoint: settings.restoreBlackPoint,
-                    lightingEnabled: settings.lightingEnabled,
-                    lightAzimuth: settings.lightAzimuth,
-                    lightElevation: settings.lightElevation,
-                    lightIntensity: settings.lightIntensity,
-                    ambientIntensity: settings.ambientIntensity,
-                    shadowContrast: settings.shadowContrast,
-                    autoSaveEnabled: $autoSaveEnabled,
-                    bookmarks: bookmarksForMetal,
-                    jumpToBookmark: $jumpToBookmark,
-                    isPlaying: isPreviewing,
-                    playbackSpeed: playbackSpeed,
-                    selectedBookmarkId: selectedBookmarkId,
-                    captureBookmarkSignal: captureBookmarkSignal,
-                    autofocusSignal: autofocusSignal,
-                    autoDepthBudgetSignal: autoDepthBudgetSignal,
-                    autoViewMatchSignal: autoViewMatchSignal,
-                    autoBercovitzSignal: autoBercovitzSignal,
-                    matchSubjectSignal: matchSubjectSignal,
-                    saveImageSignal: saveImageSignal,
-                    exportSpatialPhoto: exportSpatialPhoto,
-                    exportPortraitPhoto: exportPortraitPhoto,
-                    imageExportResolution: imageExportResolution,
-                    customExportImageLongSide: customExportImageLongSide,
-                    isExportingVideo: isExportingVideo,
-                    exportFrameSignal: $exportFrameSignal,
-                    exportProgress: $exportProgress,
-                    exportPreset: config.exportPreset,
-                    exportFPS: exportFPS,
-                    exportWidth: config.exportWidth,
-                    exportHeight: config.exportHeight,
-                    isSpatialVideo: config.isSpatialVideo,
-                    isLoopSequence: config.isLoopSequence,
-                    totalSequenceDuration: config.totalSequenceDuration,
-                    exportRepeats: Int(config.repeats),
-                    isPivotEyedropperActive: $isPivotEyedropperActive,
-                    isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
-                    isInteracting: $isInteractingWithPreview,
-                    onBookmarkCaptured: { bookmark in
-                        handleCapturedBookmark(bookmark)
-                    },
-                    onURLDropped: { url in
-                        guard !self.settings.isModelLoaded else { return }
-                        processDroppedURL(url, shouldReset: true)
-                    },
-                    onAutoSaveTriggered: {
-                        guard self.settings.isModelLoaded else { return }
-                        guard !isPreviewing && !isExportingVideo else { return }
-                        guard autoSaveEnabled else { return }
-                        
-                        if let id = selectedBookmarkId {
-                            updatingBookmarkId = id
-                            lastJumpedBookmarkId = id
-                            captureBookmarkSignal += 1
-                        }
-                    },
-                    onPlaybackFinished: {
-                        isPreviewing = false
-                        isIndividualExportMode = false
-                    },
-                    onPivotSampled: { newPivot, _ in
-                        let oldVal = exportSwingPivot
-                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                            exportSwingPivot = newPivot
-                        }
-                        if oldVal != newPivot {
-                            registerExportSwingPivotUndo(from: oldVal, to: newPivot)
-                        }
-                        syncSelectedKeyframeFromGlobalSettings()
-                        isPivotEyedropperActive = false
-                    }
-                )
-            } else {
-                WebViewPreview(
-                    url: outputPLYURL,
-                    stereoMode: $settings.stereoMode,
-                    focus: $settings.focus,
-                    fov: $settings.fov,
-                    depth: $settings.depth,
-                    isSwapped: $settings.isSwapped,
-                    reloadSignal: $reloadSignal,
-                    nstSignal: $nstSignal,
-                    saveImageSignal: $saveImageSignal,
-                    exportSpatialPhoto: $exportSpatialPhoto,
-                    exportPortraitPhoto: $exportPortraitPhoto,
-                    imageExportResolution: $imageExportResolution,
-                    customExportImageLongSide: $customExportImageLongSide,
-                    isSharpMode: settings.isSharpMode,
-                    roll: $settings.roll,
-                    zoomSensitivity: $settings.zoomSensitivity,
-                    backgroundColor: $settings.backgroundColor,
-                    isInteracting: $isInteractingWithPreview,
-                    modelOffset: $settings.modelOffset,
-                    modelOffsetX: $settings.modelOffsetX,
-                    modelOffsetY: $settings.modelOffsetY,
-                    modelScale: $settings.modelScale,
-                    shouldBypassDebounce: $shouldBypassDebounce,
-                    restoreBlackPoint: $settings.restoreBlackPoint,
-                    brightness: $settings.brightness,
-                    contrast: $settings.contrast,
-                    backgroundColorBottom: $settings.backgroundColorBottom,
-                    bgMode: $settings.bgMode,
-                    isIndividualExportMode: $isIndividualExportMode,
-                    selectedBookmarkIds: $selectedBookmarkIds,
-                    isExportingVideo: $isExportingVideo,
-                    prepareSignal: $exportPrepareSignal,
-                    captureBookmarkSignal: $captureBookmarkSignal,
-                    autofocusSignal: $autofocusSignal,
-                    autoViewMatchSignal: $autoViewMatchSignal,
-                    hasAutoCapturedInitial: $hasAutoCapturedInitial,
-                    isWaitingForInitialCapture: $isWaitingForInitialCapture,
-                    autoSaveEnabled: $autoSaveEnabled,
-                    bookmarks: $bookmarks,
-                    selectedBookmarkId: $selectedBookmarkId,
-                    jumpToBookmark: $jumpToBookmark,
-                    isPreviewing: $isPreviewing,
-                    zoomInSignal: $zoomInSignal,
-                    zoomOutSignal: $zoomOutSignal,
-                    exportFrameSignal: $exportFrameSignal,
-                    exportProgress: $exportProgress,
-                    cameraX: $cameraX,
-                    cameraY: $cameraY,
-                    cameraZ: $cameraZ,
-                    cameraTheta: $cameraTheta,
-                    cameraPhi: $cameraPhi,
-                    config: config,
-                    isFullScreenPreview: $isFullScreenPreview,
-                    isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
-                    isActive: true,
-                    gpuReleaseSignal: gpuReleaseSignal,
-                    isDropEnabled: !isAnySheetPresented
-                ) { image in
-                    NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: image)
-                } onBookmarkCaptured: { bookmark in
-                    handleCapturedBookmark(bookmark)
-                } onURLDropped: { url in
-                    // 3DGSモデルが読み込まれている状態ではドロップを禁止
-                    guard !self.settings.isModelLoaded else { return }
-                    processDroppedURL(url, shouldReset: true)
-                } onAutoSaveTriggered: {
-                    guard self.settings.isModelLoaded else { return }
-                    guard !isPreviewing && !isExportingVideo else { return }
-                    guard autoSaveEnabled else { return }
-                    
-                    if let id = selectedBookmarkId {
-                        updatingBookmarkId = id
-                        lastJumpedBookmarkId = id
-                        captureBookmarkSignal += 1
-                    }
+        return MetalSceneContainerView(
+            modelURL: outputPLYURL,
+            stereoMode: settings.stereoMode,
+            focus: $settings.focus,
+            fov: $settings.fov,
+            depth: $settings.depth,
+            isSwapped: settings.isSwapped,
+            roll: settings.roll,
+            cameraX: $cameraX,
+            cameraY: $cameraY,
+            cameraZ: $cameraZ,
+            cameraTheta: $cameraTheta,
+            cameraPhi: $cameraPhi,
+            zoomSensitivity: settings.zoomSensitivity,
+            modelOffsetX: $settings.modelOffsetX,
+            modelOffsetY: $settings.modelOffsetY,
+            modelOffsetZ: $settings.modelOffset,
+            modelScale: $settings.modelScale,
+            swingPivot: exportSwingPivot,
+            isTimelineVisible: !bookmarks.isEmpty && !isPreviewing && settings.isShowingTimeline && !isFullScreenPreview,
+            stereoBorderSize: settings.stereoBorderSize,
+            stereoBorderColor: settings.stereoBorderColor,
+            dfwMode: settings.dfwMode,
+            dfwAmount: settings.dfwAmount,
+            popOutRatio: $settings.stereoPopOutRatio,
+            isCinemaRigMode: settings.isCinemaRigMode,
+            rigInteraxial: $settings.rigInteraxial,
+            rigConvergenceDistance: $settings.rigConvergenceDistance,
+            backgroundColor: settings.backgroundColor,
+            backgroundColorBottom: settings.backgroundColorBottom,
+            bgMode: settings.bgMode,
+            brightness: settings.brightness,
+            contrast: settings.contrast,
+            restoreBlackPoint: settings.restoreBlackPoint,
+            lightingEnabled: settings.lightingEnabled,
+            lightAzimuth: settings.lightAzimuth,
+            lightElevation: settings.lightElevation,
+            lightIntensity: settings.lightIntensity,
+            ambientIntensity: settings.ambientIntensity,
+            shadowContrast: settings.shadowContrast,
+            autoSaveEnabled: $autoSaveEnabled,
+            bookmarks: bookmarksForMetal,
+            jumpToBookmark: $jumpToBookmark,
+            isPlaying: isPreviewing,
+            playbackSpeed: playbackSpeed,
+            selectedBookmarkId: selectedBookmarkId,
+            captureBookmarkSignal: captureBookmarkSignal,
+            autofocusSignal: autofocusSignal,
+            autoDepthBudgetSignal: autoDepthBudgetSignal,
+            autoViewMatchSignal: autoViewMatchSignal,
+            autoBercovitzSignal: autoBercovitzSignal,
+            matchSubjectSignal: matchSubjectSignal,
+            saveImageSignal: saveImageSignal,
+            exportSpatialPhoto: exportSpatialPhoto,
+            exportPortraitPhoto: exportPortraitPhoto,
+            imageExportResolution: imageExportResolution,
+            customExportImageLongSide: customExportImageLongSide,
+            isExportingVideo: isExportingVideo,
+            exportFrameSignal: $exportFrameSignal,
+            exportProgress: $exportProgress,
+            exportPreset: config.exportPreset,
+            exportFPS: exportFPS,
+            exportWidth: config.exportWidth,
+            exportHeight: config.exportHeight,
+            isSpatialVideo: config.isSpatialVideo,
+            isLoopSequence: config.isLoopSequence,
+            totalSequenceDuration: config.totalSequenceDuration,
+            exportRepeats: Int(config.repeats),
+            isPivotEyedropperActive: $isPivotEyedropperActive,
+            isAutoCapturingInitialKeyframe: $isAutoCapturingInitialKeyframe,
+            isInteracting: $isInteractingWithPreview,
+            onBookmarkCaptured: { bookmark in
+                handleCapturedBookmark(bookmark)
+            },
+            onURLDropped: { url in
+                guard !self.settings.isModelLoaded else { return }
+                processDroppedURL(url, shouldReset: true)
+            },
+            onAutoSaveTriggered: {
+                guard self.settings.isModelLoaded else { return }
+                guard !isPreviewing && !isExportingVideo else { return }
+                guard autoSaveEnabled else { return }
+                
+                if let id = selectedBookmarkId {
+                    updatingBookmarkId = id
+                    lastJumpedBookmarkId = id
+                    captureBookmarkSignal += 1
                 }
+            },
+            onPlaybackFinished: {
+                isPreviewing = false
+                isIndividualExportMode = false
+            },
+            onPivotSampled: { newPivot, _ in
+                let oldVal = exportSwingPivot
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                    exportSwingPivot = newPivot
+                }
+                if oldVal != newPivot {
+                    registerExportSwingPivotUndo(from: oldVal, to: newPivot)
+                }
+                syncSelectedKeyframeFromGlobalSettings()
+                isPivotEyedropperActive = false
             }
-        }
+        )
         .allowsHitTesting(!isAnySheetPresented)
-        .onChange(of: isInteractingWithPreview) { (old: Bool, interacting: Bool) in
-            // SwiftUIの再描画無限ループによる暴発を防ぐため、
-            // 実際の物理的なオートセーブ発火処理はすべて WebViewPreview 内の Coordinator から
-            // コールバック経由で直接実行しています。
-        }
     }
 }
 

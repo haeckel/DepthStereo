@@ -52,7 +52,7 @@ docs/*レポート.md
 
 # Large model and test data files
 *.ply
-*.ssplat
+*.dstereo
 *.heic
 *.mov
 test_assets/

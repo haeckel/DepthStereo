@@ -26,8 +26,8 @@ class AppSettings: ObservableObject {
         didSet { UserDefaults.standard.set(isShowingInspector, forKey: "isShowingInspector") }
     }
     
-    @AppStorage("focus") var focus: Double = -24.0
-    @AppStorage("depth") var depth: Double = 12.0
+    @AppStorage("focus") var focus: Double = 0.0
+    @AppStorage("depth") var depth: Double = 20.0
     @AppStorage("roll") var roll: Double = 0.0
     @AppStorage("backgroundColor") var backgroundColor: String = "#000000FF"
     @AppStorage("backgroundColorBottom") var backgroundColorBottom: String = "#333333FF"
@@ -78,12 +78,29 @@ class AppSettings: ObservableObject {
     @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
     
-    // Rendering Engine: false = WebGL (Standard), true = Metal (High-Fidelity Native, Default)
-    @AppStorage("useMetalRenderer") var useMetalRenderer: Bool = true
+    // Rendering Engine: Metal Native only (WebGL deprecated)
+    var useMetalRenderer: Bool { true }
     
-    // 3DGS Generation Engine: 0 = SHARP (Standard / Fast), 1 = InfiniSplat (High-Fidelity / Surface-Aligned)
-    @AppStorage("generationEngine") var generationEngine: Int = 0
-    @AppStorage("infinisplatModelPath") var infinisplatModelPath: String = ""
+    // MARK: - DepthStereo (Depth Anything V2 & Apple Depth Pro Settings)
+    /// 深度モデルエンジン: 0 = Depth Anything V2 (Core ML / 518px), 1 = Apple Depth Pro (高精細 / 1536px)
+    @AppStorage("depthModelEngine") var depthModelEngine: Int = 1
+    @AppStorage("depthAnythingModelPath") var depthAnythingModelPath: String = ""
+    @AppStorage("depthGamma") var depthGamma: Double = 1.0
+    @AppStorage("depthContrast") var depthContrast: Double = 0.0
+    @AppStorage("depthScale") var depthScale: Double = 1.0
+    @AppStorage("invertDepth") var invertDepth: Bool = false
+    /// 輪郭オクルージョン保護の有効/無効 (ON/OFF)
+    @AppStorage("enableEdgeProtection") var enableEdgeProtection: Bool = true
+    /// エッジ保護モード (0: ソフト連続メッシュ, 1: 2層LDIエッジ分離補完, 2: エッジブラー保護)
+    @AppStorage("edgeProtectionMode") var edgeProtectionMode: Int = 1
+    /// AI背景インペイント2層分離 (LaMa LDI) の有効/無効 (ON/OFF)
+    @AppStorage("enableAILDIInpainting") var enableAILDIInpainting: Bool = false
+    /// エッジの滑らかさ (0.0 ~ 1.0)
+    @AppStorage("edgeSoftness") var edgeSoftness: Double = 0.35
+    /// デプス可視化モード (0: 通常RGB, 1: Turboカラーマップ, 2: グレースケール視差)
+    @Published var depthVisualizationMode: Int = 0
+    /// HEIC内蔵ポートレートDisparityがある場合は優先使用する
+    @AppStorage("preferEmbeddedHEICDepth") var preferEmbeddedHEICDepth: Bool = true
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
@@ -96,8 +113,8 @@ class AppSettings: ObservableObject {
     @AppStorage("lamaModelPath") var lamaModelPath: String = ""
     @AppStorage("embeddingGemmaModelPath") var embeddingGemmaModelPath: String = ""
     @AppStorage("outpaintColorizeMonochrome") var outpaintColorizeMonochrome: Bool = true
-    /// true: 3DGS生成完了後にAIモデルを解放してメモリを返却（メモリ優先・デフォルト）
-    /// false: AIモデルを常駐させ、連続生成を高速化（速度優先）
+    /// true: AI処理完了後にAIモデルを解放してメモリを返却（メモリ優先・デフォルト）
+    /// false: AIモデルを常駐させ、連続処理を高速化（速度優先）
     @Published var releaseAIModelsAfterGeneration: Bool = UserDefaults.standard.object(forKey: "releaseAIModelsAfterGeneration") as? Bool ?? true {
         didSet { UserDefaults.standard.set(releaseAIModelsAfterGeneration, forKey: "releaseAIModelsAfterGeneration") }
     }
@@ -114,8 +131,6 @@ class AppSettings: ObservableObject {
     @Published var hasBookmarks: Bool = false
     @Published var isPreviewing: Bool = false
     @Published var isExportingVideo: Bool = false
-    @Published var isGenerating3DGS: Bool = false
-    @Published var isBatchProcessing: Bool = false
     @Published var canUndo: Bool = false
     @Published var canRedo: Bool = false
     
@@ -136,10 +151,7 @@ class AppSettings: ObservableObject {
     }
     
     var isAIModelInstalled: Bool {
-        guard !modelPath.isEmpty else { return false }
-        let ext = URL(fileURLWithPath: modelPath).pathExtension.lowercased()
-        let validExtensions = ["mlpackage", "mlmodel", "mlmodelc"]
-        return validExtensions.contains(ext) && FileManager.default.fileExists(atPath: modelPath)
+        isDepthAnythingModelInstalled
     }
     
     var isSDInpaintModelInstalled: Bool {
@@ -160,15 +172,12 @@ class AppSettings: ObservableObject {
         let weightPath = defaultURL.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin").path
         return FileManager.default.fileExists(atPath: weightPath)
     }
+
+    var isDepthAnythingModelInstalled: Bool {
+        DepthAnythingRunner.isDefaultModelInstalled
+    }
     
     init() {
-        // Set useMetalRenderer to true by default
-        if !UserDefaults.standard.bool(forKey: "didMigrateMetalRendererDefaultTrue_v2") {
-            self.useMetalRenderer = true
-            UserDefaults.standard.set(true, forKey: "useMetalRenderer")
-            UserDefaults.standard.set(true, forKey: "didMigrateMetalRendererDefaultTrue_v2")
-        }
-
         // Reset lighting defaults once for migration to the balanced defaults (v8)
         if !UserDefaults.standard.bool(forKey: "didMigrateLightingBalancedDefaults_v8") {
             self.lightIntensity = 2.10

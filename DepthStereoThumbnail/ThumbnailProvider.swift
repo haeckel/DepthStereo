@@ -224,7 +224,7 @@ class ThumbnailProvider: QLThumbnailProvider {
                 // 1. 元の画像を描画
                 cgContext.draw(cgImage, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
                 
-                // 2. SS赤丸バッジを描画
+                // 2. DSエメラルドグリーン丸バッジを描画
                 let badgeWidth = Double(width) * 0.25
                 let badgeHeight = Double(height) * 0.25
                 let badgeRect = CGRect(
@@ -242,8 +242,8 @@ class ThumbnailProvider: QLThumbnailProvider {
                 let shadowBlur = badgeWidth * 0.1
                 cgContext.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadowColor)
                 
-                // 赤丸の塗りつぶし
-                cgContext.setFillColor(red: 0.95, green: 0.18, blue: 0.18, alpha: 1.0)
+                // エメラルドグリーン丸の塗りつぶし (#10B981系)
+                cgContext.setFillColor(red: 0.08, green: 0.72, blue: 0.45, alpha: 1.0)
                 cgContext.fillEllipse(in: badgeRect)
                 
                 cgContext.restoreGState()
@@ -253,8 +253,8 @@ class ThumbnailProvider: QLThumbnailProvider {
                 cgContext.setLineWidth(badgeWidth * 0.08)
                 cgContext.strokeEllipse(in: badgeRect)
                 
-                // 3. "SS" テキストを描画 (CoreText を使用)
-                let text = "SS"
+                // 3. "DS" テキストを描画 (CoreText を使用)
+                let text = "DS"
                 let fontSize = badgeHeight * 0.5
                 let ctFont = CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil)
                 

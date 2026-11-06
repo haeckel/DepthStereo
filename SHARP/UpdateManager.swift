@@ -8,6 +8,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     
     @Published var isChecking = false
     @Published var updateAvailable = false
+    @Published var isUpToDateAlert = false
     @Published var latestMetadata: UpdateMetadata?
     @Published var errorMessage: String?
     
@@ -21,10 +22,10 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     private var downloadSession: URLSession?
     
     private var cancellables = Set<AnyCancellable>()
-    private let logger = Logger(subsystem: "jp.p-media.SplatStereo", category: "UpdateManager")
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "jp.p-media.DepthStereo", category: "UpdateManager")
     
     // バージョン更新メタデータを配置するサーバーのURL
-    private let updateUrl = "https://splatstereo.p-media.jp/update.json"
+    private let updateUrl = "https://depthstereo.p-media.jp/update.json"
     
     struct UpdateMetadata: Codable {
         let latestVersion: String
@@ -46,31 +47,37 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         super.init()
     }
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v1.0.0 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.0.2 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
     }
     
     /// アップデート情報のチェック処理
-    func checkForUpdates() {
+    func checkForUpdates(isUserInitiated: Bool = false) {
         guard !isChecking else { 
             logger.info("checkForUpdates: Already checking.")
             return 
         }
         
         isChecking = true
-        errorMessage = nil
+        if isUserInitiated {
+            errorMessage = nil
+            isUpToDateAlert = false
+        }
         
         guard let url = URL(string: updateUrl) else {
             logger.error("checkForUpdates: Invalid URL: \(self.updateUrl)")
             isChecking = false
+            if isUserInitiated {
+                errorMessage = "Invalid update URL: \(self.updateUrl)"
+            }
             return
         }
         
-        logger.info("checkForUpdates: Fetching from \(self.updateUrl) ...")
+        logger.info("checkForUpdates: Fetching from \(self.updateUrl) ... (isUserInitiated: \(isUserInitiated))")
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        request.timeoutInterval = 15.0
+        request.timeoutInterval = 10.0
         
         URLSession.shared.dataTaskPublisher(for: request)
             .map { $0.data }
@@ -83,24 +90,26 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
                     self.logger.info("checkForUpdates: Successfully finished fetching.")
                 case .failure(let error):
                     let errorDesc = error.localizedDescription
-                    self.errorMessage = errorDesc
+                    if isUserInitiated {
+                        self.errorMessage = errorDesc
+                    }
                     self.logger.error("Error checking updates: \(errorDesc)")
                 }
             }, receiveValue: { metadata in
                 self.logger.info("checkForUpdates: Received metadata. latestVersion=\(metadata.latestVersion)")
                 self.latestMetadata = metadata
-                self.validateVersion(metadata: metadata)
+                self.validateVersion(metadata: metadata, isUserInitiated: isUserInitiated)
             })
             .store(in: &cancellables)
     }
     
     /// 取得したメタデータと現在のアプリバージョンを検証する
-    private func validateVersion(metadata: UpdateMetadata) {
+    private func validateVersion(metadata: UpdateMetadata, isUserInitiated: Bool) {
         let current = currentVersion
         let latest = metadata.latestVersion
         
         // ユーザーが以前に「このバージョンを無視する」と選択したバージョン
-        let skippedVersion = UserDefaults.standard.string(forKey: "SplatStereo_SkippedVersion") ?? ""
+        let skippedVersion = UserDefaults.standard.string(forKey: "DepthStereo_SkippedVersion") ?? ""
         
         logger.info("validateVersion:")
         logger.info("  - currentVersion (Bundle.main): \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "nil")")
@@ -121,6 +130,9 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         } else {
             logger.info("validateVersion: No update needed (current >= latest).")
             self.updateAvailable = false
+            if isUserInitiated {
+                self.isUpToDateAlert = true
+            }
         }
     }
     
@@ -141,7 +153,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     
     /// 特定のバージョンを無視（スキップ）するように永続化保存する
     func skipVersion(_ version: String) {
-        UserDefaults.standard.set(version, forKey: "SplatStereo_SkippedVersion")
+        UserDefaults.standard.set(version, forKey: "DepthStereo_SkippedVersion")
         self.updateAvailable = false
     }
     
@@ -212,7 +224,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
             return
         }
         
-        let fileName = downloadTask.originalRequest?.url?.lastPathComponent ?? "SplatStereo.dmg"
+        let fileName = downloadTask.originalRequest?.url?.lastPathComponent ?? "DepthStereo.dmg"
         let destinationURL = downloadsDir.appendingPathComponent(fileName)
         
         do {

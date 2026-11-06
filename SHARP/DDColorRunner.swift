@@ -21,9 +21,21 @@ final class DDColorRunner: @unchecked Sendable {
     
     static var modelsDir: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport
+        let newDir = appSupport
+            .appendingPathComponent("DepthStereo", isDirectory: true)
+            .appendingPathComponent("Models", isDirectory: true)
+        let legacyDir = appSupport
             .appendingPathComponent("SplatStereo", isDirectory: true)
             .appendingPathComponent("Models", isDirectory: true)
+        
+        let legacyPackage = legacyDir.appendingPathComponent("DDColor_Tiny.mlpackage", isDirectory: true)
+        let legacyCompiled = legacyDir.appendingPathComponent("DDColor_Tiny.mlmodelc", isDirectory: true)
+        if (FileManager.default.fileExists(atPath: legacyCompiled.path) || FileManager.default.fileExists(atPath: legacyPackage.path)) &&
+           !FileManager.default.fileExists(atPath: newDir.appendingPathComponent("DDColor_Tiny.mlpackage").path) &&
+           !FileManager.default.fileExists(atPath: newDir.appendingPathComponent("DDColor_Tiny.mlmodelc").path) {
+            return legacyDir
+        }
+        return newDir
     }
     
     static var packageURL: URL { modelsDir.appendingPathComponent("DDColor_Tiny.mlpackage", isDirectory: true) }

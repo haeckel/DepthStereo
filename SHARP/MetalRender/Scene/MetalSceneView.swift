@@ -147,7 +147,7 @@ private class CustomScrollableMTKView: MTKView {
             return []
         }
         let ext = first.pathExtension.lowercased()
-        if ext == "ply" || ext == "splatstereo" {
+        if ext == "ply" || ext == "dstereo" || ext == "splatstereo" || MetalSceneRenderer.isImageFile(first) {
             return .copy
         }
         return []
@@ -1324,17 +1324,28 @@ struct MetalSceneView: NSViewRepresentable {
         }
         if bookmarks.isEmpty && !coordinator.hasAutoCapturedInitial {
             coordinator.hasAutoCapturedInitial = true
-            let aspect = view.frame.width > 0 && view.frame.height > 0 ? Double(view.frame.width / view.frame.height) : 1.0
+            let viewAspect = view.frame.width > 0 && view.frame.height > 0 ? Double(view.frame.width / view.frame.height) : 1.0
+            let aspect: Double
+            if let imgAspect = renderer?.depthMeshRenderer?.statistics?.imageAspect, imgAspect > 0.1 {
+                aspect = Double(imgAspect)
+            } else {
+                aspect = viewAspect
+            }
             renderer?.autoMatchSourceView(aspect: aspect)
             let initialFov = renderer?.fovy.degrees ?? fov
             let initialFocus = Double(renderer?.focus ?? Float(focus))
+            let initialDepth = Double(renderer?.depth ?? Float(depth))
             let initialPhi = 90.0
             coordinator.lastSyncedTheta = 180.0
             coordinator.lastSyncedPhi = initialPhi
             coordinator.lastSyncedSwingPivot = swingPivot
+            self.fov = initialFov
+            self.focus = initialFocus
+            self.depth = initialDepth
             DispatchQueue.main.async {
                 self.fov = initialFov
                 self.focus = initialFocus
+                self.depth = initialDepth
                 self.cameraTheta = 180.0
                 self.cameraPhi = initialPhi
                 if let cam = renderer?.currentCameraState {
@@ -1446,7 +1457,7 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.swapEyes = isSwapped
         renderer.fovy = Angle(degrees: fov)
         renderer.roll = Float(roll)
-        // SplatStereo parameters directly matching WebGL (Three.js StereoCamera2)
+        // DepthStereo parameters directly matching WebGL (Three.js StereoCamera2)
         renderer.focus = Float(focus)
         renderer.depth = Float(depth)
         renderer.stereoBorderSize = Float(stereoBorderSize)
@@ -1482,6 +1493,19 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.modelOffsetZ = Float(modelOffsetZ)
         renderer.modelScale = Float(modelScale)
 
+        // DepthStereo 2.5D parameters
+        let s = AppSettings.shared
+        renderer.depthParameters = DepthMeshRenderer.DepthParameters(
+            gamma: Float(s.depthGamma),
+            contrast: Float(s.depthContrast),
+            depthScale: Float(s.depthScale),
+            invertDepth: s.invertDepth,
+            enableEdgeProtection: s.enableEdgeProtection,
+            edgeProtectionMode: s.edgeProtectionMode,
+            visualizationMode: s.depthVisualizationMode,
+            edgeSoftness: Float(s.edgeSoftness)
+        )
+
         // Animation state
         renderer.bookmarks = bookmarks
         renderer.selectedBookmarkId = selectedBookmarkId
@@ -1489,6 +1513,7 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.onPlaybackFinished = onPlaybackFinished
         renderer.isPlaying = isPlaying
         renderer.playbackSpeed = playbackSpeed
+        renderer.defaultVideoPreset = exportPreset
 
         if let cameraPose {
             renderer.applyCameraPose(cameraPose)
@@ -1498,6 +1523,7 @@ struct MetalSceneView: NSViewRepresentable {
 
 /// Container view that wraps MetalSceneView with an optional FPS overlay badge matching WebGL.
 struct MetalSceneContainerView: View {
+    @ObservedObject private var appSettings = AppSettings.shared
     @AppStorage("showFPS") private var showFPS: Bool = false
     @State private var currentFPS: Int = 60
 
