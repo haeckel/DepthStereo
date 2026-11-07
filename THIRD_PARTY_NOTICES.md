@@ -97,3 +97,22 @@ The high-fidelity surface-aligned 3D Gaussian Splatting synthesis engine incorpo
 - Copyright: Copyright (c) 2026 ZJU3DV Group at Zhejiang University
 - License: Project Registration License (PRL) v1.0 (Permitted free of charge for academic research, education, evaluation, and personal non-commercial use)
 
+---
+
+## 7. MoGe-2 (Monocular Geometry Estimation with Sharp Normal Maps)
+
+The affine-invariant metric point map, surface normal, and sky segmentation estimation engine incorporates models derived from **[MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details](https://github.com/microsoft/MoGe)** by Microsoft Research, licensed under the MIT License:
+- Source: [microsoft/MoGe](https://github.com/microsoft/MoGe) (`Ruicheng/moge-2-vitb-normal`, `Ruicheng/moge-2-vitl-normal`)
+- Core ML Packages: [mlboydaisuke/MoGe-2-ViT-B-CoreML](https://huggingface.co/mlboydaisuke/MoGe-2-ViT-B-CoreML), [Kaziko/moge-2-vitl-normal-coreml](https://huggingface.co/Kaziko/moge-2-vitl-normal-coreml)
+- License: MIT License (https://opensource.org/licenses/MIT)
+
+---
+
+## 8. Depth Anything 3 & Depth Anything V2
+
+The monocular depth estimation engine supports models from **[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3)** (`DA3Mono-Large`) and **[Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2)**:
+- Depth Anything 3 (`DA3Mono-Large`): Copyright (c) 2025 ByteDance Seed, licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Core ML Package: [sdkv2/DepthAnythingV3Mono-CoreML](https://huggingface.co/sdkv2/DepthAnythingV3Mono-CoreML).
+- Depth Anything V2 Small: Licensed under the Apache License, Version 2.0. Core ML Package: [apple/coreml-depth-anything-v2-small](https://huggingface.co/apple/coreml-depth-anything-v2-small).
+- Depth Anything V2 Large: Licensed under the CC-BY-NC-4.0 License (Non-commercial evaluation/research). Core ML Package: [coreml-projects/Depth-Anything-V2-Large-coreml](https://huggingface.co/coreml-projects/Depth-Anything-V2-Large-coreml).
+
+

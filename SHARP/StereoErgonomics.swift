@@ -30,14 +30,14 @@ struct StereoErgonomics {
         }
     }
     
-    /// ステレオベース（depth: 0.0〜200.0）から片眼視差角（度数法）を算出
-    /// DepthMakerMac キャリブレーション準拠:
-    /// スライダー depth = 20 のとき δ ≈ 0.24° (極めて快適な自然立体視)
-    /// depth = 60 のとき δ ≈ 0.72° (パーシバル快適帯域内: エメラルドグリーン)
-    /// depth = 100 のとき δ ≈ 1.20° (許容限界帯域)
+    /// ステレオベース（depth: 0.0〜60.0、標準 20.0）から片眼視差角（度数法）を算出
+    /// 2.5D DIBR ＆ パーシバル快適帯域キャリブレーション準拠:
+    /// スライダー depth = 20 のとき δ ≈ 0.48° (標準瞳孔間距離 64mm 相当・快適な自然立体視)
+    /// depth = 35 のとき δ ≈ 0.84° (安全リミッター上限・パーシバル快適帯域境界)
+    /// depth = 50 のとき δ ≈ 1.20° (許容限界帯域)
     static func computeDisparityAngle(depth: Double) -> Double {
         if depth <= 0.0 { return 0.0 }
-        let angleDeg = max(0.0, depth * 0.012)
+        let angleDeg = max(0.0, depth * 0.024)
         return angleDeg
     }
     
@@ -62,22 +62,23 @@ struct StereoErgonomics {
     }
     
     /// 開散（Hyperdivergence）リスクの判定
-    /// フォーカスが極端にマイナス（遠景引き込み）に振り切られ、かつステレオベースも大きい場合、
+    /// フォーカスが大きくマイナス（遠景引き込み）に振り切られ、かつステレオベースも大きい場合、
     /// 無限遠視差が瞳孔間距離を超過して視線開散が生じる。
     static func isDivergenceRisk(focus: Double, depth: Double) -> Bool {
-        return focus <= -200.0 && depth > 16.0
+        return focus <= -45.0 && depth > 25.0
     }
     
-    /// 安全リミッター適用時の最大depth値（視差角約1.0° = 3DC上限・パーシバル快適境界）
-    /// δ = 1.0° => dpt = 55.0 => depth = 30.0 + (55.0 - 100.0) * 0.3 = 16.5
-    static let safetyLimitMaxDepth: Double = 16.0
+    /// 安全リミッター適用時の最大depth値（視差角約0.84° = 3DC上限・パーシバル快適境界）
+    static let safetyLimitMaxDepth: Double = 35.0
+    /// ステレオベースの最大設定値（2層LDIおよびDIBRが破綻しない上限）
+    static let maxAllowedDepth: Double = 60.0
 
     /// インテリジェント・オートデプス定数
     /// デフォルト: 飛び出し 0% / 引き込み 100%（眼精疲労ゼロの安全基準）
     /// 最大値: 飛び出し 25% / 引き込み 75%（迫力と快適性の両立限界）
     static let defaultPopOutRatio: Double = 0.0
     static let maxPopOutRatio: Double = 0.25
-    static let optimalComfortDepth: Double = 12.0      // パーシバル快適帯域（δ ≈ 0.73°, ΔD ≈ 0.20D）推奨ステレオベース
+    static let optimalComfortDepth: Double = 20.0      // パーシバル快適帯域推奨ステレオベース（標準64mm相当）
 
     // MARK: - 案件4: 物理シネマ・リグ (Cinema Rig) 光学幾何学エンジン
     
@@ -98,15 +99,15 @@ struct StereoErgonomics {
         return 12.0 / max(0.0001, tanHalf)
     }
     
-    /// ステレオベース (depth: 0〜200) から 物理基線長 [mm] を換算
-    /// depth 12.0 (快適視差角 0.73°) = 人間の標準瞳孔間距離 64.0mm
+    /// ステレオベース (depth: 0〜60) から 物理基線長 [mm] を換算
+    /// depth 20.0 (標準ステレオベース) = 人間の標準瞳孔間距離 64.0mm
     static func interaxialMmFromDepth(_ depth: Double) -> Double {
-        return depth * (64.0 / 12.0)
+        return depth * (64.0 / 20.0)
     }
     
     /// 物理基線長 [mm] から ステレオベース (depth) を換算
     static func depthFromInteraxialMm(_ interaxialMm: Double) -> Double {
-        return interaxialMm * (12.0 / 64.0)
+        return interaxialMm * (20.0 / 64.0)
     }
     
     /// Bercovitz（ベルコヴィッツ）方程式に基づく最適基線長 [mm] の算出
@@ -234,10 +235,10 @@ struct StereoSafetyIndicatorView: View {
             HStack(alignment: .center, spacing: 8) {
                 GeometryReader { geo in
                     let totalWidth = geo.size.width
-                    let maxMeterAngle: Double = 2.4
+                    let maxMeterAngle: Double = 1.5
                     let progress = min(1.0, max(0.0, disparityAngle / maxMeterAngle))
-                    let comfortableEndRatio = 0.8 / maxMeterAngle  // 約 33.3%
-                    let moderateEndRatio = 1.2 / maxMeterAngle     // 50.0%
+                    let comfortableEndRatio = 0.8 / maxMeterAngle  // 約 53.3% (depth 0〜33)
+                    let moderateEndRatio = 1.2 / maxMeterAngle     // 80.0% (depth 33〜50)
                     
                     ZStack(alignment: .leading) {
                         // 背景トラック（3分割ゾーン）
@@ -533,12 +534,6 @@ struct StereoFloatingWindowControlView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
-                if settings.dfwMode != 0 {
-                    Text(String(format: "%.1f%%", settings.dfwAmount * 100.0))
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
             }
             .frame(maxWidth: .infinity)
             
@@ -555,18 +550,38 @@ struct StereoFloatingWindowControlView: View {
             }
             
             if settings.dfwMode != 0 {
-                HStack(spacing: 6) {
-                    Text("stereo_dfw_width")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("stereo_dfw_width")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.primary)
+                        Spacer()
+                        ResetButton(isModified: abs(settings.dfwAmount - 0.03) > 0.001) {
+                            settings.dfwAmount = 0.03
+                            onSettingsChanged?()
+                        }
+                        NumericInput(
+                            value: Binding(
+                                get: { settings.dfwAmount * 100.0 },
+                                set: { newValue in
+                                    settings.dfwAmount = min(8.0, max(1.0, newValue)) / 100.0
+                                    onSettingsChanged?()
+                                }
+                            ),
+                            range: 1.0...8.0,
+                            format: "%.1f"
+                        ) {
+                            onSettingsChanged?()
+                        }
+                        Text("%")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.brightPurple)
+                    }
                     Slider(value: $settings.dfwAmount, in: 0.01...0.08, step: 0.005)
                         .tint(.brightPurple)
-                    
-                    ResetButton(isModified: abs(settings.dfwAmount - 0.03) > 0.001) {
-                        settings.dfwAmount = 0.03
-                        onSettingsChanged?()
-                    }
+                        .onChange(of: settings.dfwAmount) { _, _ in
+                            onSettingsChanged?()
+                        }
                 }
                 .padding(.top, 2)
                 .transition(.opacity.combined(with: .move(edge: .top)))

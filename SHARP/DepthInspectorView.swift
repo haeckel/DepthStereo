@@ -18,7 +18,9 @@ struct DepthVisualizationSectionView: View {
                     .foregroundColor(.primary)
                 Spacer()
                 if depthRunner.lastInferenceTimeMs > 0 {
-                    Text(String(format: "%.0f ms", depthRunner.lastInferenceTimeMs))
+                    Text(depthRunner.isRestoredFromProject
+                         ? String(format: "保存済 · %.0f ms", depthRunner.lastInferenceTimeMs)
+                         : String(format: "%.0f ms", depthRunner.lastInferenceTimeMs))
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundColor(.brightTeal)
                         .padding(.horizontal, 6)
@@ -37,30 +39,68 @@ struct DepthVisualizationSectionView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
-            // 2. AI深度エンジン切替 (Depth Anything V2 vs Apple Depth Pro 1536px)
-            Picker("深度エンジン", selection: $settings.depthModelEngine) {
-                Text("⚡️ DAv2 Small").tag(0)
-                Text("💎 Depth Pro (1536px)").tag(1)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .onChange(of: settings.depthModelEngine) { _ in
-                onReloadDepthRequested?()
+            // 2. AI深度エンジン切替 (MoGe-2 / Depth Anything 3 & V2 / Apple Depth Pro)
+            let selectedEngine = DepthAnythingRunner.DepthEngine(rawValue: settings.depthModelEngine) ?? .depthPro
+            let isSelectedInstalled = DepthAnythingRunner.isModelInstalled(for: selectedEngine)
+            let isAnyInstalled = DepthAnythingRunner.isAnyCoreMLModelInstalled
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("深度エンジン")
+                        .appSemanticFont(.caption, weight: .semibold)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Picker("深度エンジン", selection: $settings.depthModelEngine) {
+                        Section(header: Text("提案A：幾何学・法線重視 (MIT 商用クリーン)")) {
+                            Text(DepthAnythingRunner.DepthEngine.moge2ViTB.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.moge2ViTB.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.moge2ViTL.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.moge2ViTL.rawValue)
+                        }
+                        Section(header: Text("提案B：汎用単眼深度 (Depth Anything 世代)")) {
+                            Text(DepthAnythingRunner.DepthEngine.depthAnythingV3Mono.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthAnythingV3Mono.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.depthAnythingV2Large.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthAnythingV2Large.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.depthAnythingV2Small.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthAnythingV2Small.rawValue)
+                        }
+                        Section(header: Text("超高精細メトリック深度 (1536px)")) {
+                            Text(DepthAnythingRunner.DepthEngine.depthPro.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthPro.rawValue)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .onChange(of: settings.depthModelEngine) { _ in
+                        onReloadDepthRequested?()
+                    }
+                }
+
+                Text(selectedEngine.badgeSummary)
+                    .appSemanticFont(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(2)
             }
 
             // 3. 現在の深度エンジン状態 & Core ML モデル導入カード
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(settings.depthModelEngine == 1 && DepthAnythingRunner.isDepthProInstalled
-                              ? Color.blue
-                              : (settings.isDepthAnythingModelInstalled ? Color.green : Color.orange))
+                        .fill(depthRunner.isRestoredFromProject
+                              ? Color.brightTeal
+                              : (isSelectedInstalled
+                                 ? (selectedEngine == .depthPro ? Color.blue : Color.green)
+                                 : (isAnyInstalled ? Color.yellow : Color.orange)))
                         .frame(width: 7, height: 7)
-                    Text(settings.depthModelEngine == 1 && DepthAnythingRunner.isDepthProInstalled
-                         ? "Apple Depth Pro (1536px) 稼働中"
-                         : (settings.isDepthAnythingModelInstalled
-                            ? "Depth Anything V2 Small (Core ML) 稼働中"
-                            : "Vision ネイティブ深度 (Core ML未導入)"))
+                    Text(depthRunner.isRestoredFromProject
+                         ? "プロジェクト保存済みデプス復元 (\(depthRunner.lastSourceType.rawValue))"
+                         : (isSelectedInstalled
+                            ? "\(selectedEngine.shortLabel) 稼働中"
+                            : (isAnyInstalled
+                               ? "\(selectedEngine.shortLabel) 未導入 (導入済みモデルへフォールバック)"
+                               : "Vision ネイティブ深度 (Core ML未導入)")))
                         .appSemanticFont(.caption, weight: .semibold)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -79,7 +119,7 @@ struct DepthVisualizationSectionView: View {
                     }
                 }
 
-                if !settings.isDepthAnythingModelInstalled {
+                if !isSelectedInstalled {
                     if downloader.isDownloading {
                         VStack(alignment: .leading, spacing: 4) {
                             ProgressView(value: downloader.progress)
@@ -88,15 +128,15 @@ struct DepthVisualizationSectionView: View {
                                 .appSemanticFont(.caption2)
                                 .foregroundColor(.secondary)
                         }
-                    } else {
+                    } else if !selectedEngine.huggingFaceRepoId.isEmpty {
                         Button(action: {
-                            downloader.downloadModel { _ in
+                            downloader.downloadModel(for: selectedEngine) { _ in
                                 onReloadDepthRequested?()
                             }
                         }) {
                             HStack {
                                 Image(systemName: "arrow.down.circle.fill")
-                                Text("Depth Anything V2 (Core ML) をダウンロード")
+                                Text("\(selectedEngine.shortLabel) をダウンロード")
                                     .font(.system(size: 11, weight: .bold))
                             }
                             .frame(maxWidth: .infinity)
@@ -146,61 +186,71 @@ struct DepthToneCurveSectionView: View {
                     .appSemanticFont(.headline, weight: .bold)
                     .foregroundColor(.brightPurple)
                 Spacer()
-                Button(action: {
+                let isAnyModified = abs(settings.depthGamma - 1.0) > 0.01 ||
+                                    abs(settings.depthContrast) > 0.01 ||
+                                    abs(settings.depthScale - 1.0) > 0.01 ||
+                                    settings.invertDepth != false ||
+                                    settings.edgeProtectionMode != 1 ||
+                                    abs(settings.edgeSoftness - 0.35) > 0.01
+                ResetButton(isModified: isAnyModified) {
                     settings.depthGamma = 1.0
                     settings.depthContrast = 0.0
                     settings.depthScale = 1.0
                     settings.invertDepth = false
                     settings.edgeProtectionMode = 1
                     settings.edgeSoftness = 0.35
-                }) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.secondary)
                 }
-                .buttonStyle(.plain)
-                .help("デプスカーブ設定をリセット")
+                .help("デプスカーブ設定を初期値にリセット")
             }
 
             // 1. デプス・ガンマ (手前の被写体の丸み・ボリューム感)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("デプス・ガンマ (被写体の丸み)")
                         .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.primary)
                     Spacer()
-                    Text(String(format: "%.2f", settings.depthGamma))
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.secondary)
+                    ResetButton(isModified: abs(settings.depthGamma - 1.0) > 0.01) {
+                        settings.depthGamma = 1.0
+                    }
+                    NumericInput(value: $settings.depthGamma, range: 0.50...2.00, format: "%.2f")
                 }
-                Slider(value: $settings.depthGamma, in: 0.25...2.80, step: 0.05)
+                Slider(value: $settings.depthGamma, in: 0.50...2.00, step: 0.05)
                     .tint(.brightPurple)
             }
 
             // 2. デプス・S字コントラスト (前景と背景の分離度)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("デプス・コントラスト (前後分離)")
                         .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.primary)
                     Spacer()
-                    Text(String(format: "%+.2f", settings.depthContrast))
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.secondary)
+                    ResetButton(isModified: abs(settings.depthContrast) > 0.01) {
+                        settings.depthContrast = 0.0
+                    }
+                    NumericInput(value: $settings.depthContrast, range: -0.50...0.50, format: "%.2f")
                 }
-                Slider(value: $settings.depthContrast, in: -0.90...0.90, step: 0.05)
+                Slider(value: $settings.depthContrast, in: -0.50...0.50, step: 0.05)
                     .tint(.brightPurple)
             }
 
             // 3. 奥行きレンジ倍率 (Depth Scale)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("デプス構造レンジ倍率")
                         .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.primary)
                     Spacer()
-                    Text(String(format: "%.2fx", settings.depthScale))
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.secondary)
+                    ResetButton(isModified: abs(settings.depthScale - 1.0) > 0.01) {
+                        settings.depthScale = 1.0
+                    }
+                    NumericInput(value: $settings.depthScale, range: 0.50...1.50, format: "%.2f")
+                    Text("x")
+                        .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.brightPurple)
                 }
-                Slider(value: $settings.depthScale, in: 0.20...2.50, step: 0.05)
+                Slider(value: $settings.depthScale, in: 0.50...1.50, step: 0.05)
                     .tint(.brightPurple)
             }
 
@@ -244,14 +294,26 @@ struct DepthToneCurveSectionView: View {
                         }
 
                         // 5. 境界フェザー・滑らかさ
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text("輪郭エッジ保護の滑らかさ")
                                     .appSemanticFont(.caption, weight: .semibold)
+                                    .foregroundColor(.primary)
                                 Spacer()
-                                Text(String(format: "%.0f%%", settings.edgeSoftness * 100.0))
-                                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                    .foregroundColor(.secondary)
+                                ResetButton(isModified: abs(settings.edgeSoftness - 0.35) > 0.01) {
+                                    settings.edgeSoftness = 0.35
+                                }
+                                NumericInput(
+                                    value: Binding(
+                                        get: { (settings.edgeSoftness * 100.0).rounded() },
+                                        set: { settings.edgeSoftness = min(100.0, max(5.0, $0)) / 100.0 }
+                                    ),
+                                    range: 5.0...100.0,
+                                    format: "%.0f"
+                                )
+                                Text("%")
+                                    .appSemanticFont(.caption, weight: .bold)
+                                    .foregroundColor(.brightPurple)
                             }
                             Slider(value: $settings.edgeSoftness, in: 0.05...1.00, step: 0.05)
                                 .tint(.brightPurple)

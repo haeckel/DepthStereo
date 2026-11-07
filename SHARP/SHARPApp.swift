@@ -72,6 +72,7 @@ class MenuModel: ObservableObject {
     @Published var isDirty: Bool = false
     @Published var stereoMode: Int = 4
     @Published var displayMode: Int = 0
+    @Published var aspectFillMode: Int = 0
     @Published var isShowingTimeline: Bool = true
     @Published var isSwapped: Bool = false
     @Published var isShowingInspector: Bool = true
@@ -117,6 +118,10 @@ class MenuModel: ObservableObject {
         settings.$displayMode
             .removeDuplicates()
             .assign(to: &$displayMode)
+            
+        settings.$aspectFillMode
+            .removeDuplicates()
+            .assign(to: &$aspectFillMode)
             
         settings.$isShowingTimeline
             .removeDuplicates()
@@ -402,12 +407,22 @@ struct DepthStereoApp: App {
                     set: { AppSettings.shared.displayMode = $0 }
                 )) {
                     Text("aspect_native").tag(0)
+                    Text("aspect_original").tag(7)
                     Text("aspect_16_9").tag(1)
                     Text("aspect_4_3").tag(2)
                     Text("aspect_1_1").tag(3)
                     Text("aspect_5_6").tag(4)
                     Text("aspect_9_16").tag(6)
                     Text("aspect_custom").tag(5)
+                }
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                
+                Picker(String(localized: "aspect_fill_mode"), selection: Binding(
+                    get: { menuModel.aspectFillMode },
+                    set: { AppSettings.shared.aspectFillMode = $0 }
+                )) {
+                    Text("aspect_mode_fit").tag(0)
+                    Text("aspect_mode_fill").tag(1)
                 }
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
@@ -443,27 +458,18 @@ struct DepthStereoApp: App {
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_increase_depth") {
-                        AppSettings.shared.depth = min(200, AppSettings.shared.depth + 5)
+                        let maxDepth = AppSettings.shared.stereoSafetyLimitEnabled
+                            ? StereoErgonomics.safetyLimitMaxDepth
+                            : StereoErgonomics.maxAllowedDepth
+                        AppSettings.shared.depth = min(maxDepth, AppSettings.shared.depth + 2)
                     }
                     .keyboardShortcut("]", modifiers: [.command, .option])
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_depth") {
-                        AppSettings.shared.depth = max(0, AppSettings.shared.depth - 5)
+                        AppSettings.shared.depth = max(0, AppSettings.shared.depth - 2)
                     }
                     .keyboardShortcut("[", modifiers: [.command, .option])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
-                    
-                    Button("menu_increase_model_offset") {
-                        AppSettings.shared.modelOffset = min(10.0, AppSettings.shared.modelOffset + 0.1)
-                    }
-                    .keyboardShortcut("]", modifiers: [.command, .control])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
-                    
-                    Button("menu_decrease_model_offset") {
-                        AppSettings.shared.modelOffset = max(-10.0, AppSettings.shared.modelOffset - 0.1)
-                    }
-                    .keyboardShortcut("[", modifiers: [.command, .control])
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
                 
@@ -668,14 +674,24 @@ struct AppSettingsView: View {
                             Text("深度推定 AI エンジン")
                                 .font(.headline)
                             
-                            let ready = DepthAnythingRunner.isDefaultModelInstalled || DepthAnythingRunner.isDepthProInstalled
+                            let ready = DepthAnythingRunner.isAnyCoreMLModelInstalled
                             Text(ready ? "モデル準備完了" : "モデル未インストール")
                                 .font(.subheadline.bold())
                                 .foregroundColor(ready ? .palestineGreen : .orange)
                         }
+
+                        Spacer()
+
+                        Picker("優先エンジン", selection: $settings.depthModelEngine) {
+                            ForEach(DepthAnythingRunner.DepthEngine.allCases) { engine in
+                                Text(engine.shortLabel).tag(engine.rawValue)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 240)
                     }
                     
-                    Text("2D画像から高精度な深度（Disparity）を推論し、自然な立体視（3Dメッシュ投影 / DIBR）を生成します。")
+                    Text("2D画像から高精度な深度（Disparity）と幾何学構造を推論し、自然な立体視（3Dメッシュ投影 / DIBR）を生成します。用途やメモリ環境に合わせて複数のCore MLエンジンをオンデマンド導入・切替できます。")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -684,67 +700,77 @@ struct AppSettingsView: View {
 
                     // Engine Selection & Status
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("使用可能な深度モデル")
+                        Text("使用可能な深度モデル (提案A: MoGe-2 幾何学・法線 / 提案B: Depth Anything 3 & V2)")
                             .font(.system(.subheadline, design: .rounded).bold())
 
-                        // Apple Depth Pro
-                        HStack {
-                            Image(systemName: "apple.logo")
-                                .foregroundColor(.primary)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Apple Depth Pro (1536px 高精細・極細エッジ)")
-                                    .font(.system(.subheadline, design: .rounded).bold())
-                                Text(DepthAnythingRunner.isDepthProInstalled ? "インストール済み (アクティブ)" : "未検出 (Depth Anything V2にフォールバック)")
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            Text(DepthAnythingRunner.isDepthProInstalled ? "利用可能" : "未検出")
-                                .font(.system(.caption, design: .rounded).bold())
-                                .foregroundColor(DepthAnythingRunner.isDepthProInstalled ? .palestineGreen : .secondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Capsule().fill((DepthAnythingRunner.isDepthProInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
-                        }
-                        .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
-
-                        // Depth Anything V2
-                        HStack {
-                            Image(systemName: "cube.transparent")
-                                .foregroundColor(.blue)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Depth Anything V2 (Core ML / 518px 高速)")
-                                    .font(.system(.subheadline, design: .rounded).bold())
-                                Text(DepthAnythingRunner.isDefaultModelInstalled ? "インストール済み (DepthStereo/Models)" : "約50MB / ワンクリックでダウンロード可能")
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            if DepthAnythingRunner.isDefaultModelInstalled {
-                                Text("利用可能")
-                                    .font(.system(.caption, design: .rounded).bold())
-                                    .foregroundColor(.palestineGreen)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(Color.palestineGreen.opacity(0.12)))
-                            } else {
-                                if downloader.isDownloading {
-                                    ProgressView(value: downloader.progress)
-                                        .frame(width: 60)
-                                } else {
-                                    Button("ダウンロード") {
-                                        downloader.downloadModel { path in
-                                            settings.depthAnythingModelPath = path
+                        ForEach(DepthAnythingRunner.DepthEngine.allCases) { engine in
+                            let installed = DepthAnythingRunner.isModelInstalled(for: engine)
+                            let isActive = settings.depthModelEngine == engine.rawValue
+                            HStack(spacing: 10) {
+                                Image(systemName: engine == .depthPro ? "apple.logo" : (engine.isMoGeEngine ? "gyroscope" : "cube.transparent"))
+                                    .foregroundColor(engine == .depthPro ? .primary : (engine.isMoGeEngine ? .brightTeal : .blue))
+                                    .frame(width: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(engine.displayName)
+                                            .font(.system(.subheadline, design: .rounded).bold())
+                                        if isActive {
+                                            Text("選択中")
+                                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                                .foregroundColor(.brightBlue)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 1)
+                                                .background(Capsule().fill(Color.brightBlue.opacity(0.14)))
                                         }
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
+                                    Text(engine.badgeSummary)
+                                        .font(.system(.caption, design: .rounded))
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                if installed {
+                                    Text("利用可能")
+                                        .font(.system(.caption, design: .rounded).bold())
+                                        .foregroundColor(.palestineGreen)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(Color.palestineGreen.opacity(0.12)))
+                                } else if !engine.huggingFaceRepoId.isEmpty {
+                                    if downloader.isDownloading && downloader.downloadingEngine == engine {
+                                        ProgressView(value: downloader.progress)
+                                            .frame(width: 60)
+                                    } else {
+                                        Button("ダウンロード") {
+                                            downloader.downloadModel(for: engine) { path in
+                                                if engine == .depthAnythingV2Small {
+                                                    settings.depthAnythingModelPath = path
+                                                }
+                                                settings.depthModelEngine = engine.rawValue
+                                            }
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .controlSize(.small)
+                                        .disabled(downloader.isDownloading)
+                                    }
+                                } else {
+                                    Text("手動配置")
+                                        .font(.system(.caption, design: .rounded).bold())
+                                        .foregroundColor(.secondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(Color.secondary.opacity(0.12)))
                                 }
                             }
+                            .padding(10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.secondary.opacity(isActive ? 0.10 : 0.06))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(isActive ? Color.brightBlue.opacity(0.35) : Color.clear, lineWidth: 1)
+                                    )
+                            )
                         }
-                        .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
                     }
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.05)))
@@ -1017,8 +1043,8 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.0.2"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.0.3"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)

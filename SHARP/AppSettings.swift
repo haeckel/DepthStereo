@@ -77,12 +77,43 @@ class AppSettings: ObservableObject {
     
     @AppStorage("customAspectWidth") var customAspectWidth: Double = 16.0
     @AppStorage("customAspectHeight") var customAspectHeight: Double = 9.0
+    /// 読み込んだ元画像（オリジナル）の幅・高さ
+    @AppStorage("originalImageWidth") var originalImageWidth: Double = 0.0
+    @AppStorage("originalImageHeight") var originalImageHeight: Double = 0.0
+    /// アスペクト比の表示フィット方式 (0: フィット / Fit / 余白あり, 1: フィル / Fill / 切り抜き)
+    @Published var aspectFillMode: Int = UserDefaults.standard.integer(forKey: "aspectFillMode") {
+        didSet { UserDefaults.standard.set(aspectFillMode, forKey: "aspectFillMode") }
+    }
+
+    /// 各表示モードにおける基準アスペクト比を計算
+    func baseAspectRatio(for mode: Int) -> Double {
+        switch mode {
+        case 1: return 16.0 / 9.0
+        case 2: return 4.0 / 3.0
+        case 3: return 1.0
+        case 4: return 5.0 / 6.0
+        case 6: return 9.0 / 16.0
+        case 5:
+            let w = max(0.1, customAspectWidth)
+            let h = max(0.1, customAspectHeight)
+            return w / h
+        case 7:
+            if originalImageWidth > 0 && originalImageHeight > 0 {
+                return originalImageWidth / originalImageHeight
+            }
+            return 16.0 / 9.0
+        default: return 16.0 / 9.0
+        }
+    }
     
     // Rendering Engine: Metal Native only (WebGL deprecated)
     var useMetalRenderer: Bool { true }
     
-    // MARK: - DepthStereo (Depth Anything V2 & Apple Depth Pro Settings)
-    /// 深度モデルエンジン: 0 = Depth Anything V2 (Core ML / 518px), 1 = Apple Depth Pro (高精細 / 1536px)
+    // MARK: - DepthStereo (Depth Anything V2/V3, MoGe-2 & Apple Depth Pro Settings)
+    /// 深度モデルエンジン:
+    /// 0 = Depth Anything V2 Small (518px), 1 = Apple Depth Pro (1536px),
+    /// 2 = Depth Anything 3 Mono-Large (504px), 3 = Depth Anything V2 Large (518px),
+    /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px)
     @AppStorage("depthModelEngine") var depthModelEngine: Int = 1
     @AppStorage("depthAnythingModelPath") var depthAnythingModelPath: String = ""
     @AppStorage("depthGamma") var depthGamma: Double = 1.0
@@ -151,7 +182,7 @@ class AppSettings: ObservableObject {
     }
     
     var isAIModelInstalled: Bool {
-        isDepthAnythingModelInstalled
+        DepthAnythingRunner.isAnyCoreMLModelInstalled
     }
     
     var isSDInpaintModelInstalled: Bool {

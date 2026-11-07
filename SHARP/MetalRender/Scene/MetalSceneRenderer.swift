@@ -281,6 +281,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var displayMode: MetalDisplayMode = .sbs
     public var stereoBorderSize: Float = 2.0
     public var stereoBorderColor: String = "#000000FF"
+    /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
+    public var aspectFillMode: Bool = false
 
     // Dynamic Floating Window (DFW) to prevent window violations
     public var dfwMode: Int = 1        // 0: Off, 1: Dynamic (Auto), 2: Fixed
@@ -366,7 +368,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     public func load(_ model: URL?) async throws {
-        guard model != self.model else { return }
+        guard model != self.model || DepthAnythingRunner.shared.hasPendingRestoredDepth else { return }
         self.model = model
 
         // 新しいモデルの読み込み開始に伴い、初期化・ソートが完了するまで描画を完全に遮蔽
@@ -646,8 +648,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     @discardableResult
     public func calculateGoldenRatioStereoBudget(customPopOutRatio: Float? = nil) -> StereoBudgetResult {
         let (zMin, zFar, _) = analyzeSceneDepthSpan(customPopOutRatio: customPopOutRatio) ?? (1.2, 2.4, 1.2)
-        // パーシバル快適帯域（視差角約 0.73° = エメラルドグリーン）を満たす推奨 depth
-        let optimalDepth: Float = 12.0
+        // パーシバル快適帯域（エメラルドグリーン）を満たす推奨 depth
+        let optimalDepth: Float = Float(StereoErgonomics.optimalComfortDepth)
         self.depth = optimalDepth
 
         updateBaseFocusForZeroPopOut()
@@ -706,17 +708,30 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
         // ML-Sharp の基準焦点距離 fx = fy = W (元画像幅) に基づく完全画角復元
         // 元画像の水平半画角 tan(fovx/2) = 0.5 (fovx ≒ 53.13度)
-        // 元画像全体が画面内に100%収まり、頭や足元、左右がはみ出さない（Contain/Fit）よう計算
         let viewAspect = aspect > 0 ? aspect : modelAspect
         let optimalFovDeg: Double
-        if viewAspect >= modelAspect {
-            // 画面がモデルより横長: 垂直画角を元画像に完全一致させる（左右に余白、上下はピッタリ収まる）
-            let halfTanY = 0.5 / modelAspect
-            optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+        if aspectFillMode {
+            // Fill (Crop): 画面いっぱいに広げ、はみ出し部分を切り抜く
+            if viewAspect >= modelAspect {
+                // 画面がモデルより横長: 水平画角を元画像に一致（左右ピッタリ、上下をクロップ）
+                let halfTanY = 0.5 / viewAspect
+                optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+            } else {
+                // 画面がモデルより縦長: 垂直画角を元画像に一致（上下ピッタリ、左右をクロップ）
+                let halfTanY = 0.5 / modelAspect
+                optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+            }
         } else {
-            // 画面がモデルより縦長: 水平画角を元画像に完全一致させる（上下に余白、左右はピッタリ収まる）
-            let halfTanY = 0.5 / viewAspect
-            optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+            // Fit: 元画像全体が画面内に100%収まり、頭や足元、左右がはみ出さない（余白/黒帯）よう計算
+            if viewAspect >= modelAspect {
+                // 画面がモデルより横長: 垂直画角を元画像に完全一致させる（左右に余白、上下はピッタリ収まる）
+                let halfTanY = 0.5 / modelAspect
+                optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+            } else {
+                // 画面がモデルより縦長: 水平画角を元画像に完全一致させる（上下に余白、左右はピッタリ収まる）
+                let halfTanY = 0.5 / viewAspect
+                optimalFovDeg = 2.0 * atan(halfTanY) * 180.0 / .pi
+            }
         }
         let clampedFov = max(10.0, min(100.0, optimalFovDeg))
 
@@ -980,9 +995,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let pivotTarget: SIMD3<Float>
         if abs(s) > 0.001 {
             if s >= 0.0 {
-                pivotDist = powf(s, 1.5) * distance * 20.0
+                pivotDist = powf(s, 1.3) * distance * 2.5
             } else {
-                pivotDist = max(-1.0, s) * 0.8 * distance
+                pivotDist = max(-1.0, s) * 0.7 * distance
             }
             originalTarget = tgt
             pivotTarget = tgt + dirNorm * pivotDist
@@ -990,9 +1005,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             pivotTarget = tgt
         }
 
-        // Exact Three.js OrbitControls angle step: 2 * PI * delta / clientHeight
-        let angleX = 2.0 * Float.pi * deltaX / vHeight
-        let angleY = 2.0 * Float.pi * deltaY / vHeight
+        // 2.5D DIBR モード時はドラッグ感度を穏やかにし、裏面へ回り込まないよう安全角度内にクランプ
+        let sensitivityScale: Float = (depthMeshRenderer != nil) ? 0.35 : 1.0
+        let angleX = (2.0 * Float.pi * deltaX / vHeight) * sensitivityScale
+        let angleY = (2.0 * Float.pi * deltaY / vHeight) * sensitivityScale
 
         let radRoll = roll * Float.pi / 180.0
         let upAxis = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
@@ -1021,6 +1037,30 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         } else {
             customCameraPosition = newPos
             customCameraTarget = pivotTarget
+        }
+
+        // 2.5D DIBR モード時は水平 ±20°、垂直 ±12° の破綻しないスイートスポットにクランプ
+        if depthMeshRenderer != nil, let curPos = customCameraPosition, let curTgt = customCameraTarget {
+            let curRel = curPos - curTgt
+            let r = max(0.001, length(curRel))
+            var thetaDeg = atan2(Double(curRel.x), Double(curRel.z)) * 180.0 / .pi
+            if thetaDeg < 0 { thetaDeg += 360.0 }
+            let phiDeg = acos(max(-1.0, min(1.0, Double(curRel.y) / Double(r)))) * 180.0 / .pi
+
+            var deltaTheta = thetaDeg - 180.0
+            if deltaTheta > 180.0 { deltaTheta -= 360.0 }
+            if deltaTheta < -180.0 { deltaTheta += 360.0 }
+            let clampedTheta = 180.0 + max(-20.0, min(20.0, deltaTheta))
+            let clampedPhi = 90.0 + max(-12.0, min(12.0, phiDeg - 90.0))
+
+            let tRad = Float(clampedTheta * .pi / 180.0)
+            let pRad = Float(clampedPhi * .pi / 180.0)
+            let clampedRel = SIMD3<Float>(
+                r * sinf(pRad) * sinf(tRad),
+                r * cosf(pRad),
+                r * sinf(pRad) * cosf(tRad)
+            )
+            customCameraPosition = curTgt + clampedRel
         }
 
         metalKitView.needsDisplay = true
@@ -1074,9 +1114,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let radY = Float(deltaPhiDeg * .pi / 180.0)
 
         // 視差係数への変換:
-        // 通常の立体視差 depth (デフォルト12.0) に対するスイング感度
-        let motionX = sinf(radX) * 120.0
-        let motionY = sinf(radY) * 120.0
+        // 2層LDIおよび垂直オフセットが破綻しない安全上限内にクランプ
+        let rawMotionX = sinf(radX) * 90.0
+        let rawMotionY = sinf(radY) * 65.0
+        let motionX = max(-35.0, min(35.0, rawMotionX))
+        let motionY = max(-16.0, min(16.0, rawMotionY))
 
         // ズーム倍率およびパン対象位置
         let pos: SIMD3<Float>
@@ -1093,8 +1135,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             let baseDist = Float(depthMeshRenderer?.statistics?.zSubjectFront ?? 1.0)
             let distFactor = (currentDist > 0.001 && abs(currentDist - baseDist) > 0.05) ? (baseDist / currentDist) : 1.0
             // 基準FOV (35.0度) に対するズーム比率 (35.0 / fov)
-            let fovZoom = Float(35.0 / max(0.1, fovy.degrees))
-            zoom = max(0.05, min(100.0, fovZoom * distFactor * modelScale))
+            let fovZoom = Float(35.0 / max(1.0, fovy.degrees))
+            zoom = max(0.5, min(3.5, fovZoom * distFactor * modelScale))
         } else {
             // 3DGS (SHARP / InfiniSplat) レンダラー
             pos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
@@ -1127,6 +1169,60 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         metalKitView.needsDisplay = true
     }
 
+    var currentViewParams: ViewParams {
+        let fovVal = fovy.degrees
+        return ViewParams(
+            fov: fovVal,
+            roll: Double(roll),
+            focus: Double(focus),
+            depth: Double(depth),
+            modelOffset: Double(modelOffsetZ),
+            modelOffsetX: Double(modelOffsetX),
+            modelOffsetY: Double(modelOffsetY),
+            modelScale: Double(modelScale),
+            stereoPopOutRatio: Double(popOutRatio),
+            isCinemaRigMode: isCinemaRigMode,
+            rigInteraxial: Double(rigInteraxial),
+            rigConvergenceDistance: Double(rigConvergenceDistance),
+            rigFocalLength: Double(StereoErgonomics.focalLengthMmFromFovDegrees(fovVal)),
+            lightingEnabled: lightingEnabled,
+            lightAzimuth: lightAzimuth,
+            lightElevation: lightElevation,
+            lightIntensity: lightIntensity,
+            ambientIntensity: ambientIntensity,
+            shadowContrast: shadowContrast,
+            restoreBlackPoint: Double(restoreBlackPoint),
+            brightness: Double(brightness),
+            contrast: Double(contrast)
+        )
+    }
+
+    func applyViewParams(_ params: ViewParams) {
+        roll = Float(params.roll)
+        let radRoll = roll * Float.pi / 180.0
+        customCameraUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
+        fovy = Angle(degrees: params.fov)
+        focus = Float(params.focus)
+        depth = Float(params.depth)
+        popOutRatio = Float(params.stereoPopOutRatio)
+        isCinemaRigMode = params.isCinemaRigMode
+        rigInteraxial = Float(params.rigInteraxial)
+        rigConvergenceDistance = Float(params.rigConvergenceDistance)
+        brightness = Float(params.brightness)
+        contrast = Float(params.contrast)
+        restoreBlackPoint = Float(params.restoreBlackPoint)
+        lightingEnabled = params.lightingEnabled
+        lightAzimuth = params.lightAzimuth
+        lightElevation = params.lightElevation
+        lightIntensity = params.lightIntensity
+        ambientIntensity = params.ambientIntensity
+        shadowContrast = params.shadowContrast
+        modelOffsetX = Float(params.modelOffsetX)
+        modelOffsetY = Float(params.modelOffsetY)
+        modelOffsetZ = Float(params.modelOffset)
+        modelScale = Float(params.modelScale)
+    }
+
     func applyBookmark(_ b: Bookmark) {
         if b.position.count >= 3 {
             customCameraPosition = SIMD3<Float>(Float(b.position[0]), Float(b.position[1]), Float(b.position[2]))
@@ -1134,29 +1230,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         if b.target.count >= 3 {
             customCameraTarget = SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2]))
         }
-        roll = Float(b.roll)
-        let radRoll = roll * Float.pi / 180.0
-        customCameraUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
-        fovy = Angle(degrees: b.fov)
-        focus = Float(b.focus)
-        depth = Float(b.depth)
-        popOutRatio = Float(b.stereoPopOutRatio ?? 0.0)
-        if let isRig = b.isCinemaRigMode {
-            isCinemaRigMode = isRig
-        } else {
-            isCinemaRigMode = false
-        }
-        if let interaxial = b.rigInteraxial { rigInteraxial = Float(interaxial) }
-        if let conv = b.rigConvergenceDistance { rigConvergenceDistance = Float(conv) }
-        brightness = Float(b.brightness ?? 0.0)
-        contrast = Float(b.contrast ?? 0.0)
-        restoreBlackPoint = Float(b.restoreBlackPoint ?? 0.0)
-        if let le = b.lightingEnabled { lightingEnabled = le }
-        if let la = b.lightAzimuth { lightAzimuth = la }
-        if let lelv = b.lightElevation { lightElevation = lelv }
-        if let li = b.lightIntensity { lightIntensity = li }
-        if let ai = b.ambientIntensity { ambientIntensity = ai }
-        if let sc = b.shadowContrast { shadowContrast = sc }
+        applyViewParams(b.viewParams)
         metalKitView.needsDisplay = true
     }
 
@@ -1170,7 +1244,18 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let fovVal: Double = fovy.degrees
         
         var thumbData: Data? = nil
-        let snap = renderSnapshot(targetSize: CGSize(width: 240, height: 180), isSpatial: false, force2D: true)
+        let thumbAspect: CGFloat = {
+            if let dm = depthMeshRenderer, dm.imageAspectRatio > 0.01 {
+                return CGFloat(dm.imageAspectRatio)
+            }
+            if drawableSize.height > 0 {
+                return drawableSize.width / drawableSize.height
+            }
+            return 240.0 / 180.0
+        }()
+        let thumbWidth: CGFloat = 240.0
+        let thumbHeight: CGFloat = max(120.0, min(240.0, thumbWidth / thumbAspect))
+        let snap = renderSnapshot(targetSize: CGSize(width: thumbWidth, height: thumbHeight), isSpatial: false, force2D: true)
         if let outTex = exportOutputTexture, let cg = outTex.makeCGImage() {
             thumbData = cg.jpegData(compressionQuality: 0.8)
         } else if let img = snap.image ?? snap.leftEye,
@@ -1187,26 +1272,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             fov: fovVal,
             roll: Double(roll),
             focus: Double(focus),
-            depth: Double(depth),
-            lightingEnabled: lightingEnabled,
-            lightAzimuth: lightAzimuth,
-            lightElevation: lightElevation,
-            lightIntensity: lightIntensity,
-            ambientIntensity: ambientIntensity,
-            shadowContrast: shadowContrast
+            depth: Double(depth)
         )
-        b.stereoPopOutRatio = Double(popOutRatio)
-        b.isCinemaRigMode = isCinemaRigMode
-        b.rigInteraxial = Double(rigInteraxial)
-        b.rigConvergenceDistance = Double(rigConvergenceDistance)
-        b.rigFocalLength = Double(StereoErgonomics.focalLengthMmFromFovDegrees(fovVal))
-        b.modelOffsetX = Double(modelOffsetX)
-        b.modelOffsetY = Double(modelOffsetY)
-        b.modelOffset = Double(modelOffsetZ)
-        b.modelScale = Double(modelScale)
-        b.brightness = Double(brightness)
-        b.contrast = Double(contrast)
-        b.restoreBlackPoint = Double(restoreBlackPoint)
+        b.viewParams = currentViewParams
         b.fps = 60
         return b
     }

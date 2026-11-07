@@ -1,3 +1,31 @@
+DepthStereo v0.0.3 リリースノート / Release Notes (2026.11.08)
+
+【v0.0.3 新機能・改善点】
+- 統合単眼深度推定エンジンの大幅拡充 (6系統完全対応):
+  Microsoft Research による幾何学・法線重視モデル「MoGe-2 (ViT-B 504px / ViT-L 1104px)」、ByteDance の最新基盤モデル「Depth Anything 3 Mono-Large (504px)」、高精度「Depth Anything V2 Large (518px)」、軽量「Depth Anything V2 Small (518px)」、超高精細「Apple Depth Pro (1536px)」の計6系統を完全統合。
+- Hugging Face からの Core ML モデルオンデマンド自動ダウンロード & キャッシュ管理:
+  選択した深度エンジンのモデルを Hugging Face API 経由でワンクリック自動ダウンロード・展開・キャッシュ管理可能に。
+- ビューポート幾何学的歪みの完全解消 & アスペクト比保持:
+  元画像比率（Original）の自動保持機能、フィット（Fit / 余白あり）およびフィル（Fill / 切り抜き）表示モードを新設。ウィンドウ拡縮や比率変更による画像の幾何学的歪み（Streaking/歪み）を完全解消。
+- 2層 LDI のサブピクセルスムースアルファフェザリング:
+  ディソクルージョン（遮蔽境界）にサブピクセル単位の滑らかなアルファフェザリングを導入し、エッジの硬さや微小なジャギーを根絶。
+- 2.5D DIBR & パーシバル快適帯域キャリブレーション準拠の立体視エルゴノミクス強化:
+  標準瞳孔間距離 64mm（depth 20.0 = 視差角 0.48°）に基づくスライダースケール最適化、安全リミッター、DFW（動的浮動窓）の精密数値入力を実装。
+
+[v0.0.3 New Features & Improvements]
+- Significantly Expanded Monocular Depth Engines (6 Unified Engines):
+  Fully supports Microsoft Research's geometry/normal-focused MoGe-2 (ViT-B 504px & ViT-L 1104px), ByteDance's Depth Anything 3 Mono-Large (504px), Depth Anything V2 Large (518px) & Small (518px), and Apple Depth Pro (1536px).
+- On-Demand Core ML Model Downloader & Cache Manager:
+  Seamlessly downloads, decompresses, and manages Core ML packages directly from Hugging Face on demand.
+- Complete Elimination of Viewport Distortion & Aspect Ratio Modes:
+  Introduced Original Aspect Ratio lock and Fit/Fill display modes, permanently preventing geometric image distortion during window resizing.
+- Sub-Pixel Smooth Alpha Feathering for 2-Layer LDI:
+  Implemented sub-pixel boundary alpha feathering at disocclusion edges for soft, natural transitions.
+- Stereoscopic Ergonomics Safety Limiter & Precision DFW Numeric Inputs:
+  Calibrated stereoscopic disparity based on 2.5D DIBR and Percival's zone of comfort with automated safety limits and precise numeric controls for DFW.
+
+--------------------------------------------------
+
 DepthStereo v0.0.2 リリースノート / Release Notes (2026.11.07)
 
 【v0.0.2 新機能・改善点】

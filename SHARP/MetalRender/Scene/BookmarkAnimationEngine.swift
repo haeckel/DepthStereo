@@ -429,7 +429,8 @@ struct BookmarkAnimationEngine {
                 let rightDir = simd_normalize(simd_cross(upVector, baseDir))
                 let upDir = simd_normalize(simd_cross(baseDir, rightDir))
                 let moveDir = bookmark.moveAxis.lowercased() == "vertical" ? upDir : rightDir
-                let panDist = Float(sin(localT * Double.pi * 2.0 * repeats)) * distance * 0.08 * moveAmount
+                let axisScale: Float = bookmark.moveAxis.lowercased() == "vertical" ? 0.028 : 0.045
+                let panDist = Float(sin(localT * Double.pi * 2.0 * repeats)) * distance * axisScale * moveAmount
                 state.position = basePos
                 let lookTarget = baseTarget + moveDir * panDist
                 let lookDir = simd_normalize(lookTarget - basePos)
@@ -437,14 +438,15 @@ struct BookmarkAnimationEngine {
 
             case "swing":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
-                let R = distance + pDist
-                let bTrans = moveAmount * distance * 0.1
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
+                let R = max(distance * 0.3, distance + pDist)
+                let axisScale: Float = bookmark.moveAxis.lowercased() == "vertical" ? 0.04 : 0.065
+                let bTrans = moveAmount * distance * axisScale
                 let rightDir = simd_normalize(simd_cross(baseDir, upVector))
                 let upDir = simd_normalize(upVector)
                 let moveDir = bookmark.moveAxis.lowercased() == "vertical" ? upDir : rightDir
                 let rotAxis = simd_normalize(simd_cross(baseDir, moveDir))
-                let angle = (Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans) / max(R, distance * 0.2)
+                let angle = (Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans) / R
                 let pPos = baseTarget + (-baseDir) * pDist
                 let rotQuat = simd_quaternion(angle, rotAxis)
                 let relPos = simd_act(rotQuat, basePos - pPos)
@@ -455,39 +457,39 @@ struct BookmarkAnimationEngine {
 
             case "infinity":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
-                let bTrans = moveAmount * distance * 0.08
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
+                let bTrans = moveAmount * distance * 0.055
                 let offX = Float(sin(localT * Double.pi * 2.0 * repeats)) * bTrans
-                let offY = Float(sin(localT * Double.pi * 4.0 * repeats)) * (bTrans * 0.5)
+                let offY = Float(sin(localT * Double.pi * 4.0 * repeats)) * (bTrans * 0.4)
                 let rightDir = simd_normalize(simd_cross(baseDir, upVector))
                 let upDir = simd_normalize(upVector)
                 let linearCamPos = basePos + rightDir * offX + upDir * offY
                 let pPos = baseTarget + (-baseDir) * pDist
                 let rayToCam = simd_normalize(linearCamPos - pPos)
-                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.2)
+                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.3)
                 state.position = newCamPos
                 let nLookDir = simd_normalize(pPos - newCamPos)
                 state.target = newCamPos + nLookDir * distance
 
             case "pulse":
-                let zoom = 1.0 + Float(sin(localT * Double.pi * 2.0 * repeats)) * 0.16 * moveAmount
+                let zoom = 1.0 + Float(sin(localT * Double.pi * 2.0 * repeats)) * 0.08 * moveAmount
                 state.position = baseTarget + baseDir * (distance * zoom)
                 state.target = baseTarget
 
             case "circular_swing":
                 let s = Float(bookmark.swingPivot)
-                let pDist: Float = (s >= 0.0) ? pow(s, 1.5) * distance * 20.0 : max(-1.0, s) * 0.8 * distance
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
                 let radiusScale = Float(sin(localT * Double.pi * repeats))
-                let radius = moveAmount * distance * radiusScale
+                let radius = moveAmount * distance * 0.24 * radiusScale
                 let angle = Float(localT * Double.pi * 2.0 * repeats) * orbitDirection
                 let rightDir = simd_normalize(simd_cross(baseDir, upVector))
                 let upDir = simd_normalize(upVector)
                 let offX = cos(angle) * radius
-                let offY = sin(angle) * radius
+                let offY = sin(angle) * (radius * 0.6)
                 let linearCamPos = basePos + rightDir * offX + upDir * offY
                 let pPos = baseTarget + (-baseDir) * pDist
                 let rayToCam = simd_normalize(linearCamPos - pPos)
-                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.2)
+                let newCamPos = pPos + rayToCam * max(distance + pDist, distance * 0.3)
                 state.position = newCamPos
                 let nLookDir = simd_normalize(pPos - newCamPos)
                 state.target = newCamPos + nLookDir * distance
@@ -502,10 +504,10 @@ struct BookmarkAnimationEngine {
             let spd = bookmark.shakeSpeed > 0 ? Double(bookmark.shakeSpeed) : 5.0
             let shakeT = isSingleBookmark ? progressTime : localT
             let sTime = shakeT * spd
-            let amt = (bookmark.shakeAmount > 0 ? bookmark.shakeAmount : 0.5) * 0.06
+            let amt = (bookmark.shakeAmount > 0 ? bookmark.shakeAmount : 0.3) * 0.03
             let sX = (sin(sTime * 1.1) * 0.5 + sin(sTime * 2.3) * 0.3 + cos(sTime * 3.7) * 0.2) * amt
-            let sY = (cos(sTime * 1.2) * 0.5 + sin(sTime * 2.1) * 0.3 + sin(sTime * 3.4) * 0.2) * amt
-            let sZ = (sin(sTime * 1.3) * 0.5 + cos(sTime * 2.2) * 0.3 + cos(sTime * 3.5) * 0.2) * amt
+            let sY = (cos(sTime * 1.2) * 0.5 + sin(sTime * 2.1) * 0.3 + sin(sTime * 3.4) * 0.2) * amt * 0.65
+            let sZ = (sin(sTime * 1.3) * 0.5 + cos(sTime * 2.2) * 0.3 + cos(sTime * 3.5) * 0.2) * amt * 0.5
             let shakeOffset = SIMD3<Float>(Float(sX), Float(sY), Float(sZ))
             state.position += shakeOffset
             state.target += shakeOffset * 0.4

@@ -26,6 +26,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var visualizationMode: Int = 0
         /// エッジの滑らかさ (0.0 ~ 1.0)
         public var edgeSoftness: Float = 0.35
+        /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
+        public var aspectFillMode: Bool = false
 
         public init(
             gamma: Float = 1.0,
@@ -35,7 +37,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             enableEdgeProtection: Bool = true,
             edgeProtectionMode: Int = 1,
             visualizationMode: Int = 0,
-            edgeSoftness: Float = 0.35
+            edgeSoftness: Float = 0.35,
+            aspectFillMode: Bool = false
         ) {
             self.gamma = gamma
             self.contrast = contrast
@@ -45,6 +48,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.edgeProtectionMode = edgeProtectionMode
             self.visualizationMode = visualizationMode
             self.edgeSoftness = edgeSoftness
+            self.aspectFillMode = aspectFillMode
         }
     }
 
@@ -79,7 +83,11 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var imgAspect: Float = 1.3333
         var enableEdgeProtection: UInt32 = 1
         var layerPass: UInt32 = 0 // 0: 通常/背景パス, 1: 前景Premultiplied Alphaパス
-        var pad2: Float = 0
+        var aspectFillMode: UInt32 = 0 // 0: Fit (余白あり), 1: Fill (切り抜き)
+        var pad2: Float = 0 // ldiSplitThresh
+        var pad3: Float = 0
+        var pad4: Float = 0
+        var pad5: Float = 0
     }
 
     public let device: MTLDevice
@@ -96,6 +104,11 @@ public final class DepthMeshRenderer: @unchecked Sendable {
     public private(set) var backgroundDepthTexture: MTLTexture?
     public private(set) var statistics: DepthSceneStatistics?
     public private(set) var boundingBox: MetalBoundingBox?
+    private var ldiSplitThresh: Float = 0.45
+
+    public var imageAspectRatio: Float {
+        statistics?.imageAspect ?? 1.0
+    }
 
     public var isReadyToRender: Bool {
         colorTexture != nil && depthTexture != nil
@@ -225,16 +238,18 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         let zFar = max(zNear + 0.5, metricRange.far)
         let zSubjectFront = zNear
 
-        // 画面中央領域 (横 25%~75%, 縦 25%~75%) の Disparity をサンプリングして主被写体の代表深度を特定
-        var centralSamples = [Float]()
-        centralSamples.reserveCapacity(max(100, (depthWidth * depthHeight) / 4))
+        // 画面中央領域 (横 25%~75%, 縦 25%~75%) の Disparity を高速ストライドサンプリングして主被写体の代表深度を特定
         let yStart = Int(Float(depthHeight) * 0.25)
-        let yEnd = Int(Float(depthHeight) * 0.75)
+        let yEnd = max(yStart + 1, Int(Float(depthHeight) * 0.75))
         let xStart = Int(Float(depthWidth) * 0.25)
-        let xEnd = Int(Float(depthWidth) * 0.75)
-        for y in yStart..<yEnd {
+        let xEnd = max(xStart + 1, Int(Float(depthWidth) * 0.75))
+        let stepY = max(1, (yEnd - yStart) / 64)
+        let stepX = max(1, (xEnd - xStart) / 64)
+        var centralSamples = [Float]()
+        centralSamples.reserveCapacity(4225)
+        for y in stride(from: yStart, to: yEnd, by: stepY) {
             let rowOffset = y * depthWidth
-            for x in xStart..<xEnd {
+            for x in stride(from: xStart, to: xEnd, by: stepX) {
                 centralSamples.append(disparityValues[rowOffset + x])
             }
         }
@@ -265,7 +280,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             maxPoint: SIMD3<Float>(+halfW, +halfH, zFar)
         )
 
-        // 4. PDF第6章準拠: 2層LDI (前景RGBA + クリーンプレート背景) の自動生成
+        // 4. PDF第6章準拠: 2層LDI (前景RGBA + クリーンプレート背景) の高速生成
         buildTwoLayerLDI(
             colorBytes: rgbaBytes,
             imgW: imgW,
@@ -291,45 +306,76 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         let depthCount = depthWidth * depthHeight
         guard depthCount > 0, imgW > 0, imgH > 0 else { return }
 
-        // 1. 前景・背景セグメンテーション（閾値判定）
-        // 手前=0.0(黒), 奥=1.0(白) 基準。主被写体深度 subjectDisp より手前側を前景とする
+        // 1. 前景・背景セグメンテーション閾値 (手前=0.0(黒), 奥=1.0(白) 基準)
         let splitThresh = min(0.65, max(0.20, subjectDisp + 0.16))
-        var fgMask = [Float](repeating: 0.0, count: depthCount)
-        for i in 0..<depthCount {
-            if disparityValues[i] <= splitThresh {
-                fgMask[i] = 1.0
+        self.ldiSplitThresh = splitThresh
+
+        // 2. Push-Pull インペイント用のコンパクト作業解像度 (最大辺 512px)
+        // 背景ホール充填は低周波処理のため 512px グリッドで計算し、非ホール領域および前景は
+        // Metal シェーダー側でフル解像度 (4K) の colorTexture / depthTexture を直接参照することで
+        // ロード時間を数秒 → 数ミリ秒へ劇的に短縮しつつ 100% のピクセル鮮鋭度を維持する
+        let maxDim = max(imgW, imgH)
+        let scale: Float = maxDim > 512 ? (512.0 / Float(maxDim)) : 1.0
+        let workW = max(32, Int(Float(imgW) * scale))
+        let workH = max(32, Int(Float(imgH) * scale))
+        let workCount = workW * workH
+
+        var workDepths = [Float](repeating: 0, count: workCount)
+        var fgMask = [UInt8](repeating: 0, count: workCount)
+        for wy in 0..<workH {
+            let dy = min(depthHeight - 1, (wy * depthHeight) / workH)
+            let dRow = dy * depthWidth
+            let wRow = wy * workW
+            for wx in 0..<workW {
+                let dx = min(depthWidth - 1, (wx * depthWidth) / workW)
+                let d = disparityValues[dRow + dx]
+                workDepths[wRow + wx] = d
+                if d <= splitThresh {
+                    fgMask[wRow + wx] = 1
+                }
             }
         }
 
-        // 2. 穴マスク（背景インペイント用）: 前景マスクを外側へダイレーション (半径4px)
-        // 被写体境界の黒い服や肌色の混ざりを背景から完全に削ぎ落とす
-        var holeMask = [UInt8](repeating: 0, count: depthCount)
-        let radius = 4
-        for y in 0..<depthHeight {
-            let yMin = max(0, y - radius)
-            let yMax = min(depthHeight - 1, y + radius)
-            for x in 0..<depthWidth {
-                if fgMask[y * depthWidth + x] > 0.5 {
-                    for dy in yMin...yMax {
-                        for dx in max(0, x - radius)...min(depthWidth - 1, x + radius) {
-                            holeMask[dy * depthWidth + dx] = 1
-                        }
+        // 3. 分離型 1D (水平+垂直) ダイレーションによる高速穴マスク生成 (半径 3px)
+        let radius = 3
+        var tempMask = [UInt8](repeating: 0, count: workCount)
+        var holeMask = [UInt8](repeating: 0, count: workCount)
+        for wy in 0..<workH {
+            let wRow = wy * workW
+            for wx in 0..<workW {
+                if fgMask[wRow + wx] != 0 {
+                    let x0 = max(0, wx - radius)
+                    let x1 = min(workW - 1, wx + radius)
+                    for tx in x0...x1 {
+                        tempMask[wRow + tx] = 1
+                    }
+                }
+            }
+        }
+        for wy in 0..<workH {
+            let y0 = max(0, wy - radius)
+            let y1 = min(workH - 1, wy + radius)
+            let wRow = wy * workW
+            for wx in 0..<workW {
+                if tempMask[wRow + wx] != 0 {
+                    for ty in y0...y1 {
+                        holeMask[ty * workW + wx] = 1
                     }
                 }
             }
         }
 
-        // 3. 背景深度マップの Push-Pull インペイント
+        // 4. 背景深度マップの Push-Pull インペイント (workW x workH)
         let bgDepths = Self.inpaintDepthPushPull(
-            depths: disparityValues,
-            width: depthWidth,
-            height: depthHeight,
+            depths: workDepths,
+            width: workW,
+            height: workH,
             holeMask: holeMask
         )
         let bgDDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float,
-            width: depthWidth,
-            height: depthHeight,
+            width: workW,
+            height: workH,
             mipmapped: false
         )
         bgDDesc.usage = [.shaderRead]
@@ -338,127 +384,43 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             bgDepths.withUnsafeBytes { rawPtr in
                 if let base = rawPtr.baseAddress {
                     bgDTex.replace(
-                        region: MTLRegionMake2D(0, 0, depthWidth, depthHeight),
+                        region: MTLRegionMake2D(0, 0, workW, workH),
                         mipmapLevel: 0,
                         withBytes: base,
-                        bytesPerRow: depthWidth * MemoryLayout<Float>.stride
+                        bytesPerRow: workW * MemoryLayout<Float>.stride
                     )
                 }
             }
             self.backgroundDepthTexture = bgDTex
         }
 
-        // 4. 前景深度マップの生成 (滑らかな幾何勾配を維持しエッジでのレイマーチング破綻を防止)
-        let fgDepths = disparityValues
-        let fgDDesc = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .r32Float,
-            width: depthWidth,
-            height: depthHeight,
-            mipmapped: false
-        )
-        fgDDesc.usage = [.shaderRead]
-        fgDDesc.storageMode = .shared
-        if let fgDTex = device.makeTexture(descriptor: fgDDesc) {
-            fgDepths.withUnsafeBytes { rawPtr in
-                if let base = rawPtr.baseAddress {
-                    fgDTex.replace(
-                        region: MTLRegionMake2D(0, 0, depthWidth, depthHeight),
-                        mipmapLevel: 0,
-                        withBytes: base,
-                        bytesPerRow: depthWidth * MemoryLayout<Float>.stride
-                    )
-                }
-            }
-            self.foregroundDepthTexture = fgDTex
-        }
+        // 5. 前景テクスチャ・前景深度テクスチャはフル解像度の元テクスチャを直接共有（メモリ消費ゼロ・即時）
+        self.foregroundTexture = self.colorTexture
+        self.foregroundDepthTexture = self.depthTexture
 
-        // 5. 元画像解像度での穴マスク (imgHoleMask) とアルファマップ (imgAlpha) の生成
-        var imgHoleMask = [UInt8](repeating: 0, count: imgW * imgH)
-        var imgAlpha = [Float](repeating: 0.0, count: imgW * imgH)
-
-        for iy in 0..<imgH {
-            let sy = Float(iy) * Float(depthHeight) / Float(imgH)
-            let y0 = min(depthHeight - 1, max(0, Int(sy)))
-            let y1 = min(depthHeight - 1, y0 + 1)
-            let fy = sy - Float(y0)
-
-            for ix in 0..<imgW {
-                let sx = Float(ix) * Float(depthWidth) / Float(imgW)
-                let x0 = min(depthWidth - 1, max(0, Int(sx)))
-                let x1 = min(depthWidth - 1, x0 + 1)
-                let fx = sx - Float(x0)
-
-                let h00 = Float(holeMask[y0 * depthWidth + x0])
-                let h10 = Float(holeMask[y0 * depthWidth + x1])
-                let h01 = Float(holeMask[y1 * depthWidth + x0])
-                let h11 = Float(holeMask[y1 * depthWidth + x1])
-                let hInterp = (1 - fy) * ((1 - fx) * h00 + fx * h10) + fy * ((1 - fx) * h01 + fx * h11)
-                if hInterp > 0.3 {
-                    imgHoleMask[iy * imgW + ix] = 1
-                }
-
-                let m00 = fgMask[y0 * depthWidth + x0]
-                let m10 = fgMask[y0 * depthWidth + x1]
-                let m01 = fgMask[y1 * depthWidth + x0]
-                let m11 = fgMask[y1 * depthWidth + x1]
-                let mInterp = (1 - fy) * ((1 - fx) * m00 + fx * m10) + fy * ((1 - fx) * m01 + fx * m11)
-                imgAlpha[iy * imgW + ix] = mInterp
-            }
-        }
-
-        // 6. 前景RGBAテクスチャ (Premultiplied Alpha) の生成
-        var fgBytes = [UInt8](repeating: 0, count: imgW * imgH * 4)
-        for i in 0..<(imgW * imgH) {
-            let a = imgAlpha[i]
-            if a > 0.01 {
-                let r = Float(colorBytes[i * 4 + 0]) * a
-                let g = Float(colorBytes[i * 4 + 1]) * a
-                let b = Float(colorBytes[i * 4 + 2]) * a
-                fgBytes[i * 4 + 0] = UInt8(clamping: Int(r.rounded()))
-                fgBytes[i * 4 + 1] = UInt8(clamping: Int(g.rounded()))
-                fgBytes[i * 4 + 2] = UInt8(clamping: Int(b.rounded()))
-                fgBytes[i * 4 + 3] = UInt8(clamping: Int((a * 255.0).rounded()))
-            }
-        }
-        let fgDesc = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm,
-            width: imgW,
-            height: imgH,
-            mipmapped: false
-        )
-        fgDesc.usage = [.shaderRead]
-        fgDesc.storageMode = .shared
-        if let fgTex = device.makeTexture(descriptor: fgDesc) {
-            fgTex.replace(
-                region: MTLRegionMake2D(0, 0, imgW, imgH),
-                mipmapLevel: 0,
-                withBytes: fgBytes,
-                bytesPerRow: imgW * 4
-            )
-            self.foregroundTexture = fgTex
-        }
-
-        // 7. 完全背景クリーンプレート (Push-Pull Inpainting) の生成
-        let bgBytes = Self.inpaintColorPushPull(
+        // 6. 背景クリーンプレート (workW x workH, Alphaチャンネルに holeMask を格納) の生成
+        let bgBytes = Self.inpaintColorPushPullWorkGrid(
             rgbaBytes: colorBytes,
-            width: imgW,
-            height: imgH,
-            holeMask: imgHoleMask
+            imgW: imgW,
+            imgH: imgH,
+            workW: workW,
+            workH: workH,
+            holeMask: holeMask
         )
         let bgDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba8Unorm,
-            width: imgW,
-            height: imgH,
+            width: workW,
+            height: workH,
             mipmapped: false
         )
         bgDesc.usage = [.shaderRead]
         bgDesc.storageMode = .shared
         if let bgTex = device.makeTexture(descriptor: bgDesc) {
             bgTex.replace(
-                region: MTLRegionMake2D(0, 0, imgW, imgH),
+                region: MTLRegionMake2D(0, 0, workW, workH),
                 mipmapLevel: 0,
                 withBytes: bgBytes,
-                bytesPerRow: imgW * 4
+                bytesPerRow: workW * 4
             )
             self.backgroundTexture = bgTex
         }
@@ -593,33 +555,33 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var w: Float = 0
     }
 
-    private static func inpaintColorPushPull(
+    private static func inpaintColorPushPullWorkGrid(
         rgbaBytes: [UInt8],
-        width: Int,
-        height: Int,
+        imgW: Int,
+        imgH: Int,
+        workW: Int,
+        workH: Int,
         holeMask: [UInt8]
     ) -> [UInt8] {
-        let maxDim = max(width, height)
-        let scale: Float = maxDim > 768 ? (768.0 / Float(maxDim)) : 1.0
-        let workW = max(32, Int(Float(width) * scale))
-        let workH = max(32, Int(Float(height) * scale))
-
         var basePixels = [ColorPixel](repeating: ColorPixel(), count: workW * workH)
         var sumR: Float = 0, sumG: Float = 0, sumB: Float = 0, sumW: Float = 0
 
         for wy in 0..<workH {
-            let sy = min(height - 1, Int(Float(wy) / scale))
+            let sy = min(imgH - 1, (wy * imgH) / workH)
+            let wRow = wy * workW
+            let sRow = sy * imgW
             for wx in 0..<workW {
-                let sx = min(width - 1, Int(Float(wx) / scale))
-                let sIdx = sy * width + sx
-                let isHole = (holeMask[sIdx] != 0)
+                let sx = min(imgW - 1, (wx * imgW) / workW)
+                let wIdx = wRow + wx
+                let sIdx = sRow + sx
+                let isHole = (holeMask[wIdx] != 0)
                 let wVal: Float = isHole ? 0.0 : 1.0
 
                 let r = Float(rgbaBytes[sIdx * 4 + 0]) / 255.0
                 let g = Float(rgbaBytes[sIdx * 4 + 1]) / 255.0
                 let b = Float(rgbaBytes[sIdx * 4 + 2]) / 255.0
 
-                basePixels[wy * workW + wx] = ColorPixel(r: r, g: g, b: b, w: wVal)
+                basePixels[wIdx] = ColorPixel(r: r, g: g, b: b, w: wVal)
                 if !isHole {
                     sumR += r
                     sumG += g
@@ -727,37 +689,14 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             filledH = targetH
         }
 
-        // 元解像度の穴領域にバイリニア補間で充填 (Nearestモザイクを完全根絶)
-        var outBytes = rgbaBytes
-        for iy in 0..<height {
-            let fy = Float(iy) * scale
-            let y0 = min(workH - 1, max(0, Int(fy)))
-            let y1 = min(workH - 1, y0 + 1)
-            let dy = fy - Float(y0)
-
-            for ix in 0..<width {
-                let idx = iy * width + ix
-                if holeMask[idx] != 0 {
-                    let fx = Float(ix) * scale
-                    let x0 = min(workW - 1, max(0, Int(fx)))
-                    let x1 = min(workW - 1, x0 + 1)
-                    let dx = fx - Float(x0)
-
-                    let c00 = filled[y0 * workW + x0]
-                    let c10 = filled[y0 * workW + x1]
-                    let c01 = filled[y1 * workW + x0]
-                    let c11 = filled[y1 * workW + x1]
-
-                    let r = (1 - dy) * ((1 - dx) * c00.r + dx * c10.r) + dy * ((1 - dx) * c01.r + dx * c11.r)
-                    let g = (1 - dy) * ((1 - dx) * c00.g + dx * c10.g) + dy * ((1 - dx) * c01.g + dx * c11.g)
-                    let b = (1 - dy) * ((1 - dx) * c00.b + dx * c10.b) + dy * ((1 - dx) * c01.b + dx * c11.b)
-
-                    outBytes[idx * 4 + 0] = UInt8(clamping: Int((r * 255.0).rounded()))
-                    outBytes[idx * 4 + 1] = UInt8(clamping: Int((g * 255.0).rounded()))
-                    outBytes[idx * 4 + 2] = UInt8(clamping: Int((b * 255.0).rounded()))
-                    outBytes[idx * 4 + 3] = 255
-                }
-            }
+        // 作業解像度 (workW x workH) のまま出力し、Alpha に holeMask (0 or 255) を格納
+        var outBytes = [UInt8](repeating: 0, count: workW * workH * 4)
+        for i in 0..<(workW * workH) {
+            let c = filled[i]
+            outBytes[i * 4 + 0] = UInt8(clamping: Int((c.r * 255.0).rounded()))
+            outBytes[i * 4 + 1] = UInt8(clamping: Int((c.g * 255.0).rounded()))
+            outBytes[i * 4 + 2] = UInt8(clamping: Int((c.b * 255.0).rounded()))
+            outBytes[i * 4 + 3] = (holeMask[i] != 0) ? 255 : 0
         }
         return outBytes
     }
@@ -872,7 +811,11 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 imgAspect: imgAspect,
                 enableEdgeProtection: depthParams.enableEdgeProtection ? 1 : 0,
                 layerPass: 0,
-                pad2: 0
+                aspectFillMode: depthParams.aspectFillMode ? 1 : 0,
+                pad2: ldiSplitThresh,
+                pad3: 0,
+                pad4: 0,
+                pad5: 0
             )
 
             if useTwoLayerLDI,
@@ -881,19 +824,21 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                let fgTex = foregroundTexture,
                let fgDepth = foregroundDepthTexture,
                let alphaPipeline = alphaBlendPipelineState {
-                // --- PDF第6章準拠: 真の2層LDIパイプライン ---
-                // パス 1: クリーンプレート背景描画 (奥の視差でワーピング。人物テクスチャは存在しないためスダレはゼロ)
+                // --- PDF第6章準拠: 真の2層LDIパイプライン (4Kフル解像度 × GPUハイブリッド合成) ---
+                // パス 1: クリーンプレート背景描画 (奥の視差でワーピング。holeMask外は4K原画、hole内はインペイント背景を合成)
                 encoder.setRenderPipelineState(opaquePipelineState)
-                encoder.setFragmentTexture(bgTex, index: 0)
+                encoder.setFragmentTexture(colorTexture, index: 0)
                 encoder.setFragmentTexture(bgDepth, index: 1)
-                baseUniforms.layerPass = 0
+                encoder.setFragmentTexture(bgTex, index: 2)
+                baseUniforms.layerPass = 2
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
 
-                // パス 2: 前景RGBAレイヤー描画 (手前の視差でワーピング + Premultiplied Alpha合成)
+                // パス 2: 前景RGBAレイヤー描画 (手前の視差でワーピング + GPU動的前景マスク + Premultiplied Alpha合成)
                 encoder.setRenderPipelineState(alphaPipeline)
                 encoder.setFragmentTexture(fgTex, index: 0)
                 encoder.setFragmentTexture(fgDepth, index: 1)
+                encoder.setFragmentTexture(bgTex, index: 2)
                 baseUniforms.layerPass = 1
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
@@ -902,6 +847,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 encoder.setRenderPipelineState(opaquePipelineState)
                 encoder.setFragmentTexture(colorTexture, index: 0)
                 encoder.setFragmentTexture(depthTexture, index: 1)
+                encoder.setFragmentTexture(colorTexture, index: 2)
                 baseUniforms.layerPass = 0
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
@@ -938,7 +884,11 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float imgAspect;
         uint enableEdgeProtection;
         uint layerPass;
+        uint aspectFillMode;
         float pad2;
+        float pad3;
+        float pad4;
+        float pad5;
     };
 
     struct VertexOut {
@@ -965,9 +915,30 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         ), 0.0f, 1.0f);
     }
 
+    // 深度値のトーンカーブ補正（ガンマ ＆ 滑らかS字コントラスト：端点を保持し白飛び・黒潰れを防止）
+    static inline float applyDepthToneCurve(float d, float gamma, float contrast) {
+        float val = clamp(d, 0.0f, 1.0f);
+        if (abs(gamma - 1.0f) > 0.001f) {
+            val = pow(max(0.0001f, val), clamp(gamma, 0.25f, 2.50f));
+        }
+        if (abs(contrast) > 0.001f) {
+            if (contrast > 0.0f) {
+                float s1 = val * val * (3.0f - 2.0f * val);
+                float s2 = s1 * s1 * (3.0f - 2.0f * s1);
+                float target = mix(s1, s2, 0.5f);
+                val = mix(val, target, clamp(contrast, 0.0f, 0.85f));
+            } else {
+                float flat = 0.5f + (val - 0.5f) * 0.45f;
+                val = mix(val, flat, clamp(-contrast, 0.0f, 0.85f));
+            }
+        }
+        return clamp(val, 0.0f, 1.0f);
+    }
+
     // 深度値の正規化 (0.0=最前面/手前, 1.0=最奥/無限遠)
-    static inline float getNormDepth(float rawD, float vers) {
-        return (1.0f - vers) * rawD + vers * (1.0f - rawD);
+    static inline float getNormDepth(float rawD, float vers, float gamma = 1.0f, float contrast = 0.0f) {
+        float invD = (1.0f - vers) * rawD + vers * (1.0f - rawD);
+        return applyDepthToneCurve(invD, gamma, contrast);
     }
 
     // 前バージョン（クラシック）: 単純20ステップ・レイマーチング (保護なし)
@@ -976,6 +947,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float coff,
         float fcus,
         float vers,
+        float gamma,
+        float contrast,
         texture2d<float, access::sample> depthTex,
         sampler s
     ) {
@@ -989,7 +962,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float xin = uv.x - d3;
         for (float i = 0.0f; i < 20.0f; i += 1.0f) {
             float rawD = depthTex.sample(s, float2(clamp(xin, 0.0f, 1.0f), uv.y)).r;
-            d1 = ((1.0f - vers) * rawD + vers * (1.0f - rawD)) * 0.001f * coff;
+            d1 = getNormDepth(rawD, vers, gamma, contrast) * 0.001f * coff;
             xtmp = max(0.0f, sn * (uv.x - (xin - d1 + d3)));
             xin = xin + sign(xtmp) * (0.001f * coff) / 20.0f;
         }
@@ -1006,6 +979,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float fcus,
         float vers,
         float zoom,
+        float gamma,
+        float contrast,
         texture2d<float, access::sample> depthTex,
         sampler s
     ) {
@@ -1027,7 +1002,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             if (i >= numSteps) break;
             // 滑らかなバイリニアサンプリングでモアレ・等高線段差を根絶
             float rawD = depthTex.sample(s, float2(clamp(xin, 0.0f, 1.0f), uv.y)).r;
-            d1 = getNormDepth(rawD, vers) * 0.001f * coff;
+            d1 = getNormDepth(rawD, vers, gamma, contrast) * 0.001f * coff;
             xtmp = max(0.0f, sn * (uv.x - (xin - d1 + d3)));
             xin = xin + sign(xtmp) * step;
         }
@@ -1065,72 +1040,98 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         VertexOut in [[stage_in]],
         texture2d<float, access::sample> colorTex [[texture(0)]],
         texture2d<float, access::sample> depthTex [[texture(1)]],
+        texture2d<float, access::sample> bgCleanTex [[texture(2)]],
         constant DepthShaderUniforms &u [[buffer(0)]]
     ) {
         constexpr sampler colorSampler(coord::normalized, address::clamp_to_edge, filter::linear);
 
         float2 uv = in.uv;
 
-        // 1. ズーム・パン・ロール幾何変換を中心 (0.5, 0.5) 基準で適用
-        float2 uvTrans = uv - float2(0.5f, 0.5f);
+        // 1. 画面（ビューポート）中心を原点とする等方的な物理画面座標系 (Isotropic metric space)
+        // 縦方向の長さを 1.0 としたとき、横方向の物理長は u.vpAspect となる。
+        // この空間では dx と dy の物理距離比が 1:1 であり、直交回転で歪み（シアー）が絶対に生じない。
+        float2 p = float2(
+            (uv.x - 0.5f) * u.vpAspect,
+            uv.y - 0.5f
+        );
 
-        // ロール回転
+        // 2. カメラロール角 (u.camRoll) による等方空間での剛体回転 (Rigid Rotation)
+        // 直交回転行列を等方空間に直接適用することで、長方形のアスペクト比と直角を100%完全に維持
         if (abs(u.camRoll) > 0.0001f) {
             float c = cos(u.camRoll);
             float s = sin(u.camRoll);
-            uvTrans = float2(
-                uvTrans.x * c - uvTrans.y * s,
-                uvTrans.x * s + uvTrans.y * c
+            p = float2(
+                p.x * c - p.y * s,
+                p.x * s + p.y * c
             );
         }
 
-        // ズーム倍率適用
-        float zoom = max(0.05f, u.camZoom);
-        uvTrans = uvTrans / zoom;
-
-        // パン移動オフセット適用
-        uvTrans.x -= u.camPanX;
-        uvTrans.y += u.camPanY;
-
-        // 2. ビューポート内での元画像アスペクト比完全フィッティング (Aspect Fit: 元画像プロポーション100%保持)
-        // 元画像全体が視野内に等倍で収まり、上下または左右に均等な余白（黒帯）を配置
-        if (u.vpAspect > u.imgAspect) {
-            // ビューポートの方が横長: 上下ピッタリ、左右に均等余白 (ピラーボックス)
-            uvTrans.x *= (u.vpAspect / u.imgAspect);
+        // 3. 元画像アスペクト比フィッティング係数 (fitScale) の算出
+        // 等方空間の画面座標から元画像の物理座標へのスケーリング
+        float fitScale = 1.0f;
+        if (u.aspectFillMode != 0) {
+            // Aspect Fill (Crop): 枠いっぱいに切り抜いて拡大表示
+            if (u.vpAspect > u.imgAspect) {
+                fitScale = u.imgAspect / u.vpAspect;
+            } else {
+                fitScale = 1.0f;
+            }
         } else {
-            // ビューポートの方が縦長: 左右ピッタリ、上下に均等余白 (レターボックス)
-            uvTrans.y *= (u.imgAspect / u.vpAspect);
+            // Aspect Fit: 元画像全体が視野内に等倍で収まり、均等な余白（黒帯）を配置
+            if (u.vpAspect > u.imgAspect) {
+                fitScale = 1.0f;
+            } else {
+                fitScale = u.imgAspect / u.vpAspect;
+            }
         }
 
-        float2 transformedUV = uvTrans + float2(0.5f, 0.5f);
+        // 4. 元画像の等方物理座標系へのマッピング
+        // 元画像は幅 u.imgAspect、高さ 1.0 の等方矩形
+        float2 pImg = p * fitScale;
+
+        // 5. 元画像空間上でのズーム倍率適用
+        float zoom = max(0.05f, u.camZoom);
+        pImg = pImg / zoom;
+
+        // 6. テクスチャUV空間への変換およびパン移動オフセット適用
+        // テクスチャUVは X方向が幅 u.imgAspect で正規化 (0..1)、Y方向が高さ 1.0 で正規化 (0..1)
+        float2 uvOffset = float2(
+            pImg.x / u.imgAspect - u.camPanX,
+            pImg.y + u.camPanY
+        );
+
+        float2 transformedUV = uvOffset + float2(0.5f, 0.5f);
 
         // 画像枠外（レターボックス／ピラーボックス余白）は完全な黒背景
         if (transformedUV.x < 0.0f || transformedUV.x > 1.0f || transformedUV.y < 0.0f || transformedUV.y > 1.0f) {
             return float4(0.0f, 0.0f, 0.0f, 1.0f);
         }
 
+        float vers = float(u.invertDepth);
+
         // 3. ポートレート写真 (HEIC hdis) 出力用グレースケール視差パス
         // Apple ポートレート規格 (手前=1.0/白, 奥=0.0/黒) に変換して出力
         if (u.portraitDepthMode != 0) {
             float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float rawDisp = 1.0f - rawDepth;
+            float normD = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
+            float rawDisp = 1.0f - normD;
             return float4(rawDisp, rawDisp, rawDisp, 1.0f);
         }
 
         // 4. デプスマップ可視化モード (1: Turbo カラーマップ, 2: グレースケール深度)
         if (u.visualizationMode == 1) {
             float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float disp = (u.invertDepth != 0) ? rawDepth : (1.0f - rawDepth);
+            float normD = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
+            float disp = 1.0f - normD;
             float3 turbo = turboColormap(disp);
             return float4(turbo, 1.0f);
         } else if (u.visualizationMode == 2) {
             float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float d = (u.invertDepth != 0) ? (1.0f - rawDepth) : rawDepth;
+            float d = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
             return float4(d, d, d, 1.0f);
         }
 
         // 5. DIBR レイトレーシング + カメラ水平/垂直モーション合成:
-        float vers = float(u.invertDepth);
         float totalCoff = u.coff + u.camMotionX;
         float2 sampleUV;
 
@@ -1142,6 +1143,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 u.fcus,
                 vers,
                 u.camZoom,
+                u.gamma,
+                u.contrast,
                 depthTex,
                 colorSampler
             );
@@ -1152,6 +1155,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 totalCoff,
                 u.fcus,
                 vers,
+                u.gamma,
+                u.contrast,
                 depthTex,
                 colorSampler
             );
@@ -1160,7 +1165,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         // 垂直スイング・チルト（Y軸視差）
         if (abs(u.camMotionY) > 0.0001f) {
             float rawD = depthTex.sample(colorSampler, clamp(sampleUV, 0.0f, 1.0f)).r;
-            float normD = getNormDepth(rawD, vers);
+            float normD = getNormDepth(rawD, vers, u.gamma, u.contrast);
             float yDisparity = (normD - u.fcus) * 0.001f * u.camMotionY;
             sampleUV.y -= yDisparity;
         }
@@ -1174,10 +1179,26 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         // バックワード探索で得られた座標 sampleUV が本来投影されるべき画面位置 expectedScreenX を逆算
         // 画面位置 transformedUV.x と乖離している領域は、被写体が視差シフトして背後に開いた「真のディソクルージョンホール（穴）」
         float sampledRawD = depthTex.sample(colorSampler, sampleUV).r;
-        float sampledNormD = getNormDepth(sampledRawD, vers);
+        float sampledNormD = getNormDepth(sampledRawD, vers, u.gamma, u.contrast);
         float expectedScreenX = sampleUV.x - (sampledNormD - u.fcus) * 0.001f * totalCoff;
         float occError = abs(expectedScreenX - transformedUV.x);
         bool isDisocclusion = (occError > 0.0035f);
+
+        // 2層LDIのクリーンプレート背景パス (layerPass == 2)
+        // holeMask(bgCleanTex.a)の外側は4KオリジナルcolorTexそのまま、穴の内側のみPush-Pullインペイント背景を滑らかブレンド
+        if (u.layerPass == 2) {
+            float edgeMargin = 0.004f;
+            float leftDist = sampleUV.x;
+            float rightDist = 1.0f - sampleUV.x;
+            float edgeAlpha = (u.enableEdgeProtection != 0)
+                ? clamp(min(leftDist, rightDist) / edgeMargin, 0.0f, 1.0f)
+                : 1.0f;
+
+            float4 origCol = colorTex.sample(colorSampler, sampleUV);
+            float4 cleanCol = bgCleanTex.sample(colorSampler, sampleUV);
+            float3 bgRGB = mix(origCol.rgb, cleanCol.rgb, cleanCol.a);
+            return float4(bgRGB * edgeAlpha, 1.0f);
+        }
 
         // 2層LDIの前景オーバーレイパス (layerPass == 1)
         // 候補1: ディソクルージョン境界の「局所サブピクセル・フェザーリング」(1〜2px限定)
@@ -1190,10 +1211,14 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 discard_fragment();
             }
 
-            float4 fgCol = colorTex.sample(colorSampler, sampleUV);
-            if (fgCol.a < 0.005f) {
+            // 深度マップから直接前景アルファマスクを計算 (u.pad2 == ldiSplitThresh)
+            float fgAlpha = 1.0f - smoothstep(u.pad2 - 0.015f, u.pad2 + 0.015f, sampledRawD);
+            if (fgAlpha < 0.005f) {
                 discard_fragment();
             }
+
+            float4 rawCol = colorTex.sample(colorSampler, sampleUV);
+            float4 fgCol = float4(rawCol.rgb * fgAlpha, fgAlpha);
 
             // 境界遷移帯 (0.0022 〜 0.0042) における極めて局所的な滑らかサブピクセル・フェザーリング
             // 切り絵のような硬い輪郭を無くし、背景クリーンプレートと空気感を持ってアンチエイリアス融合

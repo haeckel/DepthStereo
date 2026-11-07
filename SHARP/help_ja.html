@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo ヘルプ - 公式マニュアル (v0.0.2)</title>
+    <title>DepthStereo ヘルプ - 公式マニュアル (v0.0.3)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
@@ -435,7 +435,7 @@ code {
             </div>
         </div>
         <div>
-            <span class="version-pill">Version 0.0.2 (Official Release)</span>
+            <span class="version-pill">Version 0.0.3 (Official Release)</span>
         </div>
         <p class="header-subtitle">
             1枚の2D写真から、先端AI深度モデルが高精度な奥行きを瞬時に解析。<br>
@@ -522,17 +522,27 @@ code {
                     <li><code>.dstereo</code>（DepthStereo プロジェクトファイル）</li>
                 </ul>
 
-                <h3>3.2 深度モデルエンジンの特徴と選び方</h3>
+                <h3>3.2 深度モデルエンジンの特徴と選び方 (6系統の統合エンジン)</h3>
                 <div class="grid-cards">
                     <div class="feature-card">
-                        <h4>🍏 Apple Depth Pro (高精細 / 1536px)</h4>
-                        <p><strong>【静止画・作品制作・高解像度鑑賞に最適】</strong><br>
-                        Apple ML Research が開発した、境界のシャープさと絶対スケール推定に極めて優れた最新モデル。最大 1536×1536 の超高密度メッシュを生成し、人物の指先や毛髪、細かい木々の枝まで驚異的な解像度で奥行きを復元します。</p>
+                        <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
+                        <p><strong>【建築・室内・物撮り・シャープな幾何学復元に最適】</strong><br>
+                        Microsoft Research による幾何学・法線重視モデル（MITライセンス）。面とエッジの境界を極めて正確に捉え、歪みのない端正な3D空間を構築します。ViT-L は最大1104pxの超高精細法線と深度を両立します。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Depth Anything V2 (高速標準 / 518px)</h4>
-                        <p><strong>【スイング動画・プレビュー・連続作業に最適】</strong><br>
-                        Core ML 最適化により数秒で瞬時に深度を予測。軽量ながら被写体と背景の分離が非常に堅牢で、大量の写真を素早く立体化したい場合に最適です。</p>
+                        <h4>⚡️ Depth Anything 3 & V2 (Large / Small)</h4>
+                        <p><strong>【ポートレート・スナップ・汎用単眼深度に最適】</strong><br>
+                        最新の ByteDance DA3Mono-Large (504px) や DAv2 (Large/Small) を網羅。複雑なテクスチャや背景分離に極めて強く、Hugging Face からワンクリックで Core ML モデルを自動導入可能です。</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🍏 Apple Depth Pro (超高精細 / 1536px)</h4>
+                        <p><strong>【静止画・作品制作・絶対スケール超高解像度鑑賞に最適】</strong><br>
+                        Apple ML Research による最大 1536×1536 の超高密度メッシュ生成モデル。人物の髪の毛や指先、樹木の微細な枝先まで圧倒的な情報量で立体化します。</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🖼️ 画面アスペクト比保持 & 2層 LDI レンダリング</h4>
+                        <p><strong>【幾何学歪みゼロ & 自然な境界合成】</strong><br>
+                        元画像比率（Original）の自動保持、Fit / Fill 切り替えに対応。さらに 2層 LDI（Layered Depth Image）のサブピクセルスムースフェザリングにより、遮蔽境界のストリーキングを完全に排除します。</p>
                     </div>
                 </div>
 
@@ -698,7 +708,9 @@ code {
                 <p>DepthStereo では、以下の優れたオープンソース技術および研究成果を活用しています：</p>
                 <ul class="feature-list">
                     <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - 高解像度深度推定基盤モデル</li>
-                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0) - 高速・高精度単眼深度推定モデル</li>
+                    <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - 幾何学・法線重視の超高精度単眼形状復元モデル (Ruicheng/moge-2)</li>
+                    <li><strong>Depth Anything 3:</strong> ByteDance Seed (Apache License 2.0) - 最新世代単眼深度基盤モデル (DA3Mono-Large)</li>
+                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0 / CC-BY-NC-4.0) - 高速・高精度単眼深度推定モデル</li>
                     <li><strong>LaMa (Large Mask Inpainting):</strong> Samsung AI Center (Apache License 2.0) - 高精細画像修復・周辺外挿モデル</li>
                     <li><strong>DDColor:</strong> DAMO Academy, Alibaba Group (Apache License 2.0) - 深層学習二重デコーダ画像カラー化モデル</li>
                     <li><strong>MetalKit & Apple Metal Framework:</strong> Apple Inc. - ハードウェアアクセラレーテッド 3D グラフィックスAPI</li>

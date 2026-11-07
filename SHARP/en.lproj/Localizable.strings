@@ -19,13 +19,17 @@
 "aspect_ratio" = "Aspect Ratio";
 "viewer_general" = "General";
 "stereo_mode" = "Display Mode";
-"aspect_native" = "Native";
+"aspect_native" = "Window";
+"aspect_original" = "Original";
 "aspect_16_9" = "16:9";
 "aspect_4_3" = "4:3";
 "aspect_1_1" = "1:1";
 "aspect_5_6" = "5:6";
 "aspect_9_16" = "9:16";
 "aspect_custom" = "Custom";
+"aspect_fill_mode" = "Fit Mode";
+"aspect_mode_fit" = "Fit (Letterbox)";
+"aspect_mode_fill" = "Fill (Crop)";
 "stereo_2d" = "2D";
 "stereo_sbs" = "SBS";
 "stereo_lrrl" = "LR/RL";
@@ -291,6 +295,7 @@
 "video_swing_pivot_back_preset" = "Back";
 "video_swing_pivot_eyedropper_help" = "Depth Eyedropper: Click on any subject in the preview to set pivot (or Option+Click)";
 "video_swing_pivot_eyedropper_active" = "Eyedropper Active: Click any point in the preview to set swing pivot";
+"video_swing_pivot_track_help" = "Drag to adjust swing rotation pivot depth (-1.0 Front to +1.0 Back)";
 "video_axis_horizontal" = "Horizontal";
 "video_axis_vertical" = "Vertical";
 "video_repeats" = "Repeats";

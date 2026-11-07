@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.0.2",
-  "release_date": "2026/11/07",
+  "latest_version": "0.0.3",
+  "release_date": "2026/11/08",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.0.2 アップデート】\n・真の2層LDI（Layered Depth Image）エッジ保護パイプラインを実装。前景RGBAとクリーンプレート完全背景の自動分離・合成に対応。\n・MSLシェーダーにおける「再投影一貫性チェック」により、オクルージョン境界のテクスチャ引き伸ばし（Streaking）を根本根絶。\n・マルチスケール Push-Pull Inpainting の高品質バイリニア補間により、拡大表示時の背景ブロックモザイクを解消。\n・ズーム拡大時の深度レイマーチングを最適化し、等高線段差・モアレのない滑らかな立体視レンダリングを実現。",
-    "en": "[DepthStereo 0.0.2 Update]\n- Implemented true 2-layer LDI (Layered Depth Image) edge protection pipeline with automatic foreground RGBA and clean-plate background separation.\n- Reprojection consistency check in MSL shader completely eliminates occlusion edge streaking.\n- High-quality bilinear interpolation in multi-scale Push-Pull Inpainting eliminates background block artifacts under extreme zoom.\n- Optimized depth ray-marching to eliminate contour banding and moire patterns during high zoom magnification."
+    "ja": "【DepthStereo 0.0.3 アップデート】\n・統合単眼深度推定エンジンの大幅拡充：MoGe-2（ViT-B / ViT-L 1104px）、Depth Anything 3 Mono-Large、Depth Anything V2 Large/Small、Apple Depth Pro（1536px）の6系統を完全サポート。\n・Hugging Face からの Core ML モデルオンデマンド自動ダウンロードおよびモデルキャッシュ管理機能を追加。\n・元画像アスペクト比（Original）の自動保持とフィット/フィル表示モードを追加し、ウィンドウ拡縮や比率変更時の画像歪みを完全解消。\n・2層 LDI（Layered Depth Image）のディソクルージョン境界におけるサブピクセルスムースアルファフェザリングを実装。\n・2.5D DIBR & パーシバル快適帯域キャリブレーション準拠のステレオベース安全リミッターおよび DFW（動的浮動窓）精密数値入力を導入。",
+    "en": "[DepthStereo 0.0.3 Update]\n- Significantly expanded unified monocular depth engines: full support for MoGe-2 (ViT-B / ViT-L 1104px), Depth Anything 3 Mono-Large, Depth Anything V2 Large/Small, and Apple Depth Pro (1536px).\n- Added on-demand automatic Core ML model downloader and model cache manager via Hugging Face.\n- Added original aspect ratio preservation and Fit/Fill display modes, completely eliminating viewport distortion during resizing.\n- Implemented sub-pixel smooth alpha feathering at disocclusion boundaries for 2-layer LDI.\n- Introduced stereoscopic ergonomics safety limiter and precise numeric input for DFW based on 2.5D DIBR & Percival's zone of comfort."
   },
   "minimum_supported_version": "0.0.1"
 }

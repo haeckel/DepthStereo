@@ -1,8 +1,8 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.0.2-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.0.3-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
-[![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20Apple%20Depth%20Pro%20%7C%20Metal-blue.svg)](https://depthstereo.p-media.jp/)
+[![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
 
 **DepthStereo** is a professional macOS application for transforming standard 2D photographs into pristine, high-fidelity stereoscopic 3D and Apple Vision Pro Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.
 
@@ -12,17 +12,18 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 
 ## 🚀 Key Features
 
-### 🧠 Dual AI Depth Estimation Engine
-- **Apple Depth Pro**: Resolves fine details, hair strands, and metric depth up to 1536×1536 resolution with zero-shot generalization.
-- **Depth Anything V2**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
-- **Strict On-Demand Download & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are only downloaded upon explicit request. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
+### 🧠 6 Unified AI Depth Estimation Engines
+- **MoGe-2 (ViT-B 504px & ViT-L 1104px)**: Microsoft Research's geometry- and surface-normal-focused engine (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective distortion.
+- **Depth Anything 3 Mono-Large**: ByteDance's cutting-edge foundation model for rich semantic depth representation.
+- **Depth Anything V2 (Large & Small)**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
+- **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
+- **Automated Core ML Downloader & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are downloaded on-demand from Hugging Face. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
 
 ### ⚡️ Apple Silicon Native Metal Engine
-- **True 2-Layer LDI (Layered Depth Image) Pipeline**: Automatically separates foreground RGBA with alpha matting and reconstructs pristine clean-plate background textures via multi-scale Push-Pull Inpainting, eliminating texture streaking behind foreground subjects.
+- **True 2-Layer LDI Pipeline with Sub-Pixel Feathering**: Automatically separates foreground RGBA with alpha matting and reconstructs clean-plate background textures via multi-scale Push-Pull Inpainting, featuring sub-pixel boundary smoothing.
 - **Reprojection Consistency Occlusion Shield**: Mathematically verifies forward-backward projection consistency in Metal shaders to eliminate occlusion edge tearing and ghosting.
-- **Direct GPU Rasterization**: High-density 2.5D surface mesh deformation running at silky-smooth 60fps+ ProMotion refresh rates with bilinear depth ray-marching.
-- **Pristine Image Quality**: Original pixels, text, and facial details remain 100% sharp without blur, spikiness, or neural artifacts.
-- **Ergonomic Stereoscopic Safety**: Real-time angular disparity telemetry, Percival zone of comfort compliance (emerald indicator), and dynamic floating window (DFW) proscenium masking.
+- **Aspect Ratio Preservation (Original / Fit / Fill)**: Window resizing and aspect changes never deform image geometry.
+- **Ergonomic Stereoscopic Safety Limiter**: 2.5D DIBR & Percival zone of comfort compliance, disparity telemetry meter, and dynamic floating window (DFW) with precision numeric inputs.
 
 ### 🥽 Stereoscopic & Spatial Video Export
 - **Apple Vision Pro Spatial Video**: Native MV-HEVC encoding for direct viewing in the Apple Vision Pro Photos app.
@@ -38,7 +39,7 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 | :--- | :--- |
 | **Framework** | SwiftUI & AppKit (macOS Native) |
 | **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders) |
-| **AI Inference** | Apple Depth Pro (Apple ML Research), Depth Anything V2, DDColor, LaMa |
+| **AI Inference** | Apple Depth Pro, MoGe-2, Depth Anything 3, Depth Anything V2, DDColor, LaMa |
 | **Video Engine** | AVFoundation (Apple MV-HEVC Spatial Video & ProRes/H.264/HEVC) |
 | **OS Support** | macOS 14.0+ (Apple Silicon Required) |
 

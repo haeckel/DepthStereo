@@ -1,18 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap');
 
 :root {
-    --bg-dark: #000000; /* パレスチナ国旗の黒 */
-    --bg-card: rgba(255, 255, 255, 0.02);
-    --bg-glass: rgba(0, 0, 0, 0.9); /* 純粋な黒の透過背景 */
-    --text-primary: #ffffff; /* パレスチナ国旗の白 */
-    --text-secondary: #e5e5e7; /* 視認性を維持した白系グレー */
-    --accent-red: #A30D1C; /* より深く、落ち着いたプレミアム・クリムゾン */
-    --accent-green: #007A3D; /* パレスチナ国旗の緑 */
-    --accent-green-glow: #149954; /* 発光感のある緑 */
-    --gradient-zen: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
-    --gradient-green: linear-gradient(135deg, #007A3D 0%, #149954 100%);
-    --gradient-red: linear-gradient(135deg, #A30D1C 0%, #7d0a15 100%); /* グラデーションも落ち着いたトーンに */
+    --bg-dark: #08090C; /* 深遠なオブシディアンブラック */
+    --bg-card: rgba(255, 255, 255, 0.03);
+    --bg-glass: rgba(8, 9, 12, 0.88); /* 洗練されたフロストガラス背景 */
+    --text-primary: #ffffff;
+    --text-secondary: #94A3B8; /* クールで透明感のあるスレートグレー */
+    --accent-emerald: #10B981; /* DepthStereo シグネチャーエメラルド */
+    --accent-emerald-glow: #34D399; /* 発光感のあるミントエメラルド */
+    --accent-cyan: #06B6D4; /* 空間・立体視差（Parallax）を象徴するシアン */
+    --accent-cyan-glow: #22D3EE;
+    --accent-green: #10B981; /* 互換 */
+    --accent-green-glow: #34D399; /* 互換 */
     --border-glass: rgba(255, 255, 255, 0.08);
+    --border-accent: rgba(16, 185, 129, 0.3);
+    --gradient-spatial: linear-gradient(135deg, #10B981 0%, #06B6D4 100%); /* メインCTA */
+    --gradient-emerald: linear-gradient(135deg, #059669 0%, #10B981 100%);
+    --gradient-green: linear-gradient(135deg, #10B981 0%, #06B6D4 100%); /* 互換 */
+    --gradient-red: linear-gradient(135deg, #10B981 0%, #06B6D4 100%); /* 互換 */
     --font-main: 'Inter', sans-serif;
     --font-heading: 'Outfit', sans-serif;
     --font-serif: 'Noto Serif JP', serif;
@@ -28,12 +33,11 @@ body {
     font-family: var(--font-main);
     background-color: var(--bg-dark);
     color: var(--text-primary);
-    line-height: 1.9; /* わずかに広げて可読性を向上 */
+    line-height: 1.9;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
-    /* 和紙のような微細なテクスチャを重畳 */
     background-image: 
-        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.02) 0%, transparent 100%),
+        radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.03) 0%, transparent 100%),
         url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.015'/%3E%3C/svg%3E");
     background-blend-mode: overlay;
 }
@@ -49,8 +53,8 @@ h1, h2, h3 {
     top: 0;
     width: 100%;
     height: 32px;
-    background: #000000; /* 黒のストライプ */
-    border-bottom: 2px solid var(--accent-green); /* 緑のストライプ */
+    background: #08090C;
+    border-bottom: 1px solid var(--border-accent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     display: flex;
@@ -58,7 +62,7 @@ h1, h2, h3 {
     align-items: center;
     font-size: 0.75rem;
     font-weight: 700;
-    color: #ffffff; /* 白のテキスト */
+    color: var(--accent-emerald-glow);
     z-index: 1001;
     letter-spacing: 0.05em;
     font-family: var(--font-heading);
@@ -73,11 +77,11 @@ nav {
     justify-content: space-between;
     align-items: center;
     background: var(--bg-glass);
-    backdrop-filter: blur(25px); /* ぼかしを強めて背景を抽象化 */
+    backdrop-filter: blur(25px);
     -webkit-backdrop-filter: blur(25px);
     z-index: 1000;
     border-bottom: 1px solid var(--border-glass);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); /* 下方向にシャドウを追加 */
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
     transition: all 0.3s ease;
 }
 
@@ -89,21 +93,26 @@ nav {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .logo::before {
     content: "";
-    width: 0;
-    height: 0;
-    border-top: 10px solid transparent;
-    border-bottom: 10px solid transparent;
-    border-left: 15px solid var(--accent-red); /* 赤い三角形 */
-    margin-right: 5px;
+    width: 14px;
+    height: 14px;
+    background: var(--gradient-spatial);
+    border-radius: 4px;
+    margin-right: 4px;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+    transform: rotate(45deg);
+    display: inline-block;
 }
 
 .logo span.depth { color: #ffffff; }
-.logo span.stereo { color: var(--accent-green); }
+.logo span.stereo { 
+    color: var(--accent-emerald);
+    text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+}
 
 .nav-links {
     display: flex;
@@ -114,53 +123,54 @@ nav {
 .lang-toggle {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid var(--border-glass);
-    color: #fff; /* テキストを白に */
+    color: #fff;
     padding: 7px 14px;
     border-radius: 8px;
     font-size: 0.85rem;
-    font-weight: 700; /* より太く */
+    font-weight: 700;
     letter-spacing: 0.02em;
     cursor: pointer;
     transition: all 0.3s;
     margin-right: 15px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.5); /* 影を追加 */
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
 }
 
 .lang-toggle:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-    border-color: var(--accent-green-glow);
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--accent-emerald-glow);
+    border-color: var(--border-accent);
 }
 
 .nav-links a {
     text-decoration: none;
-    color: #fff; /* テキストを白に固定 */
-    font-size: 1.05rem; /* サイズを拡大 */
-    font-weight: 700; /* 太さを最大化 */
-    letter-spacing: 0.04em; /* 文字間をさらに広げて視認性向上 */
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     transition: all 0.3s;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.8); /* 強力なシャドウで浮き立たせる */
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
 }
 
 .nav-links a:hover {
-    color: var(--text-primary);
+    color: var(--accent-emerald-glow);
 }
 
 .btn-cta {
-    background: var(--gradient-red);
-    color: #ffffff; /* 深い赤に合わせてテキストを白にし、高級感を演出 */
-    padding: 10px 24px;
-    border-radius: 4px;
+    background: var(--gradient-spatial);
+    color: #ffffff;
+    padding: 12px 28px;
+    border-radius: 100px;
     text-decoration: none;
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-    border: 1px solid rgba(206, 17, 38, 0.5);
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.35);
 }
 
 .btn-cta:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 30px rgba(163, 13, 28, 0.4); /* シャドウも新しい赤に合わせる */
+    box-shadow: 0 15px 40px rgba(6, 182, 212, 0.45);
     filter: brightness(1.1);
 }
 
@@ -186,7 +196,7 @@ nav {
     z-index: -1;
     background-color: var(--bg-dark);
     /* ダークオーバーレイを重ねて視認性を確保 */
-    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), url('assets/zen_hero.jpg');
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), url('assets/zen_hero.jpg?v=0.0.3');
     background-repeat: no-repeat;
     background-position: center center;
     background-size: cover;
@@ -209,32 +219,32 @@ nav {
 }
 
 .hero-text-panel {
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(8, 9, 12, 0.75);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
     padding: 60px;
-    border-left: 4px solid var(--accent-red);
-    max-width: 100%; /* 幅を100%にして溢れを防止 */
+    border-left: 4px solid var(--accent-emerald);
+    max-width: 100%;
     width: 850px;
-    margin-left: 0; /* flexのgapで管理するためマージンをリセット */
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    flex: 1 1 500px; /* 柔軟に伸縮 */
+    margin-left: 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), -8px 0 25px rgba(16, 185, 129, 0.15);
+    flex: 1 1 500px;
 }
 
 .badge-zen {
     display: inline-block;
-    padding: 4px 12px;
-    background: rgba(163, 13, 28, 0.25);
-    border: 1px solid rgba(163, 13, 28, 0.5);
-    border-radius: 4px;
-    color: #ff6b7a; /* バッジの文字も少しトーンを落とす */
-    font-size: 0.7rem;
+    padding: 6px 14px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 100px;
+    color: var(--accent-emerald-glow);
+    font-size: 0.75rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 16px;
+    letter-spacing: 0.12em;
+    margin-bottom: 18px;
     font-family: var(--font-heading);
-    text-shadow: 0 0 10px rgba(206, 17, 38, 0.3);
+    text-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
 }
 
 .tategaki {
@@ -255,14 +265,13 @@ nav {
 /* Hero App Icon */
 .hero-app-icon {
     display: block;
-    width: 360px; /* 120px * 3 = 360px */
+    width: 360px;
     height: 360px;
     margin: 0 auto 40px;
     position: relative;
-    /* Use box-shadow instead of filter: drop-shadow to work with overflow: hidden */
-    box-shadow: 0 0 50px rgba(0, 122, 61, 0.4);
+    box-shadow: 0 0 50px rgba(16, 185, 129, 0.45);
     border-radius: 80px;
-    overflow: hidden; /* Clips the image corners perfectly */
+    overflow: hidden;
     animation: heroIconFloat 4s ease-in-out infinite;
     cursor: pointer;
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
@@ -270,8 +279,8 @@ nav {
 }
 
 .hero-app-icon:hover {
-    box-shadow: 0 0 50px rgba(0, 122, 61, 0.7);
-    transform: scale(1.1);
+    box-shadow: 0 0 60px rgba(6, 182, 212, 0.6);
+    transform: scale(1.08);
 }
 
 .hero-app-icon:active {
@@ -282,9 +291,9 @@ nav {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover; /* Use cover to ensure no gaps */
+    object-fit: cover;
     background-color: transparent;
-    -webkit-mask-image: -webkit-radial-gradient(white, black); /* Force clip on WebKit */
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
 
 @keyframes heroIconFloat {
@@ -311,23 +320,23 @@ nav {
 
 .hero-app-name span.depth {
     color: #ffffff;
-    filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.4)); /* シャドウを強化 */
+    filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.4));
 }
 
 .hero-app-name span.stereo {
-    color: var(--accent-green-glow); /* より鮮やかな緑に変更 */
-    filter: drop-shadow(0 0 30px rgba(20, 153, 84, 0.4));
+    color: var(--accent-emerald-glow);
+    filter: drop-shadow(0 0 30px rgba(16, 185, 129, 0.5));
 }
 
 .hero-version {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    background: rgba(163, 13, 28, 0.25);
-    border: 1px solid rgba(163, 13, 28, 0.5);
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
     padding: 6px 16px;
     border-radius: 100px;
-    color: #ff6b7a; /* 統一感を持たせたソフトな赤 */
+    color: var(--accent-emerald-glow);
     font-family: 'Inter', sans-serif;
     font-size: 0.9rem;
     font-weight: 800;
@@ -339,30 +348,30 @@ nav {
 }
 
 .new-update-badge {
-    background: #A30D1C; /* システムレッドからプレミアムクリムゾンへ */
+    background: var(--gradient-spatial);
     color: #fff;
     font-size: 0.7rem;
     padding: 2px 10px;
-    border-radius: 4px;
+    border-radius: 100px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    box-shadow: 0 0 15px rgba(255, 59, 48, 0.4);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
     animation: badgePulse 2s infinite;
 }
 
 @keyframes badgePulse {
     0% {
         transform: scale(1);
-        box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
     }
     70% {
         transform: scale(1.05);
-        box-shadow: 0 0 0 10px rgba(255, 59, 48, 0);
+        box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
     }
     100% {
         transform: scale(1);
-        box-shadow: 0 0 0 0 rgba(255, 59, 48, 0);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
     }
 }
 
@@ -379,10 +388,10 @@ nav {
 
 .hero h1 {
     font-family: var(--font-serif);
-    font-size: clamp(2.5rem, 8vw, 4rem); /* 画面幅に合わせて自動縮小 */
+    font-size: clamp(2.5rem, 8vw, 4rem);
     line-height: 1.2;
     margin-bottom: 30px;
-    background: linear-gradient(to bottom, #fff 20%, #B81425 100%); /* 見出しの赤も深みのあるトーンへ */
+    background: linear-gradient(to bottom, #fff 40%, #a7f3d0 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     letter-spacing: 0.04em;
@@ -412,7 +421,7 @@ nav {
 /* About Project Section */
 .about-project {
     padding: 80px 20px;
-    background: radial-gradient(circle at center, rgba(0, 122, 61, 0.08) 0%, transparent 70%);
+    background: radial-gradient(circle at center, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
     border-bottom: 1px solid var(--border-glass);
     position: relative;
     z-index: 1;
@@ -425,7 +434,7 @@ nav {
 }
 
 .about-project .tech-link {
-    color: var(--accent-green);
+    color: var(--accent-emerald-glow);
     font-weight: 700;
 }
 
@@ -457,6 +466,149 @@ nav {
 
 .tech-link:hover {
     opacity: 0.8;
+}
+
+/* Dev Story Section */
+.dev-story {
+    padding: 100px 20px;
+    background: radial-gradient(circle at center, rgba(16, 185, 129, 0.05) 0%, transparent 80%);
+    border-bottom: 1px solid var(--border-glass);
+    position: relative;
+    z-index: 1;
+}
+
+.dev-story .container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.story-card {
+    background: rgba(255, 255, 255, 0.01);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-glass);
+    border-radius: 32px;
+    padding: 60px 40px;
+    text-align: center;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.4s, box-shadow 0.4s;
+}
+
+.story-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+    opacity: 0;
+    transition: opacity 0.4s;
+    z-index: -1;
+}
+
+.story-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 40px 80px rgba(16, 185, 129, 0.15);
+}
+
+.story-card:hover::before {
+    opacity: 1;
+}
+
+.story-image-container {
+    max-width: 680px;
+    margin: 0 auto 32px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border-glass);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.4);
+    aspect-ratio: 1.91 / 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.story-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+    display: block;
+}
+
+.story-card:hover .story-image {
+    transform: scale(1.04);
+}
+
+.story-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 100px;
+    color: var(--accent-green-glow);
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 24px;
+    font-family: var(--font-heading);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+}
+
+.story-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    line-height: 1.4;
+    margin-bottom: 24px;
+    background: linear-gradient(to bottom, #fff 40%, #a7f3d0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.02em;
+}
+
+.story-description {
+    font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+    line-height: 1.8;
+    color: var(--text-secondary);
+    max-width: 750px;
+    margin: 0 auto 36px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.btn-story {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--gradient-green);
+    color: #ffffff;
+    padding: 16px 40px;
+    border-radius: 100px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+}
+
+.btn-story:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4);
+    filter: brightness(1.1);
+}
+
+.btn-story-icon {
+    transition: transform 0.3s;
+}
+
+.btn-story:hover .btn-story-icon {
+    transform: translateX(4px);
 }
 
 /* Features Section */
@@ -546,7 +698,7 @@ nav {
     left: -20px;
     right: -20px;
     bottom: -20px;
-    border: 1px solid rgba(206, 17, 38, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.25);
     pointer-events: none;
     z-index: -1;
 }
@@ -560,7 +712,7 @@ nav {
 
 .feature-info p {
     font-size: 1.1rem;
-    color: #d1d1d6;
+    color: var(--text-secondary);
     line-height: 2.2;
     max-width: 500px;
 }
@@ -726,7 +878,7 @@ footer {
         height: 180px;
         border-radius: 40px;
         overflow: hidden;
-        box-shadow: 0 0 30px rgba(0, 122, 61, 0.4);
+        box-shadow: 0 0 35px rgba(16, 185, 129, 0.45);
     }
     
     .hero-app-icon img {

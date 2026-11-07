@@ -27,9 +27,35 @@ extension UTType {
     static var spz: UTType { UTType(filenameExtension: "spz")! }
     static var ksplat: UTType { UTType(filenameExtension: "ksplat")! }
 }
+/// キーフレーム・グローバル設定・レンダラー間で一貫して共有される表示・カメラ構図パラメータ（Single Source of Truth）
+struct ViewParams: Codable, Equatable {
+    var fov: Double
+    var roll: Double
+    var focus: Double
+    var depth: Double
+    var modelOffset: Double
+    var modelOffsetX: Double
+    var modelOffsetY: Double
+    var modelScale: Double
+    var stereoPopOutRatio: Double
+    var isCinemaRigMode: Bool
+    var rigInteraxial: Double
+    var rigConvergenceDistance: Double
+    var rigFocalLength: Double
+    var lightingEnabled: Bool
+    var lightAzimuth: Double
+    var lightElevation: Double
+    var lightIntensity: Double
+    var ambientIntensity: Double
+    var shadowContrast: Double
+    var restoreBlackPoint: Double
+    var brightness: Double
+    var contrast: Double
+}
+
 struct Bookmark: Identifiable, Codable, Equatable {
     var id: UUID
-    let thumbnail: Data? // Base64 or raw data
+    var thumbnail: Data? // Base64 or raw data
     var position: [Double]
     var target: [Double]
     var up: [Double]
@@ -45,16 +71,16 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var useCameraShake: Bool = false
     var shakeSpeed: Int = 5
     var videoPreset: String = "bookmark"
-    var orbitAngle: Double = 20.0
+    var orbitAngle: Double = 15.0
     var orbitDirection: Int = 1
     var moveAxis: String = "horizontal"
-    var moveAmount: Double = 1.5
+    var moveAmount: Double = 0.75
     var repeats: Double = 1.0
     var modelOffset: Double = 0.0
     var modelOffsetX: Double = 0.0
     var modelOffsetY: Double = 0.0
     var modelScale: Double = 1.0
-    var shakeAmount: Double = 0.5
+    var shakeAmount: Double = 0.30
     var swingPivot: Double = 0.0
     var isLocked: Bool = false
     var stereoPopOutRatio: Double? = nil
@@ -76,7 +102,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var brightness: Double?
     var contrast: Double?
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.5, videoPreset: String = "bookmark", orbitAngle: Double = 20.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 1.5, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.30, videoPreset: String = "bookmark", orbitAngle: Double = 15.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 0.75, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -154,17 +180,17 @@ struct Bookmark: Identifiable, Codable, Equatable {
         useCameraShake = try container.decodeIfPresent(Bool.self, forKey: .useCameraShake) ?? false
         shakeSpeed = try container.decodeIfPresent(Int.self, forKey: .shakeSpeed) ?? 5
         videoPreset = try container.decodeIfPresent(String.self, forKey: .videoPreset) ?? "bookmark"
-        orbitAngle = try container.decodeIfPresent(Double.self, forKey: .orbitAngle) ?? 20.0
+        orbitAngle = try container.decodeIfPresent(Double.self, forKey: .orbitAngle) ?? 15.0
         orbitDirection = try container.decodeIfPresent(Int.self, forKey: .orbitDirection) ?? 1
         moveAxis = try container.decodeIfPresent(String.self, forKey: .moveAxis) ?? "horizontal"
-        moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 1.5
+        moveAmount = try container.decodeIfPresent(Double.self, forKey: .moveAmount) ?? 0.75
         repeats = try container.decodeIfPresent(Double.self, forKey: .repeats) ?? 1.0
         modelOffset = try container.decodeIfPresent(Double.self, forKey: .modelOffset) ?? 0.0
         modelOffsetX = try container.decodeIfPresent(Double.self, forKey: .modelOffsetX) ?? 0.0
         modelOffsetY = try container.decodeIfPresent(Double.self, forKey: .modelOffsetY) ?? 0.0
         modelScale = try container.decodeIfPresent(Double.self, forKey: .modelScale) ?? 1.0
         swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
-        shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.5
+        shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.30
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
         
         lightingEnabled = try container.decodeIfPresent(Bool.self, forKey: .lightingEnabled)
@@ -227,6 +253,76 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encodeIfPresent(brightness, forKey: .brightness)
         try container.encodeIfPresent(contrast, forKey: .contrast)
     }
+
+    /// キーフレームが保持する表示・構図パラメータ一式（Single Source of Truth 変換）
+    var viewParams: ViewParams {
+        get {
+            ViewParams(
+                fov: fov,
+                roll: roll,
+                focus: focus,
+                depth: depth,
+                modelOffset: modelOffset,
+                modelOffsetX: modelOffsetX,
+                modelOffsetY: modelOffsetY,
+                modelScale: modelScale,
+                stereoPopOutRatio: stereoPopOutRatio ?? 0.0,
+                isCinemaRigMode: isCinemaRigMode ?? false,
+                rigInteraxial: rigInteraxial ?? StereoErgonomics.interaxialMmFromDepth(depth),
+                rigConvergenceDistance: rigConvergenceDistance ?? 2.0,
+                rigFocalLength: rigFocalLength ?? StereoErgonomics.focalLengthMmFromFovDegrees(fov),
+                lightingEnabled: lightingEnabled ?? false,
+                lightAzimuth: lightAzimuth ?? 45.0,
+                lightElevation: lightElevation ?? 50.0,
+                lightIntensity: lightIntensity ?? 2.10,
+                ambientIntensity: ambientIntensity ?? 2.20,
+                shadowContrast: shadowContrast ?? 2.0,
+                restoreBlackPoint: restoreBlackPoint ?? 0.0,
+                brightness: brightness ?? 0.0,
+                contrast: contrast ?? 0.0
+            )
+        }
+        set {
+            fov = newValue.fov
+            roll = newValue.roll
+            focus = newValue.focus
+            depth = newValue.depth
+            modelOffset = newValue.modelOffset
+            modelOffsetX = newValue.modelOffsetX
+            modelOffsetY = newValue.modelOffsetY
+            modelScale = newValue.modelScale
+            stereoPopOutRatio = newValue.stereoPopOutRatio
+            isCinemaRigMode = newValue.isCinemaRigMode
+            rigInteraxial = newValue.rigInteraxial
+            rigConvergenceDistance = newValue.rigConvergenceDistance
+            rigFocalLength = newValue.rigFocalLength
+            lightingEnabled = newValue.lightingEnabled
+            lightAzimuth = newValue.lightAzimuth
+            lightElevation = newValue.lightElevation
+            lightIntensity = newValue.lightIntensity
+            ambientIntensity = newValue.ambientIntensity
+            shadowContrast = newValue.shadowContrast
+            restoreBlackPoint = newValue.restoreBlackPoint
+            brightness = newValue.brightness
+            contrast = newValue.contrast
+        }
+    }
+
+    /// 既存キーフレームのIDとモーション設定（duration等）を維持したまま、カメラ姿勢・サムネイル・表示パラメータを一括更新する
+    mutating func applyVisualContent(from content: Bookmark) {
+        thumbnail = content.thumbnail
+        position = content.position
+        target = content.target
+        up = content.up
+        viewParams = content.viewParams
+    }
+
+    /// 新しいUUIDでキーフレームの全フィールドを漏れなく複製する
+    func duplicated(newId: UUID = UUID()) -> Bookmark {
+        var copy = self
+        copy.id = newId
+        return copy
+    }
 }
 
 struct ProjectSettings: Codable {
@@ -238,6 +334,7 @@ struct ProjectSettings: Codable {
     let backgroundColor: String
     let backgroundColorBottom: String
     let displayMode: Int
+    let aspectFillMode: Int?
     let stereoBorderSize: Double
     let stereoBorderColor: String
     let stereoSafetyLimitEnabled: Bool?
@@ -261,12 +358,23 @@ struct ProjectSettings: Codable {
     let lightElevation: Double
     let lightIntensity: Double
 
+    // DepthStereo トーンカーブ & 輪郭保護設定
+    let depthGamma: Double?
+    let depthContrast: Double?
+    let depthScale: Double?
+    let invertDepth: Bool?
+    let enableEdgeProtection: Bool?
+    let edgeProtectionMode: Int?
+    let enableAILDIInpainting: Bool?
+    let edgeSoftness: Double?
+
     enum CodingKeys: String, CodingKey {
-        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, stereoBorderSize, stereoBorderColor, stereoSafetyLimitEnabled, dfwMode, dfwAmount, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY, modelScale
+        case stereoMode, focus, depth, roll, bgMode, backgroundColor, backgroundColorBottom, displayMode, aspectFillMode, stereoBorderSize, stereoBorderColor, stereoSafetyLimitEnabled, dfwMode, dfwAmount, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength, fov, isSwapped, modelOffset, modelOffsetX, modelOffsetY, modelScale
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity
+        case depthGamma, depthContrast, depthScale, invertDepth, enableEdgeProtection, edgeProtectionMode, enableAILDIInpainting, edgeSoftness
     }
 
-    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, stereoBorderSize: Double, stereoBorderColor: String, stereoSafetyLimitEnabled: Bool? = nil, dfwMode: Int? = nil, dfwAmount: Double? = nil, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, modelScale: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double) {
+    init(stereoMode: Int, focus: Double, depth: Double, roll: Double, bgMode: Int, backgroundColor: String, backgroundColorBottom: String, displayMode: Int, aspectFillMode: Int? = nil, stereoBorderSize: Double, stereoBorderColor: String, stereoSafetyLimitEnabled: Bool? = nil, dfwMode: Int? = nil, dfwAmount: Double? = nil, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, fov: Double, isSwapped: Bool, modelOffset: Double, modelOffsetX: Double, modelOffsetY: Double, modelScale: Double, lightingEnabled: Bool, lightAzimuth: Double, lightElevation: Double, lightIntensity: Double, depthGamma: Double? = nil, depthContrast: Double? = nil, depthScale: Double? = nil, invertDepth: Bool? = nil, enableEdgeProtection: Bool? = nil, edgeProtectionMode: Int? = nil, enableAILDIInpainting: Bool? = nil, edgeSoftness: Double? = nil) {
         self.stereoMode = stereoMode
         self.focus = focus
         self.depth = depth
@@ -275,6 +383,7 @@ struct ProjectSettings: Codable {
         self.backgroundColor = backgroundColor
         self.backgroundColorBottom = backgroundColorBottom
         self.displayMode = displayMode
+        self.aspectFillMode = aspectFillMode
         self.stereoBorderSize = stereoBorderSize
         self.stereoBorderColor = stereoBorderColor
         self.stereoSafetyLimitEnabled = stereoSafetyLimitEnabled
@@ -296,6 +405,15 @@ struct ProjectSettings: Codable {
         self.lightAzimuth = lightAzimuth
         self.lightElevation = lightElevation
         self.lightIntensity = lightIntensity
+
+        self.depthGamma = depthGamma
+        self.depthContrast = depthContrast
+        self.depthScale = depthScale
+        self.invertDepth = invertDepth
+        self.enableEdgeProtection = enableEdgeProtection
+        self.edgeProtectionMode = edgeProtectionMode
+        self.enableAILDIInpainting = enableAILDIInpainting
+        self.edgeSoftness = edgeSoftness
     }
 
     init(from decoder: Decoder) throws {
@@ -308,6 +426,7 @@ struct ProjectSettings: Codable {
         backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor) ?? "#000000FF"
         backgroundColorBottom = try container.decodeIfPresent(String.self, forKey: .backgroundColorBottom) ?? "#333333FF"
         displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 0
+        aspectFillMode = try container.decodeIfPresent(Int.self, forKey: .aspectFillMode)
         stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 2.0
         stereoBorderColor = try container.decodeIfPresent(String.self, forKey: .stereoBorderColor) ?? "#000000FF"
         stereoSafetyLimitEnabled = try container.decodeIfPresent(Bool.self, forKey: .stereoSafetyLimitEnabled)
@@ -329,6 +448,121 @@ struct ProjectSettings: Codable {
         lightAzimuth = try container.decodeIfPresent(Double.self, forKey: .lightAzimuth) ?? 45.0
         lightElevation = try container.decodeIfPresent(Double.self, forKey: .lightElevation) ?? 50.0
         lightIntensity = try container.decodeIfPresent(Double.self, forKey: .lightIntensity) ?? 2.10
+
+        depthGamma = try container.decodeIfPresent(Double.self, forKey: .depthGamma)
+        depthContrast = try container.decodeIfPresent(Double.self, forKey: .depthContrast)
+        depthScale = try container.decodeIfPresent(Double.self, forKey: .depthScale)
+        invertDepth = try container.decodeIfPresent(Bool.self, forKey: .invertDepth)
+        enableEdgeProtection = try container.decodeIfPresent(Bool.self, forKey: .enableEdgeProtection)
+        edgeProtectionMode = try container.decodeIfPresent(Int.self, forKey: .edgeProtectionMode)
+        enableAILDIInpainting = try container.decodeIfPresent(Bool.self, forKey: .enableAILDIInpainting)
+        edgeSoftness = try container.decodeIfPresent(Double.self, forKey: .edgeSoftness)
+    }
+
+    /// プロジェクト保存設定を AppSettings へ漏れなく一括復元する
+    func applyToAppSettings(_ settings: AppSettings) {
+        settings.stereoMode = stereoMode
+        settings.bgMode = bgMode
+        settings.backgroundColor = backgroundColor
+        settings.backgroundColorBottom = backgroundColorBottom
+        settings.displayMode = displayMode
+        if let aspectFillMode = aspectFillMode { settings.aspectFillMode = aspectFillMode }
+        settings.stereoBorderSize = stereoBorderSize
+        settings.stereoBorderColor = stereoBorderColor
+        settings.stereoSafetyLimitEnabled = stereoSafetyLimitEnabled ?? false
+        if let dfwMode = dfwMode { settings.dfwMode = dfwMode }
+        if let dfwAmount = dfwAmount { settings.dfwAmount = dfwAmount }
+        settings.isSwapped = isSwapped
+
+        if let depthGamma = depthGamma { settings.depthGamma = depthGamma }
+        if let depthContrast = depthContrast { settings.depthContrast = depthContrast }
+        if let depthScale = depthScale { settings.depthScale = depthScale }
+        if let invertDepth = invertDepth { settings.invertDepth = invertDepth }
+        if let enableEdgeProtection = enableEdgeProtection { settings.enableEdgeProtection = enableEdgeProtection }
+        if let edgeProtectionMode = edgeProtectionMode { settings.edgeProtectionMode = edgeProtectionMode }
+        if let enableAILDIInpainting = enableAILDIInpainting { settings.enableAILDIInpainting = enableAILDIInpainting }
+        if let edgeSoftness = edgeSoftness { settings.edgeSoftness = edgeSoftness }
+
+        settings.viewParams = ViewParams(
+            fov: fov,
+            roll: roll,
+            focus: focus,
+            depth: depth,
+            modelOffset: modelOffset,
+            modelOffsetX: modelOffsetX,
+            modelOffsetY: modelOffsetY,
+            modelScale: modelScale,
+            stereoPopOutRatio: stereoPopOutRatio ?? 0.0,
+            isCinemaRigMode: isCinemaRigMode ?? false,
+            rigInteraxial: rigInteraxial ?? StereoErgonomics.interaxialMmFromDepth(depth),
+            rigConvergenceDistance: rigConvergenceDistance ?? 2.0,
+            rigFocalLength: rigFocalLength ?? StereoErgonomics.focalLengthMmFromFovDegrees(fov),
+            lightingEnabled: lightingEnabled,
+            lightAzimuth: lightAzimuth,
+            lightElevation: lightElevation,
+            lightIntensity: lightIntensity,
+            ambientIntensity: 2.20,
+            shadowContrast: 2.0,
+            restoreBlackPoint: 0.0,
+            brightness: 0.0,
+            contrast: 0.0
+        )
+    }
+}
+
+extension AppSettings {
+    /// グローバル設定と ViewParams の双方向一括変換（Single Source of Truth）
+    var viewParams: ViewParams {
+        get {
+            ViewParams(
+                fov: fov,
+                roll: roll,
+                focus: focus,
+                depth: depth,
+                modelOffset: modelOffset,
+                modelOffsetX: modelOffsetX,
+                modelOffsetY: modelOffsetY,
+                modelScale: modelScale,
+                stereoPopOutRatio: stereoPopOutRatio,
+                isCinemaRigMode: isCinemaRigMode,
+                rigInteraxial: rigInteraxial,
+                rigConvergenceDistance: rigConvergenceDistance,
+                rigFocalLength: rigFocalLength,
+                lightingEnabled: lightingEnabled,
+                lightAzimuth: lightAzimuth,
+                lightElevation: lightElevation,
+                lightIntensity: lightIntensity,
+                ambientIntensity: ambientIntensity,
+                shadowContrast: shadowContrast,
+                restoreBlackPoint: restoreBlackPoint,
+                brightness: brightness,
+                contrast: contrast
+            )
+        }
+        set {
+            focus = newValue.focus
+            depth = newValue.depth
+            stereoPopOutRatio = newValue.stereoPopOutRatio
+            isCinemaRigMode = newValue.isCinemaRigMode
+            rigInteraxial = newValue.rigInteraxial
+            rigConvergenceDistance = newValue.rigConvergenceDistance
+            rigFocalLength = newValue.rigFocalLength
+            roll = newValue.roll
+            fov = newValue.fov
+            modelOffset = newValue.modelOffset
+            modelOffsetX = newValue.modelOffsetX
+            modelOffsetY = newValue.modelOffsetY
+            modelScale = newValue.modelScale
+            lightingEnabled = newValue.lightingEnabled
+            lightAzimuth = newValue.lightAzimuth
+            lightElevation = newValue.lightElevation
+            lightIntensity = newValue.lightIntensity
+            ambientIntensity = newValue.ambientIntensity
+            shadowContrast = newValue.shadowContrast
+            restoreBlackPoint = newValue.restoreBlackPoint
+            brightness = newValue.brightness
+            contrast = newValue.contrast
+        }
     }
 }
 
@@ -344,12 +578,15 @@ struct ProjectData: Codable {
     let isLoopSequence: Bool
     let exportFrameDrop: Int
     let useFrameDrop: Bool
+    let depthMapData: Data?
+    let depthSourceType: String?
 
     enum CodingKeys: String, CodingKey {
         case plyPath, bookmarks, settings, exportPreset, exportDuration, exportRepeats, isSmoothTransition, isPlayContinuously, isLoopSequence, exportFrameDrop, useFrameDrop
+        case depthMapData, depthSourceType
     }
 
-    init(plyPath: String?, bookmarks: [Bookmark], settings: ProjectSettings, exportPreset: String, exportDuration: Double, exportRepeats: Int, isSmoothTransition: Bool, isPlayContinuously: Bool, isLoopSequence: Bool, exportFrameDrop: Int, useFrameDrop: Bool) {
+    init(plyPath: String?, bookmarks: [Bookmark], settings: ProjectSettings, exportPreset: String, exportDuration: Double, exportRepeats: Int, isSmoothTransition: Bool, isPlayContinuously: Bool, isLoopSequence: Bool, exportFrameDrop: Int, useFrameDrop: Bool, depthMapData: Data? = nil, depthSourceType: String? = nil) {
         self.plyPath = plyPath
         self.bookmarks = bookmarks
         self.settings = settings
@@ -361,6 +598,8 @@ struct ProjectData: Codable {
         self.isLoopSequence = isLoopSequence
         self.exportFrameDrop = exportFrameDrop
         self.useFrameDrop = useFrameDrop
+        self.depthMapData = depthMapData
+        self.depthSourceType = depthSourceType
     }
 
     init(from decoder: Decoder) throws {
@@ -383,6 +622,8 @@ struct ProjectData: Codable {
         isLoopSequence = try container.decodeIfPresent(Bool.self, forKey: .isLoopSequence) ?? true
         exportFrameDrop = try container.decodeIfPresent(Int.self, forKey: .exportFrameDrop) ?? 60
         useFrameDrop = try container.decodeIfPresent(Bool.self, forKey: .useFrameDrop) ?? false
+        depthMapData = try container.decodeIfPresent(Data.self, forKey: .depthMapData)
+        depthSourceType = try container.decodeIfPresent(String.self, forKey: .depthSourceType)
     }
 }
 
@@ -421,7 +662,6 @@ struct ContentView: View {
     @State fileprivate var isInteractingWithPreview = false
     @State fileprivate var wasActuallyInteracted = false // Tracks genuine physical user drag/scroll events
     @State fileprivate var autoSaveEnabled = false // Master switch to temporarily suspend auto-saving during boot/loading stabilization
-    @State fileprivate var isModelPositionExpanded = false
     @State fileprivate var isCinemaRigExpanded = false
     
     // Video Export States
@@ -433,10 +673,10 @@ struct ContentView: View {
     @State fileprivate var exportFrameDrop: Int = 6 // Default to 6fps when enabled
     @State fileprivate var useFrameDrop: Bool = false
     @State fileprivate var isExportingVideo = false
-    @State fileprivate var exportOrbitAngle: Double = 20.0
+    @State fileprivate var exportOrbitAngle: Double = 15.0
     @State fileprivate var exportOrbitDirection: Double = 1.0 // 1.0: CCW, -1.0: CW
-    @State fileprivate var exportMoveAmount: Double = 1.0 // Added for intensity
-    @State fileprivate var exportShakeAmount: Double = 0.5 // Added for handheld shake amount
+    @State fileprivate var exportMoveAmount: Double = 0.75 // Added for intensity
+    @State fileprivate var exportShakeAmount: Double = 0.30 // Added for handheld shake amount
     @State fileprivate var exportMoveAxis: String = "horizontal" // horizontal or vertical
     @State fileprivate var exportSwingPivot: Double = 0.0
     @State private var isPivotEyedropperActive: Bool = false
@@ -646,6 +886,9 @@ struct ContentView: View {
                                             InspectorGridButton(titleKey: "aspect_native", iconName: nil, ratio: 0, isSelected: settings.displayMode == 0, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
                                                 updateSettingsWithUndo(\.displayMode, to: 0)
                                             }
+                                            InspectorGridButton(titleKey: "aspect_original", iconName: nil, ratio: -2, isSelected: settings.displayMode == 7, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
+                                                updateSettingsWithUndo(\.displayMode, to: 7)
+                                            }
                                             InspectorGridButton(titleKey: "aspect_16_9", iconName: nil, ratio: 16.0/9.0, isSelected: settings.displayMode == 1, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
                                                 updateSettingsWithUndo(\.displayMode, to: 1)
                                             }
@@ -665,6 +908,18 @@ struct ContentView: View {
                                                 updateSettingsWithUndo(\.displayMode, to: 5)
                                             }
                                         }
+                                        
+                                        // 表示フィット方式（フィット / フィル）
+                                        Picker("aspect_fill_mode", selection: Binding(
+                                            get: { settings.aspectFillMode },
+                                            set: { updateSettingsWithUndo(\.aspectFillMode, to: $0) }
+                                        )) {
+                                            Text("aspect_mode_fit").tag(0)
+                                            Text("aspect_mode_fill").tag(1)
+                                        }
+                                        .pickerStyle(.segmented)
+                                        .labelsHidden()
+                                        .padding(.top, 2)
                                         
                                         if settings.displayMode == 5 {
                                             HStack(spacing: 8) {
@@ -781,6 +1036,8 @@ struct ContentView: View {
                                     currentModelURL: outputPLYURL,
                                     onReloadDepthRequested: {
                                         if let currentURL = outputPLYURL {
+                                            DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                                            settings.isDirty = true
                                             outputPLYURL = nil
                                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                                                 self.processDroppedURL(currentURL, shouldReset: false)
@@ -920,6 +1177,9 @@ struct ContentView: View {
                                                     .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
+                                                ResetButton(isModified: exportRepeats != 1) {
+                                                    updateWithUndo(\.exportRepeats, to: 1)
+                                                }
                                                 NumericInput(value: .init(get: { Double(exportRepeats) }, set: { updateWithUndo(\.exportRepeats, to: Int($0)) }), range: 1...10, format: "%.0f")
                                             }
                                             Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
@@ -956,10 +1216,15 @@ struct ContentView: View {
                                                         Spacer()
                                                         ResetButton(isModified: exportFrameDrop != 6) {
                                                             exportFrameDrop = 6
+                                                            settings.isDirty = true
                                                         }
-                                                        Text("\(exportFrameDrop) fps")
+                                                        NumericInput(value: Binding(
+                                                            get: { Double(min(24, max(1, exportFrameDrop))) },
+                                                            set: { exportFrameDrop = Int($0); settings.isDirty = true }
+                                                        ), range: 1...24, format: "%.0f")
+                                                        Text("fps")
                                                             .appSemanticFont(.headline, weight: .bold)
-                                                            .foregroundColor(.primary)
+                                                            .foregroundColor(.brightTeal)
                                                     }
                                                     
                                                     Slider(value: Binding(
@@ -1257,14 +1522,7 @@ struct ContentView: View {
                     }()
                     let exportRatio: Double = {
                         if exportSpatialVideo {
-                            switch settings.displayMode {
-                            case 1: return 16.0 / 9.0
-                            case 2: return 4.0 / 3.0
-                            case 3: return 1.0
-                            case 4: return 5.0 / 6.0
-                            case 6: return 9.0 / 16.0
-                            default: return 16.0 / 9.0
-                            }
+                            return settings.baseAspectRatio(for: settings.displayMode)
                         } else {
                             return Double(currentAspectRatio ?? (16.0 / 9.0))
                         }
@@ -1557,60 +1815,11 @@ struct ContentView: View {
                    let preselected = bookmarks.first(where: { $0.id == preselectedId }) {
                     selectedBookmarkId = preselectedId
                     selectedBookmarkIds = previewPreselectedBookmarkIds
-                    
-                    // インスペクターのスライダー値や各パラメータを復元キーフレームに再同期
-                    settings.focus = preselected.focus
-                    settings.depth = preselected.depth
-                    if let ratio = preselected.stereoPopOutRatio {
-                        settings.stereoPopOutRatio = ratio
-                    } else {
-                        settings.stereoPopOutRatio = 0.0
-                    }
-                    if let isRig = preselected.isCinemaRigMode {
-                        settings.isCinemaRigMode = isRig
-                    } else {
-                        settings.isCinemaRigMode = false
-                    }
-                    if let interaxial = preselected.rigInteraxial {
-                        settings.rigInteraxial = interaxial
-                    } else {
-                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(preselected.depth)
-                    }
-                    if let conv = preselected.rigConvergenceDistance {
-                        settings.rigConvergenceDistance = conv
-                    }
-                    if let focal = preselected.rigFocalLength {
-                        settings.rigFocalLength = focal
-                    } else {
-                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(preselected.fov)
-                    }
-                    settings.roll = preselected.roll
-                    settings.fov = preselected.fov
-                    settings.modelOffset = preselected.modelOffset
-                    settings.modelOffsetX = preselected.modelOffsetX
-                    settings.modelOffsetY = preselected.modelOffsetY
-                    settings.modelScale = preselected.modelScale
-                    
-                    exportPreset = preselected.videoPreset
-                    exportOrbitAngle = preselected.orbitAngle
-                    exportOrbitDirection = Double(preselected.orbitDirection)
-                    exportMoveAmount = preselected.moveAmount
-                    exportMoveAxis = preselected.moveAxis
-                    exportSwingPivot = preselected.swingPivot
-                    exportShakeSpeed = preselected.shakeSpeed
-                    exportUseShake = preselected.useCameraShake
-                    exportShakeAmount = preselected.shakeAmount
-                    
-                    // カメラ視点を復元キーフレームにジャンプ
-                    jumpToBookmark = preselected
-                    lastJumpedBookmarkId = preselected.id
-                } else {
-                    // 退避データがない場合は、従来通り最初のキーフレームへ
-                    if let firstBookmark = bookmarks.first {
-                        selectBookmark(firstBookmark, forceSingle: true)
-                        jumpToBookmark = firstBookmark
-                        lastJumpedBookmarkId = firstBookmark.id
-                    }
+                    applyBookmarkToState(preselected, updateExportPreset: true)
+                } else if let firstBookmark = bookmarks.first {
+                    selectedBookmarkId = firstBookmark.id
+                    selectedBookmarkIds = [firstBookmark.id]
+                    applyBookmarkToState(firstBookmark, updateExportPreset: true)
                 }
                 // 退避データをクリア
                 previewPreselectedBookmarkId = nil
@@ -2161,21 +2370,7 @@ struct ContentView: View {
     }
     
     private var currentAspectRatio: CGFloat? {
-        let baseRatio: CGFloat = {
-            switch settings.displayMode {
-            case 1: return 16.0 / 9.0
-            case 2: return 4.0 / 3.0
-            case 3: return 1.0
-            case 4: return 5.0 / 6.0
-            case 6: return 9.0 / 16.0
-            case 5:
-                let w = max(0.1, settings.customAspectWidth)
-                let h = max(0.1, settings.customAspectHeight)
-                return CGFloat(w / h)
-            default: return 16.0 / 9.0
-            }
-        }()
-        
+        let baseRatio = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
         if settings.stereoMode == 0 {
             return settings.isHalfSBS ? baseRatio : baseRatio * 2.0
         }
@@ -2432,19 +2627,7 @@ struct ContentView: View {
                 default: maxDim = 1920
                 }
                 
-                let ratio: CGFloat
-                switch settings.displayMode {
-                case 1: ratio = 16.0 / 9.0
-                case 2: ratio = 4.0 / 3.0
-                case 3: ratio = 1.0
-                case 4: ratio = 5.0 / 6.0
-                case 6: ratio = 9.0 / 16.0
-                case 5:
-                    let w = max(0.1, settings.customAspectWidth)
-                    let h = max(0.1, settings.customAspectHeight)
-                    ratio = CGFloat(w / h)
-                default: ratio = 16.0 / 9.0
-                }
+                let ratio = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
                 
                 if ratio >= 1.0 {
                     width = maxDim
@@ -2462,19 +2645,7 @@ struct ContentView: View {
                 case "2160p": h = 2160
                 case "custom":
                     let maxDim = CGFloat(customExportVideoLongSide)
-                    let baseRatio: CGFloat
-                    switch settings.displayMode {
-                    case 1: baseRatio = 16.0 / 9.0
-                    case 2: baseRatio = 4.0 / 3.0
-                    case 3: baseRatio = 1.0
-                    case 4: baseRatio = 5.0 / 6.0
-                    case 6: baseRatio = 9.0 / 16.0
-                    case 5:
-                        let w = max(0.1, settings.customAspectWidth)
-                        let hVal = max(0.1, settings.customAspectHeight)
-                        baseRatio = CGFloat(w / hVal)
-                    default: baseRatio = 16.0 / 9.0
-                    }
+                    let baseRatio = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
                     h = (baseRatio >= 1.0) ? round(maxDim / baseRatio) : maxDim
                 default: h = 1080
                 }
@@ -2562,40 +2733,12 @@ struct ContentView: View {
             case "2160p": height = 2160
             case "custom":
                 let maxDim = CGFloat(customExportVideoLongSide)
-                let baseRatio: CGFloat
-                switch settings.displayMode {
-                case 1: baseRatio = 16.0 / 9.0
-                case 2: baseRatio = 4.0 / 3.0
-                case 3: baseRatio = 1.0
-                case 4: baseRatio = 5.0 / 6.0
-                case 6: baseRatio = 9.0 / 16.0
-                case 5:
-                    let w = max(0.1, settings.customAspectWidth)
-                    let hVal = max(0.1, settings.customAspectHeight)
-                    baseRatio = CGFloat(w / hVal)
-                default: baseRatio = 16.0 / 9.0
-                }
+                let baseRatio = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
                 height = (baseRatio >= 1.0) ? round(maxDim / baseRatio) : maxDim
             default: height = 1080
             }
             
-            let ratio: CGFloat
-            if exportSpatialVideo {
-                switch settings.displayMode {
-                case 1: ratio = 16.0 / 9.0
-                case 2: ratio = 4.0 / 3.0
-                case 3: ratio = 1.0
-                case 4: ratio = 5.0 / 6.0
-                case 6: ratio = 9.0 / 16.0
-                case 5:
-                    let w = max(0.1, settings.customAspectWidth)
-                    let h = max(0.1, settings.customAspectHeight)
-                    ratio = CGFloat(w / h)
-                default: ratio = 16.0 / 9.0
-                }
-            } else {
-                ratio = currentAspectRatio ?? (16.0 / 9.0)
-            }
+            let ratio: CGFloat = exportSpatialVideo ? CGFloat(settings.baseAspectRatio(for: settings.displayMode)) : (currentAspectRatio ?? (16.0 / 9.0))
             let width = height * ratio
             
             // Ensure dimensions are even (required by AVAssetWriter)
@@ -2756,14 +2899,14 @@ struct ContentView: View {
         
         // 6. モーション・書き出し設定 (Motion & Export)
         exportPreset = "bookmark"
-        exportOrbitAngle = 20.0
+        exportOrbitAngle = 15.0
         exportOrbitDirection = 1.0
-        exportMoveAmount = 1.0
+        exportMoveAmount = 0.75
         exportMoveAxis = "horizontal"
         exportRepeats = 1
         exportUseShake = false
         exportShakeSpeed = 5
-        exportShakeAmount = 0.5
+        exportShakeAmount = 0.30
         
         exportFPS = 30
         exportResolution = "720p"
@@ -2861,6 +3004,7 @@ struct ContentView: View {
             backgroundColor: settings.backgroundColor,
             backgroundColorBottom: settings.backgroundColorBottom,
             displayMode: settings.displayMode,
+            aspectFillMode: settings.aspectFillMode,
             stereoBorderSize: settings.stereoBorderSize,
             stereoBorderColor: settings.stereoBorderColor,
             stereoSafetyLimitEnabled: settings.stereoSafetyLimitEnabled,
@@ -2880,9 +3024,19 @@ struct ContentView: View {
             lightingEnabled: settings.lightingEnabled,
             lightAzimuth: settings.lightAzimuth,
             lightElevation: settings.lightElevation,
-            lightIntensity: settings.lightIntensity
+            lightIntensity: settings.lightIntensity,
+            depthGamma: settings.depthGamma,
+            depthContrast: settings.depthContrast,
+            depthScale: settings.depthScale,
+            invertDepth: settings.invertDepth,
+            enableEdgeProtection: settings.enableEdgeProtection,
+            edgeProtectionMode: settings.edgeProtectionMode,
+            enableAILDIInpainting: settings.enableAILDIInpainting,
+            edgeSoftness: settings.edgeSoftness
         )
         
+        let depthPayload = DepthAnythingRunner.shared.projectDepthPayload(for: outputPLYURL)
+
         let data = ProjectData(
             plyPath: outputPLYURL.path,
             bookmarks: bookmarks,
@@ -2894,7 +3048,9 @@ struct ContentView: View {
             isPlayContinuously: isPlayContinuously,
             isLoopSequence: isLoopSequence,
             exportFrameDrop: exportFrameDrop,
-            useFrameDrop: useFrameDrop
+            useFrameDrop: useFrameDrop,
+            depthMapData: depthPayload?.pngData,
+            depthSourceType: depthPayload?.sourceType
         )
         
         do {
@@ -2927,48 +3083,8 @@ struct ContentView: View {
             missingPLYPath = nil
             settings.isModelFileMissing = false
             
-            // Restore settings
-            settings.stereoMode = project.settings.stereoMode
-            settings.depth = project.settings.depth
-            settings.roll = project.settings.roll
-            settings.focus = project.settings.focus
-            settings.stereoPopOutRatio = project.settings.stereoPopOutRatio ?? 0.0
-            settings.bgMode = project.settings.bgMode
-            settings.backgroundColor = project.settings.backgroundColor
-            settings.backgroundColorBottom = project.settings.backgroundColorBottom
-            settings.displayMode = project.settings.displayMode
-            settings.stereoBorderSize = project.settings.stereoBorderSize
-            settings.stereoBorderColor = project.settings.stereoBorderColor
-            settings.stereoSafetyLimitEnabled = project.settings.stereoSafetyLimitEnabled ?? false
-            if let dfwMode = project.settings.dfwMode { settings.dfwMode = dfwMode }
-            if let dfwAmount = project.settings.dfwAmount { settings.dfwAmount = dfwAmount }
-            if let isRig = project.settings.isCinemaRigMode {
-                settings.isCinemaRigMode = isRig
-            } else {
-                settings.isCinemaRigMode = false
-            }
-            if let interaxial = project.settings.rigInteraxial {
-                settings.rigInteraxial = interaxial
-            } else {
-                settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(settings.depth)
-            }
-            if let conv = project.settings.rigConvergenceDistance {
-                settings.rigConvergenceDistance = conv
-            }
-            if let focal = project.settings.rigFocalLength {
-                settings.rigFocalLength = focal
-            } else {
-                settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(settings.fov)
-            }
-            settings.fov = project.settings.fov
-            settings.isSwapped = project.settings.isSwapped
-            
-            settings.lightingEnabled = false
-            settings.lightAzimuth = 45.0
-            settings.lightElevation = 50.0
-            settings.lightIntensity = 2.10
-            settings.ambientIntensity = 2.20
-            settings.shadowContrast = 2.0
+            // Restore settings (Single Source of Truth)
+            project.settings.applyToAppSettings(settings)
             
             exportPreset = project.exportPreset
             exportDuration = project.exportDuration
@@ -2979,24 +3095,13 @@ struct ContentView: View {
             exportFrameDrop = project.exportFrameDrop
             useFrameDrop = project.useFrameDrop
             
-            // Restore bookmarks
+            // Restore bookmarks & apply first keyframe state immediately
             bookmarks = project.bookmarks
             if let first = project.bookmarks.first {
                 selectedBookmarkId = first.id
                 selectedBookmarkIds = [first.id]
-                jumpToBookmark = first
-                lastJumpedBookmarkId = first.id
-                exportSwingPivot = first.swingPivot
-                
-                if let restoreBlackPoint = first.restoreBlackPoint {
-                    self.settings.restoreBlackPoint = restoreBlackPoint
-                }
-                if let brightness = first.brightness {
-                    self.settings.brightness = brightness
-                }
-                if let contrast = first.contrast {
-                    self.settings.contrast = contrast
-                }
+                applyBookmarkToState(first, updateExportPreset: false)
+                self.selectBookmark(first, forceSingle: true)
             } else {
                 selectedBookmarkId = nil
                 selectedBookmarkIds = []
@@ -3006,11 +3111,21 @@ struct ContentView: View {
             // Restore PLY if path is valid
             if let path = project.plyPath {
                 let plyURL = URL(fileURLWithPath: path)
+                let filename = plyURL.lastPathComponent
+                if let savedDepthData = project.depthMapData {
+                    DepthAnythingRunner.shared.prepareRestoredProjectDepth(
+                        pngData: savedDepthData,
+                        sourceTypeRaw: project.depthSourceType,
+                        imageFileName: filename
+                    )
+                } else {
+                    DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                }
+
                 if FileManager.default.fileExists(atPath: plyURL.path) {
                     processDroppedURL(plyURL, shouldReset: false)
                 } else {
                     // プロジェクトファイルと同じディレクトリに同じ名前のファイルがあるか確認
-                    let filename = plyURL.lastPathComponent
                     let alternatePLYURL = url.deletingLastPathComponent().appendingPathComponent(filename)
                     if FileManager.default.fileExists(atPath: alternatePLYURL.path) {
                         processDroppedURL(alternatePLYURL, shouldReset: false)
@@ -3048,6 +3163,9 @@ struct ContentView: View {
                 self.loadProject(url: url)
             } else if is3DGS || isImage {
                 // DepthStereo: 2D画像または3DGSファイルをダイレクトにMetal立体視ビューアーへ読み込む
+                if shouldReset {
+                    DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
                 self.settings.isModelLoading = true
@@ -3059,7 +3177,7 @@ struct ContentView: View {
                 if shouldReset {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
-                if isImage {
+                if isImage && shouldReset {
                     self.matchDisplayAspectToImage(url: url)
                 }
                 self.undoManager?.removeAllActions()
@@ -3085,6 +3203,10 @@ struct ContentView: View {
         let h = Double(isTransposed ? rawW : rawH)
         let aspect = w / h
 
+        // 元画像の解像度を保持
+        settings.originalImageWidth = w
+        settings.originalImageHeight = h
+
         if abs(aspect - (16.0 / 9.0)) < 0.03 {
             settings.displayMode = 1
         } else if abs(aspect - (4.0 / 3.0)) < 0.03 {
@@ -3098,7 +3220,7 @@ struct ContentView: View {
         } else {
             settings.customAspectWidth = w
             settings.customAspectHeight = h
-            settings.displayMode = 5
+            settings.displayMode = 7
         }
     }
     
@@ -3177,13 +3299,13 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in
                 let currentMag = 50.0 / max(0.1, parent.settings.fov)
-                let newMag = min(100.0, currentMag * 1.1)
+                let newMag = min(3.0, currentMag * 1.1)
                 parent.settings.fov = 50.0 / max(0.1, newMag)
                 parent.syncSelectedKeyframeFromGlobalSettings()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomOut"))) { _ in
                 let currentMag = 50.0 / max(0.1, parent.settings.fov)
-                let newMag = max(0.5, currentMag / 1.1)
+                let newMag = max(0.8, currentMag / 1.1)
                 parent.settings.fov = 50.0 / max(0.1, newMag)
                 parent.syncSelectedKeyframeFromGlobalSettings()
             }
@@ -3466,6 +3588,7 @@ extension View {
             .onChange(of: parent.settings.depth) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.roll) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.displayMode) { _, _ in parent.settings.isDirty = true }
+            .onChange(of: parent.settings.aspectFillMode) { _, _ in parent.settings.isDirty = true }
             .onChange(of: parent.settings.stereoMode) { _, _ in parent.settings.isDirty = true }
     }
     
@@ -3492,6 +3615,30 @@ extension View {
 }
 
 extension ContentView {
+    /// キーフレームの全表示パラメータ（ViewParams）・モーション設定・ジャンプ信号を単一経路で状態へ同期する（Single Source of Truth）
+    fileprivate func applyBookmarkToState(_ bookmark: Bookmark, updateExportPreset: Bool = true) {
+        settings.viewParams = bookmark.viewParams
+        
+        if updateExportPreset && !isPreviewing && !isExportingVideo {
+            exportPreset = bookmark.videoPreset
+        }
+        exportOrbitAngle = bookmark.orbitAngle
+        exportOrbitDirection = Double(bookmark.orbitDirection)
+        exportMoveAmount = bookmark.moveAmount
+        exportMoveAxis = bookmark.moveAxis
+        exportSwingPivot = bookmark.swingPivot
+        exportShakeSpeed = bookmark.shakeSpeed
+        exportUseShake = bookmark.useCameraShake
+        exportShakeAmount = bookmark.shakeAmount
+        
+        jumpToBookmark = bookmark
+        lastJumpedBookmarkId = bookmark.id
+        
+        #if DEBUG
+        assert(settings.viewParams == bookmark.viewParams, "[KeyframeSync] ViewParams mismatch after applyBookmarkToState")
+        #endif
+    }
+
     private func applyBookmarkChange(_ newBookmarks: [Bookmark], registerUndo: Bool = true) {
         if registerUndo && !bookmarks.isEmpty {
             let oldBookmarks = bookmarks
@@ -3521,78 +3668,7 @@ extension ContentView {
             }
             
             if let id = self.selectedBookmarkId, let bookmark = newBookmarks.first(where: { $0.id == id }) {
-                self.settings.focus = bookmark.focus
-                self.settings.depth = bookmark.depth
-                if let ratio = bookmark.stereoPopOutRatio {
-                    self.settings.stereoPopOutRatio = ratio
-                } else {
-                    self.settings.stereoPopOutRatio = 0.0
-                }
-                if let isRig = bookmark.isCinemaRigMode {
-                    self.settings.isCinemaRigMode = isRig
-                } else {
-                    self.settings.isCinemaRigMode = false
-                }
-                if let interaxial = bookmark.rigInteraxial {
-                    self.settings.rigInteraxial = interaxial
-                } else {
-                    self.settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(bookmark.depth)
-                }
-                if let conv = bookmark.rigConvergenceDistance {
-                    self.settings.rigConvergenceDistance = conv
-                }
-                if let focal = bookmark.rigFocalLength {
-                    self.settings.rigFocalLength = focal
-                } else {
-                    self.settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(bookmark.fov)
-                }
-                self.settings.roll = bookmark.roll
-                self.settings.fov = bookmark.fov
-                self.settings.modelOffset = bookmark.modelOffset
-                self.settings.modelOffsetX = bookmark.modelOffsetX
-                self.settings.modelOffsetY = bookmark.modelOffsetY
-                self.settings.modelScale = bookmark.modelScale
-                
-                if let lightingEnabled = bookmark.lightingEnabled {
-                    self.settings.lightingEnabled = lightingEnabled
-                }
-                if let lightAzimuth = bookmark.lightAzimuth {
-                    self.settings.lightAzimuth = lightAzimuth
-                }
-                if let lightElevation = bookmark.lightElevation {
-                    self.settings.lightElevation = lightElevation
-                }
-                if let lightIntensity = bookmark.lightIntensity {
-                    self.settings.lightIntensity = lightIntensity
-                }
-                if let ambientIntensity = bookmark.ambientIntensity {
-                    self.settings.ambientIntensity = ambientIntensity
-                }
-                if let shadowContrast = bookmark.shadowContrast {
-                    self.settings.shadowContrast = shadowContrast
-                }
-                
-                if let restoreBlackPoint = bookmark.restoreBlackPoint {
-                    self.settings.restoreBlackPoint = restoreBlackPoint
-                }
-                if let brightness = bookmark.brightness {
-                    self.settings.brightness = brightness
-                }
-                if let contrast = bookmark.contrast {
-                    self.settings.contrast = contrast
-                }
-                
-                self.exportPreset = bookmark.videoPreset
-                self.exportOrbitAngle = bookmark.orbitAngle
-                self.exportOrbitDirection = Double(bookmark.orbitDirection)
-                self.exportMoveAmount = bookmark.moveAmount
-                self.exportMoveAxis = bookmark.moveAxis
-                self.exportSwingPivot = bookmark.swingPivot
-                self.exportShakeSpeed = bookmark.shakeSpeed
-                self.exportUseShake = bookmark.useCameraShake
-                self.exportShakeAmount = bookmark.shakeAmount
-
-                self.jumpToBookmark = bookmark
+                self.applyBookmarkToState(bookmark, updateExportPreset: true)
             }
         }
     }
@@ -3664,50 +3740,7 @@ extension ContentView {
 
     fileprivate func duplicateBookmark(id: UUID) {
         if let idx = bookmarks.firstIndex(where: { $0.id == id }) {
-            var newBookmark = bookmarks[idx]
-            newBookmark = Bookmark(
-                id: UUID(),
-                thumbnail: newBookmark.thumbnail,
-                position: newBookmark.position,
-                target: newBookmark.target,
-                up: newBookmark.up,
-                fov: newBookmark.fov,
-                roll: newBookmark.roll,
-                focus: newBookmark.focus,
-                depth: newBookmark.depth,
-                duration: newBookmark.duration,
-                waitTime: newBookmark.waitTime,
-                interpolation: newBookmark.interpolation,
-                fps: newBookmark.fps,
-                useFrameDrop: newBookmark.useFrameDrop,
-                useCameraShake: newBookmark.useCameraShake,
-                shakeSpeed: newBookmark.shakeSpeed,
-                videoPreset: newBookmark.videoPreset,
-                orbitAngle: newBookmark.orbitAngle,
-                orbitDirection: newBookmark.orbitDirection,
-                moveAxis: newBookmark.moveAxis,
-                moveAmount: newBookmark.moveAmount,
-                repeats: newBookmark.repeats,
-                modelOffset: newBookmark.modelOffset,
-                modelOffsetX: newBookmark.modelOffsetX,
-                modelOffsetY: newBookmark.modelOffsetY,
-                modelScale: newBookmark.modelScale,
-                swingPivot: newBookmark.swingPivot,
-                lightingEnabled: newBookmark.lightingEnabled,
-                lightAzimuth: newBookmark.lightAzimuth,
-                lightElevation: newBookmark.lightElevation,
-                lightIntensity: newBookmark.lightIntensity,
-                ambientIntensity: newBookmark.ambientIntensity,
-                shadowContrast: newBookmark.shadowContrast,
-                restoreBlackPoint: newBookmark.restoreBlackPoint,
-                brightness: newBookmark.brightness,
-                contrast: newBookmark.contrast
-            )
-            newBookmark.stereoPopOutRatio = bookmarks[idx].stereoPopOutRatio
-            newBookmark.isCinemaRigMode = bookmarks[idx].isCinemaRigMode
-            newBookmark.rigInteraxial = bookmarks[idx].rigInteraxial
-            newBookmark.rigConvergenceDistance = bookmarks[idx].rigConvergenceDistance
-            newBookmark.rigFocalLength = bookmarks[idx].rigFocalLength
+            let newBookmark = bookmarks[idx].duplicated()
             addBookmark(newBookmark, after: idx)
             
             // Select the newly created bookmark
@@ -3780,135 +3813,16 @@ extension ContentView {
                 self.selectedBookmarkIds = [bookmark.id]
             }
             
-            // Sync Inspector Settings (from the primary selected bookmark)
+            // Sync Inspector Settings & Renderer Jump (from the primary selected bookmark)
             guard let primary = self.bookmarks.first(where: { $0.id == self.selectedBookmarkId }) else { return }
-            
-            self.settings.focus = primary.focus
-            self.settings.depth = primary.depth
-            if let ratio = primary.stereoPopOutRatio {
-                self.settings.stereoPopOutRatio = ratio
-            } else {
-                self.settings.stereoPopOutRatio = 0.0
-            }
-            if let isRig = primary.isCinemaRigMode {
-                self.settings.isCinemaRigMode = isRig
-            } else {
-                self.settings.isCinemaRigMode = false
-            }
-            if let interaxial = primary.rigInteraxial {
-                self.settings.rigInteraxial = interaxial
-            } else {
-                self.settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(primary.depth)
-            }
-            if let conv = primary.rigConvergenceDistance {
-                self.settings.rigConvergenceDistance = conv
-            }
-            if let focal = primary.rigFocalLength {
-                self.settings.rigFocalLength = focal
-            } else {
-                self.settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(primary.fov)
-            }
-            self.settings.roll = primary.roll
-            self.settings.fov = primary.fov
-            self.settings.modelOffset = primary.modelOffset
-            self.settings.modelOffsetX = primary.modelOffsetX
-            self.settings.modelOffsetY = primary.modelOffsetY
-            self.settings.modelScale = primary.modelScale
-            
-            if let lightingEnabled = primary.lightingEnabled {
-                self.settings.lightingEnabled = lightingEnabled
-            }
-            if let lightAzimuth = primary.lightAzimuth {
-                self.settings.lightAzimuth = lightAzimuth
-            }
-            if let lightElevation = primary.lightElevation {
-                self.settings.lightElevation = lightElevation
-            }
-            if let lightIntensity = primary.lightIntensity {
-                self.settings.lightIntensity = lightIntensity
-            }
-            if let ambientIntensity = primary.ambientIntensity {
-                self.settings.ambientIntensity = ambientIntensity
-            }
-            if let shadowContrast = primary.shadowContrast {
-                self.settings.shadowContrast = shadowContrast
-            }
-            if let restoreBlackPoint = primary.restoreBlackPoint {
-                self.settings.restoreBlackPoint = restoreBlackPoint
-            }
-            if let brightness = primary.brightness {
-                self.settings.brightness = brightness
-            }
-            if let contrast = primary.contrast {
-                self.settings.contrast = contrast
-            }
-            
-            if !self.isPreviewing && !self.isExportingVideo {
-                self.exportPreset = primary.videoPreset
-            }
-            self.exportOrbitAngle = primary.orbitAngle
-            self.exportOrbitDirection = Double(primary.orbitDirection)
-            self.exportMoveAmount = primary.moveAmount
-            self.exportMoveAxis = primary.moveAxis
-            self.exportSwingPivot = primary.swingPivot
-            self.exportShakeSpeed = primary.shakeSpeed
-            self.exportUseShake = primary.useCameraShake
-            self.exportShakeAmount = primary.shakeAmount
-            
-            self.jumpToBookmark = primary
-            self.lastJumpedBookmarkId = primary.id
+            self.applyBookmarkToState(primary, updateExportPreset: true)
         }
     }
 
     private func updateBookmark(id: UUID, with content: Bookmark) {
         if let idx = bookmarks.firstIndex(where: { $0.id == id }) {
-            let old = bookmarks[idx]
-            
-            // Create a new bookmark using the ORIGINAL ID but NEW visual content
-            var updated = Bookmark(
-                id: id,
-                thumbnail: content.thumbnail,
-                position: content.position,
-                target: content.target,
-                up: content.up,
-                fov: content.fov,
-                roll: content.roll,
-                focus: content.focus,
-                depth: content.depth,
-                duration: old.duration,
-                waitTime: old.waitTime,
-                interpolation: old.interpolation,
-                fps: old.fps,
-                useFrameDrop: old.useFrameDrop,
-                useCameraShake: old.useCameraShake,
-                shakeSpeed: old.shakeSpeed,
-                shakeAmount: old.shakeAmount,
-                videoPreset: old.videoPreset,
-                orbitAngle: old.orbitAngle,
-                orbitDirection: old.orbitDirection,
-                moveAxis: old.moveAxis,
-                moveAmount: old.moveAmount,
-                repeats: old.repeats,
-                modelOffset: content.modelOffset,
-                modelOffsetX: content.modelOffsetX,
-                modelOffsetY: content.modelOffsetY,
-                modelScale: content.modelScale,
-                swingPivot: old.swingPivot,
-                lightingEnabled: content.lightingEnabled,
-                lightAzimuth: content.lightAzimuth,
-                lightElevation: content.lightElevation,
-                lightIntensity: content.lightIntensity,
-                ambientIntensity: content.ambientIntensity,
-                shadowContrast: content.shadowContrast,
-                restoreBlackPoint: content.restoreBlackPoint,
-                brightness: content.brightness,
-                contrast: content.contrast
-            )
-            updated.stereoPopOutRatio = content.stereoPopOutRatio ?? old.stereoPopOutRatio
-            updated.isCinemaRigMode = content.isCinemaRigMode ?? old.isCinemaRigMode
-            updated.rigInteraxial = content.rigInteraxial ?? old.rigInteraxial
-            updated.rigConvergenceDistance = content.rigConvergenceDistance ?? old.rigConvergenceDistance
-            updated.rigFocalLength = content.rigFocalLength ?? old.rigFocalLength
+            var updated = bookmarks[idx]
+            updated.applyVisualContent(from: content)
             
             var newBookmarks = bookmarks
             newBookmarks[idx] = updated
@@ -3931,31 +3845,12 @@ extension ContentView {
     
     fileprivate func syncSelectedKeyframeFromGlobalSettings() {
         guard let id = selectedBookmarkId, let idx = bookmarks.firstIndex(where: { $0.id == id }) else { return }
-        bookmarks[idx].focus = settings.focus
-        bookmarks[idx].depth = settings.depth
-        bookmarks[idx].stereoPopOutRatio = settings.stereoPopOutRatio
-        bookmarks[idx].isCinemaRigMode = settings.isCinemaRigMode
-        bookmarks[idx].rigInteraxial = settings.rigInteraxial
-        bookmarks[idx].rigConvergenceDistance = settings.rigConvergenceDistance
-        bookmarks[idx].rigFocalLength = settings.rigFocalLength
-        bookmarks[idx].fov = settings.fov
-        bookmarks[idx].roll = settings.roll
-        bookmarks[idx].modelOffset = settings.modelOffset
-        bookmarks[idx].modelOffsetX = settings.modelOffsetX
-        bookmarks[idx].modelOffsetY = settings.modelOffsetY
-        bookmarks[idx].modelScale = settings.modelScale
+        bookmarks[idx].viewParams = settings.viewParams
         bookmarks[idx].swingPivot = exportSwingPivot
         
-        // リアルタイム陰影設定の同期
-        bookmarks[idx].lightingEnabled = settings.lightingEnabled
-        bookmarks[idx].lightAzimuth = settings.lightAzimuth
-        bookmarks[idx].lightElevation = settings.lightElevation
-        bookmarks[idx].lightIntensity = settings.lightIntensity
-        bookmarks[idx].ambientIntensity = settings.ambientIntensity
-        bookmarks[idx].shadowContrast = settings.shadowContrast
-        bookmarks[idx].restoreBlackPoint = settings.restoreBlackPoint
-        bookmarks[idx].brightness = settings.brightness
-        bookmarks[idx].contrast = settings.contrast
+        #if DEBUG
+        assert(bookmarks[idx].viewParams == settings.viewParams, "[KeyframeSync] ViewParams mismatch after syncSelectedKeyframeFromGlobalSettings")
+        #endif
         
         triggerKeyframeFlash(id: id)
         settings.isDirty = true
@@ -4322,15 +4217,15 @@ extension ContentView {
         self.exportPreset = newValue
         
         // Initialize default values only when manually selecting from menu
-        if newValue == "swing" || newValue == "pan" {
-            newBookmarks[currentIdx].moveAmount = 1.5
-            self.exportMoveAmount = 1.5
+        if newValue == "swing" || newValue == "pan" || newValue == "pulse" {
+            newBookmarks[currentIdx].moveAmount = 0.75
+            self.exportMoveAmount = 0.75
         } else if newValue == "circular_swing" {
-            newBookmarks[currentIdx].moveAmount = 0.253
-            self.exportMoveAmount = 0.253
+            newBookmarks[currentIdx].moveAmount = 0.25
+            self.exportMoveAmount = 0.25
         } else if newValue == "orbit" {
-            newBookmarks[currentIdx].orbitAngle = 20.0
-            self.exportOrbitAngle = 20.0
+            newBookmarks[currentIdx].orbitAngle = 15.0
+            self.exportOrbitAngle = 15.0
         }
         
         applyBookmarkChange(newBookmarks)
@@ -4368,11 +4263,11 @@ extension ContentView {
                                         settings.focus = defaultFocus
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                    NumericInput(value: $settings.focus, range: -300...300, format: "%.0f") {
+                                    NumericInput(value: $settings.focus, range: -60...180, format: "%.0f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 }
-                                Slider(value: $settings.focus, in: -300...300, step: 1, onEditingChanged: { editing in
+                                Slider(value: $settings.focus, in: -60...180, step: 1, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "focus", value: settings.focus) }
                                     else { 
                                         endSliderUndo(for: "focus", property: \.focus)
@@ -4417,7 +4312,7 @@ extension ContentView {
                             .customTooltip(String(localized: "viewer_focus") + " (⌘[ / ⌘])", offsetY: -28)
                             
                             VStack(alignment: .leading, spacing: 4) {
-                                let maxDepthRange: Double = settings.stereoSafetyLimitEnabled ? StereoErgonomics.safetyLimitMaxDepth : 200.0
+                                let maxDepthRange: Double = settings.stereoSafetyLimitEnabled ? StereoErgonomics.safetyLimitMaxDepth : StereoErgonomics.maxAllowedDepth
                                 HStack {
                                     Text("viewer_depth")
                                         .appSemanticFont(.headline, weight: .bold)
@@ -4445,7 +4340,7 @@ extension ContentView {
                                 }
                                 Slider(
                                     value: Binding(
-                                        get: { settings.depth },
+                                        get: { min(maxDepthRange, settings.depth) },
                                         set: { newVal in
                                             settings.depth = newVal
                                             settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
@@ -4484,32 +4379,56 @@ extension ContentView {
                         // General controls (Zoom, Roll)
                         Group {
                             VStack(alignment: .leading, spacing: 4) {
-                                let magnification = 50.0 / max(0.1, settings.fov)
+                                let zoomBinding = Binding<Double>(
+                                    get: { min(3.0, max(0.8, 50.0 / max(0.1, settings.fov))) },
+                                    set: { newValue in
+                                        let clamped = max(0.8, min(3.0, newValue))
+                                        let newFov = 50.0 / max(0.1, clamped)
+                                        settings.fov = newFov
+                                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
+                                    }
+                                )
                                 HStack {
                                     Text("viewer_zoom")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                         .help(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)")
                                     Spacer()
-                                    ResetButton(isModified: settings.fov != 35.0) {
+                                    ResetButton(isModified: abs(settings.fov - 35.0) > 0.01) {
                                         settings.fov = 35.0
+                                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(35.0)
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
-                                    NumericInput(value: Binding(
-                                        get: { magnification },
-                                        set: { settings.fov = 50.0 / max(0.1, $0) }
-                                    ), range: 0.5...100.0, format: "%.1f") {
+                                    NumericInput(value: zoomBinding, range: 0.8...3.0, format: "%.2f") {
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 }
-                                Slider(value: Binding(
-                                    get: { magnification },
-                                    set: { settings.fov = 50.0 / max(0.1, $0) }
-                                ), in: 0.5...100.0, onEditingChanged: { editing in
+                                Slider(value: zoomBinding, in: 0.8...3.0, step: 0.05, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "fov", value: settings.fov) }
                                     else { 
                                         endSliderUndo(for: "fov", property: \.fov)
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 })
                                 .tint(.brightPurple)
@@ -4521,10 +4440,11 @@ extension ContentView {
                                         var h = cameraTheta - 180.0
                                         while h > 180.0 { h -= 360.0 }
                                         while h < -180.0 { h += 360.0 }
-                                        return h
+                                        return max(-20.0, min(20.0, h))
                                     },
                                     set: { newValue in
-                                        var t = newValue + 180.0
+                                        let clamped = max(-20.0, min(20.0, newValue))
+                                        var t = clamped + 180.0
                                         while t > 360.0 { t -= 360.0 }
                                         while t < 0.0 { t += 360.0 }
                                         cameraTheta = t
@@ -4551,7 +4471,7 @@ extension ContentView {
                                             }
                                         }
                                     }
-                                    NumericInput(value: cameraThetaBinding, range: -180...180, format: "%.0f") {
+                                    NumericInput(value: cameraThetaBinding, range: -20...20, format: "%.1f") {
                                         DispatchQueue.main.async {
                                             if let id = selectedBookmarkId {
                                                 updatingBookmarkId = id
@@ -4561,7 +4481,7 @@ extension ContentView {
                                         }
                                     }
                                 }
-                                Slider(value: cameraThetaBinding, in: -180...180, step: 1, onEditingChanged: { editing in
+                                Slider(value: cameraThetaBinding, in: -20...20, step: 0.5, onEditingChanged: { editing in
                                     if editing {
                                         startSliderUndo(for: "cameraTheta", value: cameraTheta)
                                     } else {
@@ -4588,10 +4508,11 @@ extension ContentView {
                             VStack(alignment: .leading, spacing: 4) {
                                 let initialPhi = 90.0
                                 let cameraPhiBinding = Binding<Double>(
-                                    get: { cameraPhi - initialPhi },
+                                    get: { max(-12.0, min(12.0, cameraPhi - initialPhi)) },
                                     set: { newValue in
-                                        let p = newValue + initialPhi
-                                        cameraPhi = max(0.1, min(179.9, p))
+                                        let clamped = max(-12.0, min(12.0, newValue))
+                                        let p = clamped + initialPhi
+                                        cameraPhi = max(78.0, min(102.0, p))
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 )
@@ -4615,7 +4536,7 @@ extension ContentView {
                                             }
                                         }
                                     }
-                                    NumericInput(value: cameraPhiBinding, range: -85...85, format: "%.0f") {
+                                    NumericInput(value: cameraPhiBinding, range: -12...12, format: "%.1f") {
                                         DispatchQueue.main.async {
                                             if let id = selectedBookmarkId {
                                                 updatingBookmarkId = id
@@ -4625,7 +4546,7 @@ extension ContentView {
                                         }
                                     }
                                 }
-                                Slider(value: cameraPhiBinding, in: -85...85, step: 1, onEditingChanged: { editing in
+                                Slider(value: cameraPhiBinding, in: -12...12, step: 0.5, onEditingChanged: { editing in
                                     if editing {
                                         startSliderUndo(for: "cameraPhi", value: cameraPhi)
                                     } else {
@@ -4721,21 +4642,6 @@ extension ContentView {
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 )
-                                
-                                Slider(value: $exportSwingPivot, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot) }
-                                    else {
-                                        if let oldValue = initialSliderValues["exportSwingPivot"] {
-                                            let newValue = exportSwingPivot
-                                            if oldValue != newValue {
-                                                self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
-                                            }
-                                            initialSliderValues.removeValue(forKey: "exportSwingPivot")
-                                        }
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                })
-                                .tint(.brightPurple)
                             }
                             
                             VStack(alignment: .leading, spacing: 4) {
@@ -4747,12 +4653,26 @@ extension ContentView {
                                     ResetButton(isModified: settings.roll != 0.0) {
                                         settings.roll = 0.0
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
-                                    NumericInput(value: $settings.roll, range: -90...90, format: "%.0f") {
+                                    NumericInput(value: $settings.roll, range: -15...15, format: "%.1f") {
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 }
-                                Slider(value: $settings.roll, in: -90...90, step: 1, onEditingChanged: { editing in
+                                Slider(value: $settings.roll, in: -15...15, step: 0.5, onEditingChanged: { editing in
                                     withAnimation(.easeInOut(duration: 0.2)) {
                                         isAdjustingRoll = editing
                                     }
@@ -4760,6 +4680,13 @@ extension ContentView {
                                     else { 
                                         endSliderUndo(for: "roll", property: \.roll)
                                         syncSelectedKeyframeFromGlobalSettings()
+                                        DispatchQueue.main.async {
+                                            if let id = selectedBookmarkId {
+                                                updatingBookmarkId = id
+                                                shouldBypassDebounce = true
+                                                captureBookmarkSignal += 1
+                                            }
+                                        }
                                     }
                                 })
                                 .tint(.brightPurple)
@@ -4805,196 +4732,6 @@ extension ContentView {
                             .help(Text("btn_reset_source_view_help"))
                             .padding(.top, 4)
                             .padding(.bottom, 2)
-                            
-                            DisclosureGroup(isExpanded: $isModelPositionExpanded) {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("model_offset")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                                .help(String(localized: "model_offset") + " (⌃⌘[ / ⌃⌘])")
-                                            Spacer()
-                                            ResetButton(isModified: settings.modelOffset != 0.0) {
-                                                settings.modelOffset = 0.0
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                            NumericInput(value: $settings.modelOffset, range: -10...10, format: "%.2f") {
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Slider(value: $settings.modelOffset, in: -10...10, step: 0.01, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "modelOffset", value: settings.modelOffset) }
-                                            else { 
-                                                endSliderUndo(for: "modelOffset", property: \.modelOffset)
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .tint(.brightPurple)
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("model_offset_x")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Spacer()
-                                            ResetButton(isModified: settings.modelOffsetX != 0.0) {
-                                                settings.modelOffsetX = 0.0
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                            NumericInput(value: $settings.modelOffsetX, range: -10...10, format: "%.2f") {
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Slider(value: $settings.modelOffsetX, in: -10...10, step: 0.01, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "modelOffsetX", value: settings.modelOffsetX) }
-                                            else { 
-                                                endSliderUndo(for: "modelOffsetX", property: \.modelOffsetX)
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .tint(.brightPurple)
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("model_offset_y")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Spacer()
-                                            ResetButton(isModified: settings.modelOffsetY != 0.0) {
-                                                settings.modelOffsetY = 0.0
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                            NumericInput(value: $settings.modelOffsetY, range: -10...10, format: "%.2f") {
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Slider(value: $settings.modelOffsetY, in: -10...10, step: 0.01, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "modelOffsetY", value: settings.modelOffsetY) }
-                                            else { 
-                                                endSliderUndo(for: "modelOffsetY", property: \.modelOffsetY)
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .tint(.brightPurple)
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text("model_scale")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Spacer()
-                                            ResetButton(isModified: settings.modelScale != 1.0) {
-                                                settings.modelScale = 1.0
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                            NumericInput(value: $settings.modelScale, range: 0.1...10.0, format: "%.2f") {
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        Slider(value: $settings.modelScale, in: 0.1...10.0, step: 0.01, onEditingChanged: { editing in
-                                            if editing { startSliderUndo(for: "modelScale", value: settings.modelScale) }
-                                            else { 
-                                                endSliderUndo(for: "modelScale", property: \.modelScale)
-                                                syncSelectedKeyframeFromGlobalSettings()
-                                                DispatchQueue.main.async {
-                                                    if let id = selectedBookmarkId {
-                                                        updatingBookmarkId = id
-                                                        shouldBypassDebounce = true
-                                                        captureBookmarkSignal += 1
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .tint(.brightPurple)
-                                    }
-                                }
-                                .padding(.top, 8)
-                            } label: {
-                                Text("model_position_settings")
-                                    .appSemanticFont(.headline, weight: .bold)
-                                    .foregroundColor(.primary)
-                            }
                         }
                     }
                     .padding(.bottom, 8)
@@ -5115,41 +4852,41 @@ extension ContentView {
                                     Spacer()
                                     ResetButton(isModified: {
                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
-                                        return bookmarks[cIdx].orbitAngle != 20.0
+                                        return bookmarks[cIdx].orbitAngle != 15.0
                                     }()) {
                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                         var nb = bookmarks
-                                        nb[cIdx].orbitAngle = 20.0
+                                        nb[cIdx].orbitAngle = 15.0
                                         applyBookmarkChange(nb)
                                         triggerKeyframeFlash(id: selectedId)
                                     }
                                     NumericInput(value: Binding(
                                         get: {
-                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 20.0 }
-                                            return bookmarks[cIdx].orbitAngle
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 15.0 }
+                                            return min(45.0, max(5.0, bookmarks[cIdx].orbitAngle))
                                         },
                                         set: { newValue in
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                             var nb = bookmarks
-                                            nb[cIdx].orbitAngle = newValue
+                                            nb[cIdx].orbitAngle = min(45.0, max(5.0, newValue))
                                             applyBookmarkChange(nb)
                                         }
-                                    ), range: 5...360, format: "%.0f") {
+                                    ), range: 5...45, format: "%.0f") {
                                         triggerKeyframeFlash(id: selectedId)
                                     }
                                 }
                                 Slider(value: Binding(
                                     get: {
-                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 20.0 }
-                                        return bookmarks[cIdx].orbitAngle
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 15.0 }
+                                        return min(45.0, max(5.0, bookmarks[cIdx].orbitAngle))
                                     },
                                     set: { newValue in
                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                         var nb = bookmarks
-                                        nb[cIdx].orbitAngle = newValue
+                                        nb[cIdx].orbitAngle = min(45.0, max(5.0, newValue))
                                         applyBookmarkChange(nb)
                                     }
-                                ), in: 5...360, step: 5, onEditingChanged: { editing in
+                                ), in: 5...45, step: 1, onEditingChanged: { editing in
                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                     if editing { startSliderUndo(for: "orbitAngle", value: bookmarks[cIdx].orbitAngle) }
                                     else {
@@ -5175,12 +4912,12 @@ extension ContentView {
                                      ResetButton(isModified: {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
-                                         let defAmt = isCircular ? 0.253 : 1.5
-                                         return abs(bookmarks[cIdx].moveAmount - defAmt) > 0.0001
+                                         let defAmt = isCircular ? 0.25 : 0.75
+                                         return abs(bookmarks[cIdx].moveAmount - defAmt) > 0.005
                                      }()) {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
-                                         let defAmt = isCircular ? 0.253 : 1.5
+                                         let defAmt = isCircular ? 0.25 : 0.75
                                          var nb = bookmarks
                                          nb[cIdx].moveAmount = defAmt
                                          self.exportMoveAmount = defAmt
@@ -5189,18 +4926,19 @@ extension ContentView {
                                      }
                                      NumericInput(value: Binding(
                                          get: {
-                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 50.0 }
                                              let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                              let minAmt = 0.01
-                                             let maxAmt = isCircular ? 0.5 : 3.0
-                                             let fraction = (bookmarks[cIdx].moveAmount - minAmt) / (maxAmt - minAmt)
+                                             let maxAmt = isCircular ? 0.5 : 1.5
+                                             let clampedAmt = min(maxAmt, max(minAmt, bookmarks[cIdx].moveAmount))
+                                             let fraction = (clampedAmt - minAmt) / (maxAmt - minAmt)
                                              return (1.0 + 99.0 * fraction).rounded()
                                          },
                                          set: { newValue in
                                              guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                              let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                              let minAmt = 0.01
-                                             let maxAmt = isCircular ? 0.5 : 3.0
+                                             let maxAmt = isCircular ? 0.5 : 1.5
                                              let clampedDisplay = max(1.0, min(100.0, newValue))
                                              let frac = (clampedDisplay - 1.0) / 99.0
                                              let targetAmount = minAmt + frac * (maxAmt - minAmt)
@@ -5216,18 +4954,19 @@ extension ContentView {
                                  }
                                  Slider(value: Binding(
                                      get: {
-                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 50.0 }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                          let minAmt = 0.01
-                                         let maxAmt = isCircular ? 0.5 : 3.0
-                                         let fraction = (bookmarks[cIdx].moveAmount - minAmt) / (maxAmt - minAmt)
+                                         let maxAmt = isCircular ? 0.5 : 1.5
+                                         let clampedAmt = min(maxAmt, max(minAmt, bookmarks[cIdx].moveAmount))
+                                         let fraction = (clampedAmt - minAmt) / (maxAmt - minAmt)
                                          return (1.0 + 99.0 * fraction).rounded()
                                      },
                                      set: { newValue in
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                          let minAmt = 0.01
-                                         let maxAmt = isCircular ? 0.5 : 3.0
+                                         let maxAmt = isCircular ? 0.5 : 1.5
                                          let clampedDisplay = max(1.0, min(100.0, newValue))
                                          let frac = (clampedDisplay - 1.0) / 99.0
                                          let targetAmount = minAmt + frac * (maxAmt - minAmt)
@@ -5585,15 +5324,15 @@ extension ContentView {
                                             NumericInput(value: Binding(
                                                 get: {
                                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 5.0 }
-                                                    return Double(bookmarks[cIdx].shakeSpeed)
+                                                    return Double(min(25, max(1, bookmarks[cIdx].shakeSpeed)))
                                                 },
                                                 set: { newValue in
                                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                                     var nb = bookmarks
-                                                    nb[cIdx].shakeSpeed = Int(newValue)
+                                                    nb[cIdx].shakeSpeed = min(25, max(1, Int(newValue)))
                                                     applyBookmarkChange(nb)
                                                 }
-                                            ), range: 1...100, format: "%.0f") {
+                                            ), range: 1...25, format: "%.0f") {
                                                 triggerKeyframeFlash(id: selectedId)
                                             }
                                         }
@@ -5601,15 +5340,15 @@ extension ContentView {
                                         Slider(value: Binding(
                                             get: {
                                                 guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 5.0 }
-                                                return Double(bookmarks[cIdx].shakeSpeed)
+                                                return Double(min(25, max(1, bookmarks[cIdx].shakeSpeed)))
                                             },
                                             set: { newValue in
                                                 guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                                 var nb = bookmarks
-                                                nb[cIdx].shakeSpeed = Int(newValue)
+                                                nb[cIdx].shakeSpeed = min(25, max(1, Int(newValue)))
                                                 applyBookmarkChange(nb)
                                             }
-                                        ), in: 1...100, step: 1, onEditingChanged: { editing in
+                                        ), in: 1...25, step: 1, onEditingChanged: { editing in
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                             if editing { startSliderUndo(for: "shakeSpeed", value: Double(bookmarks[cIdx].shakeSpeed)) }
                                             else {
@@ -5637,42 +5376,42 @@ extension ContentView {
                                             Spacer()
                                             ResetButton(isModified: {
                                                 guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
-                                                return bookmarks[cIdx].shakeAmount != 0.5
+                                                return abs(bookmarks[cIdx].shakeAmount - 0.30) > 0.005
                                             }()) {
                                                 guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                                 var nb = bookmarks
-                                                nb[cIdx].shakeAmount = 0.5
+                                                nb[cIdx].shakeAmount = 0.30
                                                 applyBookmarkChange(nb)
                                                 triggerKeyframeFlash(id: selectedId)
                                             }
                                             NumericInput(value: Binding(
                                                 get: {
-                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.5 }
-                                                    return bookmarks[cIdx].shakeAmount
+                                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.30 }
+                                                    return min(0.80, max(0.05, bookmarks[cIdx].shakeAmount))
                                                 },
                                                 set: { newValue in
                                                     guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                                     var nb = bookmarks
-                                                    nb[cIdx].shakeAmount = newValue
+                                                    nb[cIdx].shakeAmount = min(0.80, max(0.05, newValue))
                                                     applyBookmarkChange(nb)
                                                 }
-                                            ), range: 0.01...2.0, format: "%.2f") {
+                                            ), range: 0.05...0.80, format: "%.2f") {
                                                 triggerKeyframeFlash(id: selectedId)
                                             }
                                         }
                                         
                                         Slider(value: Binding(
                                             get: {
-                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.5 }
-                                                return bookmarks[cIdx].shakeAmount
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 0.30 }
+                                                return min(0.80, max(0.05, bookmarks[cIdx].shakeAmount))
                                             },
                                             set: { newValue in
                                                 guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                                 var nb = bookmarks
-                                                nb[cIdx].shakeAmount = newValue
+                                                nb[cIdx].shakeAmount = min(0.80, max(0.05, newValue))
                                                 applyBookmarkChange(nb)
                                             }
-                                        ), in: 0.01...2.0, step: 0.01, onEditingChanged: { editing in
+                                        ), in: 0.05...0.80, step: 0.01, onEditingChanged: { editing in
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                             if editing { startSliderUndo(for: "shakeAmount_h", value: bookmarks[cIdx].shakeAmount) }
                                             else {
@@ -5758,12 +5497,12 @@ extension ContentView {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $settings.brightness, range: -1.0...1.0, format: "%.2f") {
+                            NumericInput(value: $settings.brightness, range: -0.50...0.50, format: "%.2f") {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $settings.brightness, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                        Slider(value: $settings.brightness, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
                             if editing {
                                 startSliderUndo(for: "brightness", value: settings.brightness)
                             } else {
@@ -5787,12 +5526,12 @@ extension ContentView {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $settings.contrast, range: -1.0...1.0, format: "%.2f") {
+                            NumericInput(value: $settings.contrast, range: -0.50...0.50, format: "%.2f") {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $settings.contrast, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                        Slider(value: $settings.contrast, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
                             if editing {
                                 startSliderUndo(for: "contrast", value: settings.contrast)
                             } else {
@@ -5816,12 +5555,12 @@ extension ContentView {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $settings.restoreBlackPoint, range: -1.0...1.0, format: "%.2f") {
+                            NumericInput(value: $settings.restoreBlackPoint, range: -0.50...0.50, format: "%.2f") {
                                 settings.isDirty = true
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $settings.restoreBlackPoint, in: -1.0...1.0, step: 0.01, onEditingChanged: { editing in
+                        Slider(value: $settings.restoreBlackPoint, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
                             if editing {
                                 startSliderUndo(for: "restoreBlackPoint", value: settings.restoreBlackPoint)
                             } else {
@@ -6211,6 +5950,7 @@ struct NumericInput: View {
     
     @Environment(\.undoManager) private var undoManager
     @State private var initialValue: Double? = nil
+    @State private var isCommittingOnSubmit = false
     
     var body: some View {
         ZStack {
@@ -6225,9 +5965,13 @@ struct NumericInput: View {
                 .cornerRadius(4)
                 .focused($isFocused)
                 .onSubmit {
+                    isCommittingOnSubmit = true
                     apply()
                     onCommit()
                     dismissFocus()
+                    DispatchQueue.main.async {
+                        isCommittingOnSubmit = false
+                    }
                 }
                 .onExitCommand {
                     cancel()
@@ -6236,8 +5980,10 @@ struct NumericInput: View {
                     if focused {
                         initialValue = value
                     } else {
-                        apply()
-                        onCommit()
+                        if !isCommittingOnSubmit {
+                            apply()
+                            onCommit()
+                        }
                     }
                 }
                 .onAppear {
@@ -6302,16 +6048,18 @@ struct NumericInput: View {
         if let val = Double(cleanText) {
             let clamped = max(range.lowerBound, min(range.upperBound, val))
             let oldValue = value
-            if oldValue != clamped {
+            if abs(oldValue - clamped) > 0.0001 {
                 let undoFromValue = initialValue ?? oldValue
-                if undoFromValue != clamped {
+                if abs(undoFromValue - clamped) > 0.0001 {
                     registerUndo(from: undoFromValue, to: clamped)
                 }
                 value = clamped
                 AppSettings.shared.isDirty = true
             }
+            textValue = String(format: format, clamped)
+        } else {
+            textValue = String(format: format, value)
         }
-        textValue = String(format: format, value)
         initialValue = nil
     }
     
@@ -6764,6 +6512,7 @@ struct SwingPivotDepthGaugeView: View {
     var onSelectPreset: ((Double) -> Void)? = nil
     
     @State private var isDragging: Bool = false
+    @State private var isHovering: Bool = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -6816,7 +6565,7 @@ struct SwingPivotDepthGaugeView: View {
                         .fill(Color(NSColor.controlBackgroundColor))
                         .overlay(
                             RoundedRectangle(cornerRadius: 6)
-                                .stroke(Color.primary.opacity(0.18), lineWidth: 1)
+                                .stroke(isHovering || isDragging ? Color.brightPurple.opacity(0.4) : Color.primary.opacity(0.18), lineWidth: 1)
                         )
                     
                     // 被写体領域（モデル領域: -0.6 〜 +0.35 相当のゾーン）
@@ -6856,15 +6605,18 @@ struct SwingPivotDepthGaugeView: View {
                     
                     Circle()
                         .fill(Color.white)
-                        .frame(width: 12, height: 12)
+                        .frame(width: isDragging || isHovering ? 14 : 12, height: isDragging || isHovering ? 14 : 12)
                         .overlay(
                             Circle()
                                 .stroke(Color.brightPurple, lineWidth: 2.5)
                         )
-                        .shadow(color: Color.brightPurple.opacity(0.8), radius: 4, x: 0, y: 0)
+                        .shadow(color: Color.brightPurple.opacity(isDragging || isHovering ? 0.9 : 0.8), radius: isDragging || isHovering ? 6 : 4, x: 0, y: 0)
                         .position(x: markerX, y: height / 2)
                 }
                 .contentShape(Rectangle())
+                .onHover { hovering in
+                    isHovering = hovering
+                }
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { gesture in
@@ -6884,6 +6636,7 @@ struct SwingPivotDepthGaugeView: View {
                 )
             }
             .frame(height: 22)
+            .help("video_swing_pivot_track_help")
             
             // 3. クイックプリセットボタン (手前・中央・奥) - 白文字＆大きめフォント
             HStack(spacing: 6) {
@@ -7118,7 +6871,7 @@ struct DirectionButton: View {
 struct InspectorGridButton: View {
     let titleKey: String
     let iconName: String?
-    let ratio: CGFloat? // アスペクト比判定用 (0 = 画面サイズ, -1 = 数値入力, nil = 通常システムアイコン)
+    let ratio: CGFloat? // アスペクト比判定用 (0 = 画面サイズ, -1 = 数値入力, -2 = 元画像比率, nil = 通常システムアイコン)
     let isSelected: Bool
     let colorTheme: LinearGradient // 選択時のグラデーション (青＝グローバル、紫＝キーフレーム)
     let shadowColor: Color // 選択時の影の色
@@ -7138,6 +6891,10 @@ struct InspectorGridButton: View {
                                 .foregroundColor(isSelected ? .white : .secondary)
                         } else if ratio == -1 {
                             Image(systemName: "pencil.and.ruler")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(isSelected ? .white : .secondary)
+                        } else if ratio == -2 {
+                            Image(systemName: "photo")
                                 .font(.system(size: 13, weight: .bold))
                                 .foregroundColor(isSelected ? .white : .secondary)
                         } else {

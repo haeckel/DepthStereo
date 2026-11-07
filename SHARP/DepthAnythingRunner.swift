@@ -3,6 +3,7 @@ import CoreML
 import Vision
 import CoreImage
 import ImageIO
+import UniformTypeIdentifiers
 import AppKit
 import Accelerate
 import Metal
@@ -17,9 +18,186 @@ public final class DepthAnythingRunner: ObservableObject {
     public enum DepthSourceType: String, Sendable {
         case depthPro = "Apple Depth Pro (1536px)"
         case depthAnythingV2 = "Depth Anything V2 (Core ML)"
+        case depthAnythingV3 = "Depth Anything 3 Mono-Large (504px)"
+        case depthAnythingV2Large = "Depth Anything V2 Large (518px)"
+        case moge2ViTB = "MoGe-2 ViT-B Normal (504px)"
+        case moge2ViTL = "MoGe-2 ViT-L Normal (1104px)"
         case embeddedHEIC = "HEIC Portrait Disparity"
         case visionNative = "Apple Vision Neural Depth"
         case externalDepthMap = "External Depth Map"
+    }
+
+    /// 選択可能な単眼深度推定AIエンジン種別
+    public enum DepthEngine: Int, CaseIterable, Identifiable, Sendable {
+        case depthAnythingV2Small = 0
+        case depthPro = 1
+        case depthAnythingV3Mono = 2
+        case depthAnythingV2Large = 3
+        case moge2ViTB = 4
+        case moge2ViTL = 5
+
+        public var id: Int { rawValue }
+
+        public var shortLabel: String {
+            switch self {
+            case .depthAnythingV2Small: return "⚡️ DAv2 Small (518px)"
+            case .depthPro:             return "💎 Depth Pro (1536px)"
+            case .depthAnythingV3Mono:  return "🌊 DA3 Mono-Large (504px)"
+            case .depthAnythingV2Large: return "🌊 DAv2 Large (518px)"
+            case .moge2ViTB:            return "🧭 MoGe-2 ViT-B Normal (504px)"
+            case .moge2ViTL:            return "🧭 MoGe-2 ViT-L Normal (1104px)"
+            }
+        }
+
+        public var displayName: String {
+            switch self {
+            case .depthAnythingV2Small: return "Depth Anything V2 Small (518px・超高速)"
+            case .depthPro:             return "Apple Depth Pro (1536px・極細毛髪境界)"
+            case .depthAnythingV3Mono:  return "Depth Anything 3 Mono-Large (504px・次世代高安定)"
+            case .depthAnythingV2Large: return "Depth Anything V2 Large (518px・高精細相対)"
+            case .moge2ViTB:            return "MoGe-2 ViT-B Normal (504px・メトリック幾何+法線)"
+            case .moge2ViTL:            return "MoGe-2 ViT-L Normal (1104px・最高精度3D幾何+法線)"
+            }
+        }
+
+        public var badgeSummary: String {
+            switch self {
+            case .depthAnythingV2Small: return "約50MB · ピーク180MB · Apache 2.0 · 相対視差"
+            case .depthPro:             return "約1.9GB · ピーク2.2GB · Apple AMLR · 実寸深度"
+            case .depthAnythingV3Mono:  return "約670MB · ピーク1.1GB · Apache 2.0 · 直接深度+滑らか面"
+            case .depthAnythingV2Large: return "約670MB · ピーク1.1GB · CC-BY-NC 4.0 · DINOv2-L視差"
+            case .moge2ViTB:            return "約190MB · ピーク500MB · MIT (商用可) · 深度+法線+空マスク"
+            case .moge2ViTL:            return "約690MB · ピーク1.3GB · MIT (商用可) · 1104px 3D点群+法線+空マスク"
+            }
+        }
+
+        public var sourceType: DepthSourceType {
+            switch self {
+            case .depthAnythingV2Small: return .depthAnythingV2
+            case .depthPro:             return .depthPro
+            case .depthAnythingV3Mono:  return .depthAnythingV3
+            case .depthAnythingV2Large: return .depthAnythingV2Large
+            case .moge2ViTB:            return .moge2ViTB
+            case .moge2ViTL:            return .moge2ViTL
+            }
+        }
+
+        public var isMoGeEngine: Bool {
+            self == .moge2ViTB || self == .moge2ViTL
+        }
+
+        /// Hugging Face プライマリリポジトリ ID
+        public var huggingFaceRepoId: String {
+            candidateHuggingFaceRepos.first ?? "apple/coreml-depth-anything-v2-small"
+        }
+
+        /// Hugging Face 候補リポジトリ ID リスト（プライマリ失敗時に順番にフォールバック試行）
+        public var candidateHuggingFaceRepos: [String] {
+            switch self {
+            case .depthAnythingV2Small:
+                return [
+                    "apple/coreml-depth-anything-v2-small",
+                    "LloydAI/DepthAnything_v2-Small-CoreML"
+                ]
+            case .depthPro:
+                return [
+                    "coreml-projects/DepthPro-coreml",
+                    "KeighBee/coreml-DepthPro"
+                ]
+            case .depthAnythingV3Mono:
+                return [
+                    "sdkv2/DepthAnythingV3Mono-CoreML",
+                    "Merlef/DA3Mono-LARGE-CoreML",
+                    "mlboydaisuke/Depth-Anything-3-Base-CoreML"
+                ]
+            case .depthAnythingV2Large:
+                return [
+                    "LloydAI/DepthAnything_v2-Large-CoreML",
+                    "mrgnw/depth-anything-v2-coreml",
+                    "sdkv2/DA3-LARGE-CoreML"
+                ]
+            case .moge2ViTB:
+                return [
+                    "mlboydaisuke/MoGe-2-ViT-B-CoreML",
+                    "ebowwa/moge-2-vits-normal-coreml"
+                ]
+            case .moge2ViTL:
+                return [
+                    "Kaziko/moge-2-vitl-normal-coreml",
+                    "mlboydaisuke/MoGe-2-ViT-B-CoreML"
+                ]
+            }
+        }
+
+        /// ローカル保存時のプライマリ .mlpackage ディレクトリ名
+        public var primaryPackageName: String {
+            switch self {
+            case .depthAnythingV2Small: return "DepthAnythingV2SmallF16.mlpackage"
+            case .depthPro:             return "DepthPro.mlpackage"
+            case .depthAnythingV3Mono:  return "DepthAnythingV3Mono.mlpackage"
+            case .depthAnythingV2Large: return "DepthAnything_v2_large.mlpackage"
+            case .moge2ViTB:            return "MoGe2_ViTB_Normal_504.mlpackage"
+            case .moge2ViTL:            return "moge2-vitl-normal-mixed.mlpackage"
+            }
+        }
+
+        /// ZIP アーカイブ形式で配布されている場合のファイル名（nil なら通常のディレクトリツリー取得）
+        public var remoteZipFileName: String? {
+            switch self {
+            case .moge2ViTL:
+                return "moge2-vitl-normal-mixed.mlpackage.zip"
+            default:
+                return nil
+            }
+        }
+
+        /// ローカル検索時の候補ファイル名リスト (.mlmodelc キャッシュおよび互換パッケージ名)
+        public var candidateFileNames: [String] {
+            switch self {
+            case .depthAnythingV2Small:
+                return [
+                    "DepthAnythingV2SmallF16.mlmodelc",
+                    "DepthAnythingV2SmallF16.mlpackage"
+                ]
+            case .depthPro:
+                return [
+                    "DepthPro.mlmodelc",
+                    "DepthPro.mlpackage"
+                ]
+            case .depthAnythingV3Mono:
+                return [
+                    "DepthAnythingV3Mono.mlmodelc",
+                    "DepthAnythingV3Mono.mlpackage",
+                    "DepthAnythingV3_base_504.mlmodelc",
+                    "DepthAnythingV3_base_504.mlpackage",
+                    "DepthAnythingV3_small_504.mlmodelc",
+                    "DepthAnythingV3_small_504.mlpackage"
+                ]
+            case .depthAnythingV2Large:
+                return [
+                    "DepthAnything_v2_large.mlmodelc",
+                    "DepthAnything_v2_large.mlpackage",
+                    "DepthAnythingV2LargeF16.mlmodelc",
+                    "DepthAnythingV2LargeF16.mlpackage",
+                    "DepthAnythingV2BaseF16.mlmodelc",
+                    "DepthAnythingV2BaseF16.mlpackage"
+                ]
+            case .moge2ViTB:
+                return [
+                    "MoGe2_ViTB_Normal_504.mlmodelc",
+                    "MoGe2_ViTB_Normal_504.mlpackage",
+                    "moge_vits_normal.mlmodelc",
+                    "moge_vits_normal.mlpackage"
+                ]
+            case .moge2ViTL:
+                return [
+                    "moge2-vitl-normal-mixed.mlmodelc",
+                    "moge2-vitl-normal-mixed.mlpackage",
+                    "MoGe2_ViTL_Normal.mlmodelc",
+                    "MoGe2_ViTL_Normal.mlpackage"
+                ]
+            }
+        }
     }
 
     public struct DepthInferenceResult: Sendable {
@@ -35,8 +213,91 @@ public final class DepthAnythingRunner: ObservableObject {
     @Published public var statusMessage: String = ""
     @Published public var lastSourceType: DepthSourceType = .depthAnythingV2
     @Published public var lastInferenceTimeMs: Double = 0.0
+    @Published public var isRestoredFromProject: Bool = false
+
+    private struct CachedDepthState {
+        let imageFileName: String
+        let nativeValues: [Float]
+        let nativeWidth: Int
+        let nativeHeight: Int
+        let sourceType: DepthSourceType
+        var encodedPNGData: Data?
+    }
+
+    private var cachedDepthState: CachedDepthState?
+    private var pendingRestoredDepth: (imageFileName: String, pngData: Data, sourceType: DepthSourceType)?
+    private let stateLock = NSLock()
+
+    public var hasPendingRestoredDepth: Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return pendingRestoredDepth != nil
+    }
+
+    /// プロジェクトファイル (.dstereo) から読み込んだ保存済みデプスマップを次回ロード用にセットする
+    public func prepareRestoredProjectDepth(pngData: Data, sourceTypeRaw: String?, imageFileName: String) {
+        let resolvedSource = DepthSourceType(rawValue: sourceTypeRaw ?? "") ?? .depthPro
+        stateLock.withLock {
+            pendingRestoredDepth = (imageFileName: imageFileName, pngData: pngData, sourceType: resolvedSource)
+        }
+    }
+
+    private func takePendingRestoredDepth(for imageFileName: String) -> (imageFileName: String, pngData: Data, sourceType: DepthSourceType)? {
+        stateLock.withLock {
+            guard let pending = pendingRestoredDepth, pending.imageFileName == imageFileName else {
+                return nil
+            }
+            pendingRestoredDepth = nil
+            return pending
+        }
+    }
+
+    private func updateCachedDepthState(_ state: CachedDepthState) {
+        stateLock.withLock {
+            cachedDepthState = state
+        }
+    }
+
+    /// 保存済みデプスマップの復元予約およびキャッシュをクリアする（再推論や新規画像ドロップ時）
+    public func clearRestoredProjectDepth() {
+        stateLock.withLock {
+            pendingRestoredDepth = nil
+            cachedDepthState = nil
+        }
+        if Thread.isMainThread {
+            self.isRestoredFromProject = false
+        } else {
+            DispatchQueue.main.async {
+                self.isRestoredFromProject = false
+            }
+        }
+    }
+
+    /// プロジェクト保存用に現在表示中の画像のデプスマップ (16-bit Grayscale PNG) と推論エンジン種別を取得する
+    public func projectDepthPayload(for modelURL: URL) -> (pngData: Data, sourceType: String)? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard var state = cachedDepthState,
+              state.imageFileName == modelURL.lastPathComponent else {
+            return nil
+        }
+        if let existingPNG = state.encodedPNGData {
+            return (existingPNG, state.sourceType.rawValue)
+        }
+        guard let pngData = Self.encodeDisparityTo16BitPNG(
+            values: state.nativeValues,
+            width: state.nativeWidth,
+            height: state.nativeHeight
+        ) else {
+            return nil
+        }
+        state.encodedPNGData = pngData
+        cachedDepthState = state
+        return (pngData, state.sourceType.rawValue)
+    }
 
     private var loadedModelURL: URL?
+    private var loadedFunctionName: String?
     private var vnModel: VNCoreMLModel?
     private var mlModel: MLModel?
 
@@ -55,65 +316,84 @@ public final class DepthAnythingRunner: ObservableObject {
     }
 
     public static var defaultSmallModelURL: URL {
-        let newURL = defaultModelsDirectory.appendingPathComponent("DepthAnythingV2SmallF16.mlpackage", isDirectory: true)
-        if FileManager.default.fileExists(atPath: newURL.path) {
-            return newURL
+        if let found = modelURL(for: .depthAnythingV2Small) {
+            return found
         }
-        let legacyURL = legacyModelsDirectory.appendingPathComponent("DepthAnythingV2SmallF16.mlpackage", isDirectory: true)
-        if FileManager.default.fileExists(atPath: legacyURL.path) {
-            return legacyURL
-        }
-        return newURL
+        return defaultModelsDirectory.appendingPathComponent("DepthAnythingV2SmallF16.mlpackage", isDirectory: true)
     }
 
-    /// Apple Depth Pro モデルの探索 (DepthStereo Models, SplatStereo Models, または DepthMakerMac キャッシュ)
-    public static var depthProModelURL: URL? {
+    /// 指定した深度エンジンのローカルモデルURLを探索する (.mlmodelc または .mlpackage)
+    public static func modelURL(for engine: DepthEngine) -> URL? {
         let fm = FileManager.default
-        let candidates = [
-            defaultModelsDirectory.appendingPathComponent("DepthPro.mlmodelc"),
-            defaultModelsDirectory.appendingPathComponent("DepthPro.mlpackage"),
-            legacyModelsDirectory.appendingPathComponent("DepthPro.mlmodelc"),
-            legacyModelsDirectory.appendingPathComponent("DepthPro.mlpackage"),
-            URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac/DepthPro.mlmodelc"),
-            URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac/DepthPro.mlpackage")
-        ]
-        for url in candidates {
-            if fm.fileExists(atPath: url.path) {
-                return url
+        var searchDirs = [defaultModelsDirectory, legacyModelsDirectory]
+        if engine == .depthPro {
+            searchDirs.append(URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac", isDirectory: true))
+        }
+
+        for dir in searchDirs {
+            for name in engine.candidateFileNames {
+                let candidate = dir.appendingPathComponent(name)
+                if candidate.pathExtension.lowercased() == "mlmodelc" {
+                    if fm.fileExists(atPath: candidate.path) {
+                        return candidate
+                    }
+                } else {
+                    let weightFile = candidate.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin")
+                    let manifestFile = candidate.appendingPathComponent("Manifest.json")
+                    if fm.fileExists(atPath: weightFile.path) || fm.fileExists(atPath: manifestFile.path) {
+                        return candidate
+                    }
+                }
+            }
+        }
+
+        if engine == .depthAnythingV2Small {
+            let custom = AppSettings.shared.depthAnythingModelPath
+            if !custom.isEmpty && fm.fileExists(atPath: custom) {
+                return URL(fileURLWithPath: custom)
             }
         }
         return nil
     }
 
+    /// 指定した深度エンジンのモデルがローカルにインストール済みかどうかを返す
+    public static func isModelInstalled(for engine: DepthEngine) -> Bool {
+        modelURL(for: engine) != nil
+    }
+
+    /// いずれかのCore ML深度モデルが1つ以上インストールされているか
+    public static var isAnyCoreMLModelInstalled: Bool {
+        DepthEngine.allCases.contains { isModelInstalled(for: $0) }
+    }
+
+    /// Apple Depth Pro モデルの探索 (DepthStereo Models, SplatStereo Models, または DepthMakerMac キャッシュ)
+    public static var depthProModelURL: URL? {
+        modelURL(for: .depthPro)
+    }
+
     public static var isDepthProInstalled: Bool {
-        depthProModelURL != nil
+        isModelInstalled(for: .depthPro)
     }
 
     public static var isDefaultModelInstalled: Bool {
-        let fm = FileManager.default
-        let pkg = defaultSmallModelURL
-        let weightFile = pkg.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin")
-        if fm.fileExists(atPath: weightFile.path) || fm.fileExists(atPath: pkg.path) {
-            return true
-        }
-        let custom = AppSettings.shared.depthAnythingModelPath
-        if !custom.isEmpty && fm.fileExists(atPath: custom) {
-            return true
-        }
-        return false
+        isModelInstalled(for: .depthAnythingV2Small)
     }
 
     public func releaseModel() {
         vnModel = nil
         mlModel = nil
         loadedModelURL = nil
+        loadedFunctionName = nil
     }
 
     // MARK: - Core ML Model Loading
 
-    private func ensureDepthProModelLoaded() async throws -> MLModel? {
-        guard let modelURL = Self.depthProModelURL else { return nil }
-        if let current = loadedModelURL, current == modelURL, let existing = mlModel {
+    private func ensureModelLoaded(for engine: DepthEngine, functionName: String? = nil) async throws -> MLModel? {
+        guard let modelURL = Self.modelURL(for: engine) else { return nil }
+        if let current = loadedModelURL,
+           current == modelURL,
+           loadedFunctionName == functionName,
+           let existing = mlModel {
             return existing
         }
 
@@ -125,40 +405,45 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         let config = MLModelConfiguration()
-        config.computeUnits = .all
-        let loaded = try MLModel(contentsOf: compiledURL, configuration: config)
+        // MoGe-2 ViT-L Mixed 等のマルチファンクション・大型ViTは CPU+GPU/All で最適動作
+        config.computeUnits = (engine == .moge2ViTL) ? .cpuAndGPU : .all
+        if let fnName = functionName {
+            if #available(macOS 15.0, *) {
+                config.functionName = fnName
+            }
+        }
+
+        let loaded: MLModel
+        do {
+            loaded = try MLModel(contentsOf: compiledURL, configuration: config)
+        } catch {
+            let fallbackConfig = MLModelConfiguration()
+            fallbackConfig.computeUnits = .all
+            loaded = try MLModel(contentsOf: compiledURL, configuration: fallbackConfig)
+        }
+
         self.mlModel = loaded
         self.vnModel = nil
         self.loadedModelURL = modelURL
+        self.loadedFunctionName = functionName
         return loaded
     }
 
-    private func ensureCoreMLModelLoaded() async throws -> VNCoreMLModel? {
-        let fm = FileManager.default
-        let customPath = AppSettings.shared.depthAnythingModelPath
-        let candidateURL: URL
-        if !customPath.isEmpty && fm.fileExists(atPath: customPath) {
-            candidateURL = URL(fileURLWithPath: customPath)
-        } else if fm.fileExists(atPath: Self.defaultSmallModelURL.path) {
-            candidateURL = Self.defaultSmallModelURL
-        } else {
-            return nil
-        }
+    private func ensureDepthProModelLoaded() async throws -> MLModel? {
+        try await ensureModelLoaded(for: .depthPro)
+    }
 
-        if let current = loadedModelURL, current == candidateURL, let existing = vnModel {
+    private func ensureCoreMLModelLoaded(for engine: DepthEngine = .depthAnythingV2Small) async throws -> VNCoreMLModel? {
+        guard let modelURL = Self.modelURL(for: engine) else { return nil }
+        if let current = loadedModelURL, current == modelURL, let existing = vnModel {
             return existing
         }
 
-        let compiledURL = try await compileModelIfNeeded(at: candidateURL)
-        let config = MLModelConfiguration()
-        config.computeUnits = .all
-
-        let loadedMLModel = try MLModel(contentsOf: compiledURL, configuration: config)
+        guard let loadedMLModel = try await ensureModelLoaded(for: engine) else {
+            return nil
+        }
         let loadedVNModel = try VNCoreMLModel(for: loadedMLModel)
-
-        self.mlModel = loadedMLModel
         self.vnModel = loadedVNModel
-        self.loadedModelURL = candidateURL
         return loadedVNModel
     }
 
@@ -180,7 +465,7 @@ public final class DepthAnythingRunner: ObservableObject {
 
     // MARK: - Main Inference Pipeline
 
-    /// 画像URLから RGB CGImage と 正規化 Disparity Map (0.0=奥 ~ 1.0=手前) を推論する
+    /// 画像URLから RGB CGImage と 正規化 Disparity Map (0.0=手前 ~ 1.0=奥) を推論する
     public func inferDepth(
         from imageURL: URL,
         preferEmbeddedHEIC: Bool = true
@@ -210,13 +495,56 @@ public final class DepthAnythingRunner: ObservableObject {
             }
         }
 
+        let imageFileName = imageURL.lastPathComponent
+
+        // 2.5 プロジェクトファイル (.dstereo) に保存済みのデプスマップがある場合はAI推論をスキップして高速復元
+        let restoredItem = takePendingRestoredDepth(for: imageFileName)
+
+        if let restored = restoredItem,
+           let decoded = Self.decodeDisparityFrom16BitPNG(data: restored.pngData) {
+            updateCachedDepthState(CachedDepthState(
+                imageFileName: imageFileName,
+                nativeValues: decoded.values,
+                nativeWidth: decoded.width,
+                nativeHeight: decoded.height,
+                sourceType: restored.sourceType,
+                encodedPNGData: restored.pngData
+            ))
+
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+            await MainActor.run {
+                self.lastSourceType = restored.sourceType
+                self.lastInferenceTimeMs = elapsedMs
+                self.isRestoredFromProject = true
+                self.statusMessage = String(format: "保存済みデプスマップ復元完了 (%.0f ms)", elapsedMs)
+            }
+            return DepthInferenceResult(
+                colorImage: cgImage,
+                disparityValues: decoded.values,
+                depthWidth: decoded.width,
+                depthHeight: decoded.height,
+                sourceType: restored.sourceType,
+                inferenceTimeMs: elapsedMs
+            )
+        }
+
         // 3. HEIC 内蔵ポートレート Disparity / Depth 補助データの抽出試行
         if preferEmbeddedHEIC,
            let embedded = Self.extractEmbeddedDisparity(from: imageURL) {
+            updateCachedDepthState(CachedDepthState(
+                imageFileName: imageFileName,
+                nativeValues: embedded.values,
+                nativeWidth: embedded.width,
+                nativeHeight: embedded.height,
+                sourceType: .embeddedHEIC,
+                encodedPNGData: nil
+            ))
+
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
             await MainActor.run {
                 self.lastSourceType = .embeddedHEIC
                 self.lastInferenceTimeMs = elapsedMs
+                self.isRestoredFromProject = false
                 self.statusMessage = String(format: "HEIC内蔵Disparity読込完了 (%.0f ms)", elapsedMs)
             }
             return DepthInferenceResult(
@@ -229,70 +557,76 @@ public final class DepthAnythingRunner: ObservableObject {
             )
         }
 
-        // 4. Apple Depth Pro (1536px 高精細モデル) の推論試行
-        let preferDepthPro = (AppSettings.shared.depthModelEngine == 1) || (Self.isDepthProInstalled && AppSettings.shared.depthModelEngine != 0)
-        if preferDepthPro,
-           let depthProModel = try? await ensureDepthProModelLoaded() {
+        // 4. ユーザー選択のAI深度エンジンを最優先とし、未導入時はインストール済みの他エンジンへフォールバック
+        let selectedEngine = DepthEngine(rawValue: AppSettings.shared.depthModelEngine) ?? .depthPro
+        var candidateEngines: [DepthEngine] = [selectedEngine]
+        let fallbackOrder: [DepthEngine] = [
+            .moge2ViTL,
+            .moge2ViTB,
+            .depthAnythingV3Mono,
+            .depthPro,
+            .depthAnythingV2Large,
+            .depthAnythingV2Small
+        ]
+        for fb in fallbackOrder where !candidateEngines.contains(fb) {
+            candidateEngines.append(fb)
+        }
+
+        for engine in candidateEngines where Self.isModelInstalled(for: engine) {
             await MainActor.run {
-                self.statusMessage = "Apple Depth Pro (1536px) で高精細推論中..."
+                self.statusMessage = "\(engine.displayName) で推論中..."
             }
-            if let depthProResult = try? Self.runDepthProInference(model: depthProModel, cgImage: cgImage) {
+            if let engineResult = try? await runSingleEngineInference(engine: engine, cgImage: cgImage) {
+                updateCachedDepthState(CachedDepthState(
+                    imageFileName: imageFileName,
+                    nativeValues: engineResult.nativeValues,
+                    nativeWidth: engineResult.nativeWidth,
+                    nativeHeight: engineResult.nativeHeight,
+                    sourceType: engine.sourceType,
+                    encodedPNGData: nil
+                ))
+
                 let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
                 if AppSettings.shared.releaseAIModelsAfterGeneration {
                     releaseModel()
                 }
                 await MainActor.run {
-                    self.lastSourceType = .depthPro
+                    self.lastSourceType = engine.sourceType
                     self.lastInferenceTimeMs = elapsedMs
-                    self.statusMessage = String(format: "Apple Depth Pro 推論完了 (%.0f ms)", elapsedMs)
+                    self.isRestoredFromProject = false
+                    self.statusMessage = String(format: "%@ 推論完了 (%.0f ms)", engine.shortLabel, elapsedMs)
                 }
                 return DepthInferenceResult(
                     colorImage: cgImage,
-                    disparityValues: depthProResult.values,
-                    depthWidth: depthProResult.width,
-                    depthHeight: depthProResult.height,
-                    sourceType: .depthPro,
+                    disparityValues: engineResult.values,
+                    depthWidth: engineResult.width,
+                    depthHeight: engineResult.height,
+                    sourceType: engine.sourceType,
                     inferenceTimeMs: elapsedMs
                 )
             }
         }
 
-        // 5. Core ML Depth Anything V2 モデルの推論試行
-        if let vnModel = try? await ensureCoreMLModelLoaded() {
-            await MainActor.run {
-                self.statusMessage = "Depth Anything V2 (Core ML) で推論中..."
-            }
-            if let coreMLResult = try? Self.runCoreMLDepthInference(vnModel: vnModel, cgImage: cgImage) {
-                let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
-                if AppSettings.shared.releaseAIModelsAfterGeneration {
-                    releaseModel()
-                }
-                await MainActor.run {
-                    self.lastSourceType = .depthAnythingV2
-                    self.lastInferenceTimeMs = elapsedMs
-                    self.statusMessage = String(format: "Depth Anything V2 推論完了 (%.0f ms)", elapsedMs)
-                }
-                return DepthInferenceResult(
-                    colorImage: cgImage,
-                    disparityValues: coreMLResult.values,
-                    depthWidth: coreMLResult.width,
-                    depthHeight: coreMLResult.height,
-                    sourceType: .depthAnythingV2,
-                    inferenceTimeMs: elapsedMs
-                )
-            }
-        }
-
-        // 6. Core ML モデル未導入時の即時フォールバック:
+        // 5. Core ML モデル未導入時の即時フォールバック:
         //    macOS ネイティブ Vision (前景インスタンスマスク + 人物セグメンテーション + 注目度サリエンシー + 構造勾配)
         await MainActor.run {
             self.statusMessage = "Apple Vision Neural Depth で推論中..."
         }
         let visionResult = Self.runVisionNativeDepthEstimation(cgImage: cgImage)
+        updateCachedDepthState(CachedDepthState(
+            imageFileName: imageFileName,
+            nativeValues: visionResult.values,
+            nativeWidth: visionResult.width,
+            nativeHeight: visionResult.height,
+            sourceType: .visionNative,
+            encodedPNGData: nil
+        ))
+
         let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
         await MainActor.run {
             self.lastSourceType = .visionNative
             self.lastInferenceTimeMs = elapsedMs
+            self.isRestoredFromProject = false
             self.statusMessage = String(format: "Vision 深度生成完了 (%.0f ms)", elapsedMs)
         }
         return DepthInferenceResult(
@@ -303,6 +637,49 @@ public final class DepthAnythingRunner: ObservableObject {
             sourceType: .visionNative,
             inferenceTimeMs: elapsedMs
         )
+    }
+
+    /// 選択された単一エンジンの Core ML 推論を実行する
+    private func runSingleEngineInference(
+        engine: DepthEngine,
+        cgImage: CGImage
+    ) async throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int)? {
+        switch engine {
+        case .depthPro:
+            guard let model = try await ensureDepthProModelLoaded() else { return nil }
+            return try Self.runDepthProInference(model: model, cgImage: cgImage)
+
+        case .moge2ViTB:
+            guard let model = try await ensureModelLoaded(for: .moge2ViTB) else { return nil }
+            let res = try Self.runMoGeInference(model: model, cgImage: cgImage)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+
+        case .moge2ViTL:
+            let isPortrait = cgImage.height > cgImage.width
+            let fnName = isPortrait ? "portrait" : "landscape"
+            guard let model = try await ensureModelLoaded(for: .moge2ViTL, functionName: fnName) else { return nil }
+            let res = try Self.runMoGeInference(model: model, cgImage: cgImage)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+
+        case .depthAnythingV3Mono:
+            guard let model = try await ensureModelLoaded(for: .depthAnythingV3Mono) else { return nil }
+            let res = try Self.runUniversalDepthInference(model: model, cgImage: cgImage, isDirectDepth: true)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+
+        case .depthAnythingV2Large:
+            if let model = try await ensureModelLoaded(for: .depthAnythingV2Large),
+               let res = try? Self.runUniversalDepthInference(model: model, cgImage: cgImage, isDirectDepth: false) {
+                return (res.values, res.width, res.height, res.values, res.width, res.height)
+            }
+            guard let vnModel = try await ensureCoreMLModelLoaded(for: .depthAnythingV2Large) else { return nil }
+            let res = try Self.runCoreMLDepthInference(vnModel: vnModel, cgImage: cgImage)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+
+        case .depthAnythingV2Small:
+            guard let vnModel = try await ensureCoreMLModelLoaded(for: .depthAnythingV2Small) else { return nil }
+            let res = try Self.runCoreMLDepthInference(vnModel: vnModel, cgImage: cgImage)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+        }
     }
 
     // MARK: - External Grayscale Depth Map Loader
@@ -346,7 +723,7 @@ public final class DepthAnythingRunner: ObservableObject {
     private static func runDepthProInference(
         model: MLModel,
         cgImage: CGImage
-    ) throws -> (values: [Float], width: Int, height: Int) {
+    ) throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int) {
         let targetW = 1536
         let targetH = 1536
         let origW = Float(cgImage.width)
@@ -467,34 +844,88 @@ public final class DepthAnythingRunner: ObservableObject {
         // 6. ロバスト正規化 (DepthMakerMac 完全互換: 1.0/depthMeters 逆数変換 + 2%~98%パーセンタイル + 手前=0.0(黒), 奥=1.0(白))
         normalizeDepthRobust(&depthValues, width: targetW, height: targetH)
 
-        // 7. DepthMakerMac (0x1000121b0: Final Upscale) 完全互換: 元画像解像度への高品質リサンプリング
-        // これによりカラー画像とデプスマップのアスペクト比・ピクセル配置が 100% 完全一致する
-        let origWidthInt = cgImage.width
-        let origHeightInt = cgImage.height
-        if origWidthInt == targetW && origHeightInt == targetH {
-            return (depthValues, targetW, targetH)
+        // 7. Metal ハードウェア・バイリニアサンプラーが正規化UV (0.0~1.0) で直接補間するため、
+        // CPUでの4Kアップスケールを廃止しネイティブ 1536x1536 のまま高速転送
+        return (depthValues, targetW, targetH, depthValues, targetW, targetH)
+    }
+
+    // MARK: - 16-bit Lossless Grayscale PNG Serialization for Project Saving
+
+    /// 正規化済み Disparity Float 配列 (0.0~1.0) を 16-bit グレースケール PNG データへロスレス圧縮エンコードする
+    public static func encodeDisparityTo16BitPNG(values: [Float], width: Int, height: Int) -> Data? {
+        guard width > 0, height > 0, values.count == width * height else { return nil }
+        let count = width * height
+        var scaled = [Float](repeating: 0, count: count)
+        var minVal: Float = 0.0
+        var maxVal: Float = 1.0
+        var scale: Float = 65535.0
+        vDSP_vclip(values, 1, &minVal, &maxVal, &scaled, 1, vDSP_Length(count))
+        vDSP_vsmul(scaled, 1, &scale, &scaled, 1, vDSP_Length(count))
+
+        var u16 = [UInt16](repeating: 0, count: count)
+        vDSP_vfixru16(scaled, 1, &u16, 1, vDSP_Length(count))
+
+        let rawData = u16.withUnsafeBufferPointer { Data(buffer: $0) }
+        guard let provider = CGDataProvider(data: rawData as CFData) else { return nil }
+        let cs = CGColorSpaceCreateDeviceGray()
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue | CGBitmapInfo.byteOrder16Little.rawValue)
+        guard let cgImg = CGImage(
+            width: width,
+            height: height,
+            bitsPerComponent: 16,
+            bitsPerPixel: 16,
+            bytesPerRow: width * 2,
+            space: cs,
+            bitmapInfo: bitmapInfo,
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        ) else {
+            return nil
         }
 
-        var finalUpscaled = [Float](repeating: 0, count: origWidthInt * origHeightInt)
-        depthValues.withUnsafeMutableBufferPointer { srcPtr in
-            finalUpscaled.withUnsafeMutableBufferPointer { dstPtr in
-                var srcBuf = vImage_Buffer(
-                    data: srcPtr.baseAddress!,
-                    height: vImagePixelCount(targetH),
-                    width: vImagePixelCount(targetW),
-                    rowBytes: targetW * MemoryLayout<Float>.stride
-                )
-                var dstBuf = vImage_Buffer(
-                    data: dstPtr.baseAddress!,
-                    height: vImagePixelCount(origHeightInt),
-                    width: vImagePixelCount(origWidthInt),
-                    rowBytes: origWidthInt * MemoryLayout<Float>.stride
-                )
-                vImageScale_PlanarF(&srcBuf, &dstBuf, nil, vImage_Flags(kvImageHighQualityResampling))
-            }
+        let mutableData = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(mutableData, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
         }
+        CGImageDestinationAddImage(dest, cgImg, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return mutableData as Data
+    }
 
-        return (finalUpscaled, origWidthInt, origHeightInt)
+    /// 16-bit グレースケール PNG データから正規化済み Disparity Float 配列 (0.0~1.0) を高速復元する
+    public static func decodeDisparityFrom16BitPNG(data: Data) -> (values: [Float], width: Int, height: Int)? {
+        guard let imgSrc = CGImageSourceCreateWithData(data as CFData, nil),
+              let cgImg = CGImageSourceCreateImageAtIndex(imgSrc, 0, nil) else {
+            return nil
+        }
+        let width = cgImg.width
+        let height = cgImg.height
+        guard width > 0, height > 0 else { return nil }
+        let count = width * height
+
+        var decodedU16 = [UInt16](repeating: 0, count: count)
+        let cs = CGColorSpaceCreateDeviceGray()
+        let bitmapInfo = CGImageAlphaInfo.none.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
+        guard let ctx = CGContext(
+            data: &decodedU16,
+            width: width,
+            height: height,
+            bitsPerComponent: 16,
+            bytesPerRow: width * 2,
+            space: cs,
+            bitmapInfo: bitmapInfo
+        ) else {
+            return nil
+        }
+        ctx.draw(cgImg, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        var outFloats = [Float](repeating: 0, count: count)
+        var invScale: Float = 1.0 / 65535.0
+        vDSP_vfltu16(decodedU16, 1, &outFloats, 1, vDSP_Length(count))
+        vDSP_vsmul(outFloats, 1, &invScale, &outFloats, 1, vDSP_Length(count))
+        return (outFloats, width, height)
     }
 
     private static func runCoreMLDepthInference(
@@ -533,6 +964,520 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         throw NSError(domain: "DepthAnythingRunner", code: -11, userInfo: [NSLocalizedDescriptionKey: "Unsupported Core ML output format"])
+    }
+
+    // MARK: - MoGe-2 (ViT-B / ViT-L Normal) & Depth Anything 3 (DA3) Universal Core ML Inference
+
+    /// MoGe-2 (ViT-B / ViT-L Normal) 推論:
+    /// メトリック深度 (`depth` または `points` の Z チャネル)、有効領域/空マスク (`mask`)、および表面法線 (`normal`) を統合し、
+    /// 空・無限遠の破綻防止と被写体表面の立体的な丸み（書き割り感の解消）を実現する。
+    private static func runMoGeInference(
+        model: MLModel,
+        cgImage: CGImage
+    ) throws -> (values: [Float], width: Int, height: Int) {
+        let inputProvider = try prepareUniversalInputProvider(for: model, cgImage: cgImage, defaultSize: 504)
+        let prediction = try model.prediction(from: inputProvider)
+
+        let outNames = prediction.featureNames
+        var depthData: (values: [Float], width: Int, height: Int)?
+
+        // 1. `depth` テンソル (1ch) または `points` テンソル (3ch の Z=channel 2) から実測深度を抽出
+        if outNames.contains("depth"),
+           let fVal = prediction.featureValue(for: "depth") {
+            if let ma = fVal.multiArrayValue {
+                depthData = extractChannelFloats(from: ma, channelIndex: 0)
+            } else if let pb = fVal.imageBufferValue {
+                depthData = extractFloats(from: pb)
+            }
+        }
+        if depthData == nil,
+           outNames.contains("points"),
+           let pointsMA = prediction.featureValue(for: "points")?.multiArrayValue {
+            depthData = extractChannelFloats(from: pointsMA, channelIndex: 2)
+        }
+        if depthData == nil {
+            // フォールバック: 最初に見つかった2D/3D出力テンソルを使用
+            for name in outNames {
+                if let ma = prediction.featureValue(for: name)?.multiArrayValue, ma.shape.count >= 2 {
+                    depthData = extractChannelFloats(from: ma, channelIndex: 0)
+                    break
+                }
+            }
+        }
+
+        guard var extractedDepth = depthData else {
+            throw NSError(domain: "DepthAnythingRunner", code: -30, userInfo: [NSLocalizedDescriptionKey: "MoGe-2出力からdepth/pointsを取得できませんでした"])
+        }
+
+        let w = extractedDepth.width
+        let h = extractedDepth.height
+
+        // 2. `mask` (有効領域マスク: < 0.5 は空・無限遠領域) の抽出
+        var maskValues: [Float]? = nil
+        if outNames.contains("mask"),
+           let maskMA = prediction.featureValue(for: "mask")?.multiArrayValue {
+            let extractedMask = extractChannelFloats(from: maskMA, channelIndex: 0)
+            if extractedMask.width == w && extractedMask.height == h {
+                maskValues = extractedMask.values
+            } else if extractedMask.width > 0 && extractedMask.height > 0 {
+                maskValues = resizeFloatMap(extractedMask.values, srcW: extractedMask.width, srcH: extractedMask.height, dstW: w, dstH: h)
+            }
+        }
+
+        // 3. `normal` (カメラ座標系の表面法線: channel 2 = Nz) の抽出
+        var normalZValues: [Float]? = nil
+        if outNames.contains("normal"),
+           let normalMA = prediction.featureValue(for: "normal")?.multiArrayValue {
+            let extractedNormalZ = extractChannelFloats(from: normalMA, channelIndex: 2)
+            if extractedNormalZ.width == w && extractedNormalZ.height == h {
+                normalZValues = extractedNormalZ.values
+            } else if extractedNormalZ.width > 0 && extractedNormalZ.height > 0 {
+                normalZValues = resizeFloatMap(extractedNormalZ.values, srcW: extractedNormalZ.width, srcH: extractedNormalZ.height, dstW: w, dstH: h)
+            }
+        }
+
+        // 4. メトリック深度 + 空マスク固定 + 表面法線レリーフ統合正規化 (0.0=手前/黒 ~ 1.0=奥/白)
+        normalizeMoGeDepthRobust(
+            &extractedDepth.values,
+            maskValues: maskValues,
+            normalZValues: normalZValues,
+            width: w,
+            height: h
+        )
+        return extractedDepth
+    }
+
+    /// Depth Anything 3 (DA3Mono-Large) および Depth Anything V2 Large 用の汎用 Core ML 推論
+    private static func runUniversalDepthInference(
+        model: MLModel,
+        cgImage: CGImage,
+        isDirectDepth: Bool
+    ) throws -> (values: [Float], width: Int, height: Int) {
+        let inputProvider = try prepareUniversalInputProvider(for: model, cgImage: cgImage, defaultSize: 504)
+        let prediction = try model.prediction(from: inputProvider)
+
+        var extracted: (values: [Float], width: Int, height: Int)?
+        let preferredNames = ["depth", "depthOutput", "disparity", "predicted_depth", "output"]
+        for name in preferredNames where prediction.featureNames.contains(name) {
+            if let fVal = prediction.featureValue(for: name) {
+                if let pb = fVal.imageBufferValue {
+                    extracted = extractFloats(from: pb)
+                    break
+                } else if let ma = fVal.multiArrayValue {
+                    extracted = extractChannelFloats(from: ma, channelIndex: 0)
+                    break
+                }
+            }
+        }
+
+        if extracted == nil {
+            for name in prediction.featureNames {
+                if let fVal = prediction.featureValue(for: name) {
+                    if let pb = fVal.imageBufferValue {
+                        extracted = extractFloats(from: pb)
+                        break
+                    } else if let ma = fVal.multiArrayValue, ma.shape.count >= 2 {
+                        extracted = extractChannelFloats(from: ma, channelIndex: 0)
+                        break
+                    }
+                }
+            }
+        }
+
+        guard var result = extracted else {
+            throw NSError(domain: "DepthAnythingRunner", code: -31, userInfo: [NSLocalizedDescriptionKey: "Core ML モデルから深度出力を取得できませんでした"])
+        }
+
+        if isDirectDepth {
+            // DA3Mono-Large 等の指数深度出力 (depth = exp(x) > 0: 小さい=手前, 大きい=奥) を対数・逆深度ハイブリッドで階調豊かに正規化
+            normalizeDA3DepthRobust(&result.values, width: result.width, height: result.height)
+            // DA3Mono-LARGE (Merlef版等) が `sky` セグメンテーション出力 (> 0.5 が空領域) を持つ場合は空を 1.0 (無限遠) にピン留め
+            if prediction.featureNames.contains("sky"),
+               let skyMA = prediction.featureValue(for: "sky")?.multiArrayValue {
+                let skyData = extractChannelFloats(from: skyMA, channelIndex: 0)
+                let skyMap: [Float]
+                if skyData.width == result.width && skyData.height == result.height {
+                    skyMap = skyData.values
+                } else if skyData.width > 0 && skyData.height > 0 {
+                    skyMap = resizeFloatMap(skyData.values, srcW: skyData.width, srcH: skyData.height, dstW: result.width, dstH: result.height)
+                } else {
+                    skyMap = []
+                }
+                if skyMap.count == result.values.count {
+                    for i in 0..<result.values.count where skyMap[i] > 0.5 {
+                        result.values[i] = 1.0
+                    }
+                }
+            }
+        } else {
+            // DAv2 等の相対視差 (大きい=手前, 小さい=奥) を正規化
+            normalizeDepthFromDisparity(&result.values, width: result.width, height: result.height)
+        }
+        return result
+    }
+
+    /// 任意の Core ML モデルの入力仕様 (`ImageType` または `MultiArray [1, 3, H, W]`) を自動判別して FeatureProvider を構築する
+    private static func prepareUniversalInputProvider(
+        for model: MLModel,
+        cgImage: CGImage,
+        defaultSize: Int = 504
+    ) throws -> MLDictionaryFeatureProvider {
+        let inputDescs = model.modelDescription.inputDescriptionsByName
+        let preferredInputNames = ["image", "colorImage", "input", "pixel_values", "x"]
+        var primaryName: String? = preferredInputNames.first { inputDescs[$0] != nil }
+        if primaryName == nil {
+            primaryName = inputDescs.first(where: { $0.value.type == .image || $0.value.type == .multiArray })?.key
+        }
+        guard let inputName = primaryName, let desc = inputDescs[inputName] else {
+            throw NSError(domain: "DepthAnythingRunner", code: -32, userInfo: [NSLocalizedDescriptionKey: "Core ML モデルの入力定義が見つかりません"])
+        }
+
+        var dict = [String: Any]()
+
+        if desc.type == .image {
+            let targetW = max(64, desc.imageConstraint?.pixelsWide ?? defaultSize)
+            let targetH = max(64, desc.imageConstraint?.pixelsHigh ?? defaultSize)
+            let pixelBuffer = try createResizedPixelBuffer(from: cgImage, width: targetW, height: targetH)
+            dict[inputName] = MLFeatureValue(pixelBuffer: pixelBuffer)
+        } else if desc.type == .multiArray, let constraint = desc.multiArrayConstraint {
+            let shape = constraint.shape.map { $0.intValue }
+            // [1, 3, H, W] または [3, H, W] または [1, H, W, 3] を判別
+            let targetW: Int
+            let targetH: Int
+            let isNHWC: Bool
+            if shape.count == 4 {
+                if shape[3] == 3 && shape[1] > 3 {
+                    isNHWC = true
+                    targetH = shape[1] > 0 ? shape[1] : defaultSize
+                    targetW = shape[2] > 0 ? shape[2] : defaultSize
+                } else {
+                    isNHWC = false
+                    targetH = shape[2] > 0 ? shape[2] : defaultSize
+                    targetW = shape[3] > 0 ? shape[3] : defaultSize
+                }
+            } else if shape.count == 3 {
+                isNHWC = (shape[2] == 3 && shape[0] > 3)
+                targetH = isNHWC ? shape[0] : shape[1]
+                targetW = isNHWC ? shape[1] : shape[2]
+            } else {
+                isNHWC = false
+                targetW = defaultSize
+                targetH = defaultSize
+            }
+
+            let multiArray = try createRGBMultiArray(
+                from: cgImage,
+                width: targetW,
+                height: targetH,
+                shape: constraint.shape,
+                dataType: constraint.dataType,
+                isNHWC: isNHWC
+            )
+            dict[inputName] = MLFeatureValue(multiArray: multiArray)
+        } else {
+            throw NSError(domain: "DepthAnythingRunner", code: -33, userInfo: [NSLocalizedDescriptionKey: "未対応のCore ML入力型です"])
+        }
+
+        return try MLDictionaryFeatureProvider(dictionary: dict)
+    }
+
+    private static func createResizedPixelBuffer(from cgImage: CGImage, width: Int, height: Int) throws -> CVPixelBuffer {
+        let attrs: [CFString: Any] = [
+            kCVPixelBufferCGImageCompatibilityKey: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: true
+        ]
+        var pixelBufferOpt: CVPixelBuffer?
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            width,
+            height,
+            kCVPixelFormatType_32BGRA,
+            attrs as CFDictionary,
+            &pixelBufferOpt
+        )
+        guard status == kCVReturnSuccess, let pixelBuffer = pixelBufferOpt else {
+            throw NSError(domain: "DepthAnythingRunner", code: -34, userInfo: [NSLocalizedDescriptionKey: "CVPixelBufferの確保に失敗しました"])
+        }
+
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, []) }
+
+        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else {
+            throw NSError(domain: "DepthAnythingRunner", code: -34, userInfo: [NSLocalizedDescriptionKey: "CVPixelBufferのベースアドレス取得に失敗しました"])
+        }
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let bInfo = CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let ctx = CGContext(
+            data: baseAddress,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: cs,
+            bitmapInfo: bInfo
+        ) else {
+            throw NSError(domain: "DepthAnythingRunner", code: -34, userInfo: [NSLocalizedDescriptionKey: "CGContextの生成に失敗しました"])
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return pixelBuffer
+    }
+
+    private static func createRGBMultiArray(
+        from cgImage: CGImage,
+        width: Int,
+        height: Int,
+        shape: [NSNumber],
+        dataType: MLMultiArrayDataType,
+        isNHWC: Bool
+    ) throws -> MLMultiArray {
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let bInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        guard let ctx = CGContext(
+            data: &rgba,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: cs,
+            bitmapInfo: bInfo
+        ) else {
+            throw NSError(domain: "DepthAnythingRunner", code: -35, userInfo: [NSLocalizedDescriptionKey: "MultiArray用CGContextの生成に失敗しました"])
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        let resolvedShape: [NSNumber] = shape.isEmpty
+            ? [1, 3, NSNumber(value: height), NSNumber(value: width)]
+            : shape
+        let multiArray = try MLMultiArray(shape: resolvedShape, dataType: dataType)
+        let strides = multiArray.strides.map { $0.intValue }
+        let inv255: Float = 1.0 / 255.0
+
+        // NCHW [1, 3, H, W] または NHWC [1, H, W, 3] のストライド解決
+        let cStride: Int
+        let yStride: Int
+        let xStride: Int
+        if strides.count == 4 {
+            if isNHWC {
+                yStride = strides[1]
+                xStride = strides[2]
+                cStride = strides[3]
+            } else {
+                cStride = strides[1]
+                yStride = strides[2]
+                xStride = strides[3]
+            }
+        } else if strides.count == 3 {
+            if isNHWC {
+                yStride = strides[0]
+                xStride = strides[1]
+                cStride = strides[2]
+            } else {
+                cStride = strides[0]
+                yStride = strides[1]
+                xStride = strides[2]
+            }
+        } else {
+            cStride = width * height
+            yStride = width
+            xStride = 1
+        }
+
+        if dataType == .float16 {
+            let ptr = multiArray.dataPointer.assumingMemoryBound(to: Float16.self)
+            for y in 0..<height {
+                let rowRGBA = y * width * 4
+                let rowOut = y * yStride
+                for x in 0..<width {
+                    let px = rowRGBA + x * 4
+                    let baseOut = rowOut + x * xStride
+                    ptr[baseOut] = Float16(Float(rgba[px]) * inv255)
+                    ptr[baseOut + cStride] = Float16(Float(rgba[px + 1]) * inv255)
+                    ptr[baseOut + 2 * cStride] = Float16(Float(rgba[px + 2]) * inv255)
+                }
+            }
+        } else {
+            let ptr = multiArray.dataPointer.assumingMemoryBound(to: Float.self)
+            for y in 0..<height {
+                let rowRGBA = y * width * 4
+                let rowOut = y * yStride
+                for x in 0..<width {
+                    let px = rowRGBA + x * 4
+                    let baseOut = rowOut + x * xStride
+                    ptr[baseOut] = Float(rgba[px]) * inv255
+                    ptr[baseOut + cStride] = Float(rgba[px + 1]) * inv255
+                    ptr[baseOut + 2 * cStride] = Float(rgba[px + 2]) * inv255
+                }
+            }
+        }
+        return multiArray
+    }
+
+    /// 多次元 MLMultiArray (`[1, C, H, W]`, `[1, H, W, C]`, `[1, H, W]`, `[H, W]`) から指定チャネルの2Dマップを高速抽出する
+    private static func extractChannelFloats(
+        from multiArray: MLMultiArray,
+        channelIndex: Int = 0
+    ) -> (values: [Float], width: Int, height: Int) {
+        let shape = multiArray.shape.map { $0.intValue }
+        let strides = multiArray.strides.map { $0.intValue }
+
+        // 1チャンネルまたは最後の2次元が (H, W) の標準ケースで channelIndex == 0 の場合は高速パスを使用
+        if channelIndex == 0 {
+            if shape.count == 2 || (shape.count == 3 && shape[0] == 1) || (shape.count == 4 && shape[0] == 1 && shape[1] == 1) {
+                return extractFloats(from: multiArray)
+            }
+        }
+
+        let height: Int
+        let width: Int
+        let cStride: Int
+        let yStride: Int
+        let xStride: Int
+        let channels: Int
+
+        if shape.count == 4 {
+            // [1, C, H, W] vs [1, H, W, C]
+            if shape[3] <= 4 && shape[1] > 4 {
+                channels = shape[3]
+                height = shape[1]
+                width = shape[2]
+                yStride = strides[1]
+                xStride = strides[2]
+                cStride = strides[3]
+            } else {
+                channels = shape[1]
+                height = shape[2]
+                width = shape[3]
+                cStride = strides[1]
+                yStride = strides[2]
+                xStride = strides[3]
+            }
+        } else if shape.count == 3 {
+            // [C, H, W] vs [H, W, C]
+            if shape[2] <= 4 && shape[0] > 4 {
+                channels = shape[2]
+                height = shape[0]
+                width = shape[1]
+                yStride = strides[0]
+                xStride = strides[1]
+                cStride = strides[2]
+            } else {
+                channels = shape[0]
+                height = shape[1]
+                width = shape[2]
+                cStride = strides[0]
+                yStride = strides[1]
+                xStride = strides[2]
+            }
+        } else {
+            return extractFloats(from: multiArray)
+        }
+
+        let targetC = max(0, min(channels - 1, channelIndex))
+        let cOffset = targetC * cStride
+        var out = [Float](repeating: 0, count: width * height)
+
+        if multiArray.dataType == .float16 {
+            let ptr = multiArray.dataPointer.assumingMemoryBound(to: Float16.self)
+            for y in 0..<height {
+                let rowBase = cOffset + y * yStride
+                let dstRow = y * width
+                for x in 0..<width {
+                    out[dstRow + x] = Float(ptr[rowBase + x * xStride])
+                }
+            }
+        } else if multiArray.dataType == .float32 {
+            let ptr = multiArray.dataPointer.assumingMemoryBound(to: Float.self)
+            for y in 0..<height {
+                let rowBase = cOffset + y * yStride
+                let dstRow = y * width
+                for x in 0..<width {
+                    out[dstRow + x] = ptr[rowBase + x * xStride]
+                }
+            }
+        } else {
+            for y in 0..<height {
+                let rowBase = cOffset + y * yStride
+                let dstRow = y * width
+                for x in 0..<width {
+                    let idx = rowBase + x * xStride
+                    if idx < multiArray.count {
+                        out[dstRow + x] = multiArray[idx].floatValue
+                    }
+                }
+            }
+        }
+
+        return (out, width, height)
+    }
+
+    /// MoGe-2 専用: メトリック深度 + 空/無限遠マスク (`mask < 0.5`) + 表面法線 (`normalZ`) の統合正規化
+    /// - 無効/空ピクセルをパーセンタイル計算から除外して最奥 (`1.0`) へピン留めし、背景の暴れを防止
+    /// - 表面法線 Nz の局所曲率を微細ブレンドして被写体の「書き割り感 (Cardboard Effect)」を解消
+    public static func normalizeMoGeDepthRobust(
+        _ values: inout [Float],
+        maskValues: [Float]?,
+        normalZValues: [Float]?,
+        width: Int,
+        height: Int
+    ) {
+        let count = values.count
+        guard count > 0 else { return }
+
+        var isValid = [Bool](repeating: true, count: count)
+        var validDisparities = [Float]()
+        validDisparities.reserveCapacity(min(count, 65536))
+        let sampleStep = max(1, count / 65536)
+
+        for i in 0..<count {
+            let m = values[i]
+            let maskOk = (maskValues == nil) || (maskValues![i] >= 0.5)
+            if maskOk && m.isFinite && m > 0.005 && m < 10000.0 {
+                let disp = 1.0 / m
+                values[i] = disp
+                if i % sampleStep == 0 {
+                    validDisparities.append(disp)
+                }
+            } else {
+                isValid[i] = false
+                values[i] = 0.0
+            }
+        }
+
+        guard !validDisparities.isEmpty else {
+            normalizeDepthRobust(&values, width: width, height: height)
+            return
+        }
+
+        validDisparities.sort()
+        let lowIdx = max(0, min(validDisparities.count - 1, Int(Float(validDisparities.count) * 0.02)))
+        let highIdx = max(0, min(validDisparities.count - 1, Int(Float(validDisparities.count) * 0.98)))
+        let pLow = validDisparities[lowIdx]
+        let pHigh = validDisparities[highIdx]
+        let span: Float = (pHigh - pLow) > 1e-6 ? (pHigh - pLow) : 1.0
+
+        for i in 0..<count {
+            if isValid[i] {
+                let clamped = min(max(values[i], pLow), pHigh)
+                // 1.0=手前, 0.0=奥 の正規化視差から、DepthStereo標準 (0.0=手前/黒, 1.0=奥/白) へ変換
+                var d = 1.0 - (clamped - pLow) / span
+                // 表面法線 Nz (カメラ正面を向く面ほど |Nz| ≈ 1.0, 輪郭へ傾く面ほど |Nz| → 0.0) による微細立体丸み付与
+                if let nzArr = normalZValues {
+                    let nz = abs(nzArr[i])
+                    if nz.isFinite && nz <= 1.05 {
+                        let relief = (nz - 0.5) * 0.022 * (1.0 - d)
+                        d = min(1.0, max(0.0, d - relief))
+                    }
+                }
+                values[i] = d
+            } else {
+                // 空・無限遠マスク領域は最奥 (1.0) に厳密固定
+                values[i] = 1.0
+            }
+        }
     }
 
     // MARK: - Embedded HEIC Disparity Extraction
@@ -745,6 +1690,40 @@ public final class DepthAnythingRunner: ObservableObject {
                     out[y * width + x] = Float(rowPtr[x]) / 255.0
                 }
             }
+        } else if format == kCVPixelFormatType_OneComponent16 {
+            for y in 0..<height {
+                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt16.self)
+                for x in 0..<width {
+                    out[y * width + x] = Float(rowPtr[x]) / 65535.0
+                }
+            }
+        } else if format == kCVPixelFormatType_32BGRA || format == kCVPixelFormatType_32RGBA {
+            // DepthAnything_v2_large 等の 3ch ImageType (BGRA/RGBA 8-bit) 出力に対応
+            let inv255: Float = 1.0 / 255.0
+            for y in 0..<height {
+                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt8.self)
+                let dstRow = y * width
+                for x in 0..<width {
+                    let px = x * 4
+                    let c0 = Float(rowPtr[px])
+                    let c1 = Float(rowPtr[px + 1])
+                    let c2 = Float(rowPtr[px + 2])
+                    out[dstRow + x] = ((c0 + c1 + c2) / 3.0) * inv255
+                }
+            }
+        } else if format == kCVPixelFormatType_32ARGB || format == kCVPixelFormatType_32ABGR {
+            let inv255: Float = 1.0 / 255.0
+            for y in 0..<height {
+                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt8.self)
+                let dstRow = y * width
+                for x in 0..<width {
+                    let px = x * 4
+                    let c1 = Float(rowPtr[px + 1])
+                    let c2 = Float(rowPtr[px + 2])
+                    let c3 = Float(rowPtr[px + 3])
+                    out[dstRow + x] = ((c1 + c2 + c3) / 3.0) * inv255
+                }
+            }
         }
 
         return (out, width, height)
@@ -864,6 +1843,40 @@ public final class DepthAnythingRunner: ObservableObject {
         // (フォーカス初期値 0.0 で最前面ピント接地、+divd/-divd で奥へ広がる平行法ステレオに完全合致)
         for i in 0..<values.count {
             values[i] = 1.0 - values[i]
+        }
+    }
+
+    /// Depth Anything 3 (DA3Mono-Large) 専用:
+    /// モデル末尾の `exp(x)` によって指数膨張した相対深度 (小さい=手前, 大きい=奥) に対し、
+    /// `log` スケールで線形ロジット空間へ戻した上で 1%〜98% パーセンタイル正規化を行い、
+    /// 最近接の腕だけでなく中景の人物顔〜背景まで豊かな立体階調 (0.0=手前/黒 ~ 1.0=奥/白) を保持する。
+    public static func normalizeDA3DepthRobust(_ values: inout [Float], width: Int, height: Int) {
+        guard !values.isEmpty else { return }
+
+        let step = max(1, values.count / 65536)
+        var samples = [Float]()
+        samples.reserveCapacity(values.count / step + 1)
+
+        for i in 0..<values.count {
+            let z = values[i]
+            let logDepth: Float = (z.isFinite && z > 1e-4) ? logf(z) : 10.0
+            values[i] = logDepth
+            if i % step == 0 {
+                samples.append(logDepth)
+            }
+        }
+
+        samples.sort()
+        let lowIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.01)))
+        let highIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.98)))
+        let pLow = samples[lowIdx]
+        let pHigh = samples[highIdx]
+        let span: Float = (pHigh - pLow) > 1e-6 ? (pHigh - pLow) : 1.0
+
+        for i in 0..<values.count {
+            let clamped = min(max(values[i], pLow), pHigh)
+            // logDepth は小さい=手前, 大きい=奥 なので、そのまま [0.0=手前/黒, 1.0=奥/白] に一致
+            values[i] = (clamped - pLow) / span
         }
     }
 

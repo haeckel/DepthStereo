@@ -447,7 +447,7 @@ struct MetalSceneView: NSViewRepresentable {
             let uOld = length(relOld) > 0.0001 ? (relOld / length(relOld)) : SIMD3<Float>(0, 0, -1)
 
             let s = Float(swingPivot)
-            let pivotDist: Float = (s >= 0.0) ? (powf(s, 1.5) * distance * 20.0) : (max(-1.0, s) * 0.8 * distance)
+            let pivotDist: Float = (s >= 0.0) ? (powf(s, 1.3) * distance * 2.5) : (max(-1.0, s) * 0.7 * distance)
 
             // 現在の視線方向上の支点 (pivotTarget) を基準に回転する
             let pivotTarget = tgt - pivotDist * uOld
@@ -493,39 +493,21 @@ struct MetalSceneView: NSViewRepresentable {
             }
             guard state == .began || state == .changed else { return }
             let translation = recognizer.translation(in: recognizer.view)
-            let modifiers = NSEvent.modifierFlags
             let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
 
-            if modifiers.contains(.shift) {
-                // Shift + drag: Move model position (X/Y offset), matching WebGL ModelPositionDragFromNative exactly
-                let deltaX = Float(translation.x)
-                let deltaY = Float(translation.y)
-                let newX = max(-10.0, min(10.0, parent.modelOffsetX + Double(deltaX) * 0.01))
-                let newY = max(-10.0, min(10.0, parent.modelOffsetY - Double(deltaY) * 0.01))
-                
-                renderer.modelOffsetX = Float(newX)
-                renderer.modelOffsetY = Float(newY)
-                renderer.metalKitView.needsDisplay = true
+            // Orbit camera with Swing Pivot support, matching Three.js OrbitControls3d exactly
+            renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
+            let camState = renderer.currentCameraState
+            self.lastSyncedTheta = camState.theta
+            self.lastSyncedPhi = camState.phi
+            self.lastSyncedSwingPivot = parent.swingPivot
 
-                DispatchQueue.main.async { [weak self] in
-                    self?.parent?.modelOffsetX = newX
-                    self?.parent?.modelOffsetY = newY
-                }
-            } else {
-                // Regular drag: Orbit camera with Swing Pivot support, matching Three.js OrbitControls3d exactly
-                renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
-                let camState = renderer.currentCameraState
-                self.lastSyncedTheta = camState.theta
-                self.lastSyncedPhi = camState.phi
-                self.lastSyncedSwingPivot = parent.swingPivot
-
-                DispatchQueue.main.async { [weak self] in
-                    self?.parent?.cameraTheta = camState.theta
-                    self?.parent?.cameraPhi = camState.phi
-                    self?.parent?.cameraX = camState.x
-                    self?.parent?.cameraY = camState.y
-                    self?.parent?.cameraZ = camState.z
-                }
+            DispatchQueue.main.async { [weak self] in
+                self?.parent?.cameraTheta = camState.theta
+                self?.parent?.cameraPhi = camState.phi
+                self?.parent?.cameraX = camState.x
+                self?.parent?.cameraY = camState.y
+                self?.parent?.cameraZ = camState.z
             }
             recognizer.setTranslation(.zero, in: recognizer.view)
         }
@@ -584,7 +566,7 @@ struct MetalSceneView: NSViewRepresentable {
             let mag = Double(recognizer.magnification)
             let factor = 1.0 - mag
             var newFov = parent.fov * factor
-            newFov = min(100.0, max(0.5, newFov))
+            newFov = min(62.5, max(16.67, newFov))
 
             renderer.fovy = Angle(degrees: newFov)
             renderer.metalKitView.needsDisplay = true
@@ -933,39 +915,20 @@ struct MetalSceneView: NSViewRepresentable {
 
         metalKitView.onScrollWheel = { [weak coordinator] event in
             guard let coord = coordinator, let parent = coord.parent else { return }
-            let delta = -Double(event.deltaY)
-            if event.modifierFlags.contains(.option) {
-                // Option + スクロール: modelScale (WebGLと完全一致: 感度0.01, 範囲0.1...10.0)
-                let newScale = min(10.0, max(0.1, parent.modelScale + delta * 0.01))
-                coord.renderer?.modelScale = Float(newScale)
-                coord.renderer?.metalKitView.needsDisplay = true
-                DispatchQueue.main.async { [weak coord] in
-                    coord?.parent?.modelScale = newScale
-                }
-            } else if event.modifierFlags.contains(.shift) {
-                // Shift + スクロール: modelOffsetZ (WebGLと完全一致: 感度0.02, 範囲-10.0...10.0)
-                let newOffsetZ = min(10.0, max(-10.0, parent.modelOffsetZ + delta * 0.02))
-                coord.renderer?.modelOffsetZ = Float(newOffsetZ)
-                coord.renderer?.metalKitView.needsDisplay = true
-                DispatchQueue.main.async { [weak coord] in
-                    coord?.parent?.modelOffsetZ = newOffsetZ
-                }
-            } else {
-                // 通常スクロール: FOV ズーム (WebGLと完全一致: -event.deltaY 連動)
-                let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
-                let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
-                let delta = -rawDelta
-                // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
-                let factor = pow(0.98, delta * sensitivity)
-                var newFov = parent.fov * factor
-                newFov = min(100.0, max(0.5, newFov))
+            // 通常スクロール: FOV ズーム (安全範囲 0.8x...3.0x ⇔ FOV 62.5°...16.67°)
+            let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
+            let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
+            let delta = -rawDelta
+            // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
+            let factor = pow(0.98, delta * sensitivity)
+            var newFov = parent.fov * factor
+            newFov = min(62.5, max(16.67, newFov))
 
-                coord.renderer?.fovy = Angle(degrees: newFov)
-                coord.renderer?.metalKitView.needsDisplay = true
+            coord.renderer?.fovy = Angle(degrees: newFov)
+            coord.renderer?.metalKitView.needsDisplay = true
 
-                DispatchQueue.main.async { [weak coord] in
-                    coord?.parent?.fov = newFov
-                }
+            DispatchQueue.main.async { [weak coord] in
+                coord?.parent?.fov = newFov
             }
 
             coord.scrollDebounceTimer?.invalidate()
@@ -1212,13 +1175,15 @@ struct MetalSceneView: NSViewRepresentable {
                 context.coordinator.lastSyncedSwingPivot = target.swingPivot
 
                 DispatchQueue.main.async {
-                    self.cameraTheta = newTheta
-                    self.cameraPhi = newPhi
-                    self.cameraX = target.position[0]
-                    self.cameraY = target.position[1]
-                    self.cameraZ = target.position[2]
-                    self.fov = target.fov
-                    self.jumpToBookmark = nil
+                    self.syncBindings(
+                        from: target,
+                        theta: newTheta,
+                        phi: newPhi,
+                        camX: target.position[0],
+                        camY: target.position[1],
+                        camZ: target.position[2],
+                        clearJumpTarget: true
+                    )
                 }
             } else {
                 DispatchQueue.main.async {
@@ -1234,8 +1199,24 @@ struct MetalSceneView: NSViewRepresentable {
                 renderer.didFinishPlaybackNaturally = false
             } else {
                 renderer.resetToSelectedOrFirstKeyframe()
-                if let targetId = selectedBookmarkId ?? bookmarks.first?.id {
+                if let targetId = selectedBookmarkId ?? bookmarks.first?.id,
+                   let targetBookmark = bookmarks.first(where: { $0.id == targetId }) {
                     context.coordinator.lastJumpedBookmarkId = targetId
+                    context.coordinator.lastSelectedBookmarkId = targetId
+                    let cam = renderer.currentCameraState
+                    context.coordinator.lastSyncedTheta = cam.theta
+                    context.coordinator.lastSyncedPhi = cam.phi
+                    context.coordinator.lastSyncedSwingPivot = targetBookmark.swingPivot
+                    DispatchQueue.main.async {
+                        self.syncBindings(
+                            from: targetBookmark,
+                            theta: cam.theta,
+                            phi: cam.phi,
+                            camX: cam.x,
+                            camY: cam.y,
+                            camZ: cam.z
+                        )
+                    }
                 }
             }
             view.needsDisplay = true
@@ -1265,18 +1246,21 @@ struct MetalSceneView: NSViewRepresentable {
                 context.coordinator.lastSyncedPhi = cam.phi
                 context.coordinator.lastSyncedSwingPivot = targetBookmark.swingPivot
                 DispatchQueue.main.async {
-                    self.cameraTheta = cam.theta
-                    self.cameraPhi = cam.phi
-                    self.cameraX = cam.x
-                    self.cameraY = cam.y
-                    self.cameraZ = cam.z
+                    self.syncBindings(
+                        from: targetBookmark,
+                        theta: cam.theta,
+                        phi: cam.phi,
+                        camX: cam.x,
+                        camY: cam.y,
+                        camZ: cam.z
+                    )
                 }
                 view.needsDisplay = true
             }
         }
 
         let coord = context.coordinator
-        if let targetURL = modelURL, targetURL != coord.loadedModelURL {
+        if let targetURL = modelURL, (targetURL != coord.loadedModelURL || DepthAnythingRunner.shared.hasPendingRestoredDepth) {
             if !coord.isLoadingModel {
                 coord.isLoadingModel = true
                 coord.hasAutoCapturedInitial = false
@@ -1397,11 +1381,14 @@ struct MetalSceneView: NSViewRepresentable {
                 coordinator.lastSyncedPhi = cam.phi
                 coordinator.lastSyncedSwingPivot = b.swingPivot
                 DispatchQueue.main.async {
-                    self.cameraTheta = cam.theta
-                    self.cameraPhi = cam.phi
-                    self.cameraX = cam.x
-                    self.cameraY = cam.y
-                    self.cameraZ = cam.z
+                    self.syncBindings(
+                        from: b,
+                        theta: cam.theta,
+                        phi: cam.phi,
+                        camX: cam.x,
+                        camY: cam.y,
+                        camZ: cam.z
+                    )
                 }
                 renderer?.requestSortForCurrentCamera {
                     DispatchQueue.main.async {
@@ -1426,11 +1413,14 @@ struct MetalSceneView: NSViewRepresentable {
                 coordinator.lastSyncedPhi = cam.phi
                 coordinator.lastSyncedSwingPivot = firstB.swingPivot
                 DispatchQueue.main.async {
-                    self.cameraTheta = cam.theta
-                    self.cameraPhi = cam.phi
-                    self.cameraX = cam.x
-                    self.cameraY = cam.y
-                    self.cameraZ = cam.z
+                    self.syncBindings(
+                        from: firstB,
+                        theta: cam.theta,
+                        phi: cam.phi,
+                        camX: cam.x,
+                        camY: cam.y,
+                        camZ: cam.z
+                    )
                 }
                 renderer?.requestSortForCurrentCamera {
                     DispatchQueue.main.async {
@@ -1448,6 +1438,37 @@ struct MetalSceneView: NSViewRepresentable {
                 guard let coordinator, coordinator.loadedModelURL != nil else { return }
                 self.autoSaveEnabled = true
             }
+        }
+    }
+
+    /// キーフレームから親ビューの @Binding 群へ ViewParams とカメラ姿勢を一括で書き戻す共通経路
+    private func syncBindings(
+        from bookmark: Bookmark,
+        theta: Double,
+        phi: Double,
+        camX: Double,
+        camY: Double,
+        camZ: Double,
+        clearJumpTarget: Bool = false
+    ) {
+        let vp = bookmark.viewParams
+        self.cameraTheta = theta
+        self.cameraPhi = phi
+        self.cameraX = camX
+        self.cameraY = camY
+        self.cameraZ = camZ
+        self.fov = vp.fov
+        self.focus = vp.focus
+        self.depth = vp.depth
+        self.modelOffsetX = vp.modelOffsetX
+        self.modelOffsetY = vp.modelOffsetY
+        self.modelOffsetZ = vp.modelOffset
+        self.modelScale = vp.modelScale
+        self.popOutRatio = vp.stereoPopOutRatio
+        self.rigInteraxial = vp.rigInteraxial
+        self.rigConvergenceDistance = vp.rigConvergenceDistance
+        if clearJumpTarget {
+            self.jumpToBookmark = nil
         }
     }
 
@@ -1495,6 +1516,7 @@ struct MetalSceneView: NSViewRepresentable {
 
         // DepthStereo 2.5D parameters
         let s = AppSettings.shared
+        renderer.aspectFillMode = (s.aspectFillMode != 0)
         renderer.depthParameters = DepthMeshRenderer.DepthParameters(
             gamma: Float(s.depthGamma),
             contrast: Float(s.depthContrast),
@@ -1503,7 +1525,8 @@ struct MetalSceneView: NSViewRepresentable {
             enableEdgeProtection: s.enableEdgeProtection,
             edgeProtectionMode: s.edgeProtectionMode,
             visualizationMode: s.depthVisualizationMode,
-            edgeSoftness: Float(s.edgeSoftness)
+            edgeSoftness: Float(s.edgeSoftness),
+            aspectFillMode: (s.aspectFillMode != 0)
         )
 
         // Animation state

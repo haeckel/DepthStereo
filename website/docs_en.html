@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo Help - Official Manual (v0.0.2)</title>
+    <title>DepthStereo Help - Official Manual (v0.0.3)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
 
@@ -15,7 +15,7 @@
     --text-primary: #ffffff;
     --text-secondary: #a1a1a6;
     --text-muted: #6e6e73;
-    --accent-green: #007A3D;
+    --accent-green: #10b981;
     --accent-emerald: #10b981;
     --accent-emerald-glow: #34d399;
     --accent-blue: #0071e3;
@@ -158,13 +158,40 @@ header::before {
     flex-shrink: 0;
     padding: 30px 24px;
     position: sticky;
-    top: 36px;
-    height: calc(100vh - 36px);
+    top: 92px;
+    height: calc(100vh - 92px);
     overflow-y: auto;
     border-right: 1px solid var(--border-glass);
     background: rgba(10, 10, 12, 0.6);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
+}
+
+.sidebar-back-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid var(--border-highlight);
+    border-radius: 10px;
+    color: var(--accent-emerald-glow);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    transition: all 0.2s ease;
+}
+
+.sidebar-back-home:hover {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: var(--accent-emerald-glow);
+    transform: translateX(-3px);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+}
+
+.sidebar-back-home svg {
+    flex-shrink: 0;
 }
 
 .docs-sidebar h3 {
@@ -395,8 +422,156 @@ code {
     text-align: right;
 }
 
+/* Navigation Bar */
+.docs-nav {
+    position: sticky;
+    top: 36px;
+    width: 100%;
+    background: var(--bg-glass);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    border-bottom: 1px solid var(--border-glass);
+    z-index: 1000;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+}
+
+.docs-nav-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.docs-nav-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    transition: opacity 0.2s;
+}
+
+.docs-nav-logo:hover {
+    opacity: 0.85;
+}
+
+.docs-nav-logo::before {
+    content: "";
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    background: linear-gradient(135deg, var(--accent-emerald) 0%, var(--accent-cyan) 100%);
+    border-radius: 3px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+}
+
+.docs-nav-logo span.depth {
+    color: #ffffff;
+}
+
+.docs-nav-logo span.stereo {
+    color: var(--accent-emerald-glow);
+}
+
+.docs-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn-nav-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-highlight);
+    border-radius: 100px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+
+.btn-nav-home:hover {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: var(--accent-emerald-glow);
+    color: var(--accent-emerald-glow);
+    transform: translateY(-1px);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+}
+
+.btn-nav-lang {
+    padding: 6px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-glass);
+    border-radius: 100px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-nav-lang:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.header-logo-link {
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+.header-logo-link:hover {
+    transform: scale(1.02);
+}
+
+.docs-footer-nav {
+    margin-top: 60px;
+    padding-top: 35px;
+    border-top: 1px solid var(--border-glass);
+    display: flex;
+    justify-content: flex-start;
+}
+
+.btn-footer-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 32px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%);
+    border: 1px solid var(--border-highlight);
+    border-radius: 100px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: all 0.25s ease;
+}
+
+.btn-footer-home:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 182, 212, 0.2) 100%);
+    border-color: var(--accent-emerald-glow);
+    color: var(--accent-emerald-glow);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);
+}
+
 /* Responsive */
 @media (max-width: 1000px) {
+    .docs-nav-inner {
+        padding: 10px 20px;
+    }
     .docs-layout {
         flex-direction: column;
     }
@@ -421,15 +596,32 @@ code {
         DEPTHSTEREO <span>•</span> NATIVE 2.5D STEREOSCOPIC & SPATIAL VIDEO STUDIO <span>•</span> MACOS 14+ APPLE SILICON
     </div>
 
-    <header>
-        <div class="header-logo">
-            <img src="AppIcon.icns" alt="DepthStereo Icon" class="header-icon" onerror="this.style.display='none'">
-            <div class="header-title">
-                <span class="depth">Depth</span><span class="stereo">Stereo</span>
+    <nav class="docs-nav">
+        <div class="docs-nav-inner">
+            <a href="index.html" class="docs-nav-logo">
+                <span><span class="depth">Depth</span><span class="stereo">Stereo</span></span>
+            </a>
+            <div class="docs-nav-actions">
+                <a href="docs.html" class="btn-nav-lang">日本語</a>
+                <a href="index.html" class="btn-nav-home">
+                    <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                    <span>Back to Home</span>
+                </a>
             </div>
         </div>
+    </nav>
+
+    <header>
+        <a href="index.html" class="header-logo-link">
+            <div class="header-logo">
+                <img src="AppIcon.icns" alt="DepthStereo Icon" class="header-icon" onerror="this.style.display='none'">
+                <div class="header-title">
+                    <span class="depth">Depth</span><span class="stereo">Stereo</span>
+                </div>
+            </div>
+        </a>
         <div>
-            <span class="version-pill">Version 0.0.2 (Official Release)</span>
+            <span class="version-pill">Version 0.0.3 (Official Release)</span>
         </div>
         <p class="header-subtitle">
             Instantly turn single 2D photos into high-fidelity stereoscopic 3D scenes using AI depth models.<br>
@@ -439,6 +631,10 @@ code {
 
     <div class="docs-layout">
         <aside class="docs-sidebar">
+            <a href="index.html" class="sidebar-back-home">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                <span>Back to Home (Official Site)</span>
+            </a>
             <h3>Table of Contents</h3>
             <ul>
                 <li><a href="#intro">1. Introduction</a></li>
@@ -515,17 +711,27 @@ code {
                     <li><code>.dstereo</code> (DepthStereo project format)</li>
                 </ul>
 
-                <h3>3.2 Choosing Your Depth Engine</h3>
+                <h3>3.2 Depth Model Engines & Selection (6 Unified Engines)</h3>
                 <div class="grid-cards">
+                    <div class="feature-card">
+                        <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
+                        <p><strong>[Best for Architecture, Indoors, Clean Geometry & Objects]</strong><br>
+                        Microsoft Research's geometry- and surface-normal-focused model (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective warpage. ViT-L provides ultra-HD 1104px normals and metric depth.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>⚡️ Depth Anything 3 & V2 (Large / Small)</h4>
+                        <p><strong>[Best for Portraits, Street Photography & General Depth]</strong><br>
+                        Encompasses ByteDance DA3Mono-Large (504px) and DAv2 (Large/Small). Exceptional semantic depth understanding and robust separation, with seamless on-demand Hugging Face Core ML downloads.</p>
+                    </div>
                     <div class="feature-card">
                         <h4>🍏 Apple Depth Pro (Ultra-HD / 1536px)</h4>
                         <p><strong>[Best for Still Photos, Fine Art & High-End Viewing]</strong><br>
-                        Created by Apple ML Research, this model delivers sharp boundary preservation and metric depth scale. Generates a dense 1536×1536 mesh, capturing minute silhouettes like hair and foliage with unparalleled precision.</p>
+                        Created by Apple ML Research, delivering unprecedented 1536×1536 mesh resolution and absolute scale estimation, capturing minute silhouettes like hair and foliage.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Depth Anything V2 (Fast / 518px)</h4>
-                        <p><strong>[Best for Video Animation, Motion & Batch Processing]</strong><br>
-                        Core ML optimized for near-instant inference (~1–2 seconds). Highly robust foreground-background separation, perfect for quick drafts and rapid workflows.</p>
+                        <h4>🖼️ Aspect Ratio Preservation & 2-Layer LDI</h4>
+                        <p><strong>[Zero Geometric Distortion & Sub-Pixel Blending]</strong><br>
+                        Supports Original Aspect Ratio lock and Fit/Fill modes. The 2-Layer LDI (Layered Depth Image) renderer features sub-pixel smooth alpha feathering, completely eradicating disocclusion streaks.</p>
                     </div>
                 </div>
 
@@ -690,7 +896,9 @@ code {
                 <p>DepthStereo incorporates and builds upon outstanding open-source research and technologies:</p>
                 <ul class="feature-list">
                     <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - Foundation model for zero-shot metric depth estimation.</li>
-                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0) - High-efficiency monocular depth estimation.</li>
+                    <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - Geometry- and surface-normal-focused monocular 3D representation model (Ruicheng/moge-2).</li>
+                    <li><strong>Depth Anything 3:</strong> ByteDance Seed (Apache License 2.0) - Next-generation foundation monocular depth estimation model (DA3Mono-Large).</li>
+                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0 / CC-BY-NC-4.0) - High-efficiency monocular depth estimation.</li>
                     <li><strong>LaMa (Large Mask Inpainting):</strong> Samsung AI Center (Apache License 2.0) - High-resolution image completion and outpainting.</li>
                     <li><strong>DDColor:</strong> DAMO Academy, Alibaba Group (Apache License 2.0) - Deep dual-decoder colorization model.</li>
                     <li><strong>MetalKit & Metal Framework:</strong> Apple Inc. - Hardware-accelerated 3D graphics rendering.</li>
@@ -699,6 +907,13 @@ code {
                     © 2026 DepthStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
                 </p>
             </section>
+
+            <div class="docs-footer-nav">
+                <a href="index.html" class="btn-footer-home">
+                    <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                    <span>Back to DepthStereo Official Site (HOME)</span>
+                </a>
+            </div>
 
         </main>
     </div>

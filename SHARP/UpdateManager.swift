@@ -47,9 +47,9 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         super.init()
     }
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.0.2 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.0.3 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
     }
     
     /// アップデート情報のチェック処理
