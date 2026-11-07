@@ -1071,31 +1071,38 @@ public final class DepthMeshRenderer: @unchecked Sendable {
 
         float2 uv = in.uv;
 
-        // 1. ビューポート内での元画像アスペクト比フィッティング (Aspect Fit / Contain)
-        // 元画像全体が100%視野内に収まり、歪みなく上下または左右に余白（黒帯）を配置
-        float2 uvFit = uv - float2(0.5f, 0.5f);
-        if (u.vpAspect > u.imgAspect) {
-            // ビューポートの方が横長: 上下ピッタリ、左右に余白
-            uvFit.x *= (u.vpAspect / u.imgAspect);
-        } else {
-            // ビューポートの方が縦長: 左右ピッタリ、上下に余白
-            uvFit.y *= (u.imgAspect / u.vpAspect);
-        }
+        // 1. ズーム・パン・ロール幾何変換を中心 (0.5, 0.5) 基準で適用
+        float2 uvTrans = uv - float2(0.5f, 0.5f);
 
-        // 2. ズーム・パン・ロール幾何変換
+        // ロール回転
         if (abs(u.camRoll) > 0.0001f) {
             float c = cos(u.camRoll);
             float s = sin(u.camRoll);
-            uvFit = float2(
-                uvFit.x * c - uvFit.y * s,
-                uvFit.x * s + uvFit.y * c
+            uvTrans = float2(
+                uvTrans.x * c - uvTrans.y * s,
+                uvTrans.x * s + uvTrans.y * c
             );
         }
+
+        // ズーム倍率適用
         float zoom = max(0.05f, u.camZoom);
-        uvFit = uvFit / zoom;
-        uvFit.x -= u.camPanX;
-        uvFit.y += u.camPanY;
-        float2 transformedUV = uvFit + float2(0.5f, 0.5f);
+        uvTrans = uvTrans / zoom;
+
+        // パン移動オフセット適用
+        uvTrans.x -= u.camPanX;
+        uvTrans.y += u.camPanY;
+
+        // 2. ビューポート内での元画像アスペクト比完全フィッティング (Aspect Fit: 元画像プロポーション100%保持)
+        // 元画像全体が視野内に等倍で収まり、上下または左右に均等な余白（黒帯）を配置
+        if (u.vpAspect > u.imgAspect) {
+            // ビューポートの方が横長: 上下ピッタリ、左右に均等余白 (ピラーボックス)
+            uvTrans.x *= (u.vpAspect / u.imgAspect);
+        } else {
+            // ビューポートの方が縦長: 左右ピッタリ、上下に均等余白 (レターボックス)
+            uvTrans.y *= (u.imgAspect / u.vpAspect);
+        }
+
+        float2 transformedUV = uvTrans + float2(0.5f, 0.5f);
 
         // 画像枠外（レターボックス／ピラーボックス余白）は完全な黒背景
         if (transformedUV.x < 0.0f || transformedUV.x > 1.0f || transformedUV.y < 0.0f || transformedUV.y > 1.0f) {

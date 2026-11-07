@@ -690,6 +690,20 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             return (1.8, aspect > 0 ? aspect : 16.0 / 9.0)
         }()
 
+        // 2.5D DepthMesh (DIBR) レンダラーの場合:
+        // シェーダー側でビューポートと元画像アスペクト比を完全フィッティング (Aspect Fit) するため、
+        // カメラFOVは基準画角 35.0度 (ズーム等倍 1.0) に直接統一する
+        if depthMeshRenderer != nil {
+            baseOptimalFov = 35.0
+            fovy = Angle(degrees: 35.0)
+            customCameraPosition = SIMD3<Float>(0, 0, 0)
+            customCameraTarget = SIMD3<Float>(0, 0, Float(targetZ))
+            customCameraUp = SIMD3<Float>(0, -1, 0)
+            calculateCenterAutoFocus(customPopOutRatio: 0.0)
+            metalKitView.needsDisplay = true
+            return
+        }
+
         // ML-Sharp の基準焦点距離 fx = fy = W (元画像幅) に基づく完全画角復元
         // 元画像の水平半画角 tan(fovx/2) = 0.5 (fovx ≒ 53.13度)
         // 元画像全体が画面内に100%収まり、頭や足元、左右がはみ出さない（Contain/Fit）よう計算
@@ -1070,17 +1084,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let zoom: Float
         if depthMeshRenderer != nil {
             // 2.5D DIBR レンダラー:
-            // 初期表示（fovy == baseOptimalFov）では zoom = 1.0 (等倍 / 元画像全体ピッタリ収容)。
-            // ユーザーがズームスライダーまたはピンチを動かした比率 (baseOptimalFov / fovy) に応じて拡大縮小
+            // 初期表示（基準FOV 35.0度）では zoom = 1.0 (等倍 / 元画像全体ピッタリ収容)。
+            // ユーザーがズームスライダー (50.0 / fov) やピンチを動かした比率に応じて自然に拡大縮小
             pos = customCameraPosition ?? SIMD3<Float>(0, 0, 0)
             tgt = customCameraTarget ?? SIMD3<Float>(0, 0, 1.0)
             let rel = pos - tgt
             let currentDist = max(0.001, length(rel))
             let baseDist = Float(depthMeshRenderer?.statistics?.zSubjectFront ?? 1.0)
-            let distFactor = baseDist / currentDist
-            let baseFov = Float(baseOptimalFov > 1.0 ? baseOptimalFov : 35.0)
-            let fovFactor = tanf(baseFov * .pi / 360.0) / tanf(max(0.001, Float(fovy.radians * 0.5)))
-            zoom = max(0.05, min(100.0, distFactor * fovFactor * modelScale))
+            let distFactor = (currentDist > 0.001 && abs(currentDist - baseDist) > 0.05) ? (baseDist / currentDist) : 1.0
+            // 基準FOV (35.0度) に対するズーム比率 (35.0 / fov)
+            let fovZoom = Float(35.0 / max(0.1, fovy.degrees))
+            zoom = max(0.05, min(100.0, fovZoom * distFactor * modelScale))
         } else {
             // 3DGS (SHARP / InfiniSplat) レンダラー
             pos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
