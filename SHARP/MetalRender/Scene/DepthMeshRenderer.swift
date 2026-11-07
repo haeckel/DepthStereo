@@ -291,25 +291,35 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         let depthCount = depthWidth * depthHeight
         guard depthCount > 0, imgW > 0, imgH > 0 else { return }
 
-        // 1. 前景・背景セグメンテーション（閾値判定）
+        // 1. 前景・背景セグメンテーション（調査報告書第4章準拠: フェザーリング付き連続アルファマスク）
         // 手前=0.0(黒), 奥=1.0(白) 基準。主被写体深度 subjectDisp より手前側を前景とする
         let splitThresh = min(0.65, max(0.20, subjectDisp + 0.16))
+        let transitionWidth: Float = 0.035 // 深度のソフト遷移幅
         var fgMask = [Float](repeating: 0.0, count: depthCount)
         for i in 0..<depthCount {
-            if disparityValues[i] <= splitThresh {
+            let d = disparityValues[i]
+            if d <= splitThresh - transitionWidth {
                 fgMask[i] = 1.0
+            } else if d >= splitThresh + transitionWidth {
+                fgMask[i] = 0.0
+            } else {
+                // smoothstep で境界を滑らかにフェザーリング
+                let t = (d - (splitThresh - transitionWidth)) / (2.0 * transitionWidth)
+                let s = t * t * (3.0 - 2.0 * t)
+                fgMask[i] = 1.0 - s
             }
         }
 
-        // 2. 穴マスク（背景インペイント用）: 前景マスクを外側へダイレーション (半径4px)
-        // 被写体境界の黒い服や肌色の混ざりを背景から完全に削ぎ落とす
+        // 2. 穴マスク（背景インペイント用）: 前景境界の外側へダイレーション (半径6px)
+        // 調査報告書第4章4.2節準拠: 前景の半透明画素(α > 0.05)を含めて完全に切除し、
+        // 前景の毛先や服の輪郭色が背景クリーンプレートに漏れ込む残留ハローを根本根絶
         var holeMask = [UInt8](repeating: 0, count: depthCount)
-        let radius = 4
+        let radius = 6
         for y in 0..<depthHeight {
             let yMin = max(0, y - radius)
             let yMax = min(depthHeight - 1, y + radius)
             for x in 0..<depthWidth {
-                if fgMask[y * depthWidth + x] > 0.5 {
+                if fgMask[y * depthWidth + x] > 0.05 {
                     for dy in yMin...yMax {
                         for dx in max(0, x - radius)...min(depthWidth - 1, x + radius) {
                             holeMask[dy * depthWidth + dx] = 1
@@ -348,8 +358,57 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.backgroundDepthTexture = bgDTex
         }
 
-        // 4. 前景深度マップの生成 (滑らかな幾何勾配を維持しエッジでのレイマーチング破綻を防止)
-        let fgDepths = disparityValues
+        // 4. 前景深度マップの外挿生成 (調査報告書第4章4.2節準拠: Nearest Surface Depth Extrapolation)
+        // 前景領域(fgMask > 0.1)の深度値を背景方向(外側)へ2パス走査で伝播。
+        // 前景レイヤーの境界付近サンプリング時に背景の奥の深度値が混入するのを防ぎ、浮遊ピクセルを根絶。
+        var fgDepths = disparityValues
+        var fgDist = [Float](repeating: 1e9, count: depthCount)
+        for i in 0..<depthCount {
+            if fgMask[i] > 0.1 {
+                fgDist[i] = 0.0
+            }
+        }
+        // 前進走査 (左上 -> 右下)
+        for y in 0..<depthHeight {
+            for x in 0..<depthWidth {
+                let idx = y * depthWidth + x
+                if x > 0 {
+                    let leftIdx = idx - 1
+                    if fgDist[leftIdx] + 1.0 < fgDist[idx] {
+                        fgDist[idx] = fgDist[leftIdx] + 1.0
+                        fgDepths[idx] = fgDepths[leftIdx]
+                    }
+                }
+                if y > 0 {
+                    let topIdx = idx - depthWidth
+                    if fgDist[topIdx] + 1.0 < fgDist[idx] {
+                        fgDist[idx] = fgDist[topIdx] + 1.0
+                        fgDepths[idx] = fgDepths[topIdx]
+                    }
+                }
+            }
+        }
+        // 後退走査 (右下 -> 左上)
+        for y in (0..<depthHeight).reversed() {
+            for x in (0..<depthWidth).reversed() {
+                let idx = y * depthWidth + x
+                if x < depthWidth - 1 {
+                    let rightIdx = idx + 1
+                    if fgDist[rightIdx] + 1.0 < fgDist[idx] {
+                        fgDist[idx] = fgDist[rightIdx] + 1.0
+                        fgDepths[idx] = fgDepths[rightIdx]
+                    }
+                }
+                if y < depthHeight - 1 {
+                    let bottomIdx = idx + depthWidth
+                    if fgDist[bottomIdx] + 1.0 < fgDist[idx] {
+                        fgDist[idx] = fgDist[bottomIdx] + 1.0
+                        fgDepths[idx] = fgDepths[bottomIdx]
+                    }
+                }
+            }
+        }
+
         let fgDDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float,
             width: depthWidth,
@@ -393,7 +452,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 let h01 = Float(holeMask[y1 * depthWidth + x0])
                 let h11 = Float(holeMask[y1 * depthWidth + x1])
                 let hInterp = (1 - fy) * ((1 - fx) * h00 + fx * h10) + fy * ((1 - fx) * h01 + fx * h11)
-                if hInterp > 0.3 {
+                if hInterp > 0.15 {
                     imgHoleMask[iy * imgW + ix] = 1
                 }
 
