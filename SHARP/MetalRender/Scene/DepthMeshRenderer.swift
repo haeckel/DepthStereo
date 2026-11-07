@@ -1173,15 +1173,30 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         bool isDisocclusion = (occError > 0.0035f);
 
         // 2層LDIの前景オーバーレイパス (layerPass == 1)
-        // ディソクルージョンホール（開いた穴）には手前の被写体を絶対に上書き描画しない！
+        // 候補1: ディソクルージョン境界の「局所サブピクセル・フェザーリング」(1〜2px限定)
         if (u.layerPass == 1) {
-            if (isDisocclusion) {
+            float occHoleThreshold = 0.0042f;
+            float occSafeThreshold = 0.0022f;
+
+            // 完全なディソクルージョンホール（開いた穴）には手前の被写体を絶対に上書き描画しない！
+            if (occError >= occHoleThreshold) {
                 discard_fragment();
             }
+
             float4 fgCol = colorTex.sample(colorSampler, sampleUV);
             if (fgCol.a < 0.005f) {
                 discard_fragment();
             }
+
+            // 境界遷移帯 (0.0022 〜 0.0042) における極めて局所的な滑らかサブピクセル・フェザーリング
+            // 切り絵のような硬い輪郭を無くし、背景クリーンプレートと空気感を持ってアンチエイリアス融合
+            if (occError > occSafeThreshold) {
+                float t = (occError - occSafeThreshold) / (occHoleThreshold - occSafeThreshold);
+                float edgeFade = 1.0f - smoothstep(0.0f, 1.0f, t);
+                // Premultiplied Alpha 表現のため、RGBとAの両方にフェード率を乗算
+                fgCol *= edgeFade;
+            }
+
             return fgCol;
         }
 
