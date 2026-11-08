@@ -16,7 +16,7 @@ class AppSettings: ObservableObject {
         didSet { UserDefaults.standard.set(isSwapped, forKey: "isSwapped") }
     }
     @AppStorage("isHalfSBS") var isHalfSBS: Bool = false
-    @Published var displayMode: Int = UserDefaults.standard.integer(forKey: "displayMode") {
+    @Published var displayMode: Int = UserDefaults.standard.object(forKey: "displayMode") as? Int ?? 7 {
         didSet { UserDefaults.standard.set(displayMode, forKey: "displayMode") }
     }
     @Published var isShowingTimeline: Bool = UserDefaults.standard.object(forKey: "isShowingTimeline") as? Bool ?? true {
@@ -52,13 +52,13 @@ class AppSettings: ObservableObject {
     @Published var brightness: Double = 0.0
     @Published var contrast: Double = 0.0
 
-    @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 2.0
+    @AppStorage("stereoBorderSize") var stereoBorderSize: Double = 5.0
     @AppStorage("stereoBorderColor") var stereoBorderColor: String = "#000000FF"
     /// 人間工学・パーシバル快適帯域（視差角最大約1.0°）に制限する安全リミッター
     @AppStorage("stereoSafetyLimitEnabled") var stereoSafetyLimitEnabled: Bool = false
     /// 動的フローティング・ウィンドウ (DFW: Dynamic Floating Window) モード
     /// 0: オフ, 1: 自動/動的 (飛び出し連動), 2: 常時固定
-    @AppStorage("dfwMode") var dfwMode: Int = 1
+    @AppStorage("dfwMode") var dfwMode: Int = 0
     /// DFWの側端マスク幅比率 (0.01 ~ 0.08、標準 0.03 = 3%)
     @AppStorage("dfwAmount") var dfwAmount: Double = 0.03
     /// 飛び出し比率 (前駆空間比率: 0.0 ~ 0.25 = 0%〜25%、デフォルト 0.0 = 0%)
@@ -81,7 +81,7 @@ class AppSettings: ObservableObject {
     @AppStorage("originalImageWidth") var originalImageWidth: Double = 0.0
     @AppStorage("originalImageHeight") var originalImageHeight: Double = 0.0
     /// アスペクト比の表示フィット方式 (0: フィット / Fit / 余白あり, 1: フィル / Fill / 切り抜き)
-    @Published var aspectFillMode: Int = UserDefaults.standard.integer(forKey: "aspectFillMode") {
+    @Published var aspectFillMode: Int = UserDefaults.standard.object(forKey: "aspectFillMode") as? Int ?? 1 {
         didSet { UserDefaults.standard.set(aspectFillMode, forKey: "aspectFillMode") }
     }
 

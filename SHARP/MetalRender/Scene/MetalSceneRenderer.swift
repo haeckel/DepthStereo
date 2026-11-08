@@ -279,13 +279,13 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     /// Swaps which eye's image is used for left/right half or channel.
     public var swapEyes: Bool = false
     public var displayMode: MetalDisplayMode = .sbs
-    public var stereoBorderSize: Float = 2.0
+    public var stereoBorderSize: Float = 5.0
     public var stereoBorderColor: String = "#000000FF"
     /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
-    public var aspectFillMode: Bool = false
+    public var aspectFillMode: Bool = true
 
     // Dynamic Floating Window (DFW) to prevent window violations
-    public var dfwMode: Int = 1        // 0: Off, 1: Dynamic (Auto), 2: Fixed
+    public var dfwMode: Int = 0        // 0: Off, 1: Dynamic (Auto), 2: Fixed
     public var dfwAmount: Float = 0.03 // 0.01 ~ 0.08
     public var dfwSoftness: Float = 0.5
     /// 飛び出し比率 (前駆・後背空間比率: -0.25 ~ 1.75, デフォルト 0.0 = 手前0%/奥100%, +1.75 = 手前175%, -0.25 = 奥引き込み25%)

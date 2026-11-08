@@ -71,8 +71,8 @@ class MenuModel: ObservableObject {
     @Published var isProjectActive: Bool = false
     @Published var isDirty: Bool = false
     @Published var stereoMode: Int = 4
-    @Published var displayMode: Int = 0
-    @Published var aspectFillMode: Int = 0
+    @Published var displayMode: Int = 7
+    @Published var aspectFillMode: Int = 1
     @Published var isShowingTimeline: Bool = true
     @Published var isSwapped: Bool = false
     @Published var isShowingInspector: Bool = true
@@ -1043,8 +1043,8 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.0.3"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.1.0"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)

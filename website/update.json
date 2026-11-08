@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.0.3",
+  "latest_version": "0.1.0",
   "release_date": "2026/11/08",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.0.3 アップデート】\n・統合単眼深度推定エンジンの大幅拡充：MoGe-2（ViT-B / ViT-L 1104px）、Depth Anything 3 Mono-Large、Depth Anything V2 Large/Small、Apple Depth Pro（1536px）の6系統を完全サポート。\n・Hugging Face からの Core ML モデルオンデマンド自動ダウンロードおよびモデルキャッシュ管理機能を追加。\n・元画像アスペクト比（Original）の自動保持とフィット/フィル表示モードを追加し、ウィンドウ拡縮や比率変更時の画像歪みを完全解消。\n・2層 LDI（Layered Depth Image）のディソクルージョン境界におけるサブピクセルスムースアルファフェザリングを実装。\n・2.5D DIBR & パーシバル快適帯域キャリブレーション準拠のステレオベース安全リミッターおよび DFW（動的浮動窓）精密数値入力を導入。",
-    "en": "[DepthStereo 0.0.3 Update]\n- Significantly expanded unified monocular depth engines: full support for MoGe-2 (ViT-B / ViT-L 1104px), Depth Anything 3 Mono-Large, Depth Anything V2 Large/Small, and Apple Depth Pro (1536px).\n- Added on-demand automatic Core ML model downloader and model cache manager via Hugging Face.\n- Added original aspect ratio preservation and Fit/Fill display modes, completely eliminating viewport distortion during resizing.\n- Implemented sub-pixel smooth alpha feathering at disocclusion boundaries for 2-layer LDI.\n- Introduced stereoscopic ergonomics safety limiter and precise numeric input for DFW based on 2.5D DIBR & Percival's zone of comfort."
+    "ja": "【DepthStereo 0.1.0 メジャーアップデート】\n・元画像比率（Original Aspect Ratio: 7）のデフォルト適用およびスマート・フィル（Fill: 1）表示モードの標準化。\n・画像インポート時の近似アスペクト比（16:9等）への強制丸めを撤廃し、あらゆる画像サイズを歪みなくピクセル等倍で忠実に再現。\n・立体視境界の視認性を高め眼精疲労を軽減するステレオベゼル（stereoBorderSize）の初期値を 5.0 に最適化し、原画没入感を重視して DFW をデフォルトでオフに設定。\n・深度トーンカーブ、輪郭保護、シネマティックカメラリグ、書き出し解像度、UI開閉状態の完全網羅的なプロジェクト初期化（resetProjectSettings）に対応。\n・公式Webサイトのフィーチャービジュアルを最新UIスクリーンショットに全面リニューアル。",
+    "en": "[DepthStereo 0.1.0 Major Update]\n- Standardized native Original Aspect Ratio (7) as default viewport mode with edge-to-edge Fill (1) framing.\n- Eliminated forced aspect snapping (e.g. 16:9) on image import, preserving authentic source geometry and pixel fidelity without distortion.\n- Optimized default stereoscopic bezel border size to 5.0 for reduced eye strain, and set DFW to Off by default for pristine visual immersion.\n- Implemented comprehensive project settings reset covering Depth Tone Curves, LDI Edge Guard, Cinematic Camera Rig, export profiles, and UI palette states.\n- Refreshed all official website feature graphics with high-resolution modern studio screenshots."
   },
   "minimum_supported_version": "0.0.1"
 }

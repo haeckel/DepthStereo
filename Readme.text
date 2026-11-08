@@ -1,3 +1,35 @@
+DepthStereo v0.1.0 リリースノート / Release Notes (2026.11.08)
+
+【v0.1.0 新機能・改善点】
+- 元画像比率（Original Aspect Ratio: 7）のデフォルト適用 & スマート・フィル（Fill: 1）表示モードの標準化:
+  写真インポート時の近似アスペクト比（16:9等）への強制丸めを撤廃。写真の実解像度比率（aspect_original）をデフォルト表示とし、画面に隙間なく美しく収めるフィル表示を標準化することで、あらゆる画像サイズ・比率を歪みなくピクセル等倍で忠実に再現。
+- ステレオ視差ベゼル（stereoBorderSize）の標準値最適化:
+  立体視における快適な視野境界の確保と不要な視差疲労の低減のため、ステレオ境界線の初期値を 2.0 から 5.0 に拡大・最適化（リセットボタンの初期値も 5.0 に完全同期）。
+- 動的浮動窓（DFW: Dynamic Floating Window）初期値のオフ（0）設定:
+  初回読み込み時のプレビューにおいて、原画の没入感を最大限に活かすため DFW をデフォルトでオフに設定。
+- 包括的プロジェクト設定リセット機能（resetProjectSettings）の網羅:
+  深度トーンカーブ（ガンマ、コントラスト、輪郭保護モード、LDIインペインティング等）、シネマティックカメラリグ（ベースライン 64mm、コンバージェンス 2m、焦点距離 35mm）、書き出し設定（動画・静止画解像度、フレームレート、カスタムサイズ等）、パレットUIのアコーディオン開閉状態（Viewer Controls, Keyframe, Export等）のクリーンな完全初期化に対応。
+- 公式Webサイトのフィーチャービジュアル全面リニューアル:
+  DepthStereoの最新UI/UXスクリーンショット（AI深度推定、立体視ビューポート、カメラモーション、プロジェクト管理）へとビジュアルアセットを刷新。
+- macOS Studio App Standard 設計ガイドライン策定:
+  Apple Silicon ネイティブ、Dark-First セマンティック UI、BYOM & ゼロ常駐メモリ設計など、DepthStereo の設計思想を明文化した開発ガイドラインを整備。
+
+[v0.1.0 New Features & Improvements]
+- Default Original Aspect Ratio & Edge-to-Edge Fill Framing:
+  Completely eliminated arbitrary aspect ratio snapping (e.g., 16:9) upon photo import; defaults to authentic original aspect ratio (displayMode 7) with seamless Fill framing (aspectFillMode 1) for pixel-faithful, distortion-free viewing.
+- Optimized Stereoscopic Bezel Size (stereoBorderSize: 5.0):
+  Increased default stereoscopic border bezel from 2.0 to 5.0 to minimize binocular eye strain and define comfortable stereo margins (fully synchronized with ResetButton).
+- Immersion-First Dynamic Floating Window (DFW) Default Off:
+  Set initial DFW mode to Off (0) to maximize visual immersion upon opening new photographs.
+- Comprehensive Project Settings & Workspace Reset (resetProjectSettings):
+  Full reset coverage for Depth Tone Curves, LDI Edge Guard (gamma, contrast, edge mode, LDI inpainting), Cinematic Camera Rig (64mm baseline, 2m convergence, 35mm focal length), export resolution parameters, and UI accordion collapse/expansion states.
+- Refreshed Official Website Feature Visuals:
+  Updated all feature showcase graphics with crisp, high-resolution screenshots of the modern DepthStereo studio interface.
+- macOS Studio App Standard Architectural Guidelines:
+  Established comprehensive architectural documentation covering Dark-First semantic design, zero-resident BYOM AI memory management, and Metal 2.5D rendering pipelines.
+
+--------------------------------------------------
+
 DepthStereo v0.0.3 リリースノート / Release Notes (2026.11.08)
 
 【v0.0.3 新機能・改善点】

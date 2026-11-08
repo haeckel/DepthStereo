@@ -425,9 +425,9 @@ struct ProjectSettings: Codable {
         bgMode = try container.decodeIfPresent(Int.self, forKey: .bgMode) ?? 0
         backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor) ?? "#000000FF"
         backgroundColorBottom = try container.decodeIfPresent(String.self, forKey: .backgroundColorBottom) ?? "#333333FF"
-        displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 0
+        displayMode = try container.decodeIfPresent(Int.self, forKey: .displayMode) ?? 7
         aspectFillMode = try container.decodeIfPresent(Int.self, forKey: .aspectFillMode)
-        stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 2.0
+        stereoBorderSize = try container.decodeIfPresent(Double.self, forKey: .stereoBorderSize) ?? 5.0
         stereoBorderColor = try container.decodeIfPresent(String.self, forKey: .stereoBorderColor) ?? "#000000FF"
         stereoSafetyLimitEnabled = try container.decodeIfPresent(Bool.self, forKey: .stereoSafetyLimitEnabled)
         dfwMode = try container.decodeIfPresent(Int.self, forKey: .dfwMode)
@@ -1002,8 +1002,8 @@ struct ContentView: View {
                                                     .appSemanticFont(.headline, weight: .bold)
                                                     .foregroundColor(.primary)
                                                 Spacer()
-                                                ResetButton(isModified: settings.stereoBorderSize != 2.0) {
-                                                    settings.stereoBorderSize = 2.0
+                                                ResetButton(isModified: settings.stereoBorderSize != 5.0) {
+                                                    settings.stereoBorderSize = 5.0
                                                 }
                                                 NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
                                             }
@@ -2846,20 +2846,43 @@ struct ContentView: View {
         
         // 2. サイドバー表示設定 (Display)
         settings.stereoMode = 4
-        settings.displayMode = 0
+        settings.displayMode = 7 // 7: 元画像比率 (aspect_original)
+        settings.aspectFillMode = 1 // 1: フィル / Fill / 切り抜き
+        settings.customAspectWidth = 16.0
+        settings.customAspectHeight = 9.0
+        settings.depthVisualizationMode = 0
+        settings.isShowingTimeline = true
+        settings.isShowingInspector = true
         settings.depth = 20.0
         settings.focus = 0.0 // DepthMakerMac互換: フォーカス面 0.0 (最前面接地)
         settings.isCinemaRigMode = false
+        settings.rigInteraxial = 64.0
+        settings.rigConvergenceDistance = 2.0
+        settings.rigFocalLength = 35.0
         settings.stereoPopOutRatio = 0.0
+        settings.stereoSafetyLimitEnabled = false
+        settings.dfwMode = 0 // 0: オフ
+        settings.dfwAmount = 0.03
         settings.fov = 35.0
         settings.roll = 0.0
         settings.isSwapped = false
         settings.isHalfSBS = false
-        settings.stereoBorderSize = 2.0
+        settings.stereoBorderSize = 5.0
         settings.stereoBorderColor = "#000000FF"
         settings.bgMode = 0
         settings.backgroundColor = "#000000FF"
         settings.backgroundColorBottom = "#333333FF"
+        
+        // デプス・トーンカーブ ＆ 輪郭保護設定 (Depth & LDI Edge Guard)
+        // ※ AI深度モデルエンジン (depthModelEngine) および パレット幅 (useLargeTextMode) は継承して保持
+        settings.depthGamma = 1.0
+        settings.depthContrast = 0.0
+        settings.depthScale = 1.0
+        settings.invertDepth = false
+        settings.enableEdgeProtection = true
+        settings.edgeProtectionMode = 1
+        settings.enableAILDIInpainting = false
+        settings.edgeSoftness = 0.35
         
         // 3. サイドバーライティング・画像調整設定 (Lighting & Adjustments)
         settings.lightingEnabled = false
@@ -2878,6 +2901,9 @@ struct ContentView: View {
         settings.outpaintDirection = 0
         settings.outpaintAspectTarget = 0
         settings.outpaintMargin = 0.15
+        settings.outpaintCustomWidth = 16.0
+        settings.outpaintCustomHeight = 9.0
+        settings.outpaintColorizeMonochrome = true
         
         // 5. キーフレーム・ブックマーク状態
         bookmarks = []
@@ -2910,6 +2936,7 @@ struct ContentView: View {
         
         exportFPS = 30
         exportResolution = "720p"
+        customExportVideoLongSide = 1920
         exportDuration = 5.0
         useFrameDrop = false
         exportFrameDrop = 6
@@ -2917,6 +2944,14 @@ struct ContentView: View {
         exportSpatialPhoto = false
         exportPortraitPhoto = false
         imageExportResolution = "2160p"
+        customExportImageLongSide = 3840
+        
+        // 7. パレットUIのアコーディオン開閉状態リセット
+        isViewerControlsExpanded = true
+        isKeyframeSettingsExpanded = true
+        isKeyframeMotionExpanded = true
+        isExportSettingsExpanded = true
+        isCinemaRigExpanded = false
         
         // 7. 再生・自動保存・Undoフラグ
         hasAutoCapturedInitial = false
@@ -3206,22 +3241,9 @@ struct ContentView: View {
         // 元画像の解像度を保持
         settings.originalImageWidth = w
         settings.originalImageHeight = h
-
-        if abs(aspect - (16.0 / 9.0)) < 0.03 {
-            settings.displayMode = 1
-        } else if abs(aspect - (4.0 / 3.0)) < 0.03 {
-            settings.displayMode = 2
-        } else if abs(aspect - 1.0) < 0.03 {
-            settings.displayMode = 3
-        } else if abs(aspect - (5.0 / 6.0)) < 0.03 {
-            settings.displayMode = 4
-        } else if abs(aspect - (9.0 / 16.0)) < 0.03 {
-            settings.displayMode = 6
-        } else {
-            settings.customAspectWidth = w
-            settings.customAspectHeight = h
-            settings.displayMode = 7
-        }
+        settings.customAspectWidth = w
+        settings.customAspectHeight = h
+        settings.displayMode = 7 // 常に元画像比率 (aspect_original) をデフォルトとする
     }
     
 }

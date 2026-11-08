@@ -1,13 +1,13 @@
 #!/bin/bash
 # DepthStereo DMG Build Script
-# 2026.11.06 (Updated for v0.0.1)
+# 2026.11.08 (Updated for v0.1.0)
 
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "${PROJECT_DIR}"
 
-VERSION="0.0.1"
+VERSION="0.1.0"
 DERIVED_DATA_PATH="build_derived"
 APP_NAME="DepthStereo.app"
 RELEASE_DIR="${DERIVED_DATA_PATH}/Build/Products/Release"

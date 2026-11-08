@@ -185,7 +185,7 @@ struct MetalSceneView: NSViewRepresentable {
     var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
-    var dfwMode: Int = 1
+    var dfwMode: Int = 0
     var dfwAmount: Double = 0.03
     @Binding var popOutRatio: Double
     var isCinemaRigMode: Bool = false
@@ -264,9 +264,9 @@ struct MetalSceneView: NSViewRepresentable {
          modelScale: Binding<Double> = .constant(1.0),
          swingPivot: Double = 0.0,
          isTimelineVisible: Bool = false,
-         stereoBorderSize: Double = 2.0,
+         stereoBorderSize: Double = 5.0,
          stereoBorderColor: String = "#000000FF",
-         dfwMode: Int = 1,
+         dfwMode: Int = 0,
          dfwAmount: Double = 0.03,
          popOutRatio: Binding<Double> = .constant(0.0),
          isCinemaRigMode: Bool = false,
@@ -1571,7 +1571,7 @@ struct MetalSceneContainerView: View {
     var isTimelineVisible: Bool
     var stereoBorderSize: Double
     var stereoBorderColor: String
-    var dfwMode: Int = 1
+    var dfwMode: Int = 0
     var dfwAmount: Double = 0.03
     @Binding var popOutRatio: Double
     var isCinemaRigMode: Bool = false
@@ -1652,9 +1652,9 @@ struct MetalSceneContainerView: View {
          modelScale: Binding<Double> = .constant(1.0),
          swingPivot: Double = 0.0,
          isTimelineVisible: Bool = false,
-         stereoBorderSize: Double = 2.0,
+         stereoBorderSize: Double = 5.0,
          stereoBorderColor: String = "#000000FF",
-         dfwMode: Int = 1,
+         dfwMode: Int = 0,
          dfwAmount: Double = 0.03,
          popOutRatio: Binding<Double> = .constant(0.0),
          isCinemaRigMode: Bool = false,

@@ -196,7 +196,7 @@ nav {
     z-index: -1;
     background-color: var(--bg-dark);
     /* ダークオーバーレイを重ねて視認性を確保 */
-    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), url('assets/zen_hero.jpg?v=0.0.3');
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), url('assets/zen_hero.jpg?v=0.1.0');
     background-repeat: no-repeat;
     background-position: center center;
     background-size: cover;

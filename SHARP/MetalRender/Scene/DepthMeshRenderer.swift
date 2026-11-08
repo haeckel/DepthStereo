@@ -27,7 +27,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         /// エッジの滑らかさ (0.0 ~ 1.0)
         public var edgeSoftness: Float = 0.35
         /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
-        public var aspectFillMode: Bool = false
+        public var aspectFillMode: Bool = true
 
         public init(
             gamma: Float = 1.0,
@@ -38,7 +38,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             edgeProtectionMode: Int = 1,
             visualizationMode: Int = 0,
             edgeSoftness: Float = 0.35,
-            aspectFillMode: Bool = false
+            aspectFillMode: Bool = true
         ) {
             self.gamma = gamma
             self.contrast = contrast
