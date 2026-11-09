@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.1.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.1.3-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
 

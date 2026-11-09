@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.1.1",
+  "latest_version": "0.1.3",
   "release_date": "2026/11/09",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.1.1 アップデート】\n・カメラ操作体系の大幅強化：Command（⌘）+ドラッグや中クリックでのパン移動、矢印キー（←/→/↑/↓）によるダイレクトパンに対応。\n・環境設定に「ズームのスクロール方向を反転」オプションを追加。最大ズーム倍率を10.0倍まで拡大し、カメラ回転可動域も水平±40°・垂直±24°へ拡張。\n・Metal レンダラーと SwiftUI のプロパティ同期を完全化し、アスペクト比や深度トーンカーブ等の変更を即時反映。\n・初期表示における輪郭保護設定の最適化および、スイングピボット幾何学逆写像の数理的整合性向上による操作精度改善。",
-    "en": "[DepthStereo 0.1.1 Update]\n- Significantly enhanced camera navigation: added Command (⌘) + drag and middle-click pan, plus direct arrow key (←/→/↑/↓) pan shortcuts.\n- Added \"Invert Scroll Zoom Direction\" in Preferences, expanded zoom limit up to 10.0x, and doubled 2.5D camera rotation range to horizontal ±40° and vertical ±24°.\n- Perfected reactive property synchronization between SwiftUI and Metal renderer for zero-latency parameter updates.\n- Optimized default edge protection state and aligned swing pivot inverse mapping mathematics for higher camera manipulation precision."
+    "ja": "【DepthStereo 0.1.3 アップデート】\n・新世代アプリアイコンの刷新：macOS 14+ に最適化された高精細な新アプリアイコンおよび Welcome 画面ビジュアルを導入。\n・自動アップデート機能の全面強化：DMGダウンロード完了後に専用の「インストーラを開きました」完了画面を表示し、FinderでのApplicationsフォルダへのドラッグ上書き手順をわかりやすく案内。\n・上書きインストールを確実に実行できるよう「アプリを終了して更新」ボタンを新設し、アプリ終了プロセスの信頼性を向上。\n・セマンティックバージョニング比較ロジックの堅牢化（接頭辞サニタイズ）および、手動アップデート確認時のスキップバイパス機能の追加。",
+    "en": "[DepthStereo 0.1.3 Update]\n- Next-Gen Visual Assets & App Icon: Refreshed high-resolution AppIcon suite and Welcome imagery optimized for macOS 14+ Sonoma and Sequoia.\n- Overhauled In-App Auto-Update Workflow: Introduced a dedicated completion dialog guiding drag-and-drop installation into the Applications folder in Finder.\n- Added a prominent 'Quit App to Install' button ensuring seamless overwrites without 'resource in use' conflicts, improving application termination reliability.\n- Hardened semantic version comparison with automatic prefix sanitization and improved manual update check behavior."
   },
   "minimum_supported_version": "0.0.1"
 }

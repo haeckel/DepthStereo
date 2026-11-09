@@ -433,6 +433,10 @@
 "update_downloading" = "ダウンロード中...";
 "update_opening_installer" = "インストーラを開いています...";
 "update_cancel" = "キャンセル";
+"update_ready_title" = "インストーラを開きました";
+"update_ready_instruction" = "Finder で DepthStereo を Applications フォルダへドラッグ＆ドロップして上書きしてください。\n上書きを完了するため、アプリを終了してください。";
+"update_btn_quit" = "アプリを終了して更新";
+"update_btn_close" = "後で手動で上書きする";
 "update_error_download" = "ダウンロードに失敗しました";
 "update_check_error_title" = "アップデート確認エラー";
 "update_already_latest" = "お使いの DepthStereo は最新です";

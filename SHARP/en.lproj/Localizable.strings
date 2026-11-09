@@ -433,6 +433,10 @@
 "update_downloading" = "Downloading...";
 "update_opening_installer" = "Opening installer...";
 "update_cancel" = "Cancel";
+"update_ready_title" = "Installer Opened";
+"update_ready_instruction" = "Drag and drop DepthStereo into the Applications folder in Finder to replace it.\nPlease quit the app to complete the update.";
+"update_btn_quit" = "Quit App to Install";
+"update_btn_close" = "Install Later";
 "update_error_download" = "Download failed";
 "update_check_error_title" = "Update Check Error";
 "update_already_latest" = "DepthStereo is up to date";

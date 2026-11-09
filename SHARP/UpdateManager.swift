@@ -14,6 +14,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     
     // アプリ内ダウンロード進行管理用
     @Published var isDownloading = false
+    @Published var isDownloadReady = false
     @Published var downloadProgress: Double = 0.0
     @Published var downloadBytesString: String = ""
     @Published var downloadStatusText: String = ""
@@ -47,9 +48,9 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         super.init()
     }
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.1.1 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.1.3 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
     }
     
     /// アップデート情報のチェック処理
@@ -117,7 +118,8 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         logger.info("  - latestVersion (Server): \(latest)")
         logger.info("  - skippedVersion (UserDefaults): \(skippedVersion)")
         
-        if latest == skippedVersion {
+        // 自動チェック時のみスキップ判定を適用（手動チェック時はスキップをバイパスして通知）
+        if !isUserInitiated && latest == skippedVersion {
             logger.info("validateVersion: Ignored because version is skipped.")
             self.updateAvailable = false
             return
@@ -137,9 +139,13 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     }
     
     /// セマンティックバージョンの比較ロジック (current < latest の場合に true を返す)
+    /// 'v' 接頭辞や余分な空白文字をサニタイズして堅牢に比較する
     private func compareVersion(current: String, latest: String) -> Bool {
-        let currentComponents = current.split(separator: ".").compactMap { Int($0) }
-        let latestComponents = latest.split(separator: ".").compactMap { Int($0) }
+        let cleanCurrent = current.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+        let cleanLatest = latest.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+        
+        let currentComponents = cleanCurrent.split(separator: ".").compactMap { Int($0) }
+        let latestComponents = cleanLatest.split(separator: ".").compactMap { Int($0) }
         
         let maxLength = max(currentComponents.count, latestComponents.count)
         for i in 0..<maxLength {
@@ -169,6 +175,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         }
         
         isDownloading = true
+        isDownloadReady = false
         downloadProgress = 0.0
         downloadBytesString = ""
         downloadStatusText = String(localized: "update_downloading")
@@ -192,9 +199,28 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         downloadSession?.invalidateAndCancel()
         downloadSession = nil
         isDownloading = false
+        isDownloadReady = false
         downloadProgress = 0.0
         downloadBytesString = ""
         downloadStatusText = ""
+    }
+    
+    /// インストーラ（DMG）による上書き更新を可能にするため、アプリを安全かつ確実に終了する
+    func quitApp() {
+        logger.info("quitApp: Terminating application to allow installer overwrite.")
+        
+        // 1. GPU クリーンアップ等の終了前通知を発行
+        NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
+        
+        // 2. モーダルシート等の影響を避けて確実にプロセスを終了
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NSApp.terminate(nil)
+            
+            // 万一 terminate がブロックまたは遅延した場合の確実なプロセス終了フォールバック
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                exit(0)
+            }
+        }
     }
     
     // MARK: - URLSessionDownloadDelegate
@@ -219,6 +245,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         guard let downloadsDir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
             DispatchQueue.main.async {
                 self.isDownloading = false
+                self.isDownloadReady = false
                 self.errorMessage = "Could not locate Downloads directory."
             }
             return
@@ -237,23 +264,21 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
             logger.error("Failed to move downloaded file: \(error.localizedDescription)")
             DispatchQueue.main.async {
                 self.isDownloading = false
+                self.isDownloadReady = false
                 self.errorMessage = error.localizedDescription
             }
             return
         }
         
         DispatchQueue.main.async {
+            self.isDownloading = false
+            self.isDownloadReady = true
             self.downloadProgress = 1.0
-            self.downloadStatusText = String(localized: "update_opening_installer")
+            self.downloadStatusText = String(localized: "update_ready_title")
             
             // DMG ファイルをマウントして開く
             self.logger.info("Opening downloaded DMG: \(destinationURL.path)")
             NSWorkspace.shared.open(destinationURL)
-            
-            // FinderでDMGウィンドウが開き、フォーカスが移動する時間を確保してから安全にアプリを終了
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                NSApplication.shared.terminate(nil)
-            }
         }
     }
     
@@ -267,6 +292,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
             logger.error("urlSession didCompleteWithError: \(error.localizedDescription)")
             DispatchQueue.main.async {
                 self.isDownloading = false
+                self.isDownloadReady = false
                 self.errorMessage = error.localizedDescription
             }
         }
@@ -280,6 +306,8 @@ struct UpdateNotificationSheet: View {
     @State private var isHoveringInstall = false
     @State private var isHoveringLater = false
     @State private var isHoveringSkip = false
+    @State private var isHoveringQuit = false
+    @State private var isHoveringClose = false
     
     var body: some View {
         VStack(spacing: 16) {
@@ -288,7 +316,7 @@ struct UpdateNotificationSheet: View {
                 ZStack {
                     Circle()
                         .fill(LinearGradient(
-                            colors: [.palestineGreen, .palestineRed],
+                            colors: [.palestineGreen, manager.isDownloadReady ? Color.palestineGreen : .palestineRed],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ))
@@ -300,17 +328,17 @@ struct UpdateNotificationSheet: View {
                         .fill(Color(red: 0.1, green: 0.1, blue: 0.12))
                         .frame(width: 68, height: 68)
                     
-                    Image(systemName: "arrow.up.circle.fill")
+                    Image(systemName: manager.isDownloadReady ? "checkmark.circle.fill" : "arrow.up.circle.fill")
                         .font(.system(size: 40))
                         .foregroundStyle(LinearGradient(
-                            colors: [.palestineGreen, Color(red: 0.9, green: 0.2, blue: 0.3)],
+                            colors: [.palestineGreen, manager.isDownloadReady ? Color(red: 0.3, green: 0.9, blue: 0.5) : Color(red: 0.9, green: 0.2, blue: 0.3)],
                             startPoint: .top,
                             endPoint: .bottom
                         ))
                 }
                 .padding(.top, 8)
                 
-                Text(String(localized: "update_available_title"))
+                Text(manager.isDownloadReady ? String(localized: "update_ready_title") : String(localized: "update_available_title"))
                     .font(.system(.title2, design: .rounded))
                     .fontWeight(.bold)
                     .foregroundColor(.white)
@@ -326,42 +354,112 @@ struct UpdateNotificationSheet: View {
             Divider()
                 .background(Color.white.opacity(0.12))
             
-            // 更新内容（Changelog）スクロールエリア
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .foregroundColor(.palestineGreen)
-                    Text(String(localized: "update_changelog_header"))
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundColor(.palestineGreen)
-                }
-                
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        let locale = Locale.current.language.languageCode?.identifier ?? "en"
-                        let logText = manager.latestMetadata?.changelog[locale] ?? manager.latestMetadata?.changelog["en"] ?? ""
-                        
-                        Text(logText)
+            if manager.isDownloadReady {
+                // インストール準備完了案内エリア
+                VStack(spacing: 14) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.triangle.swap")
+                            .foregroundColor(.palestineGreen)
+                            .font(.title3)
+                        Text(String(localized: "update_ready_instruction"))
                             .font(.system(.body, design: .rounded))
-                            .foregroundColor(.white.opacity(0.85))
-                            .lineSpacing(4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundColor(.white.opacity(0.9))
+                            .lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(12)
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.04)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color.palestineGreen.opacity(0.3), lineWidth: 1)
+                    )
                 }
-                .frame(height: 130)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.04)))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                )
+                .frame(maxHeight: .infinity, alignment: .center)
+            } else {
+                // 更新内容（Changelog）スクロールエリア
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .foregroundColor(.palestineGreen)
+                        Text(String(localized: "update_changelog_header"))
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundColor(.palestineGreen)
+                    }
+                    
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            let locale = Locale.current.language.languageCode?.identifier ?? "en"
+                            let logText = manager.latestMetadata?.changelog[locale] ?? manager.latestMetadata?.changelog["en"] ?? ""
+                            
+                            Text(logText)
+                                .font(.system(.body, design: .rounded))
+                                .foregroundColor(.white.opacity(0.85))
+                                .lineSpacing(4)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(12)
+                    }
+                    .frame(height: 130)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.04)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                    )
+                }
             }
             
             Spacer(minLength: 0)
             
             // アクションボタン（パレスチナ国旗カラー＆マイクロインタラクション）
             VStack(spacing: 10) {
-                if manager.isDownloading {
+                if manager.isDownloadReady {
+                    // インストール実行案内（アプリ終了ボタン＆後で上書きボタン）
+                    Button(action: {
+                        manager.quitApp()
+                    }) {
+                        HStack {
+                            Spacer()
+                            Image(systemName: "power.circle.fill")
+                                .font(.headline)
+                            Text(String(localized: "update_btn_quit"))
+                                .font(.system(.headline, design: .rounded))
+                                .fontWeight(.bold)
+                            Spacer()
+                        }
+                        .foregroundColor(.white)
+                        .frame(height: 40)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(isHoveringQuit ? Color.palestineGreen.opacity(0.85) : Color.palestineGreen)
+                                .shadow(color: Color.palestineGreen.opacity(0.3), radius: isHoveringQuit ? 8 : 4, x: 0, y: 2)
+                        )
+                        .scaleEffect(isHoveringQuit ? 1.01 : 1.0)
+                        .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringQuit)
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHoveringQuit = hovering
+                    }
+                    
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        Text(String(localized: "update_btn_close"))
+                            .font(.system(.subheadline, design: .rounded))
+                            .fontWeight(.medium)
+                            .foregroundColor(.white.opacity(0.8))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 36)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(isHoveringClose ? Color.white.opacity(0.1) : Color.white.opacity(0.06))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHoveringClose = hovering
+                    }
+                } else if manager.isDownloading {
                     // アプリ内ダウンロード進行中表示（プログレスバー＆キャンセル）
                     VStack(spacing: 8) {
                         HStack {
