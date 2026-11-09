@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.1.0",
-  "release_date": "2026/11/08",
+  "latest_version": "0.1.1",
+  "release_date": "2026/11/09",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.1.0 メジャーアップデート】\n・元画像比率（Original Aspect Ratio: 7）のデフォルト適用およびスマート・フィル（Fill: 1）表示モードの標準化。\n・画像インポート時の近似アスペクト比（16:9等）への強制丸めを撤廃し、あらゆる画像サイズを歪みなくピクセル等倍で忠実に再現。\n・立体視境界の視認性を高め眼精疲労を軽減するステレオベゼル（stereoBorderSize）の初期値を 5.0 に最適化し、原画没入感を重視して DFW をデフォルトでオフに設定。\n・深度トーンカーブ、輪郭保護、シネマティックカメラリグ、書き出し解像度、UI開閉状態の完全網羅的なプロジェクト初期化（resetProjectSettings）に対応。\n・公式Webサイトのフィーチャービジュアルを最新UIスクリーンショットに全面リニューアル。",
-    "en": "[DepthStereo 0.1.0 Major Update]\n- Standardized native Original Aspect Ratio (7) as default viewport mode with edge-to-edge Fill (1) framing.\n- Eliminated forced aspect snapping (e.g. 16:9) on image import, preserving authentic source geometry and pixel fidelity without distortion.\n- Optimized default stereoscopic bezel border size to 5.0 for reduced eye strain, and set DFW to Off by default for pristine visual immersion.\n- Implemented comprehensive project settings reset covering Depth Tone Curves, LDI Edge Guard, Cinematic Camera Rig, export profiles, and UI palette states.\n- Refreshed all official website feature graphics with high-resolution modern studio screenshots."
+    "ja": "【DepthStereo 0.1.1 アップデート】\n・カメラ操作体系の大幅強化：Command（⌘）+ドラッグや中クリックでのパン移動、矢印キー（←/→/↑/↓）によるダイレクトパンに対応。\n・環境設定に「ズームのスクロール方向を反転」オプションを追加。最大ズーム倍率を10.0倍まで拡大し、カメラ回転可動域も水平±40°・垂直±24°へ拡張。\n・Metal レンダラーと SwiftUI のプロパティ同期を完全化し、アスペクト比や深度トーンカーブ等の変更を即時反映。\n・初期表示における輪郭保護設定の最適化および、スイングピボット幾何学逆写像の数理的整合性向上による操作精度改善。",
+    "en": "[DepthStereo 0.1.1 Update]\n- Significantly enhanced camera navigation: added Command (⌘) + drag and middle-click pan, plus direct arrow key (←/→/↑/↓) pan shortcuts.\n- Added \"Invert Scroll Zoom Direction\" in Preferences, expanded zoom limit up to 10.0x, and doubled 2.5D camera rotation range to horizontal ±40° and vertical ±24°.\n- Perfected reactive property synchronization between SwiftUI and Metal renderer for zero-latency parameter updates.\n- Optimized default edge protection state and aligned swing pivot inverse mapping mathematics for higher camera manipulation precision."
   },
   "minimum_supported_version": "0.0.1"
 }

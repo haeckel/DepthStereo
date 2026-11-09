@@ -2879,7 +2879,7 @@ struct ContentView: View {
         settings.depthContrast = 0.0
         settings.depthScale = 1.0
         settings.invertDepth = false
-        settings.enableEdgeProtection = true
+        settings.enableEdgeProtection = false
         settings.edgeProtectionMode = 1
         settings.enableAILDIInpainting = false
         settings.edgeSoftness = 0.35
@@ -3321,7 +3321,7 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerZoomIn"))) { _ in
                 let currentMag = 50.0 / max(0.1, parent.settings.fov)
-                let newMag = min(3.0, currentMag * 1.1)
+                let newMag = min(10.0, currentMag * 1.1)
                 parent.settings.fov = 50.0 / max(0.1, newMag)
                 parent.syncSelectedKeyframeFromGlobalSettings()
             }
@@ -4240,11 +4240,11 @@ extension ContentView {
         
         // Initialize default values only when manually selecting from menu
         if newValue == "swing" || newValue == "pan" || newValue == "pulse" {
-            newBookmarks[currentIdx].moveAmount = 0.75
-            self.exportMoveAmount = 0.75
+            newBookmarks[currentIdx].moveAmount = 1.5
+            self.exportMoveAmount = 1.5
         } else if newValue == "circular_swing" {
-            newBookmarks[currentIdx].moveAmount = 0.25
-            self.exportMoveAmount = 0.25
+            newBookmarks[currentIdx].moveAmount = 0.5
+            self.exportMoveAmount = 0.5
         } else if newValue == "orbit" {
             newBookmarks[currentIdx].orbitAngle = 15.0
             self.exportOrbitAngle = 15.0
@@ -4402,9 +4402,9 @@ extension ContentView {
                         Group {
                             VStack(alignment: .leading, spacing: 4) {
                                 let zoomBinding = Binding<Double>(
-                                    get: { min(3.0, max(0.8, 50.0 / max(0.1, settings.fov))) },
+                                    get: { min(10.0, max(0.8, 50.0 / max(0.1, settings.fov))) },
                                     set: { newValue in
-                                        let clamped = max(0.8, min(3.0, newValue))
+                                        let clamped = max(0.8, min(10.0, newValue))
                                         let newFov = 50.0 / max(0.1, clamped)
                                         settings.fov = newFov
                                         settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
@@ -4428,7 +4428,7 @@ extension ContentView {
                                             }
                                         }
                                     }
-                                    NumericInput(value: zoomBinding, range: 0.8...3.0, format: "%.2f") {
+                                    NumericInput(value: zoomBinding, range: 0.8...10.0, format: "%.2f") {
                                         syncSelectedKeyframeFromGlobalSettings()
                                         DispatchQueue.main.async {
                                             if let id = selectedBookmarkId {
@@ -4439,7 +4439,7 @@ extension ContentView {
                                         }
                                     }
                                 }
-                                Slider(value: zoomBinding, in: 0.8...3.0, step: 0.05, onEditingChanged: { editing in
+                                Slider(value: zoomBinding, in: 0.8...10.0, step: 0.05, onEditingChanged: { editing in
                                     if editing { startSliderUndo(for: "fov", value: settings.fov) }
                                     else { 
                                         endSliderUndo(for: "fov", property: \.fov)
@@ -4462,10 +4462,10 @@ extension ContentView {
                                         var h = cameraTheta - 180.0
                                         while h > 180.0 { h -= 360.0 }
                                         while h < -180.0 { h += 360.0 }
-                                        return max(-20.0, min(20.0, h))
+                                        return max(-40.0, min(40.0, h))
                                     },
                                     set: { newValue in
-                                        let clamped = max(-20.0, min(20.0, newValue))
+                                        let clamped = max(-40.0, min(40.0, newValue))
                                         var t = clamped + 180.0
                                         while t > 360.0 { t -= 360.0 }
                                         while t < 0.0 { t += 360.0 }
@@ -4493,7 +4493,7 @@ extension ContentView {
                                             }
                                         }
                                     }
-                                    NumericInput(value: cameraThetaBinding, range: -20...20, format: "%.1f") {
+                                    NumericInput(value: cameraThetaBinding, range: -40...40, format: "%.1f") {
                                         DispatchQueue.main.async {
                                             if let id = selectedBookmarkId {
                                                 updatingBookmarkId = id
@@ -4503,7 +4503,7 @@ extension ContentView {
                                         }
                                     }
                                 }
-                                Slider(value: cameraThetaBinding, in: -20...20, step: 0.5, onEditingChanged: { editing in
+                                Slider(value: cameraThetaBinding, in: -40...40, step: 0.5, onEditingChanged: { editing in
                                     if editing {
                                         startSliderUndo(for: "cameraTheta", value: cameraTheta)
                                     } else {
@@ -4530,11 +4530,11 @@ extension ContentView {
                             VStack(alignment: .leading, spacing: 4) {
                                 let initialPhi = 90.0
                                 let cameraPhiBinding = Binding<Double>(
-                                    get: { max(-12.0, min(12.0, cameraPhi - initialPhi)) },
+                                    get: { max(-24.0, min(24.0, cameraPhi - initialPhi)) },
                                     set: { newValue in
-                                        let clamped = max(-12.0, min(12.0, newValue))
+                                        let clamped = max(-24.0, min(24.0, newValue))
                                         let p = clamped + initialPhi
-                                        cameraPhi = max(78.0, min(102.0, p))
+                                        cameraPhi = max(66.0, min(114.0, p))
                                         syncSelectedKeyframeFromGlobalSettings()
                                     }
                                 )
@@ -4558,7 +4558,7 @@ extension ContentView {
                                             }
                                         }
                                     }
-                                    NumericInput(value: cameraPhiBinding, range: -12...12, format: "%.1f") {
+                                    NumericInput(value: cameraPhiBinding, range: -24...24, format: "%.1f") {
                                         DispatchQueue.main.async {
                                             if let id = selectedBookmarkId {
                                                 updatingBookmarkId = id
@@ -4568,7 +4568,7 @@ extension ContentView {
                                         }
                                     }
                                 }
-                                Slider(value: cameraPhiBinding, in: -12...12, step: 0.5, onEditingChanged: { editing in
+                                Slider(value: cameraPhiBinding, in: -24...24, step: 0.5, onEditingChanged: { editing in
                                     if editing {
                                         startSliderUndo(for: "cameraPhi", value: cameraPhi)
                                     } else {
@@ -4934,12 +4934,12 @@ extension ContentView {
                                      ResetButton(isModified: {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return false }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
-                                         let defAmt = isCircular ? 0.25 : 0.75
+                                         let defAmt = isCircular ? 0.5 : 1.5
                                          return abs(bookmarks[cIdx].moveAmount - defAmt) > 0.005
                                      }()) {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
-                                         let defAmt = isCircular ? 0.25 : 0.75
+                                         let defAmt = isCircular ? 0.5 : 1.5
                                          var nb = bookmarks
                                          nb[cIdx].moveAmount = defAmt
                                          self.exportMoveAmount = defAmt
@@ -4951,7 +4951,7 @@ extension ContentView {
                                              guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 50.0 }
                                              let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                              let minAmt = 0.01
-                                             let maxAmt = isCircular ? 0.5 : 1.5
+                                             let maxAmt = isCircular ? 1.0 : 3.0
                                              let clampedAmt = min(maxAmt, max(minAmt, bookmarks[cIdx].moveAmount))
                                              let fraction = (clampedAmt - minAmt) / (maxAmt - minAmt)
                                              return (1.0 + 99.0 * fraction).rounded()
@@ -4960,7 +4960,7 @@ extension ContentView {
                                              guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                              let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                              let minAmt = 0.01
-                                             let maxAmt = isCircular ? 0.5 : 1.5
+                                             let maxAmt = isCircular ? 1.0 : 3.0
                                              let clampedDisplay = max(1.0, min(100.0, newValue))
                                              let frac = (clampedDisplay - 1.0) / 99.0
                                              let targetAmount = minAmt + frac * (maxAmt - minAmt)
@@ -4979,7 +4979,7 @@ extension ContentView {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 50.0 }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                          let minAmt = 0.01
-                                         let maxAmt = isCircular ? 0.5 : 1.5
+                                         let maxAmt = isCircular ? 1.0 : 3.0
                                          let clampedAmt = min(maxAmt, max(minAmt, bookmarks[cIdx].moveAmount))
                                          let fraction = (clampedAmt - minAmt) / (maxAmt - minAmt)
                                          return (1.0 + 99.0 * fraction).rounded()
@@ -4988,7 +4988,7 @@ extension ContentView {
                                          guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
                                          let isCircular = bookmarks[cIdx].videoPreset == "circular_swing"
                                          let minAmt = 0.01
-                                         let maxAmt = isCircular ? 0.5 : 1.5
+                                         let maxAmt = isCircular ? 1.0 : 3.0
                                          let clampedDisplay = max(1.0, min(100.0, newValue))
                                          let frac = (clampedDisplay - 1.0) / 99.0
                                          let targetAmount = minAmt + frac * (maxAmt - minAmt)
@@ -6250,6 +6250,16 @@ extension ContentView {
             stereoBorderColor: settings.stereoBorderColor,
             dfwMode: settings.dfwMode,
             dfwAmount: settings.dfwAmount,
+            aspectFillMode: settings.aspectFillMode,
+            displayMode: settings.displayMode,
+            depthGamma: settings.depthGamma,
+            depthContrast: settings.depthContrast,
+            depthScale: settings.depthScale,
+            invertDepth: settings.invertDepth,
+            enableEdgeProtection: settings.enableEdgeProtection,
+            edgeProtectionMode: settings.edgeProtectionMode,
+            depthVisualizationMode: settings.depthVisualizationMode,
+            edgeSoftness: settings.edgeSoftness,
             popOutRatio: $settings.stereoPopOutRatio,
             isCinemaRigMode: settings.isCinemaRigMode,
             rigInteraxial: $settings.rigInteraxial,

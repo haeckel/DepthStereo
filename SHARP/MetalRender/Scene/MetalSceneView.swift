@@ -187,6 +187,16 @@ struct MetalSceneView: NSViewRepresentable {
     var stereoBorderColor: String
     var dfwMode: Int = 0
     var dfwAmount: Double = 0.03
+    var aspectFillMode: Int = 1
+    var displayMode: Int = 7
+    var depthGamma: Double = 1.0
+    var depthContrast: Double = 0.0
+    var depthScale: Double = 1.0
+    var invertDepth: Bool = false
+    var enableEdgeProtection: Bool = false
+    var edgeProtectionMode: Int = 1
+    var depthVisualizationMode: Int = 0
+    var edgeSoftness: Double = 0.35
     @Binding var popOutRatio: Double
     var isCinemaRigMode: Bool = false
     @Binding var rigInteraxial: Double
@@ -268,6 +278,16 @@ struct MetalSceneView: NSViewRepresentable {
          stereoBorderColor: String = "#000000FF",
          dfwMode: Int = 0,
          dfwAmount: Double = 0.03,
+         aspectFillMode: Int = 1,
+         displayMode: Int = 7,
+         depthGamma: Double = 1.0,
+         depthContrast: Double = 0.0,
+         depthScale: Double = 1.0,
+         invertDepth: Bool = false,
+         enableEdgeProtection: Bool = false,
+         edgeProtectionMode: Int = 1,
+         depthVisualizationMode: Int = 0,
+         edgeSoftness: Double = 0.35,
          popOutRatio: Binding<Double> = .constant(0.0),
          isCinemaRigMode: Bool = false,
          rigInteraxial: Binding<Double> = .constant(64.0),
@@ -345,6 +365,16 @@ struct MetalSceneView: NSViewRepresentable {
         self.stereoBorderColor = stereoBorderColor
         self.dfwMode = dfwMode
         self.dfwAmount = dfwAmount
+        self.aspectFillMode = aspectFillMode
+        self.displayMode = displayMode
+        self.depthGamma = depthGamma
+        self.depthContrast = depthContrast
+        self.depthScale = depthScale
+        self.invertDepth = invertDepth
+        self.enableEdgeProtection = enableEdgeProtection
+        self.edgeProtectionMode = edgeProtectionMode
+        self.depthVisualizationMode = depthVisualizationMode
+        self.edgeSoftness = edgeSoftness
         self._popOutRatio = popOutRatio
         self.isCinemaRigMode = isCinemaRigMode
         self._rigInteraxial = rigInteraxial
@@ -433,6 +463,13 @@ struct MetalSceneView: NSViewRepresentable {
         static var globalIsPromptingForSave: Bool = false
         static var lastPromptTime: TimeInterval = 0
         fileprivate var saveAccessoryController: MetalSaveAccessoryController?
+        var panNotificationObservers: [NSObjectProtocol] = []
+
+        deinit {
+            for obs in panNotificationObservers {
+                NotificationCenter.default.removeObserver(obs)
+            }
+        }
 
         func updateCameraPositionFromSpherical(
             renderer: MetalSceneRenderer,
@@ -495,7 +532,43 @@ struct MetalSceneView: NSViewRepresentable {
             let translation = recognizer.translation(in: recognizer.view)
             let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
 
-            // Orbit camera with Swing Pivot support, matching Three.js OrbitControls3d exactly
+            let modifiers = NSApp.currentEvent?.modifierFlags ?? []
+
+            // A) Commandキー押下中（またはOption+Command）: トラックパッド/1ボタンマウス向けのパン操作 (Pan)
+            if modifiers.contains(.command) {
+                renderer.pan(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight)
+                let camState = renderer.currentCameraState
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent?.cameraX = camState.x
+                    self?.parent?.cameraY = camState.y
+                    self?.parent?.cameraZ = camState.z
+                }
+                recognizer.setTranslation(.zero, in: recognizer.view)
+                return
+            }
+
+            // B) Shiftキー押下中: マニュアル準拠のライティング直感操作 (Shift + 左ドラッグ)
+            if modifiers.contains(.shift) && !modifiers.contains(.option) {
+                let deltaAzimuth = Double(translation.x) * 0.4
+                let deltaElevation = -Double(translation.y) * 0.4
+                var newAzimuth = (AppSettings.shared.lightAzimuth + deltaAzimuth).truncatingRemainder(dividingBy: 360.0)
+                if newAzimuth < 0 { newAzimuth += 360.0 }
+                let newElevation = max(0.0, min(90.0, AppSettings.shared.lightElevation + deltaElevation))
+
+                AppSettings.shared.lightAzimuth = newAzimuth
+                AppSettings.shared.lightElevation = newElevation
+                if !AppSettings.shared.lightingEnabled {
+                    AppSettings.shared.lightingEnabled = true
+                }
+                renderer.lightingEnabled = true
+                renderer.lightAzimuth = newAzimuth
+                renderer.lightElevation = newElevation
+                renderer.metalKitView.needsDisplay = true
+                recognizer.setTranslation(.zero, in: recognizer.view)
+                return
+            }
+
+            // C) 通常のオービット回転 (Orbit with Swing Pivot)
             renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
             let camState = renderer.currentCameraState
             self.lastSyncedTheta = camState.theta
@@ -566,11 +639,14 @@ struct MetalSceneView: NSViewRepresentable {
             let mag = Double(recognizer.magnification)
             let factor = 1.0 - mag
             var newFov = parent.fov * factor
-            newFov = min(62.5, max(16.67, newFov))
+            newFov = min(62.5, max(5.0, newFov))
 
             renderer.fovy = Angle(degrees: newFov)
             renderer.metalKitView.needsDisplay = true
             recognizer.magnification = 0
+
+            // 物理シネマリグの焦点距離 (rigFocalLength) を即時同期
+            AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
 
             DispatchQueue.main.async { [weak self] in
                 self?.parent?.fov = newFov
@@ -903,6 +979,11 @@ struct MetalSceneView: NSViewRepresentable {
         rightPanRecognizer.delegate = context.coordinator
         metalKitView.addGestureRecognizer(rightPanRecognizer)
 
+        let middlePanRecognizer = NSPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleRightPan(_:)))
+        middlePanRecognizer.buttonMask = 0x4
+        middlePanRecognizer.delegate = context.coordinator
+        metalKitView.addGestureRecognizer(middlePanRecognizer)
+
         let magnificationRecognizer = NSMagnificationGestureRecognizer(target: context.coordinator,
                                                                        action: #selector(Coordinator.handleMagnification(_:)))
         metalKitView.addGestureRecognizer(magnificationRecognizer)
@@ -915,17 +996,21 @@ struct MetalSceneView: NSViewRepresentable {
 
         metalKitView.onScrollWheel = { [weak coordinator] event in
             guard let coord = coordinator, let parent = coord.parent else { return }
-            // 通常スクロール: FOV ズーム (安全範囲 0.8x...3.0x ⇔ FOV 62.5°...16.67°)
+            // 通常スクロール: FOV ズーム (安全範囲 0.8x...10.0x ⇔ FOV 62.5°...5.0°)
             let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
             let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
-            let delta = -rawDelta
+            let invertMultiplier = AppSettings.shared.invertScrollZoom ? -1.0 : 1.0
+            let delta = -rawDelta * invertMultiplier
             // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
             let factor = pow(0.98, delta * sensitivity)
             var newFov = parent.fov * factor
-            newFov = min(62.5, max(16.67, newFov))
+            newFov = min(62.5, max(5.0, newFov))
 
             coord.renderer?.fovy = Angle(degrees: newFov)
             coord.renderer?.metalKitView.needsDisplay = true
+
+            // 物理シネマリグの焦点距離 (rigFocalLength) を即時同期
+            AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
 
             DispatchQueue.main.async { [weak coord] in
                 coord?.parent?.fov = newFov
@@ -939,9 +1024,44 @@ struct MetalSceneView: NSViewRepresentable {
                 }
             }
         }
-        metalKitView.onArrowKeyPan = { [weak renderer] deltaX, deltaY in
-            renderer?.pan(deltaX: deltaX, deltaY: deltaY)
+        var lastPanTime: TimeInterval = 0
+        let performArrowPan: (Float, Float) -> Void = { [weak renderer, weak coordinator] deltaX, deltaY in
+            let now = Date().timeIntervalSince1970
+            guard now - lastPanTime > 0.03 else { return }
+            lastPanTime = now
+            guard let renderer = renderer, let coord = coordinator, let parent = coord.parent else { return }
+            renderer.pan(deltaX: deltaX, deltaY: deltaY)
+            let camState = renderer.currentCameraState
+            DispatchQueue.main.async {
+                parent.cameraX = camState.x
+                parent.cameraY = camState.y
+                parent.cameraZ = camState.z
+                if parent.autoSaveEnabled {
+                    parent.onAutoSaveTriggered?()
+                }
+            }
         }
+        metalKitView.onArrowKeyPan = performArrowPan
+
+        // メニュー：操作（TriggerPanLeft/Right/Up/Down）からの矢印キーパン操作連動
+        for obs in context.coordinator.panNotificationObservers {
+            NotificationCenter.default.removeObserver(obs)
+        }
+        context.coordinator.panNotificationObservers.removeAll()
+
+        let obsLeft = NotificationCenter.default.addObserver(forName: NSNotification.Name("TriggerPanLeft"), object: nil, queue: .main) { _ in
+            performArrowPan(-MetalSceneConstants.panArrowKeyStep, 0)
+        }
+        let obsRight = NotificationCenter.default.addObserver(forName: NSNotification.Name("TriggerPanRight"), object: nil, queue: .main) { _ in
+            performArrowPan(MetalSceneConstants.panArrowKeyStep, 0)
+        }
+        let obsUp = NotificationCenter.default.addObserver(forName: NSNotification.Name("TriggerPanUp"), object: nil, queue: .main) { _ in
+            performArrowPan(0, -MetalSceneConstants.panArrowKeyStep)
+        }
+        let obsDown = NotificationCenter.default.addObserver(forName: NSNotification.Name("TriggerPanDown"), object: nil, queue: .main) { _ in
+            performArrowPan(0, MetalSceneConstants.panArrowKeyStep)
+        }
+        context.coordinator.panNotificationObservers = [obsLeft, obsRight, obsUp, obsDown]
         metalKitView.onURLDropped = { url in
             onURLDropped?(url)
         }
@@ -978,6 +1098,7 @@ struct MetalSceneView: NSViewRepresentable {
         guard let renderer = context.coordinator.renderer else { return }
         updateRendererProperties(renderer)
         renderer.onFPSUpdate = onFPSUpdate
+        view.needsDisplay = true
 
         // Handle external slider changes to camera angles (when user is not mouse-interacting or jumping to a bookmark)
         if !context.coordinator.isInteracting && !isPlaying && jumpToBookmark == nil {
@@ -1515,18 +1636,17 @@ struct MetalSceneView: NSViewRepresentable {
         renderer.modelScale = Float(modelScale)
 
         // DepthStereo 2.5D parameters
-        let s = AppSettings.shared
-        renderer.aspectFillMode = (s.aspectFillMode != 0)
+        renderer.aspectFillMode = (aspectFillMode != 0)
         renderer.depthParameters = DepthMeshRenderer.DepthParameters(
-            gamma: Float(s.depthGamma),
-            contrast: Float(s.depthContrast),
-            depthScale: Float(s.depthScale),
-            invertDepth: s.invertDepth,
-            enableEdgeProtection: s.enableEdgeProtection,
-            edgeProtectionMode: s.edgeProtectionMode,
-            visualizationMode: s.depthVisualizationMode,
-            edgeSoftness: Float(s.edgeSoftness),
-            aspectFillMode: (s.aspectFillMode != 0)
+            gamma: Float(depthGamma),
+            contrast: Float(depthContrast),
+            depthScale: Float(depthScale),
+            invertDepth: invertDepth,
+            enableEdgeProtection: enableEdgeProtection,
+            edgeProtectionMode: edgeProtectionMode,
+            visualizationMode: depthVisualizationMode,
+            edgeSoftness: Float(edgeSoftness),
+            aspectFillMode: (aspectFillMode != 0)
         )
 
         // Animation state
@@ -1573,6 +1693,16 @@ struct MetalSceneContainerView: View {
     var stereoBorderColor: String
     var dfwMode: Int = 0
     var dfwAmount: Double = 0.03
+    var aspectFillMode: Int = 1
+    var displayMode: Int = 7
+    var depthGamma: Double = 1.0
+    var depthContrast: Double = 0.0
+    var depthScale: Double = 1.0
+    var invertDepth: Bool = false
+    var enableEdgeProtection: Bool = false
+    var edgeProtectionMode: Int = 1
+    var depthVisualizationMode: Int = 0
+    var edgeSoftness: Double = 0.35
     @Binding var popOutRatio: Double
     var isCinemaRigMode: Bool = false
     @Binding var rigInteraxial: Double
@@ -1656,6 +1786,16 @@ struct MetalSceneContainerView: View {
          stereoBorderColor: String = "#000000FF",
          dfwMode: Int = 0,
          dfwAmount: Double = 0.03,
+         aspectFillMode: Int = 1,
+         displayMode: Int = 7,
+         depthGamma: Double = 1.0,
+         depthContrast: Double = 0.0,
+         depthScale: Double = 1.0,
+         invertDepth: Bool = false,
+         enableEdgeProtection: Bool = false,
+         edgeProtectionMode: Int = 1,
+         depthVisualizationMode: Int = 0,
+         edgeSoftness: Double = 0.35,
          popOutRatio: Binding<Double> = .constant(0.0),
          isCinemaRigMode: Bool = false,
          rigInteraxial: Binding<Double> = .constant(64.0),
@@ -1731,6 +1871,16 @@ struct MetalSceneContainerView: View {
         self.stereoBorderColor = stereoBorderColor
         self.dfwMode = dfwMode
         self.dfwAmount = dfwAmount
+        self.aspectFillMode = aspectFillMode
+        self.displayMode = displayMode
+        self.depthGamma = depthGamma
+        self.depthContrast = depthContrast
+        self.depthScale = depthScale
+        self.invertDepth = invertDepth
+        self.enableEdgeProtection = enableEdgeProtection
+        self.edgeProtectionMode = edgeProtectionMode
+        self.depthVisualizationMode = depthVisualizationMode
+        self.edgeSoftness = edgeSoftness
         self._popOutRatio = popOutRatio
         self.isCinemaRigMode = isCinemaRigMode
         self._rigInteraxial = rigInteraxial
@@ -1811,6 +1961,16 @@ struct MetalSceneContainerView: View {
                 stereoBorderColor: stereoBorderColor,
                 dfwMode: dfwMode,
                 dfwAmount: dfwAmount,
+                aspectFillMode: aspectFillMode,
+                displayMode: displayMode,
+                depthGamma: depthGamma,
+                depthContrast: depthContrast,
+                depthScale: depthScale,
+                invertDepth: invertDepth,
+                enableEdgeProtection: enableEdgeProtection,
+                edgeProtectionMode: edgeProtectionMode,
+                depthVisualizationMode: depthVisualizationMode,
+                edgeSoftness: edgeSoftness,
                 popOutRatio: $popOutRatio,
                 isCinemaRigMode: isCinemaRigMode,
                 rigInteraxial: $rigInteraxial,

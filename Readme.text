@@ -1,3 +1,43 @@
+DepthStereo v0.1.1 リリースノート / Release Notes (2026.11.09)
+
+【v0.1.1 新機能・改善点】
+- ビューアーのインタラクション・パン・ズーム操作の大幅強化:
+  Command（⌘）+ 左ドラッグや中クリック（ホイール押し込み）ドラッグによるカメラパン操作を新設。トラックパッドや1ボタンマウスでも直感的に視点を平行移動可能に。
+- 矢印キー（←/→/↑/↓）によるダイレクト・カメラパン:
+  メニューバー（表示）およびキーボードの上下左右矢印キーにより、カメラを即座に平行移動できるショートカットを導入。
+- ズームスクロール方向の反転オプション（invertScrollZoom）:
+  環境設定ウィンドウ（⌘ ,）に「ズームのスクロール方向を反転」を追加し、マウスホイールやトラックパッドでの操作性を自在にカスタマイズ可能に。
+- 最大ズーム倍率およびカメラ回転範囲の倍増:
+  最大ズーム倍率を従来の3.0倍から10.0倍へと大幅拡大。2.5D DIBRモード時のカメラ回転クランプ角も水平±40°・垂直±24°へと倍増し、よりダイナミックなアングル設計が可能に。
+- スイング・パン・脈動モーションの振幅レンジ拡大:
+  キーフレームプリセットの動き幅を拡大（最大1.5から3.0へ、円軌道は0.5から1.0へ倍増）。
+- Metal レンダラーと SwiftUI のリアクティブ・プロパティ同期の完全化:
+  MetalSceneView / ContainerView 経由で、アスペクト比、表示モード、深度トーンカーブ、輪郭保護パラメータを Metal レンダラーへ明示的にダイレクト同期。
+- 初期表示における輪郭保護設定の最適化:
+  初期状態の輪郭保護（enableEdgeProtection）をオフに設定し、読み込み直後のシャープでピュアな原画表示を優先。
+- スイングピボット幾何学逆写像の数理的整合性向上:
+  逆写像係数を順変換と完全に一致（0.8から0.7）させ、スポイトによる回転中心吸着精度を向上。
+
+[v0.1.1 New Features & Improvements]
+- Significantly Enhanced Camera Navigation & Pan Controls:
+  Added Command (⌘) + Left Drag and Middle-Click drag for camera panning, allowing effortless navigation on trackpads and standard mice.
+- Direct Arrow Key Pan Shortcuts (← / → / ↑ / ↓):
+  Introduced keyboard arrow keys and View menu items to immediately pan the camera horizontally and vertically.
+- Invert Scroll Zoom Direction Preference:
+  Added user toggle in Preferences (⌘ ,) to reverse zoom direction for wheel and trackpad scroll gestures.
+- Expanded Zoom & Camera Rotation Limits:
+  Increased maximum zoom limit from 3.0x to 10.0x for ultra close-up inspection; doubled 2.5D camera rotation range to horizontal ±40° and vertical ±24°.
+- Expanded Keyframe Motion Amplitude:
+  Broadened motion ranges for swing, pan, and pulse presets (up to 3.0x, circular up to 1.0x).
+- Full SwiftUI-to-Metal Reactive State Synchronization:
+  Explicitly passed aspect ratios, display modes, tone curves, and edge protection settings directly into MetalSceneView for zero-latency updates.
+- Optimized Default Edge Protection:
+  Set initial edge protection to Off for razor-sharp source texture rendering upon import.
+- Mathematically Unified Swing Pivot Reverse Mapping:
+  Harmonized inverse mapping coefficients to 0.7 matching forward formulas for exact pivot snapping.
+
+--------------------------------------------------
+
 DepthStereo v0.1.0 リリースノート / Release Notes (2026.11.08)
 
 【v0.1.0 新機能・改善点】

@@ -34,6 +34,7 @@ class AppSettings: ObservableObject {
     @AppStorage("bgMode") var bgMode: Int = 0 // 0: Solid, 1: Gradient
     @AppStorage("fov") var fov: Double = 35.0
     @AppStorage("zoomSensitivity") var zoomSensitivity: Double = 0.5
+    @AppStorage("invertScrollZoom") var invertScrollZoom: Bool = false
     @AppStorage("modelOffset") var modelOffset: Double = 0.0
     @AppStorage("modelOffsetX") var modelOffsetX: Double = 0.0
     @AppStorage("modelOffsetY") var modelOffsetY: Double = 0.0
@@ -121,7 +122,7 @@ class AppSettings: ObservableObject {
     @AppStorage("depthScale") var depthScale: Double = 1.0
     @AppStorage("invertDepth") var invertDepth: Bool = false
     /// 輪郭オクルージョン保護の有効/無効 (ON/OFF)
-    @AppStorage("enableEdgeProtection") var enableEdgeProtection: Bool = true
+    @AppStorage("enableEdgeProtection") var enableEdgeProtection: Bool = false
     /// エッジ保護モード (0: ソフト連続メッシュ, 1: 2層LDIエッジ分離補完, 2: エッジブラー保護)
     @AppStorage("edgeProtectionMode") var edgeProtectionMode: Int = 1
     /// AI背景インペイント2層分離 (LaMa LDI) の有効/無効 (ON/OFF)

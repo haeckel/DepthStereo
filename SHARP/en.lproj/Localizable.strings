@@ -79,6 +79,8 @@
 "stereo_border_color" = "Border Color";
 "viewer_zoom_label %.1f" = "Zoom: (%.1f)";
 "zoom_sensitivity_label %.1f" = "Zoom Sensitivity (Mouse): (%.1f)";
+"invert_scroll_zoom_label" = "Invert Scroll Zoom Direction";
+"invert_scroll_zoom_description" = "Inverts the zoom in/out direction when using the mouse wheel or trackpad.";
 "camera_roll_label" = "Camera Roll: ";
 "camera_roll_label %lld" = "Camera Roll: (%lld)";
 "model_offset_label %lld" = "Model Offset (Z): (%lld)";
@@ -206,6 +208,10 @@
 "menu_decrease_focus" = "Stereo Window: Backward";
 "menu_increase_depth" = "Increase Stereo Base";
 "menu_decrease_depth" = "Decrease Stereo Base";
+"menu_pan_left" = "Pan Camera Left";
+"menu_pan_right" = "Pan Camera Right";
+"menu_pan_up" = "Pan Camera Up";
+"menu_pan_down" = "Pan Camera Down";
 "menu_increase_model_offset" = "Increase Model Offset (Forward)";
 "menu_decrease_model_offset" = "Decrease Model Offset (Backward)";
 "menu_reset_roll" = "Reset Camera Roll";

@@ -471,6 +471,32 @@ struct DepthStereoApp: App {
                     }
                     .keyboardShortcut("[", modifiers: [.command, .option])
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+
+                    Divider()
+
+                    Button("menu_pan_left") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPanLeft"), object: nil)
+                    }
+                    .keyboardShortcut(.leftArrow, modifiers: [])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+
+                    Button("menu_pan_right") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPanRight"), object: nil)
+                    }
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+
+                    Button("menu_pan_up") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPanUp"), object: nil)
+                    }
+                    .keyboardShortcut(.upArrow, modifiers: [])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+
+                    Button("menu_pan_down") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPanDown"), object: nil)
+                    }
+                    .keyboardShortcut(.downArrow, modifiers: [])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
                 
                 CommandMenu(String(localized: "menu_playback")) {
@@ -619,6 +645,15 @@ struct AppSettingsView: View {
                         .tint(.palestineGreen)
                     
                     Text("zoom_sensitivity_description")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundColor(.secondary)
+
+                    Toggle(String(localized: "invert_scroll_zoom_label"), isOn: $settings.invertScrollZoom)
+                        .font(.system(.headline, design: .rounded))
+                        .tint(.palestineGreen)
+                        .padding(.top, 4)
+
+                    Text("invert_scroll_zoom_description")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundColor(.secondary)
                         
@@ -1043,8 +1078,8 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.1.0"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.1"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.1.1"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)

@@ -19,7 +19,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         /// 深度反転フラグ (false: 1.0=手前, true: 0.0=手前)
         public var invertDepth: Bool = false
         /// 輪郭オクルージョン保護の有効/無効 (ON/OFF)
-        public var enableEdgeProtection: Bool = true
+        public var enableEdgeProtection: Bool = false
         /// エッジ保護モード (0: ソフト連続メッシュ, 1: 2層LDIエッジ分離補完, 2: エッジブラー保護)
         public var edgeProtectionMode: Int = 1
         /// デプス可視化モード (0: 通常RGB, 1: Turboカラーマップ, 2: グレースケール視差)
@@ -34,7 +34,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             contrast: Float = 0.0,
             depthScale: Float = 1.0,
             invertDepth: Bool = false,
-            enableEdgeProtection: Bool = true,
+            enableEdgeProtection: Bool = false,
             edgeProtectionMode: Int = 1,
             visualizationMode: Int = 0,
             edgeSoftness: Float = 0.35,
@@ -81,7 +81,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var camRoll: Float = 0
         var vpAspect: Float = 1.0
         var imgAspect: Float = 1.3333
-        var enableEdgeProtection: UInt32 = 1
+        var enableEdgeProtection: UInt32 = 0
         var layerPass: UInt32 = 0 // 0: 通常/背景パス, 1: 前景Premultiplied Alphaパス
         var aspectFillMode: UInt32 = 0 // 0: Fit (余白あり), 1: Fill (切り抜き)
         var pad2: Float = 0 // ldiSplitThresh

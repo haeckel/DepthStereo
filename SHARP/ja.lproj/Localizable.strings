@@ -79,6 +79,8 @@
 "stereo_border_color" = "線の色";
 "viewer_zoom_label %.1f" = "ズーム: (%.1f)";
 "zoom_sensitivity_label %.1f" = "ズーム感度 (操作速度): (%.1f)";
+"invert_scroll_zoom_label" = "ズームのスクロール方向を反転";
+"invert_scroll_zoom_description" = "マウスホイールやトラックパッドでのズームイン／アウトの方向を反転します。";
 "camera_roll_label" = "カメラロール: ";
 "camera_roll_label %lld" = "カメラロール: (%lld)";
 "model_offset_label %lld" = "モデル位置 (前後): (%lld)";
@@ -206,6 +208,10 @@
 "menu_decrease_focus" = "ステレオウインドウ：奥";
 "menu_increase_depth" = "ステレオベースを広げる";
 "menu_decrease_depth" = "ステレオベースを狭める";
+"menu_pan_left" = "カメラを左へ移動";
+"menu_pan_right" = "カメラを右へ移動";
+"menu_pan_up" = "カメラを上へ移動";
+"menu_pan_down" = "カメラを下へ移動";
 "menu_increase_model_offset" = "モデル位置を前へ";
 "menu_decrease_model_offset" = "モデル位置を後ろへ";
 "menu_reset_roll" = "ポーズリセット";

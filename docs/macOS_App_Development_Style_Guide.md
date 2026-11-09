@@ -190,7 +190,7 @@ sequenceDiagram
 ### 5.3 クライアントサイド i18n と動的「本日更新！」バッジ ([`website/script.js`](../website/script.js))
 - **`data-i18n` 属性による瞬時日英切替**: HTML 要素に `data-i18n="key"` を付与し、`script.js` 内の `translations` オブジェクト（`ja` / `en`）で `<meta>` タグから本文、マニュアルリンク先（`docs.html` ⇄ `docs_en.html`）まで一括置換。選択言語は `localStorage.getItem('preferred-lang')` に保存。
 - **リリース日判定による自動バッジ付与**: `hero-version` 内の日付（`YYYY.MM.DD`）を正規表現でパースし、閲覧者のローカル日付と一致する場合は自動的に **`本日更新！` / `Updated Today!`** バッジを動的に挿入（[`script.js`](../website/script.js)）。
-- **キャッシュバスティングの徹底**: バージョンアップ時は `styles.css?v=0.1.0`、`script.js?v=0.1.0`、`share.jpg?v=0.1.0` のようにクエリパラメータを全更新してブラウザ・SNS キャッシュを確実に無効化。
+- **キャッシュバスティングの徹底**: バージョンアップ時は `styles.css?v=0.1.1`、`script.js?v=0.1.1`、`share.jpg?v=0.1.1` のようにクエリパラメータを全更新してブラウザ・SNS キャッシュを確実に無効化。
 
 ---
 

@@ -190,6 +190,7 @@ struct DepthToneCurveSectionView: View {
                                     abs(settings.depthContrast) > 0.01 ||
                                     abs(settings.depthScale - 1.0) > 0.01 ||
                                     settings.invertDepth != false ||
+                                    settings.enableEdgeProtection != false ||
                                     settings.edgeProtectionMode != 1 ||
                                     abs(settings.edgeSoftness - 0.35) > 0.01
                 ResetButton(isModified: isAnyModified) {
@@ -197,6 +198,7 @@ struct DepthToneCurveSectionView: View {
                     settings.depthContrast = 0.0
                     settings.depthScale = 1.0
                     settings.invertDepth = false
+                    settings.enableEdgeProtection = false
                     settings.edgeProtectionMode = 1
                     settings.edgeSoftness = 0.35
                 }

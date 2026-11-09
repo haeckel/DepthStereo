@@ -282,7 +282,17 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     public var stereoBorderSize: Float = 5.0
     public var stereoBorderColor: String = "#000000FF"
     /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
-    public var aspectFillMode: Bool = true
+    public var aspectFillMode: Bool = true {
+        didSet {
+            guard oldValue != aspectFillMode else { return }
+            depthParameters.aspectFillMode = aspectFillMode
+            if splatRenderer != nil {
+                let currentAspect = Float(drawableSize.width / max(1.0, drawableSize.height))
+                autoMatchSourceView(aspect: Double(currentAspect))
+            }
+            metalKitView.needsDisplay = true
+        }
+    }
 
     // Dynamic Floating Window (DFW) to prevent window violations
     public var dfwMode: Int = 0        // 0: Off, 1: Dynamic (Auto), 2: Fixed
@@ -1039,7 +1049,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             customCameraTarget = pivotTarget
         }
 
-        // 2.5D DIBR モード時は水平 ±20°、垂直 ±12° の破綻しないスイートスポットにクランプ
+        // 2.5D DIBR モード時は水平 ±40°、垂直 ±24° の破綻しないスイートスポットにクランプ
         if depthMeshRenderer != nil, let curPos = customCameraPosition, let curTgt = customCameraTarget {
             let curRel = curPos - curTgt
             let r = max(0.001, length(curRel))
@@ -1050,8 +1060,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             var deltaTheta = thetaDeg - 180.0
             if deltaTheta > 180.0 { deltaTheta -= 360.0 }
             if deltaTheta < -180.0 { deltaTheta += 360.0 }
-            let clampedTheta = 180.0 + max(-20.0, min(20.0, deltaTheta))
-            let clampedPhi = 90.0 + max(-12.0, min(12.0, phiDeg - 90.0))
+            let clampedTheta = 180.0 + max(-40.0, min(40.0, deltaTheta))
+            let clampedPhi = 90.0 + max(-24.0, min(24.0, phiDeg - 90.0))
 
             let tRad = Float(clampedTheta * .pi / 180.0)
             let pRad = Float(clampedPhi * .pi / 180.0)
@@ -1114,11 +1124,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let radY = Float(deltaPhiDeg * .pi / 180.0)
 
         // 視差係数への変換:
-        // 2層LDIおよび垂直オフセットが破綻しない安全上限内にクランプ
+        // 2層LDIおよび垂直オフセットが破綻しない安全上限内にクランプ（水平±40°、垂直±24°対応）
         let rawMotionX = sinf(radX) * 90.0
         let rawMotionY = sinf(radY) * 65.0
-        let motionX = max(-35.0, min(35.0, rawMotionX))
-        let motionY = max(-16.0, min(16.0, rawMotionY))
+        let motionX = max(-70.0, min(70.0, rawMotionX))
+        let motionY = max(-32.0, min(32.0, rawMotionY))
 
         // ズーム倍率およびパン対象位置
         let pos: SIMD3<Float>
@@ -1136,7 +1146,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             let distFactor = (currentDist > 0.001 && abs(currentDist - baseDist) > 0.05) ? (baseDist / currentDist) : 1.0
             // 基準FOV (35.0度) に対するズーム比率 (35.0 / fov)
             let fovZoom = Float(35.0 / max(1.0, fovy.degrees))
-            zoom = max(0.5, min(3.5, fovZoom * distFactor * modelScale))
+            zoom = max(0.5, min(10.0, fovZoom * distFactor * modelScale))
         } else {
             // 3DGS (SHARP / InfiniSplat) レンダラー
             pos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
@@ -2418,16 +2428,16 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let camDist = simd_distance(pos, tgt)
         let deltaDist = distanceToCamera - camDist
 
-        // スイングピボット幾何学逆関数 (Inverse Mapping)
+        // スイングピボット幾何学逆関数 (Inverse Mapping: orbit() および BookmarkAnimationEngine の順変換式に完全一致)
         let s: Float
         if deltaDist < 0.0 {
-            // 手前側: deltaDist = s * 0.8 * camDist (s < 0)
-            let rawS = deltaDist / (0.8 * max(0.1, camDist))
+            // 手前側: deltaDist = s * 0.7 * camDist (s < 0)
+            let rawS = deltaDist / (0.7 * max(0.1, camDist))
             s = max(-1.0, min(0.0, rawS))
         } else {
-            // 奥側: deltaDist = pow(s, 1.5) * camDist * 20.0 (s >= 0)
-            let ratio = deltaDist / (20.0 * max(0.1, camDist))
-            let rawS = powf(max(0.0, ratio), 1.0 / 1.5)
+            // 奥側: deltaDist = pow(s, 1.3) * camDist * 2.5 (s >= 0)
+            let ratio = deltaDist / (2.5 * max(0.1, camDist))
+            let rawS = powf(max(0.0, ratio), 1.0 / 1.3)
             s = max(0.0, min(1.0, rawS))
         }
 
