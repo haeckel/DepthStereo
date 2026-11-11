@@ -183,12 +183,22 @@ struct BookmarkAnimationEngine {
             } else {
                 cycleTime = min(dur, max(0.0, progressTime))
             }
+
+            // コマ落とし設定 (Local Frame Dropping) の適用: fps に応じて時間を量子化
+            var evalCycleTime = cycleTime
+            var evalProgressTime = progressTime
+            if b1.useFrameDrop && b1.fps > 0 {
+                let fpsD = Double(b1.fps)
+                evalCycleTime = floor(cycleTime * fpsD) / fpsD
+                evalProgressTime = floor(progressTime * fpsD) / fpsD
+            }
+
             let t: Double
-            if cycleTime <= wait {
+            if evalCycleTime <= wait {
                 t = 0.0
             } else {
                 let activeDur = max(0.001, b1.duration)
-                t = min(1.0, max(0.0, (cycleTime - wait) / activeDur))
+                t = min(1.0, max(0.0, (evalCycleTime - wait) / activeDur))
             }
 
             // 単一キーフレームでのプリセットモーション適用
@@ -198,7 +208,7 @@ struct BookmarkAnimationEngine {
                 upVector: state.up,
                 bookmark: b1,
                 localT: t,
-                progressTime: progressTime,
+                progressTime: evalProgressTime,
                 isSingleBookmark: true,
                 state: &state
             )
@@ -253,11 +263,14 @@ struct BookmarkAnimationEngine {
         let totalSeg = segmentDurations[segIndex]
 
         // フレームレート間引き (Local Frame Dropping)
+        var evalProgressTime = progressTime
         if b1.useFrameDrop && b1.fps > 0 {
             let steps = totalSeg * Double(b1.fps)
             if steps > 0 {
                 localProgress = floor(localProgress * steps) / steps
             }
+            let fpsD = Double(b1.fps)
+            evalProgressTime = floor(progressTime * fpsD) / fpsD
         }
 
         let waitRatio = totalSeg > 0 ? wait / totalSeg : 0
@@ -385,7 +398,7 @@ struct BookmarkAnimationEngine {
             upVector: up,
             bookmark: b1,
             localT: moveT,
-            progressTime: progressTime,
+            progressTime: evalProgressTime,
             isSingleBookmark: false,
             state: &state
         )
@@ -472,14 +485,100 @@ struct BookmarkAnimationEngine {
                 state.target = newCamPos + nLookDir * distance
 
             case "pulse":
-                let zoom = 1.0 + Float(sin(localT * Double.pi * 2.0 * repeats)) * 0.08 * moveAmount
-                state.position = baseTarget + baseDir * (distance * zoom)
-                state.target = baseTarget
+                let baseDepth = state.depth
+                let baseFocus = state.focus
+                let baseFov = state.fov
+
+                // 心拍リズム (ECG 心拍拍動波形)
+                // 1サイクル内の心拍数 (beatRepeats): 1〜10回の整数でシームレスに均等ループ
+                let beatRepeats = max(1.0, round(repeats))
+                let cycle = (localT * beatRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = cycle < 0 ? cycle + 1.0 : cycle
+
+                // 拍動スタイル (1拍: 単発 / 2拍: 二段拍動 Lub-dub / 3拍: 三段拍動)
+                let numBeats = max(1, min(3, bookmark.pulseBeats))
+                let pulseVal: Float
+
+                switch numBeats {
+                case 1:
+                    // 1拍 (単発・力強い大拍動)
+                    if u < 0.38 {
+                        let t = Float(u / 0.38)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 1.0
+                    } else {
+                        pulseVal = 0.0
+                    }
+
+                case 3:
+                    // 3拍 (三段拍動 / 小・中・大の3連拍)
+                    if u < 0.11 {
+                        let t = Float(u / 0.11)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 0.25
+                    } else if u < 0.14 {
+                        pulseVal = 0.0
+                    } else if u < 0.27 {
+                        let t = Float((u - 0.14) / 0.13)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 0.55
+                    } else if u < 0.31 {
+                        pulseVal = 0.0
+                    } else if u < 0.55 {
+                        let t = Float((u - 0.31) / 0.24)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 1.0
+                    } else {
+                        pulseVal = 0.0
+                    }
+
+                default:
+                    // 2拍 (二段拍動 Lub-dub / 心房収縮→心室収縮の標準心拍)
+                    if u < 0.14 {
+                        // 第1拍 (小・トッ)
+                        let t = Float(u / 0.14)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 0.38
+                    } else if u < 0.18 {
+                        pulseVal = 0.0
+                    } else if u < 0.46 {
+                        // 第2拍 (大・ドクンッ)
+                        let t = Float((u - 0.18) / 0.28)
+                        let bell = 0.5 * (1.0 - cos(t * 2.0 * Float.pi))
+                        pulseVal = bell * 1.0
+                    } else {
+                        // 安息期
+                        pulseVal = 0.0
+                    }
+                }
+
+                // 1. 前後ドリー移動 (被写体へグッと迫る)
+                // moveAmount 1.5 で最大約 18% 接近
+                let zoomFactor = 1.0 - (pulseVal * 0.12 * moveAmount)
+                let upDir = simd_normalize(upVector)
+
+                // 2. 有機的な呼吸・浮遊感 (鼓動に合わせて胸郭がわずかに持ち上がるようなリフト)
+                let lift = upDir * (pulseVal * distance * 0.016 * moveAmount)
+
+                state.position = baseTarget + baseDir * (distance * zoomFactor) + lift
+                state.target = baseTarget + lift
+
+                // 3. 視野角 (FOV) のパースペクティブ引き締め (Vertigo / Breathing 効果)
+                state.fov = max(5.0, baseFov * (1.0 - pulseVal * 0.06 * moveAmount))
+
+                // 4. 立体感 (Depth / ステレオベース) の脈動
+                // 鼓動の瞬間に空間の奥行きがドンと深まり、立体感が呼吸するように増幅
+                state.depth = max(0.0, baseDepth * (1.0 + pulseVal * 0.45 * moveAmount))
+
+                // 5. ステレオウィンドウ (Focus / ゼロ視差面) のポップアップ
+                // 被写体がディスプレイ面からふわっと手前へせり出す
+                state.focus = baseFocus + (pulseVal * 16.0 * moveAmount)
 
             case "circular_swing":
                 let s = Float(bookmark.swingPivot)
                 let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
-                let radiusScale = Float(sin(localT * Double.pi * repeats))
+                // シングルフレーム時は半径を0に縮退させず一定の円軌道でシームレスにループ
+                let radiusScale: Float = isSingleBookmark ? 1.0 : Float(sin(localT * Double.pi * repeats))
                 let radius = moveAmount * distance * 0.24 * radiusScale
                 let angle = Float(localT * Double.pi * 2.0 * repeats) * orbitDirection
                 let rightDir = simd_normalize(simd_cross(baseDir, upVector))
@@ -493,6 +592,95 @@ struct BookmarkAnimationEngine {
                 state.position = newCamPos
                 let nLookDir = simd_normalize(pPos - newCamPos)
                 state.target = newCamPos + nLookDir * distance
+
+            case "dolly_swing":
+                let s = Float(bookmark.swingPivot)
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
+                let R = max(distance * 0.3, distance + pDist)
+
+                // 1. スイング繰り返し回数を整数化し、シームレスループを100%保証
+                let swingRepeats = max(1.0, round(repeats))
+                let rightDir = simd_normalize(simd_cross(baseDir, upVector))
+                let rotAxis = simd_normalize(simd_cross(baseDir, rightDir)) // 正しい直交垂直回転軸
+                let angle = (Float(sin(localT * Double.pi * 2.0 * Double(swingRepeats))) * moveAmount * distance * 0.05) / R
+
+                // ピボット点周りの左右Wiggle回転
+                let pPos = baseTarget + (-baseDir) * pDist
+                let rotQuat = simd_quaternion(angle, rotAxis)
+                let swungPos = pPos + simd_act(rotQuat, basePos - pPos)
+
+                // 2. ゆっくり滑らかな前後ドリー往復 (Raised Cosine: 始点・終点で速度ゼロ)
+                let dollyWave = 0.5 * (1.0 - Float(cos(localT * Double.pi * 2.0)))
+                let dollyOffset = (-baseDir) * (dollyWave * distance * 0.12 * moveAmount)
+
+                let finalCamPos = swungPos + dollyOffset
+                state.position = finalCamPos
+
+                // 被写体注視点 (pPos) をブレずに正確にトラッキング
+                let lookDir = simd_normalize(pPos - finalCamPos)
+                state.target = finalCamPos + lookDir * distance
+
+                // 3. 自然な視野角 (FOV) と立体ウィンドウ (Focus) の連動
+                state.fov = max(5.0, state.fov * (1.0 - dollyWave * 0.04 * moveAmount))
+                state.focus = state.focus + (dollyWave * 8.0 * moveAmount)
+
+            case "floating":
+                let s = Float(bookmark.swingPivot)
+                let pDist: Float = (s >= 0.0) ? pow(s, 1.3) * distance * 2.5 : max(-1.0, s) * 0.7 * distance
+
+                // 整数繰り返しでシームレスループ保証
+                let floatRepeats = max(1.0, round(repeats))
+                let u = localT * Double(floatRepeats)
+                let rightDir = simd_normalize(simd_cross(baseDir, upVector))
+                let upDir = simd_normalize(upVector)
+
+                // リサージュ有機曲線 (水平 1.0x, 垂直 2.0x, 前後 1.0x)
+                let transX = Float(sin(u * Double.pi * 2.0)) * moveAmount * distance * 0.04
+                let transY = Float(sin(u * Double.pi * 4.0 + Double.pi * 0.25)) * moveAmount * distance * 0.025
+                let transZ = Float(cos(u * Double.pi * 2.0)) * moveAmount * distance * 0.03
+
+                let linearCamPos = basePos + rightDir * transX + upDir * transY + baseDir * transZ
+                let pPos = baseTarget + (-baseDir) * pDist
+                let rayToCam = simd_normalize(linearCamPos - pPos)
+                let curDist = simd_distance(linearCamPos, pPos)
+                let newCamPos = pPos + rayToCam * max(curDist, distance * 0.3)
+                state.position = newCamPos
+                let nLookDir = simd_normalize(pPos - newCamPos)
+                state.target = newCamPos + nLookDir * distance
+
+                // 微小な無重力ロール（傾き）ゆらぎ
+                let rollTilt = Float(sin(u * Double.pi * 2.0 + Double.pi * 0.3)) * 1.2 * moveAmount
+                state.roll += rollTilt
+                let rad = Double(state.roll) * Double.pi / 180.0
+                state.up = SIMD3<Float>(Float(sin(rad)), Float(-cos(rad)), 0.0)
+
+            case "breathing":
+                let baseDepth = state.depth
+                let baseFocus = state.focus
+                let baseFov = state.fov
+
+                // 整数繰り返しによる完全シームレスな深呼吸サイクル (Raised Cosine)
+                let breathRepeats = max(1.0, round(repeats))
+                let cycle = (localT * Double(breathRepeats)).truncatingRemainder(dividingBy: 1.0)
+                let cycleU = cycle < 0 ? cycle + 1.0 : cycle
+                let breatheVal = Float(0.5 * (1.0 - cos(cycleU * Double.pi * 2.0)))
+
+                // 1. 空間の奥行き (Depth / ステレオベース) の深呼吸 (パーシバル快適帯域内の滑らかな膨張)
+                state.depth = max(0.0, baseDepth * (1.0 + breatheVal * 0.25 * moveAmount))
+
+                // 2. 被写体の手前ポップアップ (Focus / ゼロ視差面)
+                state.focus = baseFocus + (breatheVal * 8.0 * moveAmount)
+
+                // 3. 視野角 (FOV) の呼吸 (Vertigo 効果)
+                state.fov = max(5.0, baseFov * (1.0 - breatheVal * 0.03 * moveAmount))
+
+                // 4. 微小な呼吸リフトと前後移動 (胸郭の呼吸感)
+                let zoomFactor = 1.0 - (breatheVal * 0.03 * moveAmount)
+                let upDir = simd_normalize(upVector)
+                let lift = upDir * (breatheVal * distance * 0.008 * moveAmount)
+
+                state.position = baseTarget + baseDir * (distance * zoomFactor) + lift
+                state.target = baseTarget + lift
 
             default:
                 break

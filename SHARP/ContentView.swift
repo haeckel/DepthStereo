@@ -82,6 +82,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var modelScale: Double = 1.0
     var shakeAmount: Double = 0.30
     var swingPivot: Double = 0.0
+    var pulseBeats: Int = 2
     var isLocked: Bool = false
     var stereoPopOutRatio: Double? = nil
     var isCinemaRigMode: Bool? = nil
@@ -102,7 +103,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var brightness: Double?
     var contrast: Double?
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.30, videoPreset: String = "bookmark", orbitAngle: Double = 15.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 0.75, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.30, videoPreset: String = "bookmark", orbitAngle: Double = 15.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 0.75, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil, pulseBeats: Int = 2) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -131,6 +132,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.modelScale = modelScale
         self.shakeAmount = shakeAmount
         self.swingPivot = swingPivot
+        self.pulseBeats = pulseBeats
         self.isLocked = isLocked
         self.stereoPopOutRatio = stereoPopOutRatio
         self.isCinemaRigMode = isCinemaRigMode
@@ -151,7 +153,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, isLocked, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength
+        case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, pulseBeats, isLocked, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
         case restoreBlackPoint, brightness, contrast
     }
@@ -191,6 +193,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         modelScale = try container.decodeIfPresent(Double.self, forKey: .modelScale) ?? 1.0
         swingPivot = try container.decodeIfPresent(Double.self, forKey: .swingPivot) ?? 0.0
         shakeAmount = try container.decodeIfPresent(Double.self, forKey: .shakeAmount) ?? 0.30
+        pulseBeats = try container.decodeIfPresent(Int.self, forKey: .pulseBeats) ?? 2
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
         
         lightingEnabled = try container.decodeIfPresent(Bool.self, forKey: .lightingEnabled)
@@ -240,6 +243,7 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encode(modelScale, forKey: .modelScale)
         try container.encode(swingPivot, forKey: .swingPivot)
         try container.encode(shakeAmount, forKey: .shakeAmount)
+        try container.encode(pulseBeats, forKey: .pulseBeats)
         try container.encode(isLocked, forKey: .isLocked)
         
         try container.encodeIfPresent(lightingEnabled, forKey: .lightingEnabled)
@@ -642,6 +646,9 @@ struct ContentView: View {
     
     // Viewer States
     @State fileprivate var saveImageSignal: Int = 0
+    @State fileprivate var depthExportFormat: String = "depthOnly"
+    @State fileprivate var exportDepthVideo: Bool = false
+    @State fileprivate var exportRGBDVideo: Bool = false
     @State fileprivate var isShowingPLYPreview = false
     @State fileprivate var cameraX: Double = 0.0
     @State fileprivate var cameraY: Double = 0.0
@@ -715,6 +722,8 @@ struct ContentView: View {
     @State fileprivate var exportSpatialVideo = false
     @State fileprivate var exportSpatialPhoto = false
     @State fileprivate var exportPortraitPhoto = false
+    @State fileprivate var exportRGBDPhoto = false
+    @State fileprivate var exportDepthPhoto = false
     @State fileprivate var imageExportResolution = "2160p"
     @State fileprivate var customExportImageLongSide: Double = 3840
     @State fileprivate var isPreviewing = false
@@ -986,6 +995,9 @@ struct ContentView: View {
                                             InspectorGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", ratio: nil, isSelected: settings.stereoMode == 5, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
                                                 updateSettingsWithUndo(\.stereoMode, to: 5)
                                             }
+                                            InspectorGridButton(titleKey: "stereo_depth", iconName: "square.stack.3d.up.fill", ratio: nil, isSelected: settings.stereoMode == 7, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
+                                                updateSettingsWithUndo(\.stereoMode, to: 7)
+                                            }
                                         }
                                     }
                                 }
@@ -1122,7 +1134,12 @@ struct ContentView: View {
                         .id("viewer_controls")
                         
                         // MARK: - Keyframe Settings Section
-                        SidebarZone(titleKey: "keyframe_settings_section", icon: "bookmark.fill", tintColor: .keyframePurple, isExpanded: $isKeyframeSettingsExpanded) {
+                        SidebarZone(
+                            titleKey: bookmarks.count == 1 ? "single_frame_camera_section" : "keyframe_settings_section",
+                            icon: bookmarks.count == 1 ? "cube.transparent" : "bookmark.fill",
+                            tintColor: .keyframePurple,
+                            isExpanded: $isKeyframeSettingsExpanded
+                        ) {
                             VStack(alignment: .leading, spacing: 12) {
                                 if selectedBookmarkIds.count > 1 {
                                     HStack(spacing: 6) {
@@ -1143,7 +1160,12 @@ struct ContentView: View {
                         .id("keyframe_settings")
                         
                         // MARK: - Keyframe Motion & Effects Section
-                        SidebarZone(titleKey: "keyframe_motion_section", icon: "sparkles", tintColor: .motionPink, isExpanded: $isKeyframeMotionExpanded) {
+                        SidebarZone(
+                            titleKey: bookmarks.count == 1 ? "single_frame_motion_section" : "keyframe_motion_section",
+                            icon: bookmarks.count == 1 ? "waveform.path.ecg.rectangle" : "sparkles",
+                            tintColor: .motionPink,
+                            isExpanded: $isKeyframeMotionExpanded
+                        ) {
                             bookmarkMotionInspectorView
                                 .disabled(isPreviewing || selectedBookmarkIds.count > 1)
                                 .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
@@ -1318,9 +1340,55 @@ struct ContentView: View {
                                         }
                                     }
                                     .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                    .padding(.vertical, 4)
+                                    .padding(.vertical, 2)
                                     .disabled(isPreviewing)
                                     .opacity(isPreviewing ? 0.6 : 1.0)
+                                    .onChange(of: exportSpatialVideo) { _, newValue in
+                                        if newValue {
+                                            exportRGBDVideo = false
+                                            exportDepthVideo = false
+                                        }
+                                    }
+                                    
+                                    Toggle(isOn: $exportRGBDVideo) {
+                                        HStack {
+                                            Text("export_rgbd_video")
+                                                .appSemanticFont(.subheadline, weight: .bold)
+                                                .foregroundColor(.primary)
+                                            Image(systemName: "square.split.2x1.fill")
+                                                .foregroundColor(.brightPurple)
+                                        }
+                                    }
+                                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                                    .padding(.vertical, 2)
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
+                                    .onChange(of: exportRGBDVideo) { _, newValue in
+                                        if newValue {
+                                            exportSpatialVideo = false
+                                            exportDepthVideo = false
+                                        }
+                                    }
+                                    
+                                    Toggle(isOn: $exportDepthVideo) {
+                                        HStack {
+                                            Text("export_depth_video")
+                                                .appSemanticFont(.subheadline, weight: .bold)
+                                                .foregroundColor(.primary)
+                                            Image(systemName: "square.stack.3d.up.fill")
+                                                .foregroundColor(.brightPurple)
+                                        }
+                                    }
+                                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                                    .padding(.vertical, 2)
+                                    .disabled(isPreviewing)
+                                    .opacity(isPreviewing ? 0.6 : 1.0)
+                                    .onChange(of: exportDepthVideo) { _, newValue in
+                                        if newValue {
+                                            exportSpatialVideo = false
+                                            exportRGBDVideo = false
+                                        }
+                                    }
                                     
                                     VStack(spacing: 8) {
                                         Button(action: startVideoExport) {
@@ -1402,11 +1470,13 @@ struct ContentView: View {
                                             }
                                         }
                                         .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                        .disabled(settings.stereoMode == 6)
-                                        .opacity(settings.stereoMode == 6 ? 0.5 : 1.0)
+                                        .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
+                                        .opacity((settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
                                         .onChange(of: exportSpatialPhoto) { _, newValue in
                                             if newValue {
                                                 exportPortraitPhoto = false
+                                                exportRGBDPhoto = false
+                                                exportDepthPhoto = false
                                             }
                                         }
                                         
@@ -1423,6 +1493,44 @@ struct ContentView: View {
                                         .onChange(of: exportPortraitPhoto) { _, newValue in
                                             if newValue {
                                                 exportSpatialPhoto = false
+                                                exportRGBDPhoto = false
+                                                exportDepthPhoto = false
+                                            }
+                                        }
+                                        
+                                        Toggle(isOn: $exportRGBDPhoto) {
+                                            HStack {
+                                                Text("photo_rgbd_toggle")
+                                                    .appSemanticFont(.subheadline, weight: .bold)
+                                                    .foregroundColor(.primary)
+                                                Image(systemName: "square.split.2x1.fill")
+                                                    .foregroundColor(.brightPurple)
+                                            }
+                                        }
+                                        .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                                        .onChange(of: exportRGBDPhoto) { _, newValue in
+                                            if newValue {
+                                                exportSpatialPhoto = false
+                                                exportPortraitPhoto = false
+                                                exportDepthPhoto = false
+                                            }
+                                        }
+                                        
+                                        Toggle(isOn: $exportDepthPhoto) {
+                                            HStack {
+                                                Text("photo_depth_toggle")
+                                                    .appSemanticFont(.subheadline, weight: .bold)
+                                                    .foregroundColor(.primary)
+                                                Image(systemName: "square.stack.3d.up.fill")
+                                                    .foregroundColor(.brightPurple)
+                                            }
+                                        }
+                                        .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                                        .onChange(of: exportDepthPhoto) { _, newValue in
+                                            if newValue {
+                                                exportSpatialPhoto = false
+                                                exportPortraitPhoto = false
+                                                exportRGBDPhoto = false
                                             }
                                         }
                                         
@@ -1433,6 +1541,33 @@ struct ContentView: View {
                                         .buttonStyle(.borderedProminent)
                                         .tint(.brightTeal)
                                         .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
+                                        
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Text("depth_export_format_title")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundColor(.secondary)
+                                                .padding(.top, 2)
+                                            
+                                            Picker("", selection: $depthExportFormat) {
+                                                Text("depth_format_depth_only").tag("depthOnly")
+                                                Text("depth_format_rgbd").tag("rgbd")
+                                            }
+                                            .pickerStyle(.segmented)
+                                            .labelsHidden()
+                                        }
+                                        .padding(.top, 4)
+                                        
+                                        Button(action: {
+                                            let isRGBD = depthExportFormat == "rgbd"
+                                            exportDepthMap(asRGBD: isRGBD)
+                                        }) {
+                                            Label(depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map",
+                                                  systemImage: depthExportFormat == "rgbd" ? "square.split.2x1.fill" : "square.stack.3d.up.fill")
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.brightPurple)
+                                        .customTooltip(String(localized: depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map"), offsetY: 36)
                                     }
                                 }
                             }
@@ -1775,16 +1910,16 @@ struct ContentView: View {
                         .customTooltip(String(localized: "viewer_controls") + " (⌘1)")
                         
                         Button(action: { navigateToSection("keyframe_settings") }) {
-                            Label("keyframe_settings_section_short", systemImage: "bookmark.fill")
+                            Label(bookmarks.count == 1 ? "single_frame_camera_section_short" : "keyframe_settings_section_short", systemImage: bookmarks.count == 1 ? "cube.transparent" : "bookmark.fill")
                         }
                         .foregroundStyle(Color.brightPurple)
-                        .customTooltip(String(localized: "keyframe_settings_section") + " (⌘2)")
+                        .customTooltip(String(localized: bookmarks.count == 1 ? "single_frame_camera_section" : "keyframe_settings_section") + " (⌘2)")
 
                         Button(action: { navigateToSection("keyframe_motion") }) {
-                            Label("keyframe_motion_section_short", systemImage: "sparkles")
+                            Label(bookmarks.count == 1 ? "single_frame_motion_section_short" : "keyframe_motion_section_short", systemImage: bookmarks.count == 1 ? "waveform.path.ecg.rectangle" : "sparkles")
                         }
                         .foregroundStyle(Color.brightPink)
-                        .customTooltip(String(localized: "keyframe_motion_section") + " (⌘3)")
+                        .customTooltip(String(localized: bookmarks.count == 1 ? "single_frame_motion_section" : "keyframe_motion_section") + " (⌘3)")
 
                         Button(action: { navigateToSection("export_settings") }) {
                             Label("export_section_short", systemImage: "square.and.arrow.up.fill")
@@ -2563,6 +2698,70 @@ struct ContentView: View {
         }
     }
     
+    fileprivate func exportDepthMap(asRGBD: Bool? = nil) {
+        guard isShowingPLYPreview else { return }
+        let isRGBD = asRGBD ?? (depthExportFormat == "rgbd")
+        
+        let depthPayloadOpt: (pngData: Data, suggestedFileName: String)?
+        if isRGBD {
+            depthPayloadOpt = DepthAnythingRunner.shared.currentRGBDSideBySidePNG()
+        } else {
+            depthPayloadOpt = DepthAnythingRunner.shared.currentDepth16BitPNG()
+        }
+        
+        if let depthPayload = depthPayloadOpt {
+            let savePanel = NSSavePanel()
+            if #available(macOS 11.0, *) {
+                savePanel.allowedContentTypes = [.png]
+            } else {
+                savePanel.allowedFileTypes = ["png"]
+            }
+            let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent
+            let suffix = isRGBD ? "_rgbd.png" : "_depth.png"
+            let initialName = baseName != nil ? "\(baseName!)\(suffix)" : depthPayload.suggestedFileName
+            savePanel.nameFieldStringValue = initialName
+            savePanel.canCreateDirectories = true
+            savePanel.isExtensionHidden = false
+            savePanel.title = String(localized: isRGBD ? "export_rgbd" : "export_depth_map")
+            
+            if savePanel.runModal() == .OK, let targetURL = savePanel.url {
+                do {
+                    try depthPayload.pngData.write(to: targetURL)
+                    print("[Export] \(isRGBD ? "RGBD" : "Depth map") successfully saved to: \(targetURL.path)")
+                } catch {
+                    print("[Export] Failed to save depth/rgbd map: \(error.localizedDescription)")
+                    let alert = NSAlert()
+                    alert.messageText = String(localized: isRGBD ? "export_rgbd_failed" : "export_depth_map_failed")
+                    alert.informativeText = error.localizedDescription
+                    alert.alertStyle = .warning
+                    alert.runModal()
+                }
+            }
+        } else {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "depth_map_not_available_title")
+            alert.informativeText = String(localized: "depth_map_not_available_message")
+            alert.alertStyle = .informational
+            alert.runModal()
+        }
+    }
+    
+    fileprivate func saveViewpointDepth(asRGBD: Bool) {
+        guard isShowingPLYPreview else { return }
+        if asRGBD {
+            exportRGBDPhoto = true
+            exportSpatialPhoto = false
+            exportPortraitPhoto = false
+            exportDepthPhoto = false
+        } else {
+            exportDepthPhoto = true
+            exportSpatialPhoto = false
+            exportPortraitPhoto = false
+            exportRGBDPhoto = false
+        }
+        saveImageSignal += 1
+    }
+    
     fileprivate func startVideoExport() {
         stopPreview()
         
@@ -2597,6 +2796,10 @@ struct ContentView: View {
         let suffix: String
         if exportSpatialVideo {
             suffix = "_spatial"
+        } else if exportDepthVideo {
+            suffix = "_depth"
+        } else if exportRGBDVideo {
+            suffix = "_rgbd"
         } else {
             let baseSuffix: String
             switch settings.stereoMode {
@@ -2650,10 +2853,11 @@ struct ContentView: View {
                 default: h = 1080
                 }
                 
-                let ratio = currentAspectRatio ?? (16.0 / 9.0)
+                let baseRatio = currentAspectRatio ?? (16.0 / 9.0)
+                let ratio: CGFloat = exportRGBDVideo ? (baseRatio * 2.0) : baseRatio
                 width = round(h * ratio)
                 height = h
-                print("[Swift] 通常ビデオ書き出し解像度決定 (縦 \(h)px, 比率 \(ratio)) -> \(width)x\(height)")
+                print("[Swift] 通常/RGBDビデオ書き出し解像度決定 (縦 \(h)px, 比率 \(ratio)) -> \(width)x\(height)")
             }
             
             // Ensure dimensions are even (required by AVAssetWriter)
@@ -2710,6 +2914,10 @@ struct ContentView: View {
         let suffix: String
         if exportSpatialVideo {
             suffix = "_spatial"
+        } else if exportDepthVideo {
+            suffix = "_depth"
+        } else if exportRGBDVideo {
+            suffix = "_rgbd"
         } else {
             let baseSuffix: String
             switch settings.stereoMode {
@@ -2738,7 +2946,8 @@ struct ContentView: View {
             default: height = 1080
             }
             
-            let ratio: CGFloat = exportSpatialVideo ? CGFloat(settings.baseAspectRatio(for: settings.displayMode)) : (currentAspectRatio ?? (16.0 / 9.0))
+            let baseRatio = exportSpatialVideo ? CGFloat(settings.baseAspectRatio(for: settings.displayMode)) : (currentAspectRatio ?? (16.0 / 9.0))
+            let ratio: CGFloat = exportRGBDVideo ? (baseRatio * 2.0) : baseRatio
             let width = height * ratio
             
             // Ensure dimensions are even (required by AVAssetWriter)
@@ -2924,10 +3133,10 @@ struct ContentView: View {
         playbackSpeed = 1.0
         
         // 6. モーション・書き出し設定 (Motion & Export)
-        exportPreset = "bookmark"
+        exportPreset = "swing"
         exportOrbitAngle = 15.0
         exportOrbitDirection = 1.0
-        exportMoveAmount = 0.75
+        exportMoveAmount = 1.5
         exportMoveAxis = "horizontal"
         exportRepeats = 1
         exportUseShake = false
@@ -2943,6 +3152,8 @@ struct ContentView: View {
         exportSpatialVideo = false
         exportSpatialPhoto = false
         exportPortraitPhoto = false
+        exportRGBDPhoto = false
+        exportDepthPhoto = false
         imageExportResolution = "2160p"
         customExportImageLongSide = 3840
         
@@ -3316,6 +3527,10 @@ extension View {
         self
 
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveImage"))) { _ in parent.saveImageSignal += 1 }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveDepthMap"))) { _ in parent.exportDepthMap(asRGBD: false) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveRGBDImage"))) { _ in parent.exportDepthMap(asRGBD: true) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveViewpointDepth"))) { _ in parent.saveViewpointDepth(asRGBD: false) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SaveViewpointRGBD"))) { _ in parent.saveViewpointDepth(asRGBD: true) }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExport"))) { _ in parent.startVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerExportSelected"))) { _ in parent.startSelectedVideoExport() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ResetRoll"))) { _ in parent.settings.roll = 0 }
@@ -4239,7 +4454,7 @@ extension ContentView {
         self.exportPreset = newValue
         
         // Initialize default values only when manually selecting from menu
-        if newValue == "swing" || newValue == "pan" || newValue == "pulse" {
+        if newValue == "swing" || newValue == "pan" || newValue == "pulse" || newValue == "infinity" || newValue == "dolly_swing" || newValue == "floating" || newValue == "breathing" {
             newBookmarks[currentIdx].moveAmount = 1.5
             self.exportMoveAmount = 1.5
         } else if newValue == "circular_swing" {
@@ -4775,8 +4990,27 @@ extension ContentView {
             if let selectedId = selectedBookmarkId, 
                let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
                 let isLocked = bookmarks[idx].isLocked
+                let isSingleKeyframe = bookmarks.count == 1
                 
                 VStack(alignment: .leading, spacing: 12) {
+                    if isSingleKeyframe {
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.path.ecg")
+                                .font(.system(size: 11, weight: .bold))
+                            Text("single_frame_motion_hint")
+                                .font(.system(size: 11))
+                                .lineLimit(2)
+                        }
+                        .foregroundColor(.motionPink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color.motionPink.opacity(0.12))
+                        )
+                    }
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text("video_preset")
                             .appSemanticFont(.headline, weight: .bold)
@@ -4794,11 +5028,23 @@ extension ContentView {
                             InspectorGridButton(titleKey: "video_preset_circular_swing", iconName: "arrow.triangle.2.circlepath", ratio: nil, isSelected: currentPreset == "circular_swing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "circular_swing", for: selectedId)
                             }
-                            InspectorGridButton(titleKey: "video_preset_pan", iconName: "arrow.left.arrow.right", ratio: nil, isSelected: currentPreset == "pan", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
-                                updateVideoPreset(to: "pan", for: selectedId)
+                            InspectorGridButton(titleKey: "video_preset_infinity", iconName: "infinity", ratio: nil, isSelected: currentPreset == "infinity", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "infinity", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_dolly_swing", iconName: "video.badge.waveform", ratio: nil, isSelected: currentPreset == "dolly_swing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "dolly_swing", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_floating", iconName: "water.waves", ratio: nil, isSelected: currentPreset == "floating", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "floating", for: selectedId)
                             }
                             InspectorGridButton(titleKey: "video_preset_pulse", iconName: "waveform.path.ecg", ratio: nil, isSelected: currentPreset == "pulse", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "pulse", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_breathing", iconName: "sparkles", ratio: nil, isSelected: currentPreset == "breathing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "breathing", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pan", iconName: "arrow.left.arrow.right", ratio: nil, isSelected: currentPreset == "pan", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pan", for: selectedId)
                             }
                         }
                     }
@@ -4859,6 +5105,36 @@ extension ContentView {
                                     }
                                     .pickerStyle(.segmented)
                                 }
+                            }
+                        }
+
+                        // pulse 専用コントロール (拍動スタイル: 1拍 / 2拍 / 3拍)
+                        if let currentIdx = bookmarks.firstIndex(where: { $0.id == selectedId }),
+                           bookmarks[currentIdx].videoPreset == "pulse" {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("video_pulse_beats")
+                                    .appSemanticFont(.headline, weight: .bold)
+                                    .foregroundColor(.primary)
+                                Picker("", selection: Binding(
+                                    get: {
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 2 }
+                                        return bookmarks[cIdx].pulseBeats
+                                    },
+                                    set: { newValue in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        var nb = bookmarks
+                                        nb[cIdx].pulseBeats = newValue
+                                        applyBookmarkChange(nb)
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
+                                )) {
+                                    Text("video_pulse_beat_single").tag(1)
+                                    Text("video_pulse_beat_double").tag(2)
+                                    Text("video_pulse_beat_triple").tag(3)
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+                                .tint(.brightPink)
                             }
                         }
 
@@ -4997,7 +5273,6 @@ extension ContentView {
                                          nb[cIdx].moveAmount = targetAmount
                                          self.exportMoveAmount = targetAmount
                                          applyBookmarkChange(nb)
-                                         triggerKeyframeFlash(id: selectedId)
                                      }
                                  ), in: 1.0...100.0, step: 1.0, onEditingChanged: { editing in
                                      guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
@@ -5014,8 +5289,9 @@ extension ContentView {
                             }
                             
                             VStack(alignment: .leading, spacing: 4) {
+                                let isPulse = bookmarks.first(where: { $0.id == selectedId })?.videoPreset == "pulse"
                                 HStack {
-                                    Text("video_repeats")
+                                    Text(isPulse ? "video_heartbeat_repeats" : "video_repeats")
                                         .appSemanticFont(.headline, weight: .bold)
                                         .foregroundColor(.primary)
                                     Spacer()
@@ -5029,7 +5305,64 @@ extension ContentView {
                                         applyBookmarkChange(nb)
                                         triggerKeyframeFlash(id: selectedId)
                                     }
-                                    NumericInput(value: Binding(
+                                    if isPulse {
+                                        NumericInput(value: Binding(
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                                return round(bookmarks[cIdx].repeats)
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].repeats = round(newValue)
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), range: 1.0...10.0, format: "%.0f") {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                    } else {
+                                        NumericInput(value: Binding(
+                                            get: {
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                                return bookmarks[cIdx].repeats
+                                            },
+                                            set: { newValue in
+                                                guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                                var nb = bookmarks
+                                                nb[cIdx].repeats = newValue
+                                                applyBookmarkChange(nb)
+                                            }
+                                        ), range: 0.5...10.0, format: "%.1f") {
+                                            triggerKeyframeFlash(id: selectedId)
+                                        }
+                                    }
+                                }
+                                if isPulse {
+                                    Slider(value: Binding(
+                                        get: {
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
+                                            return round(bookmarks[cIdx].repeats)
+                                        },
+                                        set: { newValue in
+                                            guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                            var nb = bookmarks
+                                            nb[cIdx].repeats = round(newValue)
+                                            applyBookmarkChange(nb)
+                                        }
+                                    ), in: 1.0...10.0, step: 1.0, onEditingChanged: { editing in
+                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
+                                        if editing { startSliderUndo(for: "repeats", value: bookmarks[cIdx].repeats) }
+                                        else {
+                                            if let old = initialSliderValues["repeats"], old != bookmarks[cIdx].repeats {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "repeats")
+                                        }
+                                    })
+                                    .tint(.brightPink)
+                                    .scaleEffect(0.9)
+                                } else {
+                                    Slider(value: Binding(
                                         get: {
                                             guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
                                             return bookmarks[cIdx].repeats
@@ -5040,33 +5373,19 @@ extension ContentView {
                                             nb[cIdx].repeats = newValue
                                             applyBookmarkChange(nb)
                                         }
-                                    ), range: 0.5...10.0, format: "%.1f") {
-                                        triggerKeyframeFlash(id: selectedId)
-                                    }
-                                }
-                                Slider(value: Binding(
-                                    get: {
-                                        guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return 1.0 }
-                                        return bookmarks[cIdx].repeats
-                                    },
-                                    set: { newValue in
+                                    ), in: 0.5...10.0, step: 0.5, onEditingChanged: { editing in
                                         guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                        var nb = bookmarks
-                                        nb[cIdx].repeats = newValue
-                                        applyBookmarkChange(nb)
-                                    }
-                                ), in: 0.5...10.0, step: 0.5, onEditingChanged: { editing in
-                                    guard let cIdx = bookmarks.firstIndex(where: { $0.id == selectedId }) else { return }
-                                    if editing { startSliderUndo(for: "repeats", value: bookmarks[cIdx].repeats) }
-                                    else {
-                                        if let old = initialSliderValues["repeats"], old != bookmarks[cIdx].repeats {
-                                            triggerKeyframeFlash(id: selectedId)
+                                        if editing { startSliderUndo(for: "repeats", value: bookmarks[cIdx].repeats) }
+                                        else {
+                                            if let old = initialSliderValues["repeats"], old != bookmarks[cIdx].repeats {
+                                                triggerKeyframeFlash(id: selectedId)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "repeats")
                                         }
-                                        initialSliderValues.removeValue(forKey: "repeats")
-                                    }
-                                })
-                                .tint(.brightPink)
-                                .scaleEffect(0.9)
+                                    })
+                                    .tint(.brightPink)
+                                    .scaleEffect(0.9)
+                                }
                             }
                         }
 
@@ -5075,7 +5394,7 @@ extension ContentView {
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("bookmark_duration")
+                            Text(isSingleKeyframe ? "single_frame_duration" : "bookmark_duration")
                                 .appSemanticFont(.headline, weight: .bold)
                             Spacer()
                             ResetButton(isModified: {
@@ -5143,25 +5462,48 @@ extension ContentView {
                         .tint(.brightPink)
                     }
                     
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("bookmark_wait_time")
-                                .appSemanticFont(.headline, weight: .bold)
-                            Spacer()
-                            ResetButton(isModified: {
-                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                    return bookmarks[idx].waitTime != 0.0
+                    if !isSingleKeyframe {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("bookmark_wait_time")
+                                    .appSemanticFont(.headline, weight: .bold)
+                                Spacer()
+                                ResetButton(isModified: {
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        return bookmarks[idx].waitTime != 0.0
+                                    }
+                                    return false
+                                }()) {
+                                    if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                        var nb = bookmarks
+                                        nb[idx].waitTime = 0.0
+                                        applyBookmarkChange(nb)
+                                        triggerKeyframeFlash(id: selectedId)
+                                    }
                                 }
-                                return false
-                            }()) {
-                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                    var nb = bookmarks
-                                    nb[idx].waitTime = 0.0
-                                    applyBookmarkChange(nb)
+                                NumericInput(value: Binding(
+                                    get: { 
+                                        if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                            return bookmarks[idx].waitTime
+                                        }
+                                        return 0.0
+                                    },
+                                    set: { newValue in
+                                        if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
+                                            var nb = bookmarks
+                                            nb[idx].waitTime = newValue
+                                            applyBookmarkChange(nb)
+                                        }
+                                    }
+                                ), range: 0.0...10.0, format: "%.1f") {
                                     triggerKeyframeFlash(id: selectedId)
                                 }
+                                Text("s")
+                                    .appSemanticFont(.headline, weight: .bold)
+                                    .foregroundColor(.brightPink)
                             }
-                            NumericInput(value: Binding(
+                            
+                            Slider(value: Binding(
                                 get: { 
                                     if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
                                         return bookmarks[idx].waitTime
@@ -5175,42 +5517,21 @@ extension ContentView {
                                         applyBookmarkChange(nb)
                                     }
                                 }
-                            ), range: 0.0...10.0, format: "%.1f") {
-                                triggerKeyframeFlash(id: selectedId)
-                            }
-                            Text("s")
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.brightPink)
-                        }
-                        
-                        Slider(value: Binding(
-                            get: { 
-                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                    return bookmarks[idx].waitTime
-                                }
-                                return 0.0
-                            },
-                            set: { newValue in
-                                if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
-                                    var nb = bookmarks
-                                    nb[idx].waitTime = newValue
-                                    applyBookmarkChange(nb)
-                                }
-                            }
-                        ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
-                            if isEditing {
-                                bookmarksSnapshotBeforeDrag = bookmarks
-                            } else {
-                                if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
-                                    undoManager?.registerUndo(withTarget: undoManager!) { _ in
-                                        NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                            ), in: 0.0...10.0, step: 0.1, onEditingChanged: { isEditing in
+                                if isEditing {
+                                    bookmarksSnapshotBeforeDrag = bookmarks
+                                } else {
+                                    if let snapshot = bookmarksSnapshotBeforeDrag, snapshot.map({$0.waitTime}) != bookmarks.map({$0.waitTime}) {
+                                        undoManager?.registerUndo(withTarget: undoManager!) { _ in
+                                            NotificationCenter.default.post(name: .undoApplyBookmarks, object: snapshot)
+                                        }
+                                        triggerKeyframeFlash(id: selectedId)
                                     }
-                                    triggerKeyframeFlash(id: selectedId)
+                                    bookmarksSnapshotBeforeDrag = nil
                                 }
-                                bookmarksSnapshotBeforeDrag = nil
-                            }
-                        })
-                        .tint(.brightPink)
+                            })
+                            .tint(.brightPink)
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -5460,9 +5781,16 @@ extension ContentView {
                     
                     
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("interpolation_title")
-                            .appSemanticFont(.headline, weight: .bold)
-                            .foregroundColor(.primary)
+                        HStack(spacing: 6) {
+                            Text("interpolation_title")
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            if isSingleKeyframe {
+                                Text("interpolation_multi_keyframe_only")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
                         
                         if let idx = bookmarks.firstIndex(where: { $0.id == selectedId }) {
                             let currentInterp = bookmarks[idx].interpolation == "default" ? "smooth" : bookmarks[idx].interpolation
@@ -5502,11 +5830,13 @@ extension ContentView {
                         .toggleStyle(.switch)
                         .appSemanticFont(.subheadline)
                         .tint(.brightPink)
-                        .disabled(isPreviewing)
-                        .opacity(isPreviewing ? 0.6 : 1.0)
+                        .disabled(isPreviewing || isSingleKeyframe)
+                        .opacity((isPreviewing || isSingleKeyframe) ? 0.6 : 1.0)
                         .padding(.top, 4)
                     }
                     .padding(.vertical, 4)
+                    .disabled(isSingleKeyframe)
+                    .opacity(isSingleKeyframe ? 0.35 : 1.0)
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
@@ -6173,13 +6503,21 @@ extension ContentView {
             }
         } else {
             let idx = selectedBookmarkId.flatMap { sid in bookmarks.firstIndex(where: { $0.id == sid }) }
+            let isInitial = isAutoCapturingInitialKeyframe || bookmarks.isEmpty
             // セーフガード: 初期キーフレーム自動キャプチャ中、または現在のbookmarksが空（＝最初のキーフレーム）の場合はUndo登録しない
-            let shouldRegister = !isAutoCapturingInitialKeyframe && !bookmarks.isEmpty
-            addBookmark(bookmark, after: idx, registerUndo: shouldRegister)
+            let shouldRegister = !isInitial
+            var bm = bookmark
+            if isInitial {
+                bm.videoPreset = "swing"
+                bm.moveAmount = 1.5
+                exportPreset = "swing"
+                exportMoveAmount = 1.5
+            }
+            addBookmark(bm, after: idx, registerUndo: shouldRegister)
             if isAutoCapturingInitialKeyframe {
                 isAutoCapturingInitialKeyframe = false
             }
-            selectBookmark(bookmark)
+            selectBookmark(bm)
         }
     }
 }
@@ -6291,6 +6629,8 @@ extension ContentView {
             saveImageSignal: saveImageSignal,
             exportSpatialPhoto: exportSpatialPhoto,
             exportPortraitPhoto: exportPortraitPhoto,
+            exportRGBDPhoto: exportRGBDPhoto,
+            exportDepthPhoto: exportDepthPhoto,
             imageExportResolution: imageExportResolution,
             customExportImageLongSide: customExportImageLongSide,
             isExportingVideo: isExportingVideo,
@@ -6301,6 +6641,8 @@ extension ContentView {
             exportWidth: config.exportWidth,
             exportHeight: config.exportHeight,
             isSpatialVideo: config.isSpatialVideo,
+            exportDepthVideo: exportDepthVideo,
+            exportRGBDVideo: exportRGBDVideo,
             isLoopSequence: config.isLoopSequence,
             totalSequenceDuration: config.totalSequenceDuration,
             exportRepeats: Int(config.repeats),

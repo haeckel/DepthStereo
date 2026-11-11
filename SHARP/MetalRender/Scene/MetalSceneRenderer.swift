@@ -1286,6 +1286,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         )
         b.viewParams = currentViewParams
         b.fps = 60
+        if bookmarks.isEmpty {
+            b.videoPreset = defaultVideoPreset.isEmpty ? "swing" : defaultVideoPreset
+            b.moveAmount = 1.5
+        }
         return b
     }
 
@@ -1451,6 +1455,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 didRender = try render2D(view: view,
                                          drawableTexture: drawable.texture,
                                          to: commandBuffer)
+            case .depth:
+                didRender = try renderDepth(view: view,
+                                           drawableTexture: drawable.texture,
+                                           to: commandBuffer)
             case .sbs:
                 didRender = try renderSBS(view: view,
                                           drawableTexture: drawable.texture,
@@ -1551,6 +1559,53 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
         computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
         var bg = backgroundParams
+        computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+        var dfw = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+        computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
+        var isSBS: UInt32 = 0
+        computeEncoder.setBytes(&isSBS, length: MemoryLayout<UInt32>.stride, index: 3)
+
+        let w = pipelineState.threadExecutionWidth
+        let h = max(1, pipelineState.maxTotalThreadsPerThreadgroup / w)
+        let threadgroupSize = MTLSize(width: w, height: h, depth: 1)
+        let gridSize = MTLSize(width: drawableTexture.width, height: drawableTexture.height, depth: 1)
+        computeEncoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
+        computeEncoder.endEncoding()
+
+        return true
+    }
+
+    private func renderDepth(view: MTKView,
+                             drawableTexture: MTLTexture,
+                             to commandBuffer: MTLCommandBuffer) throws -> Bool {
+        ensureOffscreenTextures(colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat)
+        guard let leftEyeColorTexture, let leftEyeDepthTexture else { return false }
+
+        let (eye, tgt, _, _, _) = baseCameraVectors
+        let dist = max(0.1, length(tgt - eye))
+        let depthRange = max(1.0, dist * 0.8)
+        let depthNear = max(0.1, dist - depthRange)
+        let depthFar = dist + depthRange
+        let depthParams = SplatRenderer.DepthModeParameters(near: depthNear, far: depthFar)
+
+        let rendered = try renderSceneViewports([centerViewport],
+                                                colorTexture: leftEyeColorTexture,
+                                                depthTexture: leftEyeDepthTexture,
+                                                depthModeParameters: depthParams,
+                                                stereoEyeMode: .center2D,
+                                                to: commandBuffer)
+        guard rendered else { return false }
+
+        let pipelineState = try copyPipelineState()
+        guard let computeEncoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        computeEncoder.label = "Depth Pass Copy"
+        computeEncoder.setComputePipelineState(pipelineState)
+        computeEncoder.setTexture(leftEyeColorTexture, index: 0)
+        computeEncoder.setTexture(drawableTexture, index: 1)
+
+        var colorParams = ColorGradingParams(brightness: 0.0, contrast: 0.0, restoreBlackPoint: 0.0)
+        computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+        var bg = BackgroundParams(topColor: SIMD4<Float>(0, 0, 0, 1), bottomColor: SIMD4<Float>(0, 0, 0, 1), bgMode: 0)
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
         var dfw = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
         computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
@@ -2062,6 +2117,61 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.endEncoding()
                 }
 
+            case .depth:
+                let (eye, tgt, up, _, _) = baseCameraVectors
+                let centerViewMatrix: matrix_float4x4
+                if customCameraPosition != nil {
+                    centerViewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+                } else {
+                    let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                        * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+                    let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+                    centerViewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+                }
+                let centerProjMatrix = matrix_perspective_right_hand(
+                    fovyRadians: Float(fovy.radians),
+                    aspectRatio: aspect,
+                    nearZ: 0.1,
+                    farZ: MetalSceneConstants.farZ,
+                    shearX: 0
+                )
+                let centerVP = SplatRenderer.ViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: size.width, height: size.height, znear: 0, zfar: 1),
+                    projectionMatrix: centerProjMatrix,
+                    viewMatrix: centerViewMatrix,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let dist = max(0.1, length(tgt - eye))
+                let depthRange = max(1.0, dist * 0.8)
+                let depthNear = max(0.1, dist - depthRange)
+                let depthFar = dist + depthRange
+                let depthParams = SplatRenderer.DepthModeParameters(near: depthNear, far: depthFar)
+                _ = try renderSceneViewports([centerVP],
+                                             colorTexture: leftTex,
+                                             depthTexture: leftDepth,
+                                             depthModeParameters: depthParams,
+                                             stereoEyeMode: .center2D,
+                                             to: commandBuffer)
+                let copyState = try copyPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(copyState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(outTex, index: 1)
+                    var cp = ColorGradingParams(brightness: 0.0, contrast: 0.0, restoreBlackPoint: 0.0)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                    var bg = BackgroundParams(topColor: SIMD4<Float>(0, 0, 0, 1), bottomColor: SIMD4<Float>(0, 0, 0, 1), bgMode: 0)
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                    enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                    var isSBSDisabled: UInt32 = 0
+                    enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
+                    let w = copyState.threadExecutionWidth
+                    let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
             case .sbs:
                 let halfW = size.width / 2.0
                 let leftViewport = SplatRenderer.ViewportDescriptor(
@@ -2321,6 +2431,32 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let colorImg = gradedTex.makeNSImage() ?? leftTex.makeNSImage()
         let depthImg = rightTex.makeNSImage()
         return (colorImg, depthImg)
+    }
+
+    /// 現在の3Dカメラ視点からカラー画像、Z-Depthパス画像、および左右結合のRGB+D画像をレンダリングして取得する
+    public func renderViewpointSnapshot(targetSize: CGSize? = nil) -> (color: NSImage?, depth: NSImage?, rgbd: NSImage?) {
+        let (colorImg, depthImg) = renderPortraitSnapshot(targetSize: targetSize)
+        guard let color = colorImg, let depth = depthImg else {
+            return (colorImg, depthImg, nil)
+        }
+
+        let w = color.size.width
+        let h = color.size.height
+        guard w > 0, h > 0 else { return (color, depth, nil) }
+
+        let totalW = w * 2.0
+        let rgbdImage = NSImage(size: NSSize(width: totalW, height: h))
+        rgbdImage.lockFocus()
+        color.draw(in: NSRect(x: 0, y: 0, width: w, height: h),
+                   from: NSRect(origin: .zero, size: color.size),
+                   operation: .copy,
+                   fraction: 1.0)
+        depth.draw(in: NSRect(x: w, y: 0, width: w, height: h),
+                   from: NSRect(origin: .zero, size: depth.size),
+                   operation: .copy,
+                   fraction: 1.0)
+        rgbdImage.unlockFocus()
+        return (color, depth, rgbdImage)
     }
 
     // MARK: - Point-and-Click Pivot (Click Depth Eyedropper)

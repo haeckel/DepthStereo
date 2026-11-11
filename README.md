@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.1.3-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.2.0-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
 
@@ -19,16 +19,18 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 - **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
 - **Automated Core ML Downloader & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are downloaded on-demand from Hugging Face. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
 
-### ⚡️ Apple Silicon Native Metal Engine
+### ⚡️ Apple Silicon Native Metal Engine & Real-time Depth View
+- **Real-time Z-Depth Visualization Mode**: Directly preview AI-estimated depth maps with native Metal shaders in the main viewport (press `S` to cycle).
 - **True 2-Layer LDI Pipeline with Sub-Pixel Feathering**: Automatically separates foreground RGBA with alpha matting and reconstructs clean-plate background textures via multi-scale Push-Pull Inpainting, featuring sub-pixel boundary smoothing.
 - **Reprojection Consistency Occlusion Shield**: Mathematically verifies forward-backward projection consistency in Metal shaders to eliminate occlusion edge tearing and ghosting.
 - **Aspect Ratio Preservation (Original / Fit / Fill)**: Window resizing and aspect changes never deform image geometry.
 - **Ergonomic Stereoscopic Safety Limiter**: 2.5D DIBR & Percival zone of comfort compliance, disparity telemetry meter, and dynamic floating window (DFW) with precision numeric inputs.
 
-### 🥽 Stereoscopic & Spatial Video Export
+### 🥽 Stereoscopic, RGB+D & Spatial Video Export
+- **16-bit Lossless Depth & RGB+D Export**: Export raw 16-bit grayscale depth maps (`⌥ ⌘ D`), side-by-side RGB+D PNGs (`⌥ ⇧ ⌘ D`), camera-perspective depth views, and video exports (RGB+D / Depth videos).
 - **Apple Vision Pro Spatial Video**: Native MV-HEVC encoding for direct viewing in the Apple Vision Pro Photos app.
-- **Multiple Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Dubois Anaglyph, Color/Gray Anaglyph, Interlaced, and Wigglegram Swings.
-- **High-Resolution Video Export**: 4K 60fps stereo rendering with timeline keyframe camera paths.
+- **Multiple Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Dubois Anaglyph, Color/Gray Anaglyph, Interlaced, Depth Map, and Wigglegram Swings.
+- **Single-Frame Motion Studio**: Create looping wigglegram animations with zero timeline keyframing using cinematic presets: *Dolly & Swing*, *Floating*, *Depth Breathing*, and realistic *ECG Heartbeat Pulse* with local frame-dropping stop-motion emulation.
 - **Unified `.dstereo` Project Format**: Preserves depth maps, camera animation paths, and stereo calibration non-destructively, complete with custom Finder thumbnails and Quick Look integration.
 
 ---

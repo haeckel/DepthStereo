@@ -230,6 +230,8 @@ struct MetalSceneView: NSViewRepresentable {
     var saveImageSignal: Int
     var exportSpatialPhoto: Bool
     var exportPortraitPhoto: Bool
+    var exportRGBDPhoto: Bool = false
+    var exportDepthPhoto: Bool = false
     var imageExportResolution: String
     var customExportImageLongSide: Double
     var isExportingVideo: Bool
@@ -240,6 +242,8 @@ struct MetalSceneView: NSViewRepresentable {
     var exportWidth: Double
     var exportHeight: Double
     var isSpatialVideo: Bool
+    var exportDepthVideo: Bool = false
+    var exportRGBDVideo: Bool = false
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
@@ -320,6 +324,8 @@ struct MetalSceneView: NSViewRepresentable {
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
+         exportRGBDPhoto: Bool = false,
+         exportDepthPhoto: Bool = false,
          imageExportResolution: String = "1080p",
          customExportImageLongSide: Double = 1920.0,
          isExportingVideo: Bool = false,
@@ -330,6 +336,8 @@ struct MetalSceneView: NSViewRepresentable {
          exportWidth: Double = 1920.0,
          exportHeight: Double = 1080.0,
          isSpatialVideo: Bool = false,
+         exportDepthVideo: Bool = false,
+         exportRGBDVideo: Bool = false,
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
@@ -409,6 +417,8 @@ struct MetalSceneView: NSViewRepresentable {
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
+        self.exportRGBDPhoto = exportRGBDPhoto
+        self.exportDepthPhoto = exportDepthPhoto
         self.imageExportResolution = imageExportResolution
         self.customExportImageLongSide = customExportImageLongSide
         self.isExportingVideo = isExportingVideo
@@ -419,6 +429,8 @@ struct MetalSceneView: NSViewRepresentable {
         self.exportWidth = exportWidth
         self.exportHeight = exportHeight
         self.isSpatialVideo = isSpatialVideo
+        self.exportDepthVideo = exportDepthVideo
+        self.exportRGBDVideo = exportRGBDVideo
         self.isLoopSequence = isLoopSequence
         self.totalSequenceDuration = totalSequenceDuration
         self.exportRepeats = exportRepeats
@@ -658,6 +670,8 @@ struct MetalSceneView: NSViewRepresentable {
             let savePanel = NSSavePanel()
             let isSpatialPhotoActive = parent.exportSpatialPhoto
             let isPortraitPhotoActive = parent.exportPortraitPhoto
+            let isRGBDPhotoActive = parent.exportRGBDPhoto
+            let isDepthPhotoActive = parent.exportDepthPhoto
 
             let baseName = AppSettings.shared.currentProjectURL?.deletingPathExtension().lastPathComponent ?? parent.modelURL?.deletingPathExtension().lastPathComponent ?? "capture"
 
@@ -666,6 +680,10 @@ struct MetalSceneView: NSViewRepresentable {
                 suffix = "_spatial"
             } else if isPortraitPhotoActive {
                 suffix = "_portrait"
+            } else if isDepthPhotoActive {
+                suffix = "_view_depth"
+            } else if isRGBDPhotoActive {
+                suffix = "_view_rgbd"
             } else {
                 let baseSuffix: String
                 switch parent.stereoMode {
@@ -675,6 +693,7 @@ struct MetalSceneView: NSViewRepresentable {
                 case 3: baseSuffix = "_ana_color"
                 case 4: baseSuffix = "_ana_gray"
                 case 5: baseSuffix = "_intl"
+                case 7: baseSuffix = "_depth"
                 default: baseSuffix = "_2d"
                 }
                 suffix = baseSuffix + (parent.isSwapped ? "_x" : "")
@@ -687,6 +706,15 @@ struct MetalSceneView: NSViewRepresentable {
                     savePanel.allowedFileTypes = ["heic"]
                 }
                 savePanel.nameFieldStringValue = baseName + suffix + ".heic"
+                self.saveAccessoryController = nil
+                savePanel.accessoryView = nil
+            } else if isDepthPhotoActive || isRGBDPhotoActive {
+                if #available(macOS 11.0, *) {
+                    savePanel.allowedContentTypes = [.png]
+                } else {
+                    savePanel.allowedFileTypes = ["png"]
+                }
+                savePanel.nameFieldStringValue = baseName + suffix + ".png"
                 self.saveAccessoryController = nil
                 savePanel.accessoryView = nil
             } else {
@@ -820,6 +848,38 @@ struct MetalSceneView: NSViewRepresentable {
                         } else {
                             print("[Metal-Save] ❌ Failed to get portrait color/depth images")
                         }
+                    } else if isDepthPhotoActive {
+                        // Viewpoint Depth Photo (Grayscale 8-bit PNG)
+                        let snapshot = renderer.renderViewpointSnapshot(targetSize: CGSize(width: finalTargetWidth, height: finalTargetHeight))
+                        if let depthImg = snapshot.depth,
+                           let tiff = depthImg.tiffRepresentation,
+                           let rep = NSBitmapImageRep(data: tiff),
+                           let png = rep.representation(using: .png, properties: [:]) {
+                            do {
+                                try png.write(to: fileUrl)
+                                print("[Metal-Save] ✅ Viewpoint Depth photo saved: \(fileUrl.path)")
+                            } catch {
+                                print("[Metal-Save] ❌ Failed to write viewpoint depth: \(error)")
+                            }
+                        } else {
+                            print("[Metal-Save] ❌ Failed to get viewpoint depth snapshot")
+                        }
+                    } else if isRGBDPhotoActive {
+                        // Viewpoint RGB+D Photo (Side-by-Side PNG: Color on Left, Depth on Right)
+                        let snapshot = renderer.renderViewpointSnapshot(targetSize: CGSize(width: finalTargetWidth, height: finalTargetHeight))
+                        if let rgbdImg = snapshot.rgbd,
+                           let tiff = rgbdImg.tiffRepresentation,
+                           let rep = NSBitmapImageRep(data: tiff),
+                           let png = rep.representation(using: .png, properties: [:]) {
+                            do {
+                                try png.write(to: fileUrl)
+                                print("[Metal-Save] ✅ Viewpoint RGB+D photo saved: \(fileUrl.path)")
+                            } catch {
+                                print("[Metal-Save] ❌ Failed to write viewpoint RGB+D: \(error)")
+                            }
+                        } else {
+                            print("[Metal-Save] ❌ Failed to get viewpoint RGB+D snapshot")
+                        }
                     } else {
                         // Standard image (PNG / JPEG / HEIC / TIFF)
                         let snapshot = renderer.renderSnapshot(targetSize: CGSize(width: finalTargetWidth, height: finalTargetHeight), isSpatial: false)
@@ -931,7 +991,44 @@ struct MetalSceneView: NSViewRepresentable {
             // CRITICAL: Post notifications asynchronously on main thread so that
             // SwiftUI's updateNSView cycle completes cleanly before the sheet modifies state.
             DispatchQueue.main.async {
-                if parent.isSpatialVideo {
+                if parent.exportDepthVideo {
+                    // デプス動画 (Z-Depth): 現在のカメラ視点のアニメーション深度パス単体
+                    let (_, depthImg) = renderer.renderPortraitSnapshot(targetSize: targetSize)
+                    if let img = depthImg {
+                        print("[MetalSceneView] 📸 Notification posted: FrameCaptured (Depth pass, frameSignal: \(parent.exportFrameSignal))")
+                        NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: img)
+                    } else {
+                        print("[MetalSceneView] ❌ Depth snapshot frame is nil")
+                    }
+                } else if parent.exportRGBDVideo {
+                    // RGB+D動画: 左にカラー、右に深度のSide-by-Side動画
+                    let singleSize = CGSize(width: targetSize.width / 2.0, height: targetSize.height)
+                    let (colorImg, depthImg) = renderer.renderPortraitSnapshot(targetSize: singleSize)
+                    let combinedImage: NSImage?
+                    if let color = colorImg, let depth = depthImg {
+                        let fullImg = NSImage(size: targetSize)
+                        fullImg.lockFocus()
+                        color.draw(in: NSRect(x: 0, y: 0, width: singleSize.width, height: singleSize.height),
+                                   from: NSRect(origin: .zero, size: color.size),
+                                   operation: .copy,
+                                   fraction: 1.0)
+                        depth.draw(in: NSRect(x: singleSize.width, y: 0, width: singleSize.width, height: singleSize.height),
+                                   from: NSRect(origin: .zero, size: depth.size),
+                                   operation: .copy,
+                                   fraction: 1.0)
+                        fullImg.unlockFocus()
+                        combinedImage = fullImg
+                    } else {
+                        combinedImage = nil
+                    }
+
+                    if let img = combinedImage {
+                        print("[MetalSceneView] 📸 Notification posted: FrameCaptured (RGB+D, frameSignal: \(parent.exportFrameSignal))")
+                        NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: img)
+                    } else {
+                        print("[MetalSceneView] ❌ RGBD combined frame is nil")
+                    }
+                } else if parent.isSpatialVideo {
                     if let left = snapshot.leftEye, let right = snapshot.rightEye {
                         print("[MetalSceneView] 📸 Notification posted: SpatialFrameCaptured (frameSignal: \(parent.exportFrameSignal))")
                         NotificationCenter.default.post(name: NSNotification.Name("SpatialFrameCaptured"), object: [left, right])
@@ -1484,7 +1581,9 @@ struct MetalSceneView: NSViewRepresentable {
             // GPUの初期ソートとレンダリングが安定するまで少し待機して初期キーフレームをキャプチャ
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak coordinator] in
                 guard let coordinator, coordinator.loadedModelURL != nil else { return }
-                if let initialBookmark = renderer?.captureCurrentBookmark() {
+                if var initialBookmark = renderer?.captureCurrentBookmark() {
+                    initialBookmark.videoPreset = "swing"
+                    initialBookmark.moveAmount = 1.5
                     self.isAutoCapturingInitialKeyframe = true
                     self.onBookmarkCaptured?(initialBookmark)
                 }
@@ -1735,6 +1834,8 @@ struct MetalSceneContainerView: View {
     var saveImageSignal: Int
     var exportSpatialPhoto: Bool
     var exportPortraitPhoto: Bool
+    var exportRGBDPhoto: Bool = false
+    var exportDepthPhoto: Bool = false
     var imageExportResolution: String
     var customExportImageLongSide: Double
     var isExportingVideo: Bool
@@ -1745,6 +1846,8 @@ struct MetalSceneContainerView: View {
     var exportWidth: Double
     var exportHeight: Double
     var isSpatialVideo: Bool
+    var exportDepthVideo: Bool = false
+    var exportRGBDVideo: Bool = false
     var isLoopSequence: Bool
     var totalSequenceDuration: Double
     var exportRepeats: Int
@@ -1827,6 +1930,8 @@ struct MetalSceneContainerView: View {
          saveImageSignal: Int = 0,
          exportSpatialPhoto: Bool = false,
          exportPortraitPhoto: Bool = false,
+         exportRGBDPhoto: Bool = false,
+         exportDepthPhoto: Bool = false,
          imageExportResolution: String = "1080p",
          customExportImageLongSide: Double = 1920.0,
          isExportingVideo: Bool = false,
@@ -1837,6 +1942,8 @@ struct MetalSceneContainerView: View {
          exportWidth: Double = 1920.0,
          exportHeight: Double = 1080.0,
          isSpatialVideo: Bool = false,
+         exportDepthVideo: Bool = false,
+         exportRGBDVideo: Bool = false,
          isLoopSequence: Bool = true,
          totalSequenceDuration: Double = 5.0,
          exportRepeats: Int = 1,
@@ -1914,6 +2021,8 @@ struct MetalSceneContainerView: View {
         self.saveImageSignal = saveImageSignal
         self.exportSpatialPhoto = exportSpatialPhoto
         self.exportPortraitPhoto = exportPortraitPhoto
+        self.exportRGBDPhoto = exportRGBDPhoto
+        self.exportDepthPhoto = exportDepthPhoto
         self.imageExportResolution = imageExportResolution
         self.customExportImageLongSide = customExportImageLongSide
         self.isExportingVideo = isExportingVideo
@@ -1924,6 +2033,8 @@ struct MetalSceneContainerView: View {
         self.exportWidth = exportWidth
         self.exportHeight = exportHeight
         self.isSpatialVideo = isSpatialVideo
+        self.exportDepthVideo = exportDepthVideo
+        self.exportRGBDVideo = exportRGBDVideo
         self.isLoopSequence = isLoopSequence
         self.totalSequenceDuration = totalSequenceDuration
         self.exportRepeats = exportRepeats
@@ -2002,6 +2113,8 @@ struct MetalSceneContainerView: View {
                 saveImageSignal: saveImageSignal,
                 exportSpatialPhoto: exportSpatialPhoto,
                 exportPortraitPhoto: exportPortraitPhoto,
+                exportRGBDPhoto: exportRGBDPhoto,
+                exportDepthPhoto: exportDepthPhoto,
                 imageExportResolution: imageExportResolution,
                 customExportImageLongSide: customExportImageLongSide,
                 isExportingVideo: isExportingVideo,
@@ -2012,6 +2125,8 @@ struct MetalSceneContainerView: View {
                 exportWidth: exportWidth,
                 exportHeight: exportHeight,
                 isSpatialVideo: isSpatialVideo,
+                exportDepthVideo: exportDepthVideo,
+                exportRGBDVideo: exportRGBDVideo,
                 isLoopSequence: isLoopSequence,
                 totalSequenceDuration: totalSequenceDuration,
                 exportRepeats: exportRepeats,

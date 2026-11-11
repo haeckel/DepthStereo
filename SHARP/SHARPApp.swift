@@ -318,6 +318,29 @@ struct DepthStereoApp: App {
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option, .shift])
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                
+                Button("menu_export_depth_map") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SaveDepthMap"), object: nil)
+                }
+                .keyboardShortcut("d", modifiers: [.command, .option])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                
+                Button("menu_export_rgbd") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SaveRGBDImage"), object: nil)
+                }
+                .keyboardShortcut("d", modifiers: [.command, .option, .shift])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                
+                Button("menu_export_viewpoint_depth") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SaveViewpointDepth"), object: nil)
+                }
+                .keyboardShortcut("d", modifiers: [.command, .option, .control])
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                
+                Button("menu_export_viewpoint_rgbd") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SaveViewpointRGBD"), object: nil)
+                }
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
             }
             
             }
@@ -399,6 +422,7 @@ struct DepthStereoApp: App {
                     Text("stereo_gray_anaglyph").tag(4)
                     Text("stereo_interlaced").tag(5)
                     Text("stereo_2d").tag(6)
+                    Text("stereo_depth").tag(7)
                 }
                 .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
@@ -437,7 +461,7 @@ struct DepthStereoApp: App {
                 
                 Button("menu_cycle_stereo_mode") {
                     let current = AppSettings.shared.stereoMode
-                    let next = (current + 1) % 7
+                    let next = (current + 1) % 8
                     AppSettings.shared.stereoMode = next
                 }
                 .keyboardShortcut("s", modifiers: [])
@@ -1078,8 +1102,8 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.3"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.1.3"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.2.0"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)

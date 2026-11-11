@@ -37,6 +37,7 @@
 "stereo_color_anaglyph" = "カラー";
 "stereo_gray_anaglyph" = "グレイ";
 "stereo_interlaced" = "偏光";
+"stereo_depth" = "Depth";
 "stereo_half_sbs" = "Half SBS";
 "viewer_focus" = "ステレオウインドウ";
 "viewer_depth" = "ステレオベース";
@@ -87,6 +88,22 @@
 "swap_lr" = "左右スワップ";
 "reset_button" = "表示設定をリセットする";
 "save_image" = "画像書き出し";
+"export_depth_map" = "デプスマップを保存";
+"export_rgbd" = "RGB+D画像を保存";
+"export_depth_map_failed" = "デプスマップの保存に失敗しました";
+"export_rgbd_failed" = "RGB+D画像の保存に失敗しました";
+"depth_map_not_available_title" = "デプスマップが見つかりません";
+"depth_map_not_available_message" = "デプスマップを保存するには、画像から生成されたプロジェクトまたは画像ファイルを開いている必要があります。";
+"depth_source_title" = "視点基準";
+"depth_source_reference" = "元画像基準";
+"depth_source_viewpoint" = "現在のカメラ視点";
+"depth_export_format_title" = "デプス保存形式";
+"depth_format_depth_only" = "デプス単体";
+"depth_format_rgbd" = "RGB+D (左右並び)";
+"export_viewpoint_depth" = "現在の視点のデプスを保存";
+"export_viewpoint_rgbd" = "現在の視点のRGB+Dを保存";
+"export_rgbd_video" = "RGB+D ビデオ (Side-by-Side)";
+"export_depth_video" = "デプスパス動画 (Z-Depth)";
 "bg_section" = "背景";
 "bg_mode" = "背景モード";
 "bg_color" = "背景色";
@@ -201,6 +218,10 @@
 "menu_export_video" = "動画書き出し...";
 "menu_export_selected_video" = "選択動画書き出し...";
 "menu_save_snapshot" = "画像書き出し...";
+"menu_export_depth_map" = "デプスマップを保存...";
+"menu_export_rgbd" = "RGB+D画像を保存...";
+"menu_export_viewpoint_depth" = "現在の視点のデプスを保存...";
+"menu_export_viewpoint_rgbd" = "現在の視点のRGB+Dを保存...";
 "menu_batch_generate" = "フォルダ内の画像を3DGSファイルへ一括生成する...";
 "menu_reset_display" = "表示設定をリセットする";
 "menu_swap_lr" = "左右スワップ";
@@ -248,6 +269,9 @@
 "video_preset_swing" = "スイング";
 "video_preset_infinity" = "インフィニティ (8の字)";
 "video_preset_pulse" = "パルス";
+"video_preset_dolly_swing" = "ドリー＆スイング";
+"video_preset_floating" = "フローティング";
+"video_preset_breathing" = "デプス呼吸";
 "video_preset_handheld" = "手持ちカメラ";
 "video_preset_bookmark" = "なし";
 "video_preset_circular_swing" = "円形スイング";
@@ -316,6 +340,8 @@
 "video_spatial_toggle" = "空間ビデオ (MV-HEVC)";
 "photo_spatial_toggle" = "空間写真 (HEIC)";
 "photo_portrait_toggle" = "ポートレート写真 (HEIC)";
+"photo_rgbd_toggle" = "RGB+D 写真 (Side-by-Side)";
+"photo_depth_toggle" = "デプスパス写真 (Z-Depth)";
 "video_preview_start" = "再生";
 "video_preview_stop" = "停止";
 "video_export_btn" = "動画を書き出す";
@@ -340,6 +366,10 @@
 /* Keyframe Settings */
 "keyframe_settings_section" = "キーフレーム：立体感＆カメラ";
 "keyframe_motion_section" = "キーフレーム：モーション";
+"single_frame_camera_section" = "立体感＆カメラ設定";
+"single_frame_motion_section" = "シングルフレーム・モーション";
+"single_frame_motion_hint" = "シングルフレーム・モーションモード：スペースキーまたは再生ボタンでWiggleループを再生できます。";
+"single_frame_duration" = "モーション周期 (1サイクル)";
 "export_section" = "書き出し";
 "show_timeline" = "タイムラインを表示";
 "bookmark_settings_title" = "選択中のキーフレーム";
@@ -454,6 +484,8 @@
 "viewer_controls_short" = "表示設定";
 "keyframe_settings_section_short" = "立体感＆カメラ";
 "keyframe_motion_section_short" = "モーション";
+"single_frame_camera_section_short" = "立体感＆カメラ";
+"single_frame_motion_section_short" = "シングルモーション";
 "export_section_short" = "書き出し";
 
 "menu_increase_duration" = "継続時間を増やす";
@@ -590,3 +622,11 @@
 "settings_infinisplat_desc" = "【静止画ステレオ写真・ポートレート向け】人物や曲面周囲のひび割れを防ぐ次世代3DGSモデルです。推論時のみ独立プロセス（Python）で実行され、生成完了時にメモリを100%自動返却します。";
 "settings_infinisplat_status_ready" = "インストール済み (MPS対応 / 重み3.1GB)";
 "settings_infinisplat_status_not_ready" = "未インストール (オンデマンド)";
+
+/* Pulse Motion Settings */
+"video_heartbeat_repeats" = "心拍リズム回数";
+"video_pulse_beats" = "拍動スタイル";
+"video_pulse_beat_single" = "1拍 (単発)";
+"video_pulse_beat_double" = "2拍 (二段拍動)";
+"video_pulse_beat_triple" = "3拍 (三段拍動)";
+"interpolation_multi_keyframe_only" = "(複数キーフレーム時のみ有効)";

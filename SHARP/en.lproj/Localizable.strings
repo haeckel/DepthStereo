@@ -37,6 +37,7 @@
 "stereo_color_anaglyph" = "Color";
 "stereo_gray_anaglyph" = "Gray";
 "stereo_interlaced" = "Polarized";
+"stereo_depth" = "Depth";
 "stereo_half_sbs" = "Half SBS";
 "viewer_focus" = "Stereo Window";
 "viewer_depth" = "Stereo Base";
@@ -87,6 +88,22 @@
 "swap_lr" = "Swap L/R";
 "reset_button" = "Reset";
 "save_image" = "Export Image";
+"export_depth_map" = "Save Depth Map";
+"export_rgbd" = "Save RGB+D Image";
+"export_depth_map_failed" = "Failed to Save Depth Map";
+"export_rgbd_failed" = "Failed to Save RGB+D Image";
+"depth_map_not_available_title" = "Depth Map Not Found";
+"depth_map_not_available_message" = "To save a depth map, you must open an image file or a project generated from an image.";
+"depth_source_title" = "Depth Source";
+"depth_source_reference" = "Reference Image";
+"depth_source_viewpoint" = "Current 3D View";
+"depth_export_format_title" = "Depth Export Format";
+"depth_format_depth_only" = "Depth Only";
+"depth_format_rgbd" = "RGB+D (Side-by-Side)";
+"export_viewpoint_depth" = "Save Viewpoint Depth";
+"export_viewpoint_rgbd" = "Save Viewpoint RGB+D";
+"export_rgbd_video" = "RGB+D Video (Side-by-Side)";
+"export_depth_video" = "Z-Depth Pass Video";
 "bg_section" = "Background";
 "bg_mode" = "Background Mode";
 "bg_color" = "Background Color";
@@ -201,6 +218,10 @@
 "menu_export_video" = "Export Video...";
 "menu_export_selected_video" = "Export Selected Video...";
 "menu_save_snapshot" = "Export Image...";
+"menu_export_depth_map" = "Save Depth Map...";
+"menu_export_rgbd" = "Save RGB+D Image...";
+"menu_export_viewpoint_depth" = "Save Viewpoint Depth...";
+"menu_export_viewpoint_rgbd" = "Save Viewpoint RGB+D...";
 "menu_batch_generate" = "Batch Generate...";
 "menu_reset_display" = "Reset Display Settings";
 "menu_swap_lr" = "Swap Left/Right";
@@ -246,6 +267,9 @@
 "video_preset_swing" = "Swing";
 "video_preset_infinity" = "Infinity (Figure-8)";
 "video_preset_pulse" = "Pulse";
+"video_preset_dolly_swing" = "Dolly & Swing";
+"video_preset_floating" = "Floating";
+"video_preset_breathing" = "Depth Breathing";
 "video_preset_handheld" = "Handheld Camera";
 "video_preset_spiral" = "Spiral";
 "video_preset_dollyzoom" = "Dolly Zoom";
@@ -316,6 +340,8 @@
 "video_spatial_toggle" = "Spatial Video (MV-HEVC)";
 "photo_spatial_toggle" = "Spatial Photo (HEIC)";
 "photo_portrait_toggle" = "Portrait Photo (HEIC)";
+"photo_rgbd_toggle" = "RGB+D Photo (Side-by-Side)";
+"photo_depth_toggle" = "Z-Depth Pass Photo";
 "video_preview_start" = "Play";
 "video_preview_stop" = "Stop";
 "video_export_btn" = "Export Video";
@@ -340,6 +366,10 @@
 /* Keyframe Settings */
 "keyframe_settings_section" = "Keyframe: Stereo & Camera";
 "keyframe_motion_section" = "Keyframe: Motion";
+"single_frame_camera_section" = "3D Stereo & Camera";
+"single_frame_motion_section" = "Single Frame Motion";
+"single_frame_motion_hint" = "Single Frame Motion Mode: Press Space or Play to preview seamless Wiggle loop.";
+"single_frame_duration" = "Motion Cycle Duration";
 "export_section" = "Export";
 "show_timeline" = "Show Timeline";
 "bookmark_settings_title" = "Selected Keyframe";
@@ -454,6 +484,8 @@
 "viewer_controls_short" = "Display Settings";
 "keyframe_settings_section_short" = "Stereo & Camera";
 "keyframe_motion_section_short" = "Motion";
+"single_frame_camera_section_short" = "Stereo & Camera";
+"single_frame_motion_section_short" = "Single Motion";
 "export_section_short" = "Export";
 
 "menu_increase_duration" = "Increase Duration";
@@ -590,3 +622,11 @@
 "settings_infinisplat_desc" = "[Best for Still Stereo Photos & Portraits] Next-gen 3DGS model preventing silhouette cracking. Runs as an isolated Python process and frees 100% memory upon completion.";
 "settings_infinisplat_status_ready" = "Installed (Apple Silicon MPS / 3.1GB weights)";
 "settings_infinisplat_status_not_ready" = "Not installed (On-demand)";
+
+/* Pulse Motion Settings */
+"video_heartbeat_repeats" = "Heartbeat Count";
+"video_pulse_beats" = "Pulse Style";
+"video_pulse_beat_single" = "1 Beat (Single)";
+"video_pulse_beat_double" = "2 Beats (Lub-dub)";
+"video_pulse_beat_triple" = "3 Beats (Triple)";
+"interpolation_multi_keyframe_only" = "(Enabled with 2+ keyframes)";

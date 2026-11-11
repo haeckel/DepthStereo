@@ -8,6 +8,7 @@ public enum MetalDisplayMode: Int, CaseIterable, Identifiable {
     case grayAnaglyph = 4
     case interlaced = 5
     case twoD = 6
+    case depth = 7
 
     public var id: Int { rawValue }
 

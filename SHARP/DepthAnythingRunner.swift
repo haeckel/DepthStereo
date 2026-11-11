@@ -222,6 +222,8 @@ public final class DepthAnythingRunner: ObservableObject {
         let nativeHeight: Int
         let sourceType: DepthSourceType
         var encodedPNGData: Data?
+        var colorImage: CGImage?
+        var imageURL: URL?
     }
 
     private var cachedDepthState: CachedDepthState?
@@ -294,6 +296,94 @@ public final class DepthAnythingRunner: ObservableObject {
         state.encodedPNGData = pngData
         cachedDepthState = state
         return (pngData, state.sourceType.rawValue)
+    }
+
+    /// 現在ロードされている元画像の最高精度デプスマップ (16-bit Grayscale PNG) と推奨ファイル名を取得する
+    public func currentDepth16BitPNG() -> (pngData: Data, suggestedFileName: String)? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard var state = cachedDepthState else { return nil }
+        let pngData: Data
+        if let existing = state.encodedPNGData {
+            pngData = existing
+        } else if let generated = Self.encodeDisparityTo16BitPNG(
+            values: state.nativeValues,
+            width: state.nativeWidth,
+            height: state.nativeHeight
+        ) {
+            state.encodedPNGData = generated
+            cachedDepthState = state
+            pngData = generated
+        } else {
+            return nil
+        }
+        let baseName = (state.imageFileName as NSString).deletingPathExtension
+        let outputName = "\(baseName)_depth.png"
+        return (pngData, outputName)
+    }
+
+    /// 現在ロードされている元画像とデプスマップを左右に並べた RGBD Side-by-Side PNG データと推奨ファイル名を取得する
+    public func currentRGBDSideBySidePNG() -> (pngData: Data, suggestedFileName: String)? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard let state = cachedDepthState else { return nil }
+
+        // 1. カラー元画像 (RGB) の取得
+        let colorCG: CGImage
+        if let existing = state.colorImage {
+            colorCG = existing
+        } else if let url = state.imageURL, let loaded = try? Self.loadOrientedCGImage(from: url) {
+            colorCG = loaded
+        } else {
+            return nil
+        }
+
+        // 2. 深度マップ (16-bit Grayscale CGImage) の生成
+        guard let depthCG = Self.encodeDisparityTo16BitCGImage(
+            values: state.nativeValues,
+            width: state.nativeWidth,
+            height: state.nativeHeight
+        ) else {
+            return nil
+        }
+
+        // 3. 左右並び (Side-by-Side: 左にRGB、右にDepth) のキャンバスに合成
+        let targetW = colorCG.width
+        let targetH = colorCG.height
+        let totalW = targetW * 2
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let context = CGContext(
+            data: nil,
+            width: totalW,
+            height: targetH,
+            bitsPerComponent: 8,
+            bytesPerRow: totalW * 4,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo.rawValue
+        ) else {
+            return nil
+        }
+
+        context.interpolationQuality = .high
+        // 左半分: カラー元画像
+        context.draw(colorCG, in: CGRect(x: 0, y: 0, width: targetW, height: targetH))
+        // 右半分: デプスマップ
+        context.draw(depthCG, in: CGRect(x: targetW, y: 0, width: targetW, height: targetH))
+
+        guard let combinedCG = context.makeImage() else { return nil }
+
+        let mutableData = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(mutableData, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(dest, combinedCG, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+
+        let baseName = (state.imageFileName as NSString).deletingPathExtension
+        let outputName = "\(baseName)_rgbd.png"
+        return (mutableData as Data, outputName)
     }
 
     private var loadedModelURL: URL?
@@ -508,7 +598,9 @@ public final class DepthAnythingRunner: ObservableObject {
                 nativeWidth: decoded.width,
                 nativeHeight: decoded.height,
                 sourceType: restored.sourceType,
-                encodedPNGData: restored.pngData
+                encodedPNGData: restored.pngData,
+                colorImage: cgImage,
+                imageURL: imageURL
             ))
 
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
@@ -537,7 +629,9 @@ public final class DepthAnythingRunner: ObservableObject {
                 nativeWidth: embedded.width,
                 nativeHeight: embedded.height,
                 sourceType: .embeddedHEIC,
-                encodedPNGData: nil
+                encodedPNGData: nil,
+                colorImage: cgImage,
+                imageURL: imageURL
             ))
 
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
@@ -583,7 +677,9 @@ public final class DepthAnythingRunner: ObservableObject {
                     nativeWidth: engineResult.nativeWidth,
                     nativeHeight: engineResult.nativeHeight,
                     sourceType: engine.sourceType,
-                    encodedPNGData: nil
+                    encodedPNGData: nil,
+                    colorImage: cgImage,
+                    imageURL: imageURL
                 ))
 
                 let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
@@ -619,7 +715,9 @@ public final class DepthAnythingRunner: ObservableObject {
             nativeWidth: visionResult.width,
             nativeHeight: visionResult.height,
             sourceType: .visionNative,
-            encodedPNGData: nil
+            encodedPNGData: nil,
+            colorImage: cgImage,
+            imageURL: imageURL
         ))
 
         let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
@@ -851,8 +949,8 @@ public final class DepthAnythingRunner: ObservableObject {
 
     // MARK: - 16-bit Lossless Grayscale PNG Serialization for Project Saving
 
-    /// 正規化済み Disparity Float 配列 (0.0~1.0) を 16-bit グレースケール PNG データへロスレス圧縮エンコードする
-    public static func encodeDisparityTo16BitPNG(values: [Float], width: Int, height: Int) -> Data? {
+    /// 正規化済み Disparity Float 配列 (0.0~1.0) から 16-bit グレースケール CGImage を生成する
+    public static func encodeDisparityTo16BitCGImage(values: [Float], width: Int, height: Int) -> CGImage? {
         guard width > 0, height > 0, values.count == width * height else { return nil }
         let count = width * height
         var scaled = [Float](repeating: 0, count: count)
@@ -869,7 +967,7 @@ public final class DepthAnythingRunner: ObservableObject {
         guard let provider = CGDataProvider(data: rawData as CFData) else { return nil }
         let cs = CGColorSpaceCreateDeviceGray()
         let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue | CGBitmapInfo.byteOrder16Little.rawValue)
-        guard let cgImg = CGImage(
+        return CGImage(
             width: width,
             height: height,
             bitsPerComponent: 16,
@@ -881,9 +979,12 @@ public final class DepthAnythingRunner: ObservableObject {
             decode: nil,
             shouldInterpolate: false,
             intent: .defaultIntent
-        ) else {
-            return nil
-        }
+        )
+    }
+
+    /// 正規化済み Disparity Float 配列 (0.0~1.0) を 16-bit グレースケール PNG データへロスレス圧縮エンコードする
+    public static func encodeDisparityTo16BitPNG(values: [Float], width: Int, height: Int) -> Data? {
+        guard let cgImg = encodeDisparityTo16BitCGImage(values: values, width: width, height: height) else { return nil }
 
         let mutableData = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(mutableData, UTType.png.identifier as CFString, 1, nil) else {

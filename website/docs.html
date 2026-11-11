@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo ヘルプ - 公式マニュアル (v0.1.3)</title>
+    <title>DepthStereo ヘルプ - 公式マニュアル (v0.2.0)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
@@ -627,7 +627,7 @@ code {
             </div>
         </a>
         <div>
-            <span class="version-pill">Version 0.1.3 (Official Release)</span>
+            <span class="version-pill">Version 0.2.0 (Official Release)</span>
         </div>
         <p class="header-subtitle">
             1枚の2D写真から、先端AI深度モデルが高精度な奥行きを瞬時に解析。<br>
@@ -778,6 +778,7 @@ code {
                     <li><strong>スイング (Wigglegram / Swing):</strong> カメラが左右に小さく心地よく揺れ、専用メガネなし・裸眼のままで自然な立体感を体感できます。SNSやWeb共有用にも最も人気のモードです。</li>
                     <li><strong>Side-by-Side (SBS):</strong> 左右の画像を並べて表示。VRヘッドセット（Meta QuestやVision Pro等）や、肉眼での平行法・交差法鑑賞に対応します。水平圧縮された <strong>Half SBS (HSBS)</strong> にも対応。</li>
                     <li><strong>Anaglyph (赤青メガネ):</strong> 赤青3Dメガネ（レッド/シアン）で立体視。Duboisアルゴリズムによる自然な演色性を実現しています。</li>
+                    <li><strong>深度マップ (Depth):</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 新機能</span> AIが推定したZ-DepthマップをMetalシェーダーでリアルタイムに視覚化。奥行きの滑らかさやエッジ分離精度を直接確認できます。</li>
                     <li><strong>2D (原寸平面表示):</strong> 元写真の平面構図の確認や、通常の2D動画書き出し用。</li>
                 </ul>
 
@@ -810,7 +811,14 @@ code {
                 <h3>5.2 イージングとモーションプリセット</h3>
                 <ul class="feature-list">
                     <li><strong>多彩な補間イージング:</strong> 「スムーズ（スプライン）」、「直線（等速）」、「イーズイン/アウト」、「エラスティック（バネ振動）」、「バウンス（跳ね）」、「バレットタイム（映画風の超スロー時間変調）」など全9種から選択可能。</li>
-                    <li><strong>ワンクリック・カメラプリセット:</strong> タイムラインを細かく打たなくても、「水平スイング」「円形スイング」「オービット（円軌道）」「手持ちカメラ（手ブレ）」などのプロ品質モーションをワンクリックで適用できます。</li>
+                    <li><strong>ワンクリック・カメラプリセット:</strong> タイムラインを細かく打たなくても、「水平スイング」「円形スイング」「オービット（円軌道）」「手持ちカメラ（手ブレ）」に加え、v0.2.0 で追加された「ドリー＆スイング (Dolly & Swing)」「フローティング (Floating)」「デプス呼吸 (Depth Breathing)」などのシネマティックモーションをワンクリックで適用できます。さらに「パルス (Pulse)」は本格的な ECG 心拍リズム（Lub-dub拍動）へと刷新されました。</li>
+                </ul>
+
+                <h3>5.3 シングルフレーム・モーションモード (Single-Frame Motion)</h3>
+                <p>タイムラインにキーフレームを追加・編集しなくても、写真1枚のまま直感的にループアニメーション（Wigglegram）を設計・プレビュー・書き出しできるモードです。</p>
+                <ul class="feature-list">
+                    <li><strong>即座にループプレビュー:</strong> プリセットを選ぶだけで、カメラが自動的に心地よく往復または旋回運動を開始します。</li>
+                    <li><strong>ローカルコマ落とし (Local Frame Dropping):</strong> アニメーションのフレームレート（例: 8fps, 12fps）を時間量子化することで、あえてカクカクとしたクレイアニメやレトロなストップモーション風の味わい深い質感を再現できます。</li>
                 </ul>
             </section>
 
@@ -825,10 +833,12 @@ code {
                     <li><strong>プロ品質 4K (2160p) & 60fps レンダリング:</strong> 最大 4K解像度、60fps の滑らかな Apple ProRes / H.265 / H.264 エンコードに対応。任意の長辺ピクセル数を手動指定できる「カスタム解像度（256px〜3840px）」も搭載。</li>
                     <li><strong>Side-by-Side (SBS) / Half SBS 動画:</strong> 各種3Dテレビ、VRゴーグル、YouTube 3D投稿用の左右分割ステレオ動画を出力。</li>
                     <li><strong>スイング立体動画 (MP4/MOV):</strong> 裸眼でそのまま立体感が伝わるスイング動画を書き出し可能（Instagram、X/Twitter等のSNS投稿に最適）。</li>
+                    <li><strong>RGB+D / デプス動画エクスポート:</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 新機能</span> カラー映像と深度マップを結合した RGB+D ビデオや、深度情報のみのアニメーション動画を出力可能。</li>
                 </ul>
 
                 <h3>6.2 静止画・空間写真書き出し</h3>
                 <ul class="feature-list">
+                    <li><strong>16-bit Lossless デプスマップ & RGB+D PNG:</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 新機能</span> 元画像基準の超高精度 16-bit Lossless グレースケール PNG（<kbd>⌥ ⌘ D</kbd>）および RGB+D Side-by-Side PNG（<kbd>⌥ ⇧ ⌘ D</kbd>）の直接書き出しに対応。Blender や Unity、Web3D など他ツールとの連携に最適です。さらに現在のカメラ視点に基づいた視点デプス（<kbd>⌃ ⌥ ⌘ D</kbd>）や視点 RGB+D も出力できます。</li>
                     <li><strong>空間写真 (HEIC):</strong> 立体視情報を格納したApple空間写真フォーマットで保存。</li>
                     <li><strong>ポートレート写真 (深度マップ付き HEIC):</strong> 写真アプリで後から被写界深度（ボケ効果）を自由に調整できる、Apple標準のポートレートHEICとして書き出し可能。</li>
                     <li><strong>高解像度 SBS / アナグリフ写真 (PNG/TIFF):</strong> 各種立体視方式での高解像度スナップショット出力。</li>
@@ -870,7 +880,7 @@ code {
                     
                     <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">ビューアー & 立体視操作</th></tr>
                     <tr><td>カメラを左/右/上/下へ移動 (パン)</td><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td></tr>
-                    <tr><td>立体視方式の切り替え (スイング/SBS/赤青/2D)</td><td><kbd>S</kbd></td></tr>
+                    <tr><td>立体視方式の切り替え (スイング/SBS/赤青/深度/2D)</td><td><kbd>S</kbd></td></tr>
                     <tr><td>左右スワップ (L/R 反転)</td><td><kbd>X</kbd></td></tr>
                     <tr><td>フルスクリーン表示</td><td><kbd>F</kbd></td></tr>
                     <tr><td>ズームイン / ズームアウト</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
@@ -896,6 +906,10 @@ code {
                     <tr><td>動画書き出しシートを開く</td><td><kbd>⌘ E</kbd></td></tr>
                     <tr><td>選択キーフレーム動画書き出し</td><td><kbd>⇧ ⌘ E</kbd></td></tr>
                     <tr><td>静止画スナップショット保存</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
+                    <tr><td>元画像 16-bit デプスマップ保存 (PNG)</td><td><kbd>⌥ ⌘ D</kbd></td></tr>
+                    <tr><td>元画像 RGB+D 並置画像保存 (PNG)</td><td><kbd>⌥ ⇧ ⌘ D</kbd></td></tr>
+                    <tr><td>現在の視点デプスマップ保存 (PNG)</td><td><kbd>⌃ ⌥ ⌘ D</kbd></td></tr>
+                    <tr><td>現在の視点 RGB+D 並置画像保存 (PNG)</td><td><kbd>⌃ ⌥ ⇧ ⌘ D</kbd></td></tr>
                 </table>
             </section>
 
