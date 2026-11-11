@@ -1,3 +1,27 @@
+DepthStereo v0.2.1 リリースノート / Release Notes (2026.11.11)
+
+【v0.2.1 新機能・改善点】
+- 動的視点連動デプスレンダリングの最適化:
+  Metalシェーダー内の描画パイプライン順序を改善し、DIBRレイトレーシングおよびカメラモーション（X/Y軸パン、スイング、アニメーション）計算後にデプス可視化パスを実行。立体視モード「Depth」やポートレート写真出力において、カメラの視点移動やアニメーションにリアルタイム連動する正確な深度マップ生成を実現。
+- 輪郭保護（エッジマージン）統合:
+  視点デプスパスにエッジ境界保護アルゴリズムを適用し、被写体輪郭の不自然なアーティファクトを抑制。
+- カスタム解像度＆オフスクリーン書き出しのカラーグレーディング完全反映:
+  オフスクリーンレンダリングパスにおいて、明度・コントラスト・黒レベル復元および背景グラデーション設定が確実に反映されるようパイプラインを堅牢化。
+- Webサイトアイコンアセットの四隅透過化:
+  Webサイトの favicon.png、apple-touch-icon.png、および app_icon.png の四隅を完全透過（アルファチャンネル保持）に刷新。
+
+[v0.2.1 New Features & Improvements]
+- Dynamic Perspective Depth Rendering Optimization:
+  Refactored Metal shader pipeline to execute the depth visualization pass after DIBR raytracing and camera motion synthesis. Real-time Depth display mode and Portrait photo export now accurately track dynamic camera viewpoints and animation loops.
+- Edge Guard Integration:
+  Applied boundary edge protection to the perspective depth pass to eliminate border artifacts.
+- Full Color Grading & Background Pass-Through on Offscreen Export:
+  Ensured brightness, contrast, black point restoration, and gradient background settings are faithfully applied during custom resolution and offscreen rendering exports.
+- Transparent Corners for Website Icon Assets:
+  Refreshed favicon.png, apple-touch-icon.png, and app_icon.png with pristine transparent squircle corners and cache busting.
+
+--------------------------------------------------
+
 DepthStereo v0.2.0 リリースノート / Release Notes (2026.11.11)
 
 【v0.2.0 新機能・改善点】

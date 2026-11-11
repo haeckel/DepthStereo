@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.2.0",
+  "latest_version": "0.2.1",
   "release_date": "2026/11/11",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.2.0 メジャーアップデート】\n・Z-Depth 表示モードの追加：ビューアーの立体視表示モードに「Depth」を新設。リアルタイムにZ-Depthマップを直接プレビュー可能に。\n・デプスマップ＆RGB+D画像・動画の全面書き出し対応：元画像基準（16-bit Lossless PNG / RGB+D Side-by-Side）および現在のカメラ視点基準でのデプス・RGB+D書き出し、RGB+Dビデオおよびデプスパス動画の書き出しを完全サポート。\n・シングルフレーム・モーションモードの導入：キーフレーム1枚でもタイムライン不要で直感的にWiggle・カメラモーションを設計・プレビュー・書き出し可能に。\n・新シネマティック・モーションプリセット：ドリー＆スイング、フローティング、デプス呼吸の追加、およびECG心拍リズム（単発・二段・三段拍動）を新設。",
-    "en": "[DepthStereo 0.2.0 Major Update]\n- Z-Depth Display Mode: Added real-time 'Depth' preview mode in the viewport to inspect grayscale Z-depth maps directly.\n- Comprehensive Depth Map & RGB+D Export: Supports 16-bit lossless grayscale PNG, RGB+D Side-by-Side photos, current viewpoint depth/RGB+D, and RGB+D/depth video export.\n- Single-Frame Motion Mode: Easily design, preview, and render Wigglegram loops without timeline keyframing.\n- New Cinematic Motion Presets: Introduced Dolly & Swing, Floating, Depth Breathing, and refreshed Pulse with ECG heartbeat rhythms (Single, Double, Triple beats)."
+    "ja": "【DepthStereo 0.2.1 アップデート】\n・動的視点連動デプスレンダリングの最適化：Metalシェーダー内のパイプライン順序を改善し、DIBRレイトレーシングおよびカメラモーション（X/Y軸パン・スイング・アニメーション）計算後にデプス可視化パスを実行。立体視表示モード「Depth」やポートレート写真出力において、視点移動やアニメーションにリアルタイム連動する正確な深度マップ生成を実現。\n・輪郭保護（エッジマージン）統合：視点デプスパスにエッジ境界保護アルゴリズムを適用し、被写体輪郭の不自然なアーティファクトを抑制。\n・カスタム解像度＆オフスクリーン書き出しのカラーグレーディング完全反映：オフスクリーンレンダリングパスにおいて、明度・コントラスト・黒レベル復元および背景グラデーション設定が確実に反映されるようパイプラインを堅牢化。",
+    "en": "[DepthStereo 0.2.1 Update]\n- Dynamic Perspective Depth Rendering Optimization: Refactored Metal shader pipeline to execute the depth visualization pass after DIBR raytracing and camera motion synthesis. Real-time Depth display mode and Portrait photo export now accurately track dynamic camera viewpoints and animation loops.\n- Edge Guard Integration: Applied boundary edge protection to the perspective depth pass to eliminate border artifacts.\n- Full Color Grading & Background Pass-Through on Offscreen Export: Ensured brightness, contrast, black point restoration, and gradient background settings are faithfully applied during custom resolution and offscreen rendering exports."
   },
   "minimum_supported_version": "0.0.1"
 }

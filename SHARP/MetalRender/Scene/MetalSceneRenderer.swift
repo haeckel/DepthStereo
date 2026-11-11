@@ -1603,9 +1603,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         computeEncoder.setTexture(leftEyeColorTexture, index: 0)
         computeEncoder.setTexture(drawableTexture, index: 1)
 
-        var colorParams = ColorGradingParams(brightness: 0.0, contrast: 0.0, restoreBlackPoint: 0.0)
+        var colorParams = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
         computeEncoder.setBytes(&colorParams, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
-        var bg = BackgroundParams(topColor: SIMD4<Float>(0, 0, 0, 1), bottomColor: SIMD4<Float>(0, 0, 0, 1), bgMode: 0)
+        var bg = backgroundParams
         computeEncoder.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
         var dfw = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
         computeEncoder.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
@@ -2157,9 +2157,9 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     enc.setComputePipelineState(copyState)
                     enc.setTexture(leftTex, index: 0)
                     enc.setTexture(outTex, index: 1)
-                    var cp = ColorGradingParams(brightness: 0.0, contrast: 0.0, restoreBlackPoint: 0.0)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
                     enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
-                    var bg = BackgroundParams(topColor: SIMD4<Float>(0, 0, 0, 1), bottomColor: SIMD4<Float>(0, 0, 0, 1), bgMode: 0)
+                    var bg = backgroundParams
                     enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
                     var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
                     enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)

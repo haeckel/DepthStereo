@@ -1102,8 +1102,8 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.2.0"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.1"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.2.1"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)

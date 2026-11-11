@@ -1109,29 +1109,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
 
         float vers = float(u.invertDepth);
 
-        // 3. ポートレート写真 (HEIC hdis) 出力用グレースケール視差パス
-        // Apple ポートレート規格 (手前=1.0/白, 奥=0.0/黒) に変換して出力
-        if (u.portraitDepthMode != 0) {
-            float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float normD = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
-            float rawDisp = 1.0f - normD;
-            return float4(rawDisp, rawDisp, rawDisp, 1.0f);
-        }
-
-        // 4. デプスマップ可視化モード (1: Turbo カラーマップ, 2: グレースケール深度)
-        if (u.visualizationMode == 1) {
-            float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float normD = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
-            float disp = 1.0f - normD;
-            float3 turbo = turboColormap(disp);
-            return float4(turbo, 1.0f);
-        } else if (u.visualizationMode == 2) {
-            float rawDepth = depthTex.sample(colorSampler, clamp(transformedUV, 0.0f, 1.0f)).r;
-            float d = getNormDepth(rawDepth, vers, u.gamma, u.contrast);
-            return float4(d, d, d, 1.0f);
-        }
-
-        // 5. DIBR レイトレーシング + カメラ水平/垂直モーション合成:
+        // 3. DIBR レイトレーシング + カメラ水平/垂直モーション合成:
         float totalCoff = u.coff + u.camMotionX;
         float2 sampleUV;
 
@@ -1183,6 +1161,27 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float expectedScreenX = sampleUV.x - (sampledNormD - u.fcus) * 0.001f * totalCoff;
         float occError = abs(expectedScreenX - transformedUV.x);
         bool isDisocclusion = (occError > 0.0035f);
+
+        // 視点・アニメーション・カメラモーション連動デプスパス (立体視方式: Depth / ポートレート深度出力)
+        if (u.portraitDepthMode != 0) {
+            float disp = 1.0f - sampledNormD;
+            float edgeMargin = 0.004f;
+            float leftDist = sampleUV.x;
+            float rightDist = 1.0f - sampleUV.x;
+            float edgeAlpha = (u.enableEdgeProtection != 0)
+                ? clamp(min(leftDist, rightDist) / edgeMargin, 0.0f, 1.0f)
+                : 1.0f;
+            return float4(disp * edgeAlpha, disp * edgeAlpha, disp * edgeAlpha, 1.0f);
+        }
+
+        // デプスマップ可視化モード (1: Turbo カラーマップ, 2: グレースケール深度)
+        if (u.visualizationMode == 1) {
+            float disp = 1.0f - sampledNormD;
+            float3 turbo = turboColormap(disp);
+            return float4(turbo, 1.0f);
+        } else if (u.visualizationMode == 2) {
+            return float4(sampledNormD, sampledNormD, sampledNormD, 1.0f);
+        }
 
         // 2層LDIのクリーンプレート背景パス (layerPass == 2)
         // holeMask(bgCleanTex.a)の外側は4KオリジナルcolorTexそのまま、穴の内側のみPush-Pullインペイント背景を滑らかブレンド
