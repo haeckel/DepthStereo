@@ -10,10 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'nav-download': 'ダウンロード',
             'btn-get-beta': '無料ダウンロード',
             'hero-title': '<span>次元を超え、</span><br><span>写真が立体に目覚める。</span>',
-            'hero-version': 'v0.2.1 (2026.11.11)',
+            'hero-version': 'v0.2.3 (2026.11.16)',
+            'dev-status-badge': '開発初期・現在開発中',
             'hero-subtitle': 'DepthStereo は、1枚の2D写真から先端AIが高精度な奥行きを自動解析し、無劣化2.5D立体視・スイング視差・Apple Vision Pro空間ビデオを生成する macOS 専用アプリケーションです。',
             'about-desc': 'DepthStereo は、最先端の単眼深度推定AI技術（MoGe-2 / Depth Anything 3 & V2 / Apple Depth Pro）を活用し、元写真の解像度とディテールを100%無劣化で保ったまま高品質な立体視（ステレオスコピック）と空間ビデオ（MV-HEVC）を制作・鑑賞することに特化した、macOS専用のクリエイティブスタジオです。',
-            'btn-try-free': '無料で試す',
+            'btn-try-free': '今すぐ無料ダウンロード',
             'story-badge': 'Development Story',
             'story-title': '書割の背後に広がる虚無を塗りつぶす作業について【じじネタ】',
             'story-description': '一枚の平面写真から立体映像を合成する最新技術は、被写体の裏側に生じる「空白の穴」や輪郭の滲みを埋めるために、涙ぐましいほどの数理的隠蔽工作を繰り返している。見てもいない裏側をもっともらしく捏造する技術の進化と、私たちが生きる社会の書割性について。',
@@ -60,20 +61,21 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-002-2': 'Metalシェーダーにおける「再投影一貫性チェック（Reprojection Consistency Check）」により、オクルージョン境界のテクスチャ引き伸ばし（Streaking）を根本根絶。',
             'upd-002-3': 'マルチスケール Push-Pull Inpainting の高品質バイリニア補間化により、拡大表示時の背景ブロックモザイクを解消。',
             'upd-002-4': 'ズーム拡大時の深度レイマーチングを最適化し、等高線段差・モアレのない滑らかな立体視描画を実現。',
-            'upd-001-1': '【DepthStereo 0.0.1 正式リリース】2D写真の直接ドロップによる高精度AI 2.5D立体視・空間ビデオ制作スタジオへのフルリブランディング。',
+            'upd-001-1': '【DepthStereo 0.0.1 初期プレビュー公開】2D写真の直接ドロップによる高精度AI 2.5D立体視・空間ビデオ制作スタジオへのフルリブランディング。',
             'upd-001-2': 'デュアル深度エンジン統合：最大1536px超高精細の「Apple Depth Pro」と、高速・軽量な「Depth Anything V2」をGUIからワンクリックで切り替えて推論可能。',
             'upd-001-3': '新プロジェクト形式「.dstereo」完全対応：全設定を非破壊で保存し、Finderでの専用立体視バッジ付きカスタムサムネイルとQuick Lookプレビューに対応。',
             'upd-001-4': 'Apple Vision Pro空間ビデオ（MV-HEVC）および4K Side-by-Side動画・スイング立体動画・深度付きポートレートHEIC写真の直接書き出しに対応。',
             'dl-title': '体験を、今すぐ。',
-            'dl-subtitle': 'DepthStereo v0.2.1 がリリースされました。',
+            'dl-subtitle': 'DepthStereo v0.2.3 がリリースされました。',
             'btn-download': 'DepthStereo をダウンロード',
             'dl-support': 'Supported on macOS 14.0+ (Apple Silicon Required)',
+            'dev-notice-box': '<strong>【開発初期・開発中のソフトウェアに関するご注意】</strong><p>DepthStereo は現在開発中であり、特に開発初期段階（v0.2系）にあります。ダウンロードしてご利用いただくユーザーには、アプリの仕様向上およびデバッグ作業にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、今後の仕様変更の可能性がありますので、あらかじめご了承のうえお試しください。</p>',
             'foot-doc': 'オンラインマニュアル',
             'foot-privacy': 'プライバシーポリシー',
             'foot-credits': '謝辞',
             'foot-instagram': 'Instagram',
-            'disclaimer-title': '免責事項 / ライセンスに関するご注意',
-            'disclaimer-content': '本アプリケーション（DepthStereo）は、個人の実験的開発プロジェクトであり、いかなる商業的活動も行っておらず、将来的な商用化も意図していません。本アプリで使用される AI 技術（Apple Depth Pro、Depth Anything V2 等）およびそのモデルファイルは、各提供元の研究・実験目的ライセンスに準拠しています。アプリ内にモデルのバイナリや重みデータ（Weights）は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。',
+            'disclaimer-title': '免責事項 / 開発状況・ライセンスに関するご注意',
+            'disclaimer-content': '本アプリケーション（DepthStereo）は、現在開発中（開発初期段階）の実験的な個人開発プロジェクトであり、いかなる商業的活動も行っておらず、将来的な商用化も意図していません。ダウンロードしてご利用いただくユーザーには、アプリの仕様向上およびデバッグ作業にお付き合いいただく形となりますため、動作の不安定さや不具合、今後の仕様変更の可能性をあらかじめご了承ください。本アプリで使用される AI 技術（Apple Depth Pro、Depth Anything V2 等）およびそのモデルファイルは、各提供元の研究・実験目的ライセンスに準拠しています。アプリ内にモデルのバイナリや重みデータ（Weights）は同梱されておらず、ユーザー自身でダウンロードしてご利用いただく「Bring Your Own Model (BYOM)」方式を採用しています。',
             'lang-toggle': 'English'
         },        'en': {
             'meta-desc': 'DepthStereo - High-Fidelity AI 2.5D Stereoscopic & Apple Vision Pro Spatial Video Studio',
@@ -84,10 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'nav-download': 'Download',
             'btn-get-beta': 'Free Download',
             'hero-title': '<span>Beyond Dimensions,</span><br><span>Photos Awaken in 3D.</span>',
-            'hero-version': 'v0.2.1 (2026.11.11)',
+            'hero-version': 'v0.2.3 (2026.11.16)',
+            'dev-status-badge': 'Early Development',
             'hero-subtitle': 'DepthStereo transforms standard 2D photos into high-fidelity stereoscopic 3D scenes, Wigglegram swings, and Apple Vision Pro Spatial Videos using advanced AI monocular depth estimation.',
             'about-desc': 'DepthStereo harnesses cutting-edge AI depth models (MoGe-2, Depth Anything 3 & V2, Apple Depth Pro) to craft pristine stereoscopic 3D and immersive Spatial Video (MV-HEVC) while preserving 100% of original photo clarity and resolution.',
-            'btn-try-free': 'Try for Free',
+            'btn-try-free': 'Download for Free',
             'story-badge': 'Development Story',
             'story-title': 'On the Task of Filling in the Void Behind the Scenery [Current Events]',
             'story-description': 'Cutting-edge techniques for synthesizing 3D stereoscopic imagery from a single 2D photo perform meticulous mathematical maneuvers to fill disoccluded voids and edge halos. An authentic essay on the evolution of hallucinating unseen perspectives and the theatrical scenery of our modern society.',
@@ -134,25 +137,29 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-002-2': 'Reprojection consistency check in MSL shader completely eliminates occlusion edge streaking and artifact ghosting.',
             'upd-002-3': 'High-quality bilinear interpolation in multi-scale Push-Pull Inpainting eliminates background block artifacts under extreme zoom.',
             'upd-002-4': 'Optimized depth ray-marching to eliminate contour banding and moire patterns during high zoom magnification.',
-            'upd-001-1': '[DepthStereo 0.0.1 Official Release] Rebranded and re-engineered as an AI-powered 2.5D stereoscopic and spatial video creation studio.',
+            'upd-001-1': '[DepthStereo 0.0.1 Initial Early Preview] Rebranded and re-engineered as an AI-powered 2.5D stereoscopic and spatial video creation studio.',
             'upd-001-2': 'Dual Depth Engine: Switch between ultra-HD Apple Depth Pro (1536px) and fast Depth Anything V2 with a single click.',
             'upd-001-3': 'Native .dstereo Project Format: Non-destructive saves with custom Finder thumbnails and Quick Look integration.',
             'upd-001-4': 'Direct export support for Apple Vision Pro Spatial Video (MV-HEVC), 4K Side-by-Side, Wigglegram swings, and Portrait HEIC photos.',
             'dl-title': 'Experience it, Right Now.',
-            'dl-subtitle': 'DepthStereo v0.2.1 has been released.',
+            'dl-subtitle': 'DepthStereo v0.2.3 has been released.',
             'btn-download': 'Download DepthStereo',
             'dl-support': 'Supported on macOS 14.0+ (Apple Silicon Required)',
+            'dev-notice-box': '<strong>[Early Development Notice]</strong><p>DepthStereo is currently under active development and is in an early stage of development (v0.2.x). Users who download and use this application will be participating in improving its specifications and debugging. Please expect potential instability, bugs, and breaking changes as development progresses.</p>',
             'foot-doc': 'Online Manual',
             'foot-privacy': 'Privacy Policy',
             'foot-credits': 'Acknowledgments',
             'foot-instagram': 'Instagram',
-            'disclaimer-title': 'Disclaimer & Licensing Note',
-            'disclaimer-content': 'DepthStereo is a personal, experimental project. It is strictly non-commercial and is not intended for any commercial activities. The AI technologies (Apple Depth Pro, Depth Anything V2, etc.) and pre-trained models used for depth estimation are subject to their respective research and experimental licenses. Model files are not bundled with this application; it utilizes a Bring Your Own Model (BYOM) framework where users download and install models individually under their own responsibility.',
+            'disclaimer-title': 'Disclaimer, Development Status & Licensing Note',
+            'disclaimer-content': 'DepthStereo is a personal, experimental project currently in an early stage of development. It is strictly non-commercial and is not intended for any commercial activities. Users who download and use this application will be participating in ongoing specification improvements and debugging; please expect potential bugs, instability, or specification changes. The AI technologies (Apple Depth Pro, Depth Anything V2, etc.) and pre-trained models used for depth estimation are subject to their respective research and experimental licenses. Model files are not bundled with this application; it utilizes a Bring Your Own Model (BYOM) framework where users download and install models individually under their own responsibility.',
             'lang-toggle': '日本語'
         }
     };
 
-    let currentLang = localStorage.getItem('preferred-lang') || 'ja';
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    let currentLang = (urlLang === 'ja' || urlLang === 'en')
+        ? urlLang
+        : (localStorage.getItem('preferred-lang') || 'ja');
 
     const updateContent = (lang) => {
         document.querySelectorAll('[data-i18n]').forEach(element => {

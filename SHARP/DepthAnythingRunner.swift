@@ -8,6 +8,7 @@ import AppKit
 import Accelerate
 import Metal
 import MetalPerformanceShaders
+import StereoStudioCore
 
 /// Depth Anything V2 (Core ML) ＆ HEIC補助深度 ＆ Apple Vision ネイティブ深度推論ランナー
 /// 1枚の2D画像から高精度な正規化 Disparity Map (0.0=奥 ~ 1.0=手前) と RGB CGImage を高速生成する。
@@ -393,16 +394,12 @@ public final class DepthAnythingRunner: ObservableObject {
 
     /// デフォルトのモデル保存ディレクトリ (~/Library/Application Support/DepthStereo/Models)
     public static var defaultModelsDirectory: URL {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("DepthStereo/Models", isDirectory: true)
+        StudioModelLocator.preferredStorageDirectory(appFolder: "DepthStereo", subpath: "Models", createIfMissing: false)
     }
 
     /// 旧バージョンのレガシーモデル保存ディレクトリ (~/Library/Application Support/SplatStereo/Models)
     public static var legacyModelsDirectory: URL {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("SplatStereo/Models", isDirectory: true)
+        StudioModelLocator.preferredStorageDirectory(appFolder: "SplatStereo", subpath: "Models", createIfMissing: false)
     }
 
     public static var defaultSmallModelURL: URL {
@@ -415,9 +412,13 @@ public final class DepthAnythingRunner: ObservableObject {
     /// 指定した深度エンジンのローカルモデルURLを探索する (.mlmodelc または .mlpackage)
     public static func modelURL(for engine: DepthEngine) -> URL? {
         let fm = FileManager.default
-        var searchDirs = [defaultModelsDirectory, legacyModelsDirectory]
+        var searchDirs = StudioModelLocator.existingModelRoots(preferredAppFolder: "DepthStereo", subpath: "Models").map(\.url)
         if engine == .depthPro {
-            searchDirs.append(URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac", isDirectory: true))
+            searchDirs += StudioModelLocator.existingModelRoots(
+                preferredAppFolder: "DepthStereo",
+                subpath: "",
+                includeLegacyFallback: true
+            ).map(\.url)
         }
 
         for dir in searchDirs {

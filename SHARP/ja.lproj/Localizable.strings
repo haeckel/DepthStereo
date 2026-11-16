@@ -128,7 +128,7 @@
 "cancel_button" = "生成中止";
 
 /* Messages */
-"drop_message" = "ここに画像または3DGSをドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
+"drop_message" = "ここに画像（JPG, PNG, HEIC）をドラッグ＆ドロップ\nまたはクリックして「ファイルを開く」";
 "drop_message_image_only" = "ここに画像をドラッグ＆ドロップ\nまたはクリックして「ファイルを選択」";
 "select_file" = "ファイルを選択";
 "msg_first_time_notice" = "※初回起動時のみ、AIモデルのセットアップ（ロード・コンパイル）のため、10秒〜15秒ほど時間がかかる場合があります。";
@@ -186,14 +186,14 @@
 "toolbar_generate_short" = "3DGS生成";
 "toolbar_batch" = "一括生成";
 
-"toolbar_open" = "3DGSファイルを読み込む";
-"toolbar_open_short" = "読み込む";
+"toolbar_open" = "画像（JPG, PNG, HEIC）を開く";
+"toolbar_open_short" = "画像を開く";
 "toolbar_reset" = "表示設定をリセットする";
 "toolbar_sidebar" = "サイドバー";
 "toolbar_playback" = "再生";
 "toolbar_playback_short" = "再生";
 "toolbar_playback_selected_short" = "選択再生";
-"toolbar_zone_open" = "読み込み";
+"toolbar_zone_open" = "画像ファイル";
 "toolbar_zone_generate" = "生成";
 "toolbar_zone_reset" = "表示設定をリセットする";
 "toolbar_project_open" = "プロジェクトを開く";
@@ -286,10 +286,11 @@
 "video_direction_left" = "左回転";
 "menu_show_all" = "すべて表示";
 "menu_collapse_all" = "すべて閉じる";
-"menu_navigate_viewer" = "表示設定へ移動";
-"menu_navigate_keyframe" = "立体感＆カメラ設定へ移動";
-"menu_navigate_video" = "モーション設定へ移動";
-"menu_navigate_image" = "書き出し設定へ移動";
+"menu_navigate_viewer" = "基本設定タブへ移動";
+"menu_navigate_keyframe" = "構図タブへ移動";
+"menu_navigate_video" = "動画演出タブへ移動";
+"menu_navigate_stereo" = "立体視・深度タブへ移動";
+"menu_navigate_image" = "出力タブへ移動";
 "menu_toggle_fullscreen" = "フルスクリーンにする";
 "menu_sidebar" = "サイドバーを表示";
 "exit_full_screen" = "全画面表示を終了";
@@ -537,13 +538,13 @@
 "outpaint_margin_label" = "拡張幅:";
 "outpaint_extra_margin_label" = "追加マージン:";
 "outpaint_aspect_original" = "元比率";
-"outpaint_mode_desc" = "元画像の周囲を高精細AI（LaMa CoreML）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま3DGS (.ply) を生成できます。";
+"outpaint_mode_desc" = "元画像の周囲を高精細AI（LaMa CoreML）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま立体視・空間ビデオを生成できます。";
 "msg_outpaint_analyzing_gemma" = "EmbeddingGemma 2 でシーン・背景を解析中...";
 "msg_outpaint_colorizing" = "モノクロ写真をAIカラー化中...";
 "msg_outpaint_generating" = "画像の周囲を拡張補完中...";
 "outpaint_colorize_toggle" = "モノクロ写真をカラー化";
 "outpaint_monochrome_detected_badge" = "モノクロ検出";
-"outpaint_colorize_desc" = "AIセマンティック解析で元のディテールを保ちながら自然に着色し、周辺拡張と3DGS生成を行います。";
+"outpaint_colorize_desc" = "AIセマンティック解析で元のディテールを保ちながら自然に着色し、周辺拡張と立体視生成を行います。";
 "settings_auto_models_title" = "自動取得AIモデル (DDColor / LaMa)";
 "settings_auto_models_desc" = "モノクロ写真のAIカラー化 (DDColor) および周辺拡張 (LaMa) に使用されるモデルです。初回利用時にアプリが必要に応じて自動ダウンロード（計約360MB）するため、事前の手動ダウンロードは不要です。";
 "auto_models_all_ready" = "ダウンロード完了済み";
@@ -559,7 +560,7 @@
 "outpaint_guide_toggle" = "元枠ガイド";
 "outpaint_save_2d_btn" = "拡張2D画像を保存...";
 "outpaint_generating_preview" = "周辺拡張2D画像を生成中...";
-"outpaint_ready_badge" = "この周辺拡張2D画像を元画像として3DGS(.ply)を生成します";
+"outpaint_ready_badge" = "この周辺拡張2D画像を元画像として立体視空間を生成します";
 "btn_expand_image" = "画像拡張";
 "btn_expanding_image" = "画像拡張中...";
 "outpaint_hint_press_expand" = "設定完了後、「画像拡張」ボタンを押してプレビューを生成してください";
@@ -587,8 +588,8 @@
 
 
 /* AI Model Memory Management */
-"release_models_after_generation_label" = "3DGS生成後にAIモデルを解放（メモリ優先）";
-"release_models_after_generation_description" = "オンにすると、生成画面を閉じた時点でSHARP・周辺拡張などのAIモデル（約2〜3GB）を解放し、メモリを返却します。次回生成時はモデルの再読み込みで数秒〜十数秒かかります。オフにするとモデルを常駐させ、連続生成を高速化します。";
+"release_models_after_generation_label" = "深度推定後にAIモデルを解放（メモリ優先）";
+"release_models_after_generation_description" = "オンにすると、深度推定や画像処理の完了後に読み込んだCore MLモデル（最大約2GB前後）を自動解放し、メモリを返却します。次回推論時はモデルの再読み込みで数秒かかる場合があります。オフにするとモデルを常駐させ、連続処理を高速化します。";
 "release_models_now_button" = "常駐中のAIモデルを今すぐ解放";
 
 /* 3DGS Generation Engine */
@@ -630,3 +631,47 @@
 "video_pulse_beat_double" = "2拍 (二段拍動)";
 "video_pulse_beat_triple" = "3拍 (三段拍動)";
 "interpolation_multi_keyframe_only" = "(複数キーフレーム時のみ有効)";
+
+/* 5-Tab Studio Inspector & Scope Banners */
+"inspector_tab_general" = "基本設定";
+"inspector_tab_general_short" = "基本設定";
+"inspector_tab_framing" = "構図";
+"inspector_tab_framing_short" = "構図";
+"inspector_tab_motion" = "動画演出";
+"inspector_tab_motion_short" = "動画演出";
+"inspector_tab_stereo" = "立体視・深度";
+"inspector_tab_stereo_short" = "立体視";
+"inspector_tab_export" = "書き出し・出力";
+"inspector_tab_export_short" = "出力";
+
+"scope_global_badge" = "基本設定（作品全体に共通）";
+"scope_global_general_desc" = "アスペクト比ガイドや背景カラーなど作品全体の表示設定を行います。";
+"scope_global_stereo_desc" = "立体視方式・深度トーンカーブ・AI深度エンジンは作品全体に適用されます。";
+"scope_global_export_desc" = "シーケンス全体のループ再生や動画・静止画の書き出し設定を行います。";
+"scope_keyframe_badge" = "キーフレーム対象";
+"scope_keyframe_framing_desc" = "構図・色調は選択中キーフレームに保存され、再生時に補間されます。";
+"scope_keyframe_stereo_desc" = "Focus・Depth の立体演出は選択中キーフレームに保存され、再生時に補間されます。";
+"scope_keyframe_motion_desc" = "選択中キーフレームの動作プリセット・再生時間・手ブレ・補間を設定します。";
+"scope_keyframe_editing_fmt %lld %lld" = "編集中: キーフレーム #%lld / %lld";
+"scope_keyframe_locked_badge" = "ロック中";
+"scope_keyframe_multi_fmt %lld" = "%lld 件を選択中（単一選択時に編集可能）";
+"section_stereo_framing" = "立体演出（Focus & Depth）";
+"section_color_look" = "ルック・色調演出";
+"stereo_disabled_2d_hint" = "立体視方式が 2D / Depth のため、視差パラメータは現在無効です。";
+
+"btn_apply_all_keyframes" = "全KF適用";
+"help_apply_all_framing" = "現在の ズーム (FOV)・スイング支点・視軸傾き (Roll) を全キーフレームに統一適用します（各カメラ視点の向きは保持）。";
+"help_apply_all_stereo" = "現在の ステレオウインドウ (Focus)・ステレオベース (Depth) を全キーフレームに統一適用します。";
+"help_apply_all_color" = "現在の 明るさ・コントラスト・ブラックポイント を全キーフレームに統一適用します。";
+"toast_applied_all_keyframes %lld" = "全 %lld 件のキーフレームに適用しました";
+"camera_framing_section" = "カメラ構図 (ズーム・向き・傾き)";
+"btn_add_keyframe_from_framing" = "現在の構図をキーフレームに追加";
+"btn_update_keyframe_from_framing" = "選択キーフレームの構図を更新 (⌘U)";
+
+/* Cross-App Studio Preset Clipboard */
+"menu_copy_studio_preset" = "ステレオ・表示設定をコピー";
+"menu_paste_studio_preset" = "ステレオ・表示設定を貼り付け";
+"toast_studio_preset_copied" = "ステレオ・表示設定をクリップボードへコピーしました";
+"toast_studio_preset_pasted" = "ステレオ・表示設定を貼り付けました";
+"toast_studio_preset_empty" = "クリップボードに有効な Stereo Studio 設定がありません";
+"toast_rgbd_imported" = "RGB+D 画像からカラーと深度マップを自動読み込みしました";

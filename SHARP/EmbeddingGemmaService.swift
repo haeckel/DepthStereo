@@ -4,6 +4,7 @@ import Vision
 import Accelerate
 import CoreGraphics
 import AppKit
+import StereoStudioCore
 
 /// EmbeddingGemma 2 のシーン解析結果および自動構成された Outpaint プロンプト情報
 struct OutpaintPromptMatch {
@@ -82,16 +83,10 @@ final class EmbeddingGemmaService {
     }
     
     private func optionalModelSidecarBinURL() -> URL? {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        if let newURL = appSupport?.appendingPathComponent("DepthStereo/Models/outpaint_prompt_bank.bin"),
-           FileManager.default.fileExists(atPath: newURL.path) {
-            return newURL
-        }
-        if let legacyURL = appSupport?.appendingPathComponent("SplatStereo/Models/outpaint_prompt_bank.bin"),
-           FileManager.default.fileExists(atPath: legacyURL.path) {
-            return legacyURL
-        }
-        return nil
+        StudioModelLocator.locateExistingItem(
+            relativeSubpath: "Models/outpaint_prompt_bank.bin",
+            preferredAppFolder: "DepthStereo"
+        )?.url
     }
     
     // MARK: - CoreML Model Loading

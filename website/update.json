@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.2.1",
-  "release_date": "2026/11/11",
+  "latest_version": "0.2.3",
+  "release_date": "2026/11/16",
   "download_url": "https://depthstereo.p-media.jp/DepthStereo.dmg",
   "changelog": {
-    "ja": "【DepthStereo 0.2.1 アップデート】\n・動的視点連動デプスレンダリングの最適化：Metalシェーダー内のパイプライン順序を改善し、DIBRレイトレーシングおよびカメラモーション（X/Y軸パン・スイング・アニメーション）計算後にデプス可視化パスを実行。立体視表示モード「Depth」やポートレート写真出力において、視点移動やアニメーションにリアルタイム連動する正確な深度マップ生成を実現。\n・輪郭保護（エッジマージン）統合：視点デプスパスにエッジ境界保護アルゴリズムを適用し、被写体輪郭の不自然なアーティファクトを抑制。\n・カスタム解像度＆オフスクリーン書き出しのカラーグレーディング完全反映：オフスクリーンレンダリングパスにおいて、明度・コントラスト・黒レベル復元および背景グラデーション設定が確実に反映されるようパイプラインを堅牢化。",
-    "en": "[DepthStereo 0.2.1 Update]\n- Dynamic Perspective Depth Rendering Optimization: Refactored Metal shader pipeline to execute the depth visualization pass after DIBR raytracing and camera motion synthesis. Real-time Depth display mode and Portrait photo export now accurately track dynamic camera viewpoints and animation loops.\n- Edge Guard Integration: Applied boundary edge protection to the perspective depth pass to eliminate border artifacts.\n- Full Color Grading & Background Pass-Through on Offscreen Export: Ensured brightness, contrast, black point restoration, and gradient background settings are faithfully applied during custom resolution and offscreen rendering exports."
+    "ja": "【DepthStereo 0.2.3 アップデート】\n・プロジェクトファイル (.dstereo) への元画像同梱機能：プロジェクト保存時に元画像バイナリを内部に同梱する機能を追加（一般設定および保存ダイアログで ON/OFF 切り替え可能、デフォルト ON）。\n・リンク切れ時の自動復元：元画像が移動・削除された場合でも、プロジェクトファイル単体から元画像とデプスマップを自動復元し、AI 再推論なしで即座に編集再開可能。",
+    "en": "[DepthStereo 0.2.3 Update]\n- Project File (.dstereo) Source Image Embedding: Added optional embedding of source image binary data into project files (configurable in General Settings and Save panel, enabled by default).\n- Automatic Offline Restoration: Automatically recovers embedded source image and depth map even when external links are broken, allowing immediate editing resumption without AI re-inference."
   },
   "minimum_supported_version": "0.0.1"
 }

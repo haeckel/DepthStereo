@@ -43,6 +43,7 @@ build_derived/
 pretrained
 stalign_src/
 spviwer/
+gururin/
 
 # Docs draft and temporary files
 docs/*.docx

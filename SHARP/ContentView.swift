@@ -1,24 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
-
-
-extension Color {
-    static let palestineGreen = Color(red: 0.0, green: 0.48, blue: 0.24) // #007A3D
-    static let palestineRed = Color(red: 0.81, green: 0.07, blue: 0.15) // #CE1126
-    
-    // 機能ごとの識別性を復元（国旗の緑と赤を取り入れつつ）
-    static let darkBlue = Color(red: 0.0, green: 0.3, blue: 0.75) // 表示・ビューアー (Blue)
-    static let keyframePurple = Color(red: 0.45, green: 0.3, blue: 0.9) // キーフレーム (Purple)
-    static let motionPink = Color(red: 0.8, green: 0.25, blue: 0.6) // モーション (Pink)
-    static let videoTeal = palestineGreen // 動画書き出し (Flag Green)
-    static let brightGold = palestineRed // 画像書き出し (Flag Red)
-    
-    // 発光感のあるバリエーション
-    static let brightBlue = Color(red: 0.4, green: 0.8, blue: 1.0)
-    static let brightPurple = Color(red: 0.75, green: 0.65, blue: 1.0)
-    static let brightPink = Color(red: 0.95, green: 0.5, blue: 0.8)
-    static let brightTeal = Color(red: 0.0, green: 0.8, blue: 0.4)
-}
+import StereoStudioCore
 
 // 3DGS 関連の拡張子定義
 extension UTType {
@@ -584,13 +566,16 @@ struct ProjectData: Codable {
     let useFrameDrop: Bool
     let depthMapData: Data?
     let depthSourceType: String?
+    let sourceImageData: Data?
+    let sourceImageFileName: String?
 
     enum CodingKeys: String, CodingKey {
         case plyPath, bookmarks, settings, exportPreset, exportDuration, exportRepeats, isSmoothTransition, isPlayContinuously, isLoopSequence, exportFrameDrop, useFrameDrop
         case depthMapData, depthSourceType
+        case sourceImageData, sourceImageFileName
     }
 
-    init(plyPath: String?, bookmarks: [Bookmark], settings: ProjectSettings, exportPreset: String, exportDuration: Double, exportRepeats: Int, isSmoothTransition: Bool, isPlayContinuously: Bool, isLoopSequence: Bool, exportFrameDrop: Int, useFrameDrop: Bool, depthMapData: Data? = nil, depthSourceType: String? = nil) {
+    init(plyPath: String?, bookmarks: [Bookmark], settings: ProjectSettings, exportPreset: String, exportDuration: Double, exportRepeats: Int, isSmoothTransition: Bool, isPlayContinuously: Bool, isLoopSequence: Bool, exportFrameDrop: Int, useFrameDrop: Bool, depthMapData: Data? = nil, depthSourceType: String? = nil, sourceImageData: Data? = nil, sourceImageFileName: String? = nil) {
         self.plyPath = plyPath
         self.bookmarks = bookmarks
         self.settings = settings
@@ -604,6 +589,8 @@ struct ProjectData: Codable {
         self.useFrameDrop = useFrameDrop
         self.depthMapData = depthMapData
         self.depthSourceType = depthSourceType
+        self.sourceImageData = sourceImageData
+        self.sourceImageFileName = sourceImageFileName
     }
 
     init(from decoder: Decoder) throws {
@@ -628,6 +615,8 @@ struct ProjectData: Codable {
         useFrameDrop = try container.decodeIfPresent(Bool.self, forKey: .useFrameDrop) ?? false
         depthMapData = try container.decodeIfPresent(Data.self, forKey: .depthMapData)
         depthSourceType = try container.decodeIfPresent(String.self, forKey: .depthSourceType)
+        sourceImageData = try container.decodeIfPresent(Data.self, forKey: .sourceImageData)
+        sourceImageFileName = try container.decodeIfPresent(String.self, forKey: .sourceImageFileName)
     }
 }
 
@@ -641,6 +630,8 @@ struct ContentView: View {
     
     @State fileprivate var outputPLYURL: URL?
     @State fileprivate var missingPLYPath: String?
+    @State fileprivate var restoredSourceImageData: Data? = nil
+    @State fileprivate var restoredSourceImageFileName: String? = nil
     @State fileprivate var errorMessage: String?
     @State fileprivate var isAutoCapturingInitialKeyframe = false
     
@@ -659,6 +650,7 @@ struct ContentView: View {
     // Sheet States
     
     // UI States
+    @AppStorage("selectedInspectorTab") fileprivate var selectedInspectorTab: Int = 0
     @State fileprivate var isAdjustingRoll = false
     @State fileprivate var lastStereoMode: Int = 0
     @State fileprivate var isViewerControlsExpanded = true
@@ -670,6 +662,8 @@ struct ContentView: View {
     @State fileprivate var wasActuallyInteracted = false // Tracks genuine physical user drag/scroll events
     @State fileprivate var autoSaveEnabled = false // Master switch to temporarily suspend auto-saving during boot/loading stabilization
     @State fileprivate var isCinemaRigExpanded = false
+    @State fileprivate var isColorGradingExpanded = false
+    @State fileprivate var batchApplyFeedback: String? = nil
     
     // Video Export States
     @StateObject fileprivate var videoExporter = VideoExporter()
@@ -782,13 +776,16 @@ struct ContentView: View {
         HStack(spacing: 0) {
             detailView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .layoutPriority(1)
 
             if settings.isShowingInspector && !isFullScreenPreview {
                 Divider()
                     .opacity(0.25)
 
-                sidebarView()
-                    .frame(width: inspectorWidth)
+                sidebarView(width: inspectorWidth)
+                    .frame(width: inspectorWidth, alignment: .topLeading)
+                    .layoutPriority(2)
+                    .clipped()
                     .environment(\.dynamicTypeSize, settings.useLargeTextMode ? .accessibility3 : .medium)
                     .background(Color(nsColor: .windowBackgroundColor))
                     .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -845,774 +842,1427 @@ struct ContentView: View {
     // MARK: - Subviews
     
     @ViewBuilder
-    private func sidebarView() -> some View {
+    private func sidebarView(width: CGFloat) -> some View {
+        let sidePadding: CGFloat = 12
+        // コンテンツ幅を厳格に固定（左右均等 12pt パディングを除いた確定幅）
+        let contentWidth = width - (sidePadding * 2)
+
         VStack(alignment: .leading, spacing: 0) {
-            // Stylish App Header (Fixed at top)
+            // 1. Stylish App Header (Fixed at top)
             sidebarBranding
                 .padding(.top, 8)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.horizontal, sidePadding)
+                .padding(.bottom, 6)
+                .frame(width: width, alignment: .leading)
             
+            // 2. Segmented Tab Bar (Fixed at top)
+            inspectorTabBar(width: contentWidth)
+                .padding(.horizontal, sidePadding)
+                .padding(.bottom, 10)
+
             Divider()
                 .opacity(0.15)
             
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) { // Spacing reduced from 24 to 12
+            // 3. Tab Contents (Scrollable)
+            ScrollView([.vertical], showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 12) {
+                    // Status Guidance
+                    if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) || (isShowingPLYPreview && bookmarks.isEmpty) {
+                        HStack(spacing: 8) {
+                            if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) {
+                                ProgressView().controlSize(.small)
+                                Text("status_loading_model")
+                            } else if isShowingPLYPreview && bookmarks.isEmpty {
+                                ProgressView().controlSize(.small)
+                                Text("status_preparing_keyframes")
+                            }
+                        }
+                        .appSemanticFont(.body, weight: .bold)
+                        .foregroundColor(.orange)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                     
-                    VStack(alignment: .leading, spacing: 12) { // Settings sections
-                        // Status Guidance for v1.0.0GM
-                        if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) || (isShowingPLYPreview && bookmarks.isEmpty) {
-                            HStack(spacing: 8) {
-                                if settings.isModelLoading || (outputPLYURL != nil && !isShowingPLYPreview) {
-                                    ProgressView().controlSize(.small)
-                                    Text("status_loading_model")
-                                } else if isShowingPLYPreview && bookmarks.isEmpty {
-                                    ProgressView().controlSize(.small)
-                                    Text("status_preparing_keyframes")
-                                }
-                            }
-                            .appSemanticFont(.body, weight: .bold) /* サイズ拡大 */
-                            .foregroundColor(.orange)
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.orange.opacity(0.1))
-                            .cornerRadius(8)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        }
-                        
-                        // MARK: - Global Display Settings Section
-                        SidebarZone(titleKey: "viewer_controls", icon: "slider.horizontal.3", tintColor: .darkBlue, isExpanded: $isViewerControlsExpanded) {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Group {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("aspect_ratio")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                            .foregroundColor(.primary)
-                                        
-                                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                                            InspectorGridButton(titleKey: "aspect_native", iconName: nil, ratio: 0, isSelected: settings.displayMode == 0, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 0)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_original", iconName: nil, ratio: -2, isSelected: settings.displayMode == 7, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 7)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_16_9", iconName: nil, ratio: 16.0/9.0, isSelected: settings.displayMode == 1, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 1)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_4_3", iconName: nil, ratio: 4.0/3.0, isSelected: settings.displayMode == 2, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 2)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_1_1", iconName: nil, ratio: 1.0, isSelected: settings.displayMode == 3, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 3)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_5_6", iconName: nil, ratio: 5.0/6.0, isSelected: settings.displayMode == 4, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 4)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_9_16", iconName: nil, ratio: 9.0/16.0, isSelected: settings.displayMode == 6, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 6)
-                                            }
-                                            InspectorGridButton(titleKey: "aspect_custom", iconName: nil, ratio: -1, isSelected: settings.displayMode == 5, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.displayMode, to: 5)
-                                            }
-                                        }
-                                        
-                                        // 表示フィット方式（フィット / フィル）
-                                        Picker("aspect_fill_mode", selection: Binding(
-                                            get: { settings.aspectFillMode },
-                                            set: { updateSettingsWithUndo(\.aspectFillMode, to: $0) }
-                                        )) {
-                                            Text("aspect_mode_fit").tag(0)
-                                            Text("aspect_mode_fill").tag(1)
-                                        }
-                                        .pickerStyle(.segmented)
-                                        .labelsHidden()
-                                        .padding(.top, 2)
-                                        
-                                        if settings.displayMode == 5 {
-                                            HStack(spacing: 8) {
-                                                Text("W:")
-                                                    .font(.system(size: 11, weight: .bold))
-                                                    .foregroundColor(.secondary)
-                                                TextField("", value: Binding(
-                                                    get: { settings.customAspectWidth },
-                                                    set: { settings.customAspectWidth = $0; settings.isDirty = true }
-                                                ), format: .number)
-                                                    .textFieldStyle(.roundedBorder)
-                                                    .frame(width: 50)
-                                                    .font(.system(size: 11))
-                                                    .onSubmit {
-                                                        DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
-                                                    }
-                                                
-                                                Text("H:")
-                                                    .font(.system(size: 11, weight: .bold))
-                                                    .foregroundColor(.secondary)
-                                                TextField("", value: Binding(
-                                                    get: { settings.customAspectHeight },
-                                                    set: { settings.customAspectHeight = $0; settings.isDirty = true }
-                                                ), format: .number)
-                                                    .textFieldStyle(.roundedBorder)
-                                                    .frame(width: 50)
-                                                    .font(.system(size: 11))
-                                                    .onSubmit {
-                                                        DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
-                                                    }
-                                                
-                                                Spacer()
-                                            }
-                                            .padding(.top, 2)
-                                            .transition(.opacity)
-                                        }
-                                    }
-                                
-                                    // Stereo Settings
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("stereo_mode")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                            .foregroundColor(.primary)
-                                        
-                                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                                            InspectorGridButton(titleKey: "stereo_2d", iconName: "square", ratio: nil, isSelected: settings.stereoMode == 6, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 6)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_sbs", iconName: "rectangle.split.2x1", ratio: nil, isSelected: settings.stereoMode == 0, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 0)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_lrrl", iconName: "square.grid.2x2", ratio: nil, isSelected: settings.stereoMode == 1, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 1)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_dubois", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 2, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 2)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_color_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 3, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 3)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_gray_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 4, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 4)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", ratio: nil, isSelected: settings.stereoMode == 5, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 5)
-                                            }
-                                            InspectorGridButton(titleKey: "stereo_depth", iconName: "square.stack.3d.up.fill", ratio: nil, isSelected: settings.stereoMode == 7, colorTheme: LinearGradient(colors: [Color.darkBlue, Color.brightBlue], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightBlue, strokeColor: Color.brightBlue) {
-                                                updateSettingsWithUndo(\.stereoMode, to: 7)
-                                            }
-                                        }
-                                    }
-                                }
-                                
-                                if settings.stereoMode == 1 {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Text("stereo_border_settings")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                            .foregroundColor(.primary)
-                                        
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("stereo_border_size")
-                                                    .appSemanticFont(.headline, weight: .bold)
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                ResetButton(isModified: settings.stereoBorderSize != 5.0) {
-                                                    settings.stereoBorderSize = 5.0
-                                                }
-                                                NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
-                                            }
-                                            Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
-                                                else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
-                                            })
-                                            .tint(.darkBlue)
-                                        }
-                                        
-                                        HStack {
-                                            Text("stereo_border_color")
-                                                .appSemanticFont(.callout)
-                                            Spacer()
-                                            ColorPicker("", selection: Binding(
-                                                get: { Color(hex: settings.stereoBorderColor) ?? .black },
-                                                set: { updateSettingsWithUndo(\.stereoBorderColor, to: $0.toHex() ?? "#000000FF") }
-                                            ), supportsOpacity: true)
-                                            .labelsHidden()
-                                        }
-                                    }
-                                    .padding(.top, 4)
-                                    .transition(.opacity)
-                                }
-                                
-                                Divider()
-
-                                // DepthStereo: デプスマップ確認 & Depth Anything V2 エンジン管理
-                                DepthVisualizationSectionView(
-                                    currentModelURL: outputPLYURL,
-                                    onReloadDepthRequested: {
-                                        if let currentURL = outputPLYURL {
-                                            DepthAnythingRunner.shared.clearRestoredProjectDepth()
-                                            settings.isDirty = true
-                                            outputPLYURL = nil
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                                                self.processDroppedURL(currentURL, shouldReset: false)
-                                            }
-                                        }
-                                    }
-                                )
-
-                                Divider()
-                                
-                                // Background Section
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("bg_section")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    
-                                    Picker("bg_mode", selection: Binding(
-                                        get: { settings.bgMode },
-                                        set: { updateSettingsWithUndo(\.bgMode, to: $0) }
-                                    )) {
-                                        Text("bg_single_color").tag(0)
-                                        Text("bg_gradient").tag(1)
-                                    }
-                                    .pickerStyle(.segmented)
-                                    .labelsHidden()
-                                    
-                                    HStack {
-                                        Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
-                                            .appSemanticFont(.headline, weight: .bold)
-                                            .foregroundColor(.primary)
-                                        Spacer()
-                                        ColorPicker("", selection: Binding(
-                                            get: { Color(hex: settings.backgroundColor) ?? .black },
-                                            set: { updateSettingsWithUndo(\.backgroundColor, to: $0.toHex() ?? "#000000FF") }
-                                        ), supportsOpacity: true)
-                                        .labelsHidden()
-                                    }
-
-                                    if settings.bgMode == 1 {
-                                        HStack {
-                                            Text("bg_color_bottom")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Spacer()
-                                            ColorPicker("", selection: Binding(
-                                                get: { Color(hex: settings.backgroundColorBottom) ?? .black },
-                                                set: { updateSettingsWithUndo(\.backgroundColorBottom, to: $0.toHex() ?? "#333333FF") }
-                                            ), supportsOpacity: true)
-                                            .labelsHidden()
-                                        }
-                                        .transition(.opacity)
-                                    }
-                                }
-                                
-                                Divider()
-                                
-                                Toggle(isOn: Binding(
-                                    get: { settings.isSwapped },
-                                    set: { updateSettingsWithUndo(\.isSwapped, to: $0) }
-                                )) {
-                                    Label("swap_lr", systemImage: "arrow.left.and.right.square")
-                                        .appSemanticFont(.subheadline, weight: .bold)
-                                }
-                                .toggleStyle(.switch)
-                                .tint(.darkBlue)
-                                .disabled(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5)
-                                .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5 ? 0.5 : 1.0)
-                                .help(String(localized: "swap_lr") + " (X)")
-                                
-                                Divider()
-                                
-                                Toggle(isOn: $settings.isShowingTimeline) {
-                                    Text("show_timeline")
-                                        .appSemanticFont(.subheadline, weight: .bold)
-                                }
-                                .toggleStyle(.switch)
-                                .tint(.darkBlue)
-                                .help(String(localized: "show_timeline") + " (⌘T)")
-                            }
-                        }
-                        .disabled(settings.isModelLoading)
-                        .id("viewer_controls")
-                        
-                        // MARK: - Keyframe Settings Section
-                        SidebarZone(
-                            titleKey: bookmarks.count == 1 ? "single_frame_camera_section" : "keyframe_settings_section",
-                            icon: bookmarks.count == 1 ? "cube.transparent" : "bookmark.fill",
-                            tintColor: .keyframePurple,
-                            isExpanded: $isKeyframeSettingsExpanded
-                        ) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                if selectedBookmarkIds.count > 1 {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "lock.fill")
-                                        Text("cannot_edit_multiple_keyframes")
-                                            .appSemanticFont(.caption, weight: .bold)
-                                    }
-                                    .foregroundColor(.orange)
-                                    .padding(.bottom, 4)
-                                }
-                                
-                                bookmarkCameraInspectorView
-                                    .disabled(isPreviewing || selectedBookmarkIds.count > 1)
-                                    .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
-                            }
-                        }
-                        .disabled(settings.isModelLoading)
-                        .id("keyframe_settings")
-                        
-                        // MARK: - Keyframe Motion & Effects Section
-                        SidebarZone(
-                            titleKey: bookmarks.count == 1 ? "single_frame_motion_section" : "keyframe_motion_section",
-                            icon: bookmarks.count == 1 ? "waveform.path.ecg.rectangle" : "sparkles",
-                            tintColor: .motionPink,
-                            isExpanded: $isKeyframeMotionExpanded
-                        ) {
-                            bookmarkMotionInspectorView
-                                .disabled(isPreviewing || selectedBookmarkIds.count > 1)
-                                .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
-                        }
-                        .disabled(settings.isModelLoading)
-                        .id("keyframe_motion")
-                        
-                        // MARK: - Export Section
-                        SidebarZone(titleKey: "export_section", icon: "square.and.arrow.up.fill", tintColor: .videoTeal, isExpanded: $isExportSettingsExpanded) {
-                            VStack(alignment: .leading, spacing: 16) {
-                                // A. 動画書き出し
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text("video_export_section")
-                                        .appSemanticFont(.subheadline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .padding(.bottom, 2)
-                                    
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            Toggle("video_loop_sequence", isOn: Binding(
-                                                get: { isLoopSequence },
-                                                set: { updateWithUndo(\.isLoopSequence, to: $0) }
-                                            ))
-                                            .appSemanticFont(.subheadline)
-                                            .tint(.brightTeal)
-                                        }
-                                        
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack {
-                                                Text("video_sequence_loop_count")
-                                                    .appSemanticFont(.headline, weight: .bold)
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                ResetButton(isModified: exportRepeats != 1) {
-                                                    updateWithUndo(\.exportRepeats, to: 1)
-                                                }
-                                                NumericInput(value: .init(get: { Double(exportRepeats) }, set: { updateWithUndo(\.exportRepeats, to: Int($0)) }), range: 1...10, format: "%.0f")
-                                            }
-                                            Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
-                                                if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
-                                                else {
-                                                    endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats)
-                                                    settings.isDirty = true
-                                                }
-                                            })
-                                                .tint(.brightTeal)
-                                        }
-                                        .disabled(!isLoopSequence)
-                                        .opacity(isLoopSequence ? 1.0 : 0.5)
-                                        
-                                        Divider()
-                                            .padding(.vertical, 4)
-
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            Toggle("video_frame_drop_enable", isOn: Binding(
-                                                get: { useFrameDrop },
-                                                set: { updateWithUndo(\.useFrameDrop, to: $0) }
-                                            ))
-                                            .toggleStyle(.switch)
-                                            .appSemanticFont(.subheadline)
-                                            .tint(.brightTeal)
-                                            .onChange(of: useFrameDrop) { settings.isDirty = true }
-                                            
-                                            if useFrameDrop {
-                                                VStack(alignment: .leading, spacing: 4) {
-                                                    HStack {
-                                                        Text("bookmark_frame_drop")
-                                                            .appSemanticFont(.headline, weight: .bold)
-                                                            .foregroundColor(.primary)
-                                                        Spacer()
-                                                        ResetButton(isModified: exportFrameDrop != 6) {
-                                                            exportFrameDrop = 6
-                                                            settings.isDirty = true
-                                                        }
-                                                        NumericInput(value: Binding(
-                                                            get: { Double(min(24, max(1, exportFrameDrop))) },
-                                                            set: { exportFrameDrop = Int($0); settings.isDirty = true }
-                                                        ), range: 1...24, format: "%.0f")
-                                                        Text("fps")
-                                                            .appSemanticFont(.headline, weight: .bold)
-                                                            .foregroundColor(.brightTeal)
-                                                    }
-                                                    
-                                                    Slider(value: Binding(
-                                                        get: { Double(min(24, max(1, exportFrameDrop))) },
-                                                        set: { exportFrameDrop = Int($0) }
-                                                    ), in: 1...24, step: 1, onEditingChanged: { editing in
-                                                        if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
-                                                        else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
-                                                        if !editing { settings.isDirty = true }
-                                                    })
-                                                    .tint(.brightTeal)
-                                                }
-                                                .transition(.opacity)
-                                            }
-                                        }
-                                    }
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
-
-                                    Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text("video_res")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                            Picker("", selection: Binding(
-                                                get: { exportResolution },
-                                                set: { updateWithUndo(\.exportResolution, to: $0) }
-                                            )) {
-                                                Text("720p(HD)").tag("720p")
-                                                Text("1080p(FHD)").tag("1080p")
-                                                Text("2160p(4K)").tag("2160p")
-                                                Text("数値入力").tag("custom")
-                                            }
-                                            .pickerStyle(.menu)
-                                            .labelsHidden()
-                                            
-                                            if exportResolution == "custom" {
-                                                HStack(spacing: 4) {
-                                                    NumericInput(value: $customExportVideoLongSide, range: 256...3840, format: "%.0f")
-                                                    Text("px (1眼長辺: 256〜3840)")
-                                                        .appSemanticFont(.caption)
-                                                        .foregroundColor(.secondary)
-                                                }
-                                            }
-                                        }
-                                        
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text("video_fps")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                            Picker("video_fps", selection: Binding(
-                                                get: { exportFPS },
-                                                set: { updateWithUndo(\.exportFPS, to: $0) }
-                                            )) {
-                                                Text("30").tag(30)
-                                                Text("60").tag(60)
-                                            }
-                                            .pickerStyle(.menu)
-                                        }
-                                    }
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
-                                    
-                                    if settings.stereoMode == 0 {
-                                        Toggle(isOn: Binding(
-                                            get: { settings.isHalfSBS },
-                                            set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
-                                        )) {
-                                            HStack {
-                                                Text("stereo_half_sbs")
-                                                    .appSemanticFont(.subheadline, weight: .bold)
-                                                    .foregroundColor(.primary)
-                                            }
-                                        }
-                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                        .padding(.vertical, 4)
-                                        .disabled(isPreviewing)
-                                        .opacity(isPreviewing ? 0.6 : 1.0)
-                                    }
-                                    
-                                    Toggle(isOn: $exportSpatialVideo) {
-                                        HStack {
-                                            Text("video_spatial_toggle")
-                                                .appSemanticFont(.subheadline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Image(systemName: "visionpro")
-                                                .foregroundColor(.brightTeal)
-                                        }
-                                    }
-                                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                    .padding(.vertical, 2)
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
-                                    .onChange(of: exportSpatialVideo) { _, newValue in
-                                        if newValue {
-                                            exportRGBDVideo = false
-                                            exportDepthVideo = false
-                                        }
-                                    }
-                                    
-                                    Toggle(isOn: $exportRGBDVideo) {
-                                        HStack {
-                                            Text("export_rgbd_video")
-                                                .appSemanticFont(.subheadline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Image(systemName: "square.split.2x1.fill")
-                                                .foregroundColor(.brightPurple)
-                                        }
-                                    }
-                                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
-                                    .padding(.vertical, 2)
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
-                                    .onChange(of: exportRGBDVideo) { _, newValue in
-                                        if newValue {
-                                            exportSpatialVideo = false
-                                            exportDepthVideo = false
-                                        }
-                                    }
-                                    
-                                    Toggle(isOn: $exportDepthVideo) {
-                                        HStack {
-                                            Text("export_depth_video")
-                                                .appSemanticFont(.subheadline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Image(systemName: "square.stack.3d.up.fill")
-                                                .foregroundColor(.brightPurple)
-                                        }
-                                    }
-                                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
-                                    .padding(.vertical, 2)
-                                    .disabled(isPreviewing)
-                                    .opacity(isPreviewing ? 0.6 : 1.0)
-                                    .onChange(of: exportDepthVideo) { _, newValue in
-                                        if newValue {
-                                            exportSpatialVideo = false
-                                            exportRGBDVideo = false
-                                        }
-                                    }
-                                    
-                                    VStack(spacing: 8) {
-                                        Button(action: startVideoExport) {
-                                            Label("video_export_btn", systemImage: "video.fill")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.brightTeal)
-                                        .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
-                                        .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
-                                        
-                                        Button(action: startSelectedVideoExport) {
-                                            Label("export_selected_video_dots", systemImage: "video.badge.plus")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .tint(.brightTeal)
-                                        .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
-                                        .customTooltip(String(localized: "export_selected_video_dots") + " (⇧⌘E)", offsetY: 36)
-                                    }
-                                }
-                                
-                                Divider()
-                                    .padding(.vertical, 6)
-                                
-                                // B. 画像書き出し
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text("image_export_section")
-                                        .appSemanticFont(.subheadline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .padding(.bottom, 2)
-                                    
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text("image_res")
-                                                .appSemanticFont(.headline, weight: .bold)
-                                                .foregroundColor(.primary)
-                                            Picker("", selection: $imageExportResolution) {
-                                                Text("720p(HD)").tag("720p")
-                                                Text("1080p(FHD)").tag("1080p")
-                                                Text("2160p(4K)").tag("2160p")
-                                                Text("数値入力").tag("custom")
-                                            }
-                                            .pickerStyle(.menu)
-                                            .labelsHidden()
-                                            
-                                            if imageExportResolution == "custom" {
-                                                HStack(spacing: 4) {
-                                                    NumericInput(value: $customExportImageLongSide, range: 256...3840, format: "%.0f")
-                                                    Text("px (1眼長辺: 256〜3840)")
-                                                        .appSemanticFont(.caption)
-                                                        .foregroundColor(.secondary)
-                                                }
-                                            }
-                                        }
-                                        
-                                        if settings.stereoMode == 0 {
-                                            Toggle(isOn: Binding(
-                                                get: { settings.isHalfSBS },
-                                                set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
-                                            )) {
-                                                HStack {
-                                                    Text("stereo_half_sbs")
-                                                        .appSemanticFont(.subheadline, weight: .bold)
-                                                        .foregroundColor(.primary)
-                                                }
-                                            }
-                                            .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                            .padding(.vertical, 4)
-                                        }
-                                        
-                                        Toggle(isOn: $exportSpatialPhoto) {
-                                            HStack {
-                                                Text("photo_spatial_toggle")
-                                                    .appSemanticFont(.subheadline, weight: .bold)
-                                                     .foregroundColor(.primary)
-                                                Image(systemName: "visionpro")
-                                                     .foregroundColor(.brightTeal)
-                                            }
-                                        }
-                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                        .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
-                                        .opacity((settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
-                                        .onChange(of: exportSpatialPhoto) { _, newValue in
-                                            if newValue {
-                                                exportPortraitPhoto = false
-                                                exportRGBDPhoto = false
-                                                exportDepthPhoto = false
-                                            }
-                                        }
-                                        
-                                        Toggle(isOn: $exportPortraitPhoto) {
-                                            HStack {
-                                                Text("photo_portrait_toggle")
-                                                    .appSemanticFont(.subheadline, weight: .bold)
-                                                     .foregroundColor(.primary)
-                                                Image(systemName: "camera.aperture")
-                                                     .foregroundColor(.brightTeal)
-                                            }
-                                        }
-                                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                                        .onChange(of: exportPortraitPhoto) { _, newValue in
-                                            if newValue {
-                                                exportSpatialPhoto = false
-                                                exportRGBDPhoto = false
-                                                exportDepthPhoto = false
-                                            }
-                                        }
-                                        
-                                        Toggle(isOn: $exportRGBDPhoto) {
-                                            HStack {
-                                                Text("photo_rgbd_toggle")
-                                                    .appSemanticFont(.subheadline, weight: .bold)
-                                                    .foregroundColor(.primary)
-                                                Image(systemName: "square.split.2x1.fill")
-                                                    .foregroundColor(.brightPurple)
-                                            }
-                                        }
-                                        .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
-                                        .onChange(of: exportRGBDPhoto) { _, newValue in
-                                            if newValue {
-                                                exportSpatialPhoto = false
-                                                exportPortraitPhoto = false
-                                                exportDepthPhoto = false
-                                            }
-                                        }
-                                        
-                                        Toggle(isOn: $exportDepthPhoto) {
-                                            HStack {
-                                                Text("photo_depth_toggle")
-                                                    .appSemanticFont(.subheadline, weight: .bold)
-                                                    .foregroundColor(.primary)
-                                                Image(systemName: "square.stack.3d.up.fill")
-                                                    .foregroundColor(.brightPurple)
-                                            }
-                                        }
-                                        .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
-                                        .onChange(of: exportDepthPhoto) { _, newValue in
-                                            if newValue {
-                                                exportSpatialPhoto = false
-                                                exportPortraitPhoto = false
-                                                exportRGBDPhoto = false
-                                            }
-                                        }
-                                        
-                                        Button(action: { saveImageSignal += 1 }) {
-                                            Label("save_image", systemImage: "camera")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.brightTeal)
-                                        .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
-                                        
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Text("depth_export_format_title")
-                                                .font(.system(size: 11, weight: .semibold))
-                                                .foregroundColor(.secondary)
-                                                .padding(.top, 2)
-                                            
-                                            Picker("", selection: $depthExportFormat) {
-                                                Text("depth_format_depth_only").tag("depthOnly")
-                                                Text("depth_format_rgbd").tag("rgbd")
-                                            }
-                                            .pickerStyle(.segmented)
-                                            .labelsHidden()
-                                        }
-                                        .padding(.top, 4)
-                                        
-                                        Button(action: {
-                                            let isRGBD = depthExportFormat == "rgbd"
-                                            exportDepthMap(asRGBD: isRGBD)
-                                        }) {
-                                            Label(depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map",
-                                                  systemImage: depthExportFormat == "rgbd" ? "square.split.2x1.fill" : "square.stack.3d.up.fill")
-                                                .frame(maxWidth: .infinity)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.brightPurple)
-                                        .customTooltip(String(localized: depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map"), offsetY: 36)
-                                    }
-                                }
-                            }
-                        }
-                        .disabled(settings.isModelLoading)
-                        .id("export_settings")
+                    switch selectedInspectorTab {
+                    case 0:
+                        tabGeneralView
+                    case 1:
+                        tabFramingView
+                    case 2:
+                        tabMotionView
+                    case 3:
+                        tabStereoView
+                    case 4:
+                        tabExportView
+                    default:
+                        tabGeneralView
                     }
-                    .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
-                    .opacity((isShowingPLYPreview && !bookmarks.isEmpty && !settings.isModelFileMissing) ? 1.0 : 0.5)
-                    .animation(.easeInOut, value: isShowingPLYPreview && !bookmarks.isEmpty)
-                    .onChange(of: bookmarks) { _, newValue in
-                        let has = !newValue.isEmpty
-                        if settings.hasBookmarks != has {
-                            settings.hasBookmarks = has
-                        }
-                        // フェイルセーフ: モデルがロードされているのにキーフレームが0個になった場合、現在の視点で自動再キャプチャして復旧
-                        if newValue.isEmpty && settings.isModelLoaded && !settings.isModelLoading && isShowingPLYPreview {
-                            print("[Swift] WARNING: Bookmarks became empty while model is loaded. Auto-recovering initial keyframe...")
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                if self.bookmarks.isEmpty && self.settings.isModelLoaded && !self.settings.isModelLoading {
-                                    self.isAutoCapturingInitialKeyframe = true
-                                    self.captureBookmarkSignal += 1
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer()
+                    
+                    Spacer(minLength: 24)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 10)
-            }
-            .onChange(of: scrollTarget) { _, target in
-                if let target = target {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                        proxy.scrollTo(target, anchor: .top)
+                .padding(.horizontal, sidePadding)
+                .padding(.top, 10)
+                .padding(.bottom, 14)
+                .frame(width: width, alignment: .topLeading)
+                .disabled(!isShowingPLYPreview || bookmarks.isEmpty || settings.isModelFileMissing)
+                .opacity((isShowingPLYPreview && !bookmarks.isEmpty && !settings.isModelFileMissing) ? 1.0 : 0.5)
+                .animation(.easeInOut, value: isShowingPLYPreview && !bookmarks.isEmpty)
+                .onChange(of: bookmarks) { _, newValue in
+                    let has = !newValue.isEmpty
+                    if settings.hasBookmarks != has {
+                        settings.hasBookmarks = has
                     }
-                    // Reset scrollTarget after a short delay to allow re-triggering same section
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        scrollTarget = nil
+                    // フェイルセーフ: モデルがロードされているのにキーフレームが0個になった場合、現在の視点で自動再キャプチャして復旧
+                    if newValue.isEmpty && settings.isModelLoaded && !settings.isModelLoading && isShowingPLYPreview {
+                        print("[Swift] WARNING: Bookmarks became empty while model is loaded. Auto-recovering initial keyframe...")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            if self.bookmarks.isEmpty && self.settings.isModelLoaded && !self.settings.isModelLoading {
+                                self.isAutoCapturingInitialKeyframe = true
+                                self.captureBookmarkSignal += 1
+                            }
+                        }
+                    }
+                }
+                .background(ScrollViewAntiJitterConfigurator())
+            }
+            .scrollIndicators(.never)
+            .frame(width: width, alignment: .topLeading)
+            .clipped()
+        }
+        .frame(width: width, alignment: .topLeading)
+        .clipped()
+    }
+
+    // MARK: - Inspector Segmented Tab Bar
+    private func inspectorTabBar(width: CGFloat) -> some View {
+        let tabs: [(index: Int, titleKey: String, icon: String, darkColor: Color, brightColor: Color, shortcut: String)] = [
+            (0, "inspector_tab_general_short", "slider.horizontal.3", Color.darkPurple, Color.brightPurple, "⌘1"),
+            (1, "inspector_tab_framing_short", "camera.viewfinder", Color.darkBlue, Color.brightBlue, "⌘2"),
+            (2, "inspector_tab_motion_short", "sparkles", Color.motionPink, Color.brightPink, "⌘3"),
+            (3, "inspector_tab_stereo_short", "eyeglasses", Color.darkAmber, Color.brightAmber, "⌘4"),
+            (4, "inspector_tab_export_short", "square.and.arrow.up.fill", Color.videoTeal, Color.brightTeal, "⌘5")
+        ]
+        
+        return HStack(spacing: 5) {
+            ForEach(tabs, id: \.index) { tab in
+                InspectorTabButton(
+                    titleKey: tab.titleKey,
+                    icon: tab.icon,
+                    darkColor: tab.darkColor,
+                    brightColor: tab.brightColor,
+                    shortcut: tab.shortcut,
+                    isSelected: selectedInspectorTab == tab.index
+                ) {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                        selectedInspectorTab = tab.index
                     }
                 }
             }
         }
+        .frame(width: width)
     }
+
+    // MARK: - Scope Badges, Keyframe Batch Apply & Shared Look Sections
+    private var isSelectedKeyframeLocked: Bool {
+        guard let selId = selectedBookmarkId,
+              let bm = bookmarks.first(where: { $0.id == selId }) else { return false }
+        return bm.isLocked
+    }
+
+    private var selectedKeyframeBannerInfo: (title: String, thumbnail: Data?, isLocked: Bool) {
+        if selectedBookmarkIds.count > 1 {
+            return (
+                String(format: NSLocalizedString("scope_keyframe_multi_fmt %lld", comment: ""), selectedBookmarkIds.count),
+                nil,
+                false
+            )
+        }
+        if let selId = selectedBookmarkId,
+           let idx = bookmarks.firstIndex(where: { $0.id == selId }) {
+            let bm = bookmarks[idx]
+            return (
+                String(format: NSLocalizedString("scope_keyframe_editing_fmt %lld %lld", comment: ""), idx + 1, bookmarks.count),
+                bm.thumbnail,
+                bm.isLocked
+            )
+        }
+        return (String(localized: "scope_keyframe_badge"), nil, false)
+    }
+
+    private func globalScopeBanner(accentColor: Color, subtitleKey: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "globe")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(accentColor)
+                Text("scope_global_badge")
+                    .appSemanticFont(.caption, weight: .bold)
+                    .foregroundColor(accentColor)
+                Spacer()
+            }
+            Text(LocalizedStringKey(subtitleKey))
+                .appSemanticFont(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(accentColor.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(accentColor.opacity(0.28), lineWidth: 1)
+                )
+        )
+    }
+
+    private func keyframeScopeBanner(accentColor: Color, subtitleKey: String) -> some View {
+        let info = selectedKeyframeBannerInfo
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                if let thumbData = info.thumbnail, let thumbImage = NSImage(data: thumbData) {
+                    Image(nsImage: thumbImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 28, height: 20)
+                        .clipped()
+                        .cornerRadius(4)
+                } else {
+                    Image(systemName: "diamond.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(selectedBookmarkIds.count > 1 ? .orange : accentColor)
+                }
+                Text(info.title)
+                    .appSemanticFont(.caption, weight: .bold)
+                    .foregroundColor(selectedBookmarkIds.count > 1 ? .orange : .primary)
+                    .lineLimit(1)
+                Spacer()
+                if info.isLocked {
+                    HStack(spacing: 3) {
+                        Image(systemName: "lock.fill")
+                        Text("scope_keyframe_locked_badge")
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.orange)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.orange.opacity(0.16))
+                    .cornerRadius(4)
+                } else {
+                    Text("scope_keyframe_badge")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(accentColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(accentColor.opacity(0.14))
+                        .cornerRadius(4)
+                }
+            }
+            Text(LocalizedStringKey(subtitleKey))
+                .appSemanticFont(.caption2)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let feedback = batchApplyFeedback {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle.fill")
+                    Text(feedback)
+                }
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.green)
+                .padding(.top, 1)
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(accentColor.opacity(0.09))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke((selectedBookmarkIds.count > 1 ? Color.orange : accentColor).opacity(0.32), lineWidth: 1)
+                )
+        )
+    }
+
+    private func keyframeSectionHeader(
+        titleKey: String,
+        accentColor: Color,
+        applyAllHelpKey: String,
+        isActionDisabled: Bool = false,
+        onApplyAll: @escaping () -> Void
+    ) -> some View {
+        keyframeSectionHeader(
+            titleKey: titleKey,
+            accentColor: accentColor,
+            applyAllHelpKey: applyAllHelpKey,
+            isActionDisabled: isActionDisabled,
+            onApplyAll: onApplyAll
+        ) {
+            EmptyView()
+        }
+    }
+
+    private func keyframeSectionHeader<ExtraContent: View>(
+        titleKey: String,
+        accentColor: Color,
+        applyAllHelpKey: String,
+        isActionDisabled: Bool = false,
+        onApplyAll: @escaping () -> Void,
+        @ViewBuilder extraActions: () -> ExtraContent
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(LocalizedStringKey(titleKey))
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+                Spacer()
+                extraActions()
+                Button(action: onApplyAll) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "square.stack.3d.down.right")
+                        Text("btn_apply_all_keyframes")
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(accentColor.opacity(0.16))
+                .foregroundColor(accentColor)
+                .cornerRadius(5)
+                .disabled(isActionDisabled || bookmarks.isEmpty || isPreviewing || selectedBookmarkIds.count > 1)
+                .opacity((isActionDisabled || bookmarks.isEmpty || isPreviewing || selectedBookmarkIds.count > 1) ? 0.45 : 1.0)
+                .help(NSLocalizedString(applyAllHelpKey, comment: ""))
+            }
+            HStack(spacing: 4) {
+                Image(systemName: "diamond.fill")
+                    .font(.system(size: 7))
+                Text("scope_keyframe_badge")
+                    .font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundColor(accentColor.opacity(0.9))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(accentColor.opacity(0.10))
+            .cornerRadius(4)
+        }
+    }
+
+    fileprivate func applyToAllKeyframes(_ transform: (inout Bookmark) -> Void) {
+        guard !bookmarks.isEmpty else { return }
+        var updated = bookmarks
+        var updatedIds: [UUID] = []
+        for i in updated.indices {
+            if updated[i].isLocked { continue }
+            transform(&updated[i])
+            updatedIds.append(updated[i].id)
+        }
+        guard !updatedIds.isEmpty else { return }
+        applyBookmarkChange(updated, registerUndo: true)
+        for id in updatedIds {
+            triggerKeyframeFlash(id: id)
+        }
+        let message = String(format: NSLocalizedString("toast_applied_all_keyframes %lld", comment: ""), updatedIds.count)
+        showFeedbackToast(message)
+    }
+
+    fileprivate func showFeedbackToast(_ message: String) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            batchApplyFeedback = message
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            if self.batchApplyFeedback == message {
+                withAnimation(.easeOut(duration: 0.3)) {
+                    self.batchApplyFeedback = nil
+                }
+            }
+        }
+    }
+
+    private func colorGradingSliderRow(
+        titleKey: String,
+        undoKey: String,
+        keyPath: ReferenceWritableKeyPath<AppSettings, Double>
+    ) -> some View {
+        let currentVal = settings[keyPath: keyPath]
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(LocalizedStringKey(titleKey))
+                    .appSemanticFont(.subheadline, weight: .bold)
+                    .foregroundColor(.primary)
+                Spacer()
+                ResetButton(isModified: abs(currentVal) > 0.005) {
+                    settings[keyPath: keyPath] = 0.0
+                    settings.isDirty = true
+                    syncSelectedKeyframeFromGlobalSettings()
+                }
+                NumericInput(
+                    value: Binding(
+                        get: { settings[keyPath: keyPath] },
+                        set: { settings[keyPath: keyPath] = $0 }
+                    ),
+                    range: -0.50...0.50,
+                    format: "%.2f"
+                ) {
+                    settings.isDirty = true
+                    syncSelectedKeyframeFromGlobalSettings()
+                }
+            }
+            Slider(
+                value: Binding(
+                    get: { settings[keyPath: keyPath] },
+                    set: { settings[keyPath: keyPath] = $0 }
+                ),
+                in: -0.50...0.50,
+                step: 0.01,
+                onEditingChanged: { editing in
+                    if editing {
+                        startSliderUndo(for: undoKey, value: settings[keyPath: keyPath])
+                    } else {
+                        endSliderUndo(for: undoKey, property: keyPath)
+                        settings.isDirty = true
+                        syncSelectedKeyframeFromGlobalSettings()
+                    }
+                }
+            )
+            .tint(.brightBlue)
+        }
+    }
+
+    private func stereoLookSectionView(isEditingDisabled: Bool) -> some View {
+        let is2DOrDepth = (settings.stereoMode == 6 || settings.stereoMode == 7)
+        return VStack(alignment: .leading, spacing: 10) {
+            keyframeSectionHeader(
+                titleKey: "section_stereo_framing",
+                accentColor: .brightAmber,
+                applyAllHelpKey: "help_apply_all_stereo",
+                isActionDisabled: is2DOrDepth || isEditingDisabled,
+                onApplyAll: {
+                    applyToAllKeyframes { bm in
+                        var vp = bm.viewParams
+                        vp.focus = settings.focus
+                        vp.depth = settings.depth
+                        vp.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(settings.depth)
+                        vp.stereoPopOutRatio = settings.stereoPopOutRatio
+                        vp.isCinemaRigMode = settings.isCinemaRigMode
+                        vp.rigConvergenceDistance = settings.rigConvergenceDistance
+                        bm.viewParams = vp
+                    }
+                }
+            )
+
+            if is2DOrDepth {
+                HStack(spacing: 6) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                    Text("stereo_disabled_2d_hint")
+                        .appSemanticFont(.caption2)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.secondary.opacity(0.08))
+                .cornerRadius(6)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                // ステレオウィンドウ (Focus)
+                VStack(alignment: .leading, spacing: 4) {
+                    let defaultFocus = 0.0
+                    HStack {
+                        Text("viewer_focus")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                            .help(String(localized: "viewer_focus") + " (⌘[ / ⌘])")
+                        Spacer()
+                        ResetButton(isModified: abs(settings.focus - defaultFocus) > 0.5) {
+                            settings.focus = defaultFocus
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                        NumericInput(value: $settings.focus, range: -60...180, format: "%.0f") {
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                    }
+                    Slider(value: $settings.focus, in: -60...180, step: 1, onEditingChanged: { editing in
+                        if editing { startSliderUndo(for: "focus", value: settings.focus) }
+                        else {
+                            endSliderUndo(for: "focus", property: \.focus)
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                    })
+                    .tint(.brightAmber)
+
+                    Button(action: {
+                        isAutofocusActive = true
+                        autofocusSignal += 1
+                        let currentSignal = autofocusSignal
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            if isAutofocusActive && autofocusSignal == currentSignal {
+                                isAutofocusActive = false
+                            }
+                        }
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "scope")
+                                .font(.system(size: 11, weight: .bold))
+                            Text("auto_stereo_window_adjustment")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundColor(.brightAmber)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color.brightAmber.opacity(0.1))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(Color.brightAmber.opacity(0.4), lineWidth: 1)
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "auto_stereo_window_adjustment_help"))
+                }
+                .customTooltip(String(localized: "viewer_focus") + " (⌘[ / ⌘])", offsetY: -28)
+
+                // 視差強度 (Depth)
+                VStack(alignment: .leading, spacing: 4) {
+                    let maxDepthRange: Double = settings.stereoSafetyLimitEnabled ? StereoErgonomics.safetyLimitMaxDepth : StereoErgonomics.maxAllowedDepth
+                    HStack {
+                        Text("viewer_depth")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                            .help(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])")
+                        Spacer()
+                        ResetButton(isModified: settings.depth != 20.0) {
+                            settings.depth = 20.0
+                            settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(20.0)
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                        NumericInput(
+                            value: Binding(
+                                get: { settings.depth },
+                                set: { newVal in
+                                    settings.depth = newVal
+                                    settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
+                                }
+                            ),
+                            range: 0...maxDepthRange,
+                            format: "%.0f"
+                        ) {
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                    }
+                    Slider(
+                        value: Binding(
+                            get: { min(maxDepthRange, settings.depth) },
+                            set: { newVal in
+                                settings.depth = newVal
+                                settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
+                            }
+                        ),
+                        in: 0...maxDepthRange,
+                        step: 1,
+                        onEditingChanged: { editing in
+                            if editing { startSliderUndo(for: "depth", value: settings.depth) }
+                            else {
+                                endSliderUndo(for: "depth", property: \.depth)
+                                syncSelectedKeyframeFromGlobalSettings()
+                            }
+                        }
+                    )
+                    .tint(.brightAmber)
+
+                    // 人間工学的視差セーフティ・インジケーター & パーシバル快適帯域ゲージ
+                    StereoSafetyIndicatorView(settings: settings, onSettingsChanged: {
+                        syncSelectedKeyframeFromGlobalSettings()
+                    })
+                    .padding(.top, 2)
+
+                    // 動的フローティング・ウィンドウ (DFW) コントロール
+                    StereoFloatingWindowControlView(settings: settings) {
+                        syncSelectedKeyframeFromGlobalSettings()
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            .disabled(is2DOrDepth || isEditingDisabled)
+            .opacity((is2DOrDepth || isEditingDisabled) ? 0.5 : 1.0)
+        }
+    }
+
+    private func colorLookSectionView(isEditingDisabled: Bool) -> some View {
+        let isAnyModified = abs(settings.brightness) > 0.005 ||
+                            abs(settings.contrast) > 0.005 ||
+                            abs(settings.restoreBlackPoint) > 0.005
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isColorGradingExpanded.toggle()
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: isColorGradingExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.brightBlue)
+                            .frame(width: 12)
+                        Label("section_color_look", systemImage: "sun.max.fill")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(.primary)
+                        if !isColorGradingExpanded && isAnyModified {
+                            Circle()
+                                .fill(Color.brightBlue)
+                                .frame(width: 6, height: 6)
+                        }
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button(action: {
+                    applyToAllKeyframes { bm in
+                        var vp = bm.viewParams
+                        vp.brightness = settings.brightness
+                        vp.contrast = settings.contrast
+                        vp.restoreBlackPoint = settings.restoreBlackPoint
+                        bm.viewParams = vp
+                    }
+                }) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "square.stack.3d.down.right")
+                        Text("btn_apply_all_keyframes")
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.brightBlue.opacity(0.16))
+                .foregroundColor(.brightBlue)
+                .cornerRadius(5)
+                .disabled(isEditingDisabled || bookmarks.isEmpty || isPreviewing || selectedBookmarkIds.count > 1)
+                .opacity((isEditingDisabled || bookmarks.isEmpty || isPreviewing || selectedBookmarkIds.count > 1) ? 0.45 : 1.0)
+                .help(String(localized: "help_apply_all_color"))
+            }
+
+            HStack(spacing: 4) {
+                Image(systemName: "diamond.fill")
+                    .font(.system(size: 7))
+                Text("scope_keyframe_badge")
+                    .font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundColor(Color.brightBlue.opacity(0.9))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color.brightBlue.opacity(0.10))
+            .cornerRadius(4)
+
+            if isColorGradingExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    colorGradingSliderRow(titleKey: "brightness_label", undoKey: "brightness", keyPath: \.brightness)
+                    colorGradingSliderRow(titleKey: "contrast_label", undoKey: "contrast", keyPath: \.contrast)
+                    colorGradingSliderRow(titleKey: "restore_black_point_label", undoKey: "restoreBlackPoint", keyPath: \.restoreBlackPoint)
+                }
+                .disabled(isEditingDisabled)
+                .opacity(isEditingDisabled ? 0.5 : 1.0)
+                .padding(.top, 2)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    // MARK: - Tab 0: 基本設定 (Global General Settings)
+    private var tabGeneralView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            globalScopeBanner(accentColor: .brightPurple, subtitleKey: "scope_global_general_desc")
+
+            // アスペクト比ガイド
+            VStack(alignment: .leading, spacing: 6) {
+                Text("aspect_ratio")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                    InspectorGridButton(titleKey: "aspect_native", iconName: nil, ratio: 0, isSelected: settings.displayMode == 0, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 0)
+                    }
+                    InspectorGridButton(titleKey: "aspect_original", iconName: nil, ratio: -2, isSelected: settings.displayMode == 7, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 7)
+                    }
+                    InspectorGridButton(titleKey: "aspect_16_9", iconName: nil, ratio: 16.0/9.0, isSelected: settings.displayMode == 1, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 1)
+                    }
+                    InspectorGridButton(titleKey: "aspect_4_3", iconName: nil, ratio: 4.0/3.0, isSelected: settings.displayMode == 2, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 2)
+                    }
+                    InspectorGridButton(titleKey: "aspect_1_1", iconName: nil, ratio: 1.0, isSelected: settings.displayMode == 3, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 3)
+                    }
+                    InspectorGridButton(titleKey: "aspect_5_6", iconName: nil, ratio: 5.0/6.0, isSelected: settings.displayMode == 4, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 4)
+                    }
+                    InspectorGridButton(titleKey: "aspect_9_16", iconName: nil, ratio: 9.0/16.0, isSelected: settings.displayMode == 6, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 6)
+                    }
+                    InspectorGridButton(titleKey: "aspect_custom", iconName: nil, ratio: -1, isSelected: settings.displayMode == 5, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
+                        updateSettingsWithUndo(\.displayMode, to: 5)
+                    }
+                }
+
+                // 表示フィット方式（フィット / フィル）
+                Picker("aspect_fill_mode", selection: Binding(
+                    get: { settings.aspectFillMode },
+                    set: { updateSettingsWithUndo(\.aspectFillMode, to: $0) }
+                )) {
+                    Text("aspect_mode_fit").tag(0)
+                    Text("aspect_mode_fill").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.top, 2)
+
+                if settings.displayMode == 5 {
+                    HStack(spacing: 8) {
+                        Text("W:")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.secondary)
+                        TextField("", value: Binding(
+                            get: { settings.customAspectWidth },
+                            set: { settings.customAspectWidth = $0; settings.isDirty = true }
+                        ), format: .number)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 50)
+                            .font(.system(size: 11))
+                            .onSubmit {
+                                DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
+                            }
+
+                        Text("H:")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.secondary)
+                        TextField("", value: Binding(
+                            get: { settings.customAspectHeight },
+                            set: { settings.customAspectHeight = $0; settings.isDirty = true }
+                        ), format: .number)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 50)
+                            .font(.system(size: 11))
+                            .onSubmit {
+                                DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
+                            }
+
+                        Spacer()
+                    }
+                    .padding(.top, 2)
+                    .transition(.opacity)
+                }
+            }
+
+            Divider().opacity(0.15)
+
+            // 背景設定（作品全体）
+            VStack(alignment: .leading, spacing: 6) {
+                Text("bg_section")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                Picker("bg_mode", selection: Binding(
+                    get: { settings.bgMode },
+                    set: { updateSettingsWithUndo(\.bgMode, to: $0) }
+                )) {
+                    Text("bg_single_color").tag(0)
+                    Text("bg_gradient").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                HStack {
+                    Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
+                        .appSemanticFont(.subheadline, weight: .bold)
+                        .foregroundColor(.primary)
+                    Spacer()
+                    ColorPicker("", selection: Binding(
+                        get: { Color(hex: settings.backgroundColor) ?? .black },
+                        set: { updateSettingsWithUndo(\.backgroundColor, to: $0.toHex() ?? "#000000FF") }
+                    ), supportsOpacity: true)
+                    .labelsHidden()
+                }
+
+                if settings.bgMode == 1 {
+                    HStack {
+                        Text("bg_color_bottom")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Spacer()
+                        ColorPicker("", selection: Binding(
+                            get: { Color(hex: settings.backgroundColorBottom) ?? .black },
+                            set: { updateSettingsWithUndo(\.backgroundColorBottom, to: $0.toHex() ?? "#333333FF") }
+                        ), supportsOpacity: true)
+                        .labelsHidden()
+                    }
+                    .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    // MARK: - Tab 1: 構図 (Keyframe Framing & Look)
+    private var tabFramingView: some View {
+        let isEditingDisabled = isPreviewing || selectedBookmarkIds.count > 1 || isSelectedKeyframeLocked
+        return VStack(alignment: .leading, spacing: 14) {
+            keyframeScopeBanner(accentColor: .brightBlue, subtitleKey: "scope_keyframe_framing_desc")
+
+            // 1. カメラ構図パラメータ
+            VStack(alignment: .leading, spacing: 10) {
+                keyframeSectionHeader(
+                    titleKey: "camera_framing_section",
+                    accentColor: .brightBlue,
+                    applyAllHelpKey: "help_apply_all_framing",
+                    isActionDisabled: isEditingDisabled,
+                    onApplyAll: {
+                        applyToAllKeyframes { bm in
+                            var vp = bm.viewParams
+                            vp.fov = settings.fov
+                            vp.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(settings.fov)
+                            vp.roll = settings.roll
+                            bm.viewParams = vp
+                            bm.swingPivot = exportSwingPivot
+                            let rad = settings.roll * .pi / 180.0
+                            bm.up = [Double(sin(rad)), Double(-cos(rad)), 0.0]
+                        }
+                    }
+                )
+
+                bookmarkCameraInspectorView
+                    .disabled(isEditingDisabled)
+                    .opacity(isEditingDisabled ? 0.5 : 1.0)
+            }
+
+            // アクションボタン（キーフレーム追加 / 更新）
+            VStack(spacing: 8) {
+                Button(action: {
+                    exportPrepareSignal += 1
+                    captureBookmarkSignal += 1
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 13, weight: .bold))
+                        Text("btn_add_keyframe_from_framing")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(Color.brightBlue)
+                    .cornerRadius(7)
+                }
+                .buttonStyle(.plain)
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.5 : 1.0)
+                .help(String(localized: "btn_add_keyframe_from_framing") + " (⌘K)")
+
+                if let selectedId = selectedBookmarkId {
+                    Button(action: {
+                        updatingBookmarkId = selectedId
+                        exportPrepareSignal += 1
+                        captureBookmarkSignal += 1
+                    }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                            Text("btn_update_keyframe_from_framing")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.brightBlue)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(Color.brightBlue.opacity(0.12))
+                        .cornerRadius(6)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isEditingDisabled)
+                    .opacity(isEditingDisabled ? 0.45 : 1.0)
+                }
+            }
+
+            Divider().opacity(0.15)
+
+            // 2. ルック・色調演出 (Brightness / Contrast / RestoreBlackPoint) - デフォルト折り畳み・キーフレーム対象
+            colorLookSectionView(isEditingDisabled: isEditingDisabled)
+        }
+    }
+
+    // MARK: - Tab 2: 動画演出 (Keyframe Motion)
+    private var tabMotionView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            keyframeScopeBanner(accentColor: .brightPink, subtitleKey: "scope_keyframe_motion_desc")
+
+            // タイムライン表示トグル & プレビュー再生
+            HStack(spacing: 8) {
+                Toggle(isOn: $settings.isShowingTimeline) {
+                    Label("show_timeline", systemImage: "timeline.selection")
+                        .appSemanticFont(.subheadline, weight: .bold)
+                }
+                .toggleStyle(.button)
+                .tint(.motionPink)
+                .help(String(localized: "show_timeline") + " (⌘T)")
+                
+                Spacer()
+                
+                Button(action: {
+                    NotificationCenter.default.post(name: NSNotification.Name("TriggerPreview"), object: nil)
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: isPreviewing ? "stop.fill" : "play.fill")
+                        Text(isPreviewing ? "停止 (Space)" : "再生 (Space)")
+                    }
+                    .font(.system(size: 11, weight: .bold))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(isPreviewing ? .red : .motionPink)
+            }
+            .padding(.bottom, 2)
+
+            Divider().opacity(0.15)
+
+            // キーフレーム演出設定
+            bookmarkMotionInspectorView
+                .disabled(isPreviewing || selectedBookmarkIds.count > 1)
+                .opacity((isPreviewing || selectedBookmarkIds.count > 1) ? 0.6 : 1.0)
+        }
+    }
+
+    // MARK: - Tab 3: 立体視・深度 (Stereo & Depth)
+    private var tabStereoView: some View {
+        let isEditingDisabled = isPreviewing || selectedBookmarkIds.count > 1 || isSelectedKeyframeLocked
+        return VStack(alignment: .leading, spacing: 14) {
+            globalScopeBanner(accentColor: .brightAmber, subtitleKey: "scope_global_stereo_desc")
+
+            // 1. 立体視方式（作品全体）
+            VStack(alignment: .leading, spacing: 6) {
+                Text("stereo_mode")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                    InspectorGridButton(titleKey: "stereo_2d", iconName: "square", ratio: nil, isSelected: settings.stereoMode == 6, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 6)
+                    }
+                    InspectorGridButton(titleKey: "stereo_sbs", iconName: "rectangle.split.2x1", ratio: nil, isSelected: settings.stereoMode == 0, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 0)
+                    }
+                    InspectorGridButton(titleKey: "stereo_lrrl", iconName: "square.grid.2x2", ratio: nil, isSelected: settings.stereoMode == 1, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 1)
+                    }
+                    InspectorGridButton(titleKey: "stereo_dubois", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 2, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 2)
+                    }
+                    InspectorGridButton(titleKey: "stereo_color_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 3, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 3)
+                    }
+                    InspectorGridButton(titleKey: "stereo_gray_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 4, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 4)
+                    }
+                    InspectorGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", ratio: nil, isSelected: settings.stereoMode == 5, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 5)
+                    }
+                    InspectorGridButton(titleKey: "stereo_depth", iconName: "square.stack.3d.up.fill", ratio: nil, isSelected: settings.stereoMode == 7, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 7)
+                    }
+                }
+            }
+
+            // 左右眼スワップ
+            Toggle(isOn: Binding(
+                get: { settings.isSwapped },
+                set: { updateSettingsWithUndo(\.isSwapped, to: $0) }
+            )) {
+                Label("swap_lr", systemImage: "arrow.left.and.right.square")
+                    .appSemanticFont(.subheadline, weight: .bold)
+            }
+            .toggleStyle(.switch)
+            .tint(.brightAmber)
+            .disabled(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5)
+            .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5 ? 0.5 : 1.0)
+            .help(String(localized: "swap_lr") + " (X)")
+
+            if settings.stereoMode == 1 {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("stereo_border_settings")
+                        .appSemanticFont(.headline, weight: .bold)
+                        .foregroundColor(.primary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("stereo_border_size")
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: settings.stereoBorderSize != 5.0) {
+                                settings.stereoBorderSize = 5.0
+                            }
+                            NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
+                        }
+                        Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
+                            if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
+                            else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
+                        })
+                        .tint(.brightAmber)
+                    }
+
+                    HStack {
+                        Text("stereo_border_color")
+                            .appSemanticFont(.callout)
+                        Spacer()
+                        ColorPicker("", selection: Binding(
+                            get: { Color(hex: settings.stereoBorderColor) ?? .black },
+                            set: { updateSettingsWithUndo(\.stereoBorderColor, to: $0.toHex() ?? "#000000FF") }
+                        ), supportsOpacity: true)
+                        .labelsHidden()
+                    }
+                }
+                .padding(.top, 4)
+                .transition(.opacity)
+            }
+
+            Divider().opacity(0.15)
+
+            // 2. 立体演出 (Focus & Depth) - キーフレーム対象
+            keyframeScopeBanner(accentColor: .brightAmber, subtitleKey: "scope_keyframe_stereo_desc")
+            stereoLookSectionView(isEditingDisabled: isEditingDisabled)
+
+            // 3. デプス・トーンカーブ & 輪郭保護（デフォルト折り畳み・作品全体）
+            DepthToneCurveSectionView(accentColor: .brightAmber)
+
+            Divider().opacity(0.15)
+
+            // 4. デプスマップ確認 & Depth Anything / MoGe / Depth Pro エンジン管理（作品全体）
+            DepthVisualizationSectionView(
+                currentModelURL: outputPLYURL,
+                onReloadDepthRequested: {
+                    if let currentURL = outputPLYURL {
+                        DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                        settings.isDirty = true
+                        outputPLYURL = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                            self.processDroppedURL(currentURL, shouldReset: false)
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    // MARK: - Tab 4: 書き出し (Export)
+    private var tabExportView: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            globalScopeBanner(accentColor: .brightTeal, subtitleKey: "scope_global_export_desc")
+
+            // A. 動画書き出し
+            VStack(alignment: .leading, spacing: 12) {
+                Text("video_export_section")
+                    .appSemanticFont(.subheadline, weight: .bold)
+                    .foregroundColor(.primary)
+                    .padding(.bottom, 2)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("video_loop_sequence", isOn: Binding(
+                            get: { isLoopSequence },
+                            set: { updateWithUndo(\.isLoopSequence, to: $0) }
+                        ))
+                        .appSemanticFont(.subheadline)
+                        .tint(.brightTeal)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("video_sequence_loop_count")
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: exportRepeats != 1) {
+                                updateWithUndo(\.exportRepeats, to: 1)
+                            }
+                            NumericInput(value: .init(get: { Double(exportRepeats) }, set: { updateWithUndo(\.exportRepeats, to: Int($0)) }), range: 1...10, format: "%.0f")
+                        }
+                        Slider(value: .init(get: { Double(exportRepeats) }, set: { exportRepeats = Int($0) }), in: 1...10, step: 1, onEditingChanged: { editing in
+                            if editing { startSliderUndo(for: "exportRepeats", value: Double(exportRepeats)) }
+                            else {
+                                endStateSliderUndo(for: "exportRepeats", property: \.exportRepeats)
+                                settings.isDirty = true
+                            }
+                        })
+                            .tint(.brightTeal)
+                    }
+                    .disabled(!isLoopSequence)
+                    .opacity(isLoopSequence ? 1.0 : 0.5)
+                    
+                    Divider()
+                        .padding(.vertical, 4)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("video_frame_drop_enable", isOn: Binding(
+                            get: { useFrameDrop },
+                            set: { updateWithUndo(\.useFrameDrop, to: $0) }
+                        ))
+                        .toggleStyle(.switch)
+                        .appSemanticFont(.subheadline)
+                        .tint(.brightTeal)
+                        .onChange(of: useFrameDrop) { settings.isDirty = true }
+                        
+                        if useFrameDrop {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("bookmark_frame_drop")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: exportFrameDrop != 6) {
+                                        exportFrameDrop = 6
+                                        settings.isDirty = true
+                                    }
+                                    NumericInput(value: Binding(
+                                        get: { Double(min(24, max(1, exportFrameDrop))) },
+                                        set: { exportFrameDrop = Int($0); settings.isDirty = true }
+                                    ), range: 1...24, format: "%.0f")
+                                    Text("fps")
+                                        .appSemanticFont(.headline, weight: .bold)
+                                        .foregroundColor(.brightTeal)
+                                }
+                                
+                                Slider(value: Binding(
+                                    get: { Double(min(24, max(1, exportFrameDrop))) },
+                                    set: { exportFrameDrop = Int($0) }
+                                ), in: 1...24, step: 1, onEditingChanged: { editing in
+                                    if editing { startSliderUndo(for: "exportFrameDrop", value: Double(exportFrameDrop)) }
+                                    else { endStateSliderUndo(for: "exportFrameDrop", property: \.exportFrameDrop) }
+                                    if !editing { settings.isDirty = true }
+                                })
+                                .tint(.brightTeal)
+                            }
+                            .transition(.opacity)
+                        }
+                    }
+                }
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.6 : 1.0)
+
+                Text(String(format: NSLocalizedString("video_total_label %.1f", comment: ""), totalSequenceDuration))
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("video_res")
+                            .appSemanticFont(.headline, weight: .bold)
+                        Picker("", selection: Binding(
+                            get: { exportResolution },
+                            set: { updateWithUndo(\.exportResolution, to: $0) }
+                        )) {
+                            Text("720p(HD)").tag("720p")
+                            Text("1080p(FHD)").tag("1080p")
+                            Text("2160p(4K)").tag("2160p")
+                            Text("数値入力").tag("custom")
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        
+                        if exportResolution == "custom" {
+                            HStack(spacing: 4) {
+                                NumericInput(value: $customExportVideoLongSide, range: 256...3840, format: "%.0f")
+                                Text("px (1眼長辺: 256〜3840)")
+                                    .appSemanticFont(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("video_fps")
+                            .appSemanticFont(.headline, weight: .bold)
+                        Picker("video_fps", selection: Binding(
+                            get: { exportFPS },
+                            set: { updateWithUndo(\.exportFPS, to: $0) }
+                        )) {
+                            Text("30").tag(30)
+                            Text("60").tag(60)
+                        }
+                        .pickerStyle(.menu)
+                    }
+                }
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.6 : 1.0)
+                
+                if settings.stereoMode == 0 {
+                    Toggle(isOn: Binding(
+                        get: { settings.isHalfSBS },
+                        set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
+                    )) {
+                        HStack {
+                            Text("stereo_half_sbs")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                    .padding(.vertical, 4)
+                    .disabled(isPreviewing)
+                    .opacity(isPreviewing ? 0.6 : 1.0)
+                }
+                
+                Toggle(isOn: $exportSpatialVideo) {
+                    HStack {
+                        Text("video_spatial_toggle")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Image(systemName: "visionpro")
+                            .foregroundColor(.brightTeal)
+                    }
+                }
+                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                .padding(.vertical, 2)
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.6 : 1.0)
+                .onChange(of: exportSpatialVideo) { _, newValue in
+                    if newValue {
+                        exportRGBDVideo = false
+                        exportDepthVideo = false
+                    }
+                }
+                
+                Toggle(isOn: $exportRGBDVideo) {
+                    HStack {
+                        Text("export_rgbd_video")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Image(systemName: "square.split.2x1.fill")
+                            .foregroundColor(.brightPurple)
+                    }
+                }
+                .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                .padding(.vertical, 2)
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.6 : 1.0)
+                .onChange(of: exportRGBDVideo) { _, newValue in
+                    if newValue {
+                        exportSpatialVideo = false
+                        exportDepthVideo = false
+                    }
+                }
+                
+                Toggle(isOn: $exportDepthVideo) {
+                    HStack {
+                        Text("export_depth_video")
+                            .appSemanticFont(.subheadline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Image(systemName: "square.stack.3d.up.fill")
+                            .foregroundColor(.brightPurple)
+                    }
+                }
+                .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                .padding(.vertical, 2)
+                .disabled(isPreviewing)
+                .opacity(isPreviewing ? 0.6 : 1.0)
+                .onChange(of: exportDepthVideo) { _, newValue in
+                    if newValue {
+                        exportSpatialVideo = false
+                        exportRGBDVideo = false
+                    }
+                }
+                
+                VStack(spacing: 8) {
+                    Button(action: startVideoExport) {
+                        Label("video_export_btn", systemImage: "video.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.brightTeal)
+                    .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                    .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
+                    
+                    Button(action: startSelectedVideoExport) {
+                        Label("export_selected_video_dots", systemImage: "video.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.brightTeal)
+                    .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                    .customTooltip(String(localized: "export_selected_video_dots") + " (⇧⌘E)", offsetY: 36)
+                }
+            }
+            
+            Divider()
+                .padding(.vertical, 6)
+            
+            // B. 画像書き出し
+            VStack(alignment: .leading, spacing: 12) {
+                Text("image_export_section")
+                    .appSemanticFont(.subheadline, weight: .bold)
+                    .foregroundColor(.primary)
+                    .padding(.bottom, 2)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("image_res")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Picker("", selection: $imageExportResolution) {
+                            Text("720p(HD)").tag("720p")
+                            Text("1080p(FHD)").tag("1080p")
+                            Text("2160p(4K)").tag("2160p")
+                            Text("数値入力").tag("custom")
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        
+                        if imageExportResolution == "custom" {
+                            HStack(spacing: 4) {
+                                NumericInput(value: $customExportImageLongSide, range: 256...3840, format: "%.0f")
+                                Text("px (1眼長辺: 256〜3840)")
+                                    .appSemanticFont(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    
+                    if settings.stereoMode == 0 {
+                        Toggle(isOn: Binding(
+                            get: { settings.isHalfSBS },
+                            set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
+                        )) {
+                            HStack {
+                                Text("stereo_half_sbs")
+                                    .appSemanticFont(.subheadline, weight: .bold)
+                                    .foregroundColor(.primary)
+                            }
+                        }
+                        .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                        .padding(.vertical, 4)
+                    }
+                    
+                    Toggle(isOn: $exportSpatialPhoto) {
+                        HStack {
+                            Text("photo_spatial_toggle")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                 .foregroundColor(.primary)
+                            Image(systemName: "visionpro")
+                                 .foregroundColor(.brightTeal)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                    .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
+                    .opacity((settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
+                    .onChange(of: exportSpatialPhoto) { _, newValue in
+                        if newValue {
+                            exportPortraitPhoto = false
+                            exportRGBDPhoto = false
+                            exportDepthPhoto = false
+                        }
+                    }
+                    
+                    Toggle(isOn: $exportPortraitPhoto) {
+                        HStack {
+                            Text("photo_portrait_toggle")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                 .foregroundColor(.primary)
+                            Image(systemName: "camera.aperture")
+                                 .foregroundColor(.brightTeal)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                    .onChange(of: exportPortraitPhoto) { _, newValue in
+                        if newValue {
+                            exportSpatialPhoto = false
+                            exportRGBDPhoto = false
+                            exportDepthPhoto = false
+                        }
+                    }
+                    
+                    Toggle(isOn: $exportRGBDPhoto) {
+                        HStack {
+                            Text("photo_rgbd_toggle")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Image(systemName: "square.split.2x1.fill")
+                                .foregroundColor(.brightPurple)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                    .onChange(of: exportRGBDPhoto) { _, newValue in
+                        if newValue {
+                            exportSpatialPhoto = false
+                            exportPortraitPhoto = false
+                            exportDepthPhoto = false
+                        }
+                    }
+                    
+                    Toggle(isOn: $exportDepthPhoto) {
+                        HStack {
+                            Text("photo_depth_toggle")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .foregroundColor(.brightPurple)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                    .onChange(of: exportDepthPhoto) { _, newValue in
+                        if newValue {
+                            exportSpatialPhoto = false
+                            exportPortraitPhoto = false
+                            exportRGBDPhoto = false
+                        }
+                    }
+                    
+                    Button(action: { saveImageSignal += 1 }) {
+                        Label("save_image", systemImage: "camera")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.brightTeal)
+                    .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
+                    
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("depth_export_format_title")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.secondary)
+                            .padding(.top, 2)
+                        
+                        Picker("", selection: $depthExportFormat) {
+                            Text("depth_format_depth_only").tag("depthOnly")
+                            Text("depth_format_rgbd").tag("rgbd")
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
+                    .padding(.top, 4)
+                    
+                    Button(action: {
+                        let isRGBD = depthExportFormat == "rgbd"
+                        exportDepthMap(asRGBD: isRGBD)
+                    }) {
+                        Label(depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map",
+                              systemImage: depthExportFormat == "rgbd" ? "square.split.2x1.fill" : "square.stack.3d.up.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.brightPurple)
+                    .customTooltip(String(localized: depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map"), offsetY: 36)
+                }
+            }
+        }
     }
 
     
@@ -1901,36 +2551,47 @@ struct ContentView: View {
                         .fill(Color.white.opacity(0.4))
                         .frame(width: 1, height: 24)
                     
-                    // Zone 4: Inspector Navigation
+                    // Zone 4: Inspector Tab Navigation
                     HStack(spacing: 4) {
-                        Button(action: { navigateToSection("viewer_controls") }) {
-                            Label("viewer_controls_short", systemImage: "slider.horizontal.3")
+                        Button(action: { navigateToTab(0) }) {
+                            Label("inspector_tab_general_short", systemImage: "slider.horizontal.3")
                         }
-                        .foregroundStyle(Color.brightBlue)
-                        .customTooltip(String(localized: "viewer_controls") + " (⌘1)")
+                        .foregroundStyle(selectedInspectorTab == 0 ? Color.white : Color.brightPurple)
+                        .background(selectedInspectorTab == 0 ? Color.brightPurple.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_general") + " (⌘1)")
                         
-                        Button(action: { navigateToSection("keyframe_settings") }) {
-                            Label(bookmarks.count == 1 ? "single_frame_camera_section_short" : "keyframe_settings_section_short", systemImage: bookmarks.count == 1 ? "cube.transparent" : "bookmark.fill")
+                        Button(action: { navigateToTab(1) }) {
+                            Label("inspector_tab_framing_short", systemImage: "camera.viewfinder")
                         }
-                        .foregroundStyle(Color.brightPurple)
-                        .customTooltip(String(localized: bookmarks.count == 1 ? "single_frame_camera_section" : "keyframe_settings_section") + " (⌘2)")
+                        .foregroundStyle(selectedInspectorTab == 1 ? Color.white : Color.brightBlue)
+                        .background(selectedInspectorTab == 1 ? Color.brightBlue.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_framing") + " (⌘2)")
 
-                        Button(action: { navigateToSection("keyframe_motion") }) {
-                            Label(bookmarks.count == 1 ? "single_frame_motion_section_short" : "keyframe_motion_section_short", systemImage: bookmarks.count == 1 ? "waveform.path.ecg.rectangle" : "sparkles")
+                        Button(action: { navigateToTab(2) }) {
+                            Label("inspector_tab_motion_short", systemImage: "sparkles")
                         }
-                        .foregroundStyle(Color.brightPink)
-                        .customTooltip(String(localized: bookmarks.count == 1 ? "single_frame_motion_section" : "keyframe_motion_section") + " (⌘3)")
+                        .foregroundStyle(selectedInspectorTab == 2 ? Color.white : Color.brightPink)
+                        .background(selectedInspectorTab == 2 ? Color.brightPink.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_motion") + " (⌘3)")
 
-                        Button(action: { navigateToSection("export_settings") }) {
-                            Label("export_section_short", systemImage: "square.and.arrow.up.fill")
+                        Button(action: { navigateToTab(3) }) {
+                            Label("inspector_tab_stereo_short", systemImage: "eyeglasses")
                         }
-                        .foregroundStyle(Color.brightTeal)
-                        .customTooltip(String(localized: "export_section") + " (⌘4)")
+                        .foregroundStyle(selectedInspectorTab == 3 ? Color.white : Color.brightAmber)
+                        .background(selectedInspectorTab == 3 ? Color.brightAmber.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_stereo") + " (⌘4)")
 
-                        Button(action: { expandAllSections() }) {
-                            Label("toolbar_show_all", systemImage: "uiwindow.split.2x1")
+                        Button(action: { navigateToTab(4) }) {
+                            Label("inspector_tab_export_short", systemImage: "square.and.arrow.up.fill")
                         }
-                        .customTooltip(String(localized: "toolbar_show_all") + " (⌘0)")
+                        .foregroundStyle(selectedInspectorTab == 4 ? Color.white : Color.brightTeal)
+                        .background(selectedInspectorTab == 4 ? Color.brightTeal.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_export") + " (⌘5)")
                     }
                     .disabled(!isShowingPLYPreview || bookmarks.isEmpty || isPreviewing || settings.isModelFileMissing)
                 }
@@ -2530,7 +3191,7 @@ struct ContentView: View {
         }
     }
     
-    fileprivate func navigateToSection(_ id: String) {
+    fileprivate func navigateToTab(_ index: Int) {
         let wasInspectorHidden = !settings.isShowingInspector
         
         // 1. Ensure the sidebar is visible
@@ -2540,31 +3201,28 @@ struct ContentView: View {
             }
         }
         
-        // 2. Clear previous target
-        scrollTarget = nil
-        
-        // 3. Expand target section and collapse others
-        let expansionDelay = wasInspectorHidden ? 0.15 : 0.0
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + expansionDelay) {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                self.isViewerControlsExpanded = (id == "viewer_controls")
-                self.isKeyframeSettingsExpanded = (id == "keyframe_settings")
-                self.isKeyframeMotionExpanded = (id == "keyframe_motion")
-                self.isExportSettingsExpanded = (id == "export_settings")
+        let switchDelay = wasInspectorHidden ? 0.12 : 0.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + switchDelay) {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                self.selectedInspectorTab = index
             }
-            
-            // 4. Persistent Multi-pulse Scroll with forced onChange trigger
-            let scrollPulses = [0.05, 0.2, 0.4, 0.7, 1.1]
-            for pulse in scrollPulses {
-                DispatchQueue.main.asyncAfter(deadline: .now() + pulse) {
-                    // Clear and set to trigger onChange reliably
-                    self.scrollTarget = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-                        self.scrollTarget = id
-                    }
-                }
-            }
+        }
+    }
+    
+    fileprivate func navigateToSection(_ id: String) {
+        switch id {
+        case "viewer_controls", "general":
+            navigateToTab(0)
+        case "keyframe_settings", "framing":
+            navigateToTab(1)
+        case "keyframe_motion", "motion":
+            navigateToTab(2)
+        case "stereo", "stereo_depth", "depth":
+            navigateToTab(3)
+        case "export_settings", "export":
+            navigateToTab(4)
+        default:
+            navigateToTab(0)
         }
     }
 
@@ -2974,6 +3632,16 @@ struct ContentView: View {
         }
     }
     
+    private var supportedImageContentTypes: [UTType] {
+        var types: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP, .bmp]
+        for ext in MetalSceneRenderer.supportedImageExtensions {
+            if let ut = UTType(filenameExtension: ext), !types.contains(ut) {
+                types.append(ut)
+            }
+        }
+        return types
+    }
+
     private func selectFile(mode: FileSelectMode = .all) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
@@ -2982,11 +3650,11 @@ struct ContentView: View {
         
         switch mode {
         case .model:
-            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat]
+            panel.allowedContentTypes = supportedImageContentTypes + [.ply, .splat, .spz, .ksplat]
         case .project:
             panel.allowedContentTypes = [.json, UTType(filenameExtension: "dstereo") ?? .json]
         case .all:
-            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = supportedImageContentTypes + [.ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "dstereo") ?? .json]
         }
         
         if panel.runModal() == .OK {
@@ -3183,6 +3851,8 @@ struct ContentView: View {
             settings.isModelLoaded = false
             settings.currentProjectPath = nil
             missingPLYPath = nil
+            restoredSourceImageData = nil
+            restoredSourceImageFileName = nil
         }
         
         DispatchQueue.main.async {
@@ -3206,6 +3876,22 @@ struct ContentView: View {
         }
     }
     
+    private func makeEmbedSourceImageAccessoryView(for sourceURL: URL) -> NSView? {
+        guard MetalSceneRenderer.isImageFile(sourceURL) || restoredSourceImageData != nil else { return nil }
+        let view = HStack {
+            Toggle(
+                String(localized: "embed_source_image_label", defaultValue: "プロジェクトファイルに元画像を同梱"),
+                isOn: $settings.embedSourceImageInProject
+            )
+            .toggleStyle(.checkbox)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        let hosting = NSHostingView(rootView: view)
+        hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+        return hosting
+    }
+
     fileprivate func saveProjectAs() {
         guard let outputPLYURL = outputPLYURL else { return }
         
@@ -3213,6 +3899,7 @@ struct ContentView: View {
         savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent
         savePanel.nameFieldStringValue = baseName + ".dstereo"
+        savePanel.accessoryView = makeEmbedSourceImageAccessoryView(for: outputPLYURL)
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url)
@@ -3226,6 +3913,7 @@ struct ContentView: View {
         savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
         let baseName = (settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent) + "_copy"
         savePanel.nameFieldStringValue = baseName + ".dstereo"
+        savePanel.accessoryView = makeEmbedSourceImageAccessoryView(for: outputPLYURL)
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url, updateCurrentPath: false)
@@ -3283,6 +3971,18 @@ struct ContentView: View {
         
         let depthPayload = DepthAnythingRunner.shared.projectDepthPayload(for: outputPLYURL)
 
+        var embeddedSourceData: Data? = nil
+        var embeddedSourceFileName: String? = nil
+        if settings.embedSourceImageInProject && MetalSceneRenderer.isImageFile(outputPLYURL) {
+            if let fileData = try? Data(contentsOf: outputPLYURL) {
+                embeddedSourceData = fileData
+                embeddedSourceFileName = restoredSourceImageFileName ?? outputPLYURL.lastPathComponent
+            } else if let restoredData = restoredSourceImageData {
+                embeddedSourceData = restoredData
+                embeddedSourceFileName = restoredSourceImageFileName ?? outputPLYURL.lastPathComponent
+            }
+        }
+
         let data = ProjectData(
             plyPath: outputPLYURL.path,
             bookmarks: bookmarks,
@@ -3296,7 +3996,9 @@ struct ContentView: View {
             exportFrameDrop: exportFrameDrop,
             useFrameDrop: useFrameDrop,
             depthMapData: depthPayload?.pngData,
-            depthSourceType: depthPayload?.sourceType
+            depthSourceType: depthPayload?.sourceType,
+            sourceImageData: embeddedSourceData,
+            sourceImageFileName: embeddedSourceFileName
         )
         
         do {
@@ -3354,31 +4056,45 @@ struct ContentView: View {
                 exportSwingPivot = 0.0
             }
             
-            // Restore PLY if path is valid
+            // Restore PLY / source image
+            restoredSourceImageData = project.sourceImageData
+            restoredSourceImageFileName = project.sourceImageFileName
+
             if let path = project.plyPath {
                 let plyURL = URL(fileURLWithPath: path)
                 let filename = plyURL.lastPathComponent
+                let alternatePLYURL = url.deletingLastPathComponent().appendingPathComponent(filename)
+                let hasOriginalFile = FileManager.default.fileExists(atPath: plyURL.path)
+                let hasAlternateFile = !hasOriginalFile && FileManager.default.fileExists(atPath: alternatePLYURL.path)
+
+                let restoredFileName = (project.sourceImageFileName?.isEmpty == false ? project.sourceImageFileName : nil) ?? filename
+                let depthTargetFileName = (hasOriginalFile || hasAlternateFile) ? filename : restoredFileName
+
                 if let savedDepthData = project.depthMapData {
                     DepthAnythingRunner.shared.prepareRestoredProjectDepth(
                         pngData: savedDepthData,
                         sourceTypeRaw: project.depthSourceType,
-                        imageFileName: filename
+                        imageFileName: depthTargetFileName
                     )
                 } else {
                     DepthAnythingRunner.shared.clearRestoredProjectDepth()
                 }
 
-                if FileManager.default.fileExists(atPath: plyURL.path) {
+                if hasOriginalFile {
                     processDroppedURL(plyURL, shouldReset: false)
+                } else if hasAlternateFile {
+                    processDroppedURL(alternatePLYURL, shouldReset: false)
+                } else if let embeddedImageData = project.sourceImageData {
+                    let tempDir = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("DepthStereo_RestoredSources", isDirectory: true)
+                        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+                    try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+                    let restoredURL = tempDir.appendingPathComponent(restoredFileName)
+                    try embeddedImageData.write(to: restoredURL, options: .atomic)
+                    processDroppedURL(restoredURL, shouldReset: false)
                 } else {
-                    // プロジェクトファイルと同じディレクトリに同じ名前のファイルがあるか確認
-                    let alternatePLYURL = url.deletingLastPathComponent().appendingPathComponent(filename)
-                    if FileManager.default.fileExists(atPath: alternatePLYURL.path) {
-                        processDroppedURL(alternatePLYURL, shouldReset: false)
-                    } else {
-                        missingPLYPath = path
-                        settings.isModelFileMissing = true
-                    }
+                    missingPLYPath = path
+                    settings.isModelFileMissing = true
                 }
             }
             
@@ -3401,21 +4117,27 @@ struct ContentView: View {
     fileprivate func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
-        let isImage = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "webp", "bmp"].contains(ext)
+        let isImage = MetalSceneRenderer.isImageFile(url)
         let isProject = ext == "dstereo" || ext == "json"
-        
-        DispatchQueue.main.async {
-            if isProject {
-                self.loadProject(url: url)
-            } else if is3DGS || isImage {
-                // DepthStereo: 2D画像または3DGSファイルをダイレクトにMetal立体視ビューアーへ読み込む
+
+        let finalizeLoad: (URL, Data?) -> Void = { effectiveURL, rgbdDepthPNG in
+            DispatchQueue.main.async {
                 if shouldReset {
                     DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                    self.restoredSourceImageData = nil
+                    self.restoredSourceImageFileName = nil
+                }
+                if let depthPNG = rgbdDepthPNG {
+                    DepthAnythingRunner.shared.prepareRestoredProjectDepth(
+                        pngData: depthPNG,
+                        sourceTypeRaw: DepthAnythingRunner.DepthSourceType.externalDepthMap.rawValue,
+                        imageFileName: effectiveURL.lastPathComponent
+                    )
                 }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
                 self.settings.isModelLoading = true
-                self.outputPLYURL = url
+                self.outputPLYURL = effectiveURL
                 self.missingPLYPath = nil
                 self.settings.isModelFileMissing = false
                 self.isShowingPLYPreview = true
@@ -3424,13 +4146,31 @@ struct ContentView: View {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
                 if isImage && shouldReset {
-                    self.matchDisplayAspectToImage(url: url)
+                    self.matchDisplayAspectToImage(url: effectiveURL)
                 }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
-                // 新しいシーンを表示する際、設定に応じてAIモデルを確実に解放
                 self.runner.releaseModelsIfConfigured()
+                if rgbdDepthPNG != nil {
+                    self.showFeedbackToast(NSLocalizedString("toast_rgbd_imported", comment: ""))
+                }
             }
+        }
+
+        if isProject {
+            DispatchQueue.main.async {
+                self.loadProject(url: url)
+            }
+        } else if isImage && RGBDImageCodec.isLikelyRGBDFilename(url) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                if let split = RGBDImageCodec.prepareTemporaryRGBDImportIfApplicable(url: url) {
+                    finalizeLoad(split.colorFileURL, split.depth16BitPNG)
+                } else {
+                    finalizeLoad(url, nil)
+                }
+            }
+        } else if is3DGS || isImage {
+            finalizeLoad(url, nil)
         }
     }
 
@@ -3571,10 +4311,11 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerStopPreview"))) { _ in parent.stopPreview() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateAll"))) { _ in parent.expandAllSections() }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("CollapseAll"))) { _ in parent.collapseAllSections() }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToSection("viewer_controls") }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToSection("keyframe_settings") }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToSection("keyframe_motion") }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToSection("export_settings") }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToTab(0) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToTab(1) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToTab(2) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateStereo"))) { _ in parent.navigateToTab(3) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToTab(4) }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AddKeyframe"))) { _ in
                 if parent.isShowingPLYPreview {
                     parent.exportPrepareSignal += 1
@@ -3717,6 +4458,22 @@ extension View {
                         parent.triggerKeyframeFlash(id: id)
                     }
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerCopyStudioPreset"))) { _ in
+                let payload = parent.settings.buildDepthPresetPayload(sourceApp: "DepthStereo")
+                if StudioPresetClipboard.copyToPasteboard(payload) {
+                    parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_copied", comment: ""))
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPasteStudioPreset"))) { _ in
+                guard let payload = StudioPresetClipboard.readFromPasteboard() else {
+                    parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_empty", comment: ""))
+                    return
+                }
+                parent.settings.applyDepthPresetPayload(payload, allowZeroDisplayMode: false)
+                parent.settings.isDirty = true
+                parent.syncSelectedKeyframeFromGlobalSettings()
+                parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_pasted", comment: ""))
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
@@ -4484,494 +5241,363 @@ extension ContentView {
                 let isLocked = bookmarks[idx].isLocked
                 
                 VStack(alignment: .leading, spacing: 12) {
-                    // A. 立体感 ＆ カメラパラメータ
-                    VStack(alignment: .leading, spacing: 8) {
-                        // Stereo specific controls (Focus & Depth) are disabled in 2D mode
-                        Group {
-                            VStack(alignment: .leading, spacing: 4) {
-                                let defaultFocus = 0.0
-                                HStack {
-                                    Text("viewer_focus")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .help(String(localized: "viewer_focus") + " (⌘[ / ⌘])")
-                                    Spacer()
-                                    ResetButton(isModified: abs(settings.focus - defaultFocus) > 0.5) {
-                                        settings.focus = defaultFocus
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(value: $settings.focus, range: -60...180, format: "%.0f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
+                    // カメラ構図パラメータ (Zoom, Swing H/V, Swing Pivot, Roll)
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            let zoomBinding = Binding<Double>(
+                                get: { min(10.0, max(0.8, 50.0 / max(0.1, settings.fov))) },
+                                set: { newValue in
+                                    let clamped = max(0.8, min(10.0, newValue))
+                                    let newFov = 50.0 / max(0.1, clamped)
+                                    settings.fov = newFov
+                                    settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
                                 }
-                                Slider(value: $settings.focus, in: -60...180, step: 1, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "focus", value: settings.focus) }
-                                    else { 
-                                        endSliderUndo(for: "focus", property: \.focus)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                })
-                                .tint(.brightPurple)
-                                
-                                Button(action: {
-                                     isAutofocusActive = true
-                                     autofocusSignal += 1
-                                     
-                                     let currentSignal = autofocusSignal
-                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                         if isAutofocusActive && autofocusSignal == currentSignal {
-                                             isAutofocusActive = false
-                                         }
-                                     }
-                                 }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "scope")
-                                            .font(.system(size: 11, weight: .bold))
-                                        Text("auto_stereo_window_adjustment")
-                                            .font(.system(size: 11, weight: .bold))
-                                    }
-                                    .foregroundColor(.brightPurple)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .frame(maxWidth: .infinity)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .fill(Color.brightPurple.opacity(0.1))
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 6)
-                                                    .stroke(Color.brightPurple.opacity(0.4), lineWidth: 1)
-                                            )
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .help(String(localized: "auto_stereo_window_adjustment_help"))
-                            }
-                            .customTooltip(String(localized: "viewer_focus") + " (⌘[ / ⌘])", offsetY: -28)
-                            
-                            VStack(alignment: .leading, spacing: 4) {
-                                let maxDepthRange: Double = settings.stereoSafetyLimitEnabled ? StereoErgonomics.safetyLimitMaxDepth : StereoErgonomics.maxAllowedDepth
-                                HStack {
-                                    Text("viewer_depth")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .help(String(localized: "viewer_depth") + " (⌥⌘[ / ⌥⌘])")
-                                    Spacer()
-                                    ResetButton(isModified: settings.depth != 20.0) {
-                                        settings.depth = 20.0
-                                        settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(20.0)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(
-                                        value: Binding(
-                                            get: { settings.depth },
-                                            set: { newVal in
-                                                settings.depth = newVal
-                                                settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
-                                            }
-                                        ),
-                                        range: 0...maxDepthRange,
-                                        format: "%.0f"
-                                    ) {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                }
-                                Slider(
-                                    value: Binding(
-                                        get: { min(maxDepthRange, settings.depth) },
-                                        set: { newVal in
-                                            settings.depth = newVal
-                                            settings.rigInteraxial = StereoErgonomics.interaxialMmFromDepth(newVal)
-                                        }
-                                    ),
-                                    in: 0...maxDepthRange,
-                                    step: 1,
-                                    onEditingChanged: { editing in
-                                        if editing { startSliderUndo(for: "depth", value: settings.depth) }
-                                        else { 
-                                            endSliderUndo(for: "depth", property: \.depth)
-                                            syncSelectedKeyframeFromGlobalSettings()
+                            )
+                            HStack {
+                                Text("viewer_zoom")
+                                    .appSemanticFont(.subheadline, weight: .semibold)
+                                    .foregroundColor(.secondary)
+                                    .help(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)")
+                                Spacer()
+                                ResetButton(isModified: abs(settings.fov - 35.0) > 0.01) {
+                                    settings.fov = 35.0
+                                    settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(35.0)
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
                                         }
                                     }
-                                )
-                                .tint(.brightPurple)
-                                
-                                // 人間工学的視差セーフティ・インジケーター & パーシバル快適帯域ゲージ
-                                StereoSafetyIndicatorView(settings: settings, onSettingsChanged: {
-                                    syncSelectedKeyframeFromGlobalSettings()
-                                })
-                                .padding(.top, 2)
-                                
-                                // 動的フローティング・ウィンドウ (DFW) コントロール
-                                StereoFloatingWindowControlView(settings: settings) {
-                                    syncSelectedKeyframeFromGlobalSettings()
                                 }
-                                .padding(.top, 4)
-
-                                // DepthStereo: デプス・トーンカーブ (丸み・コントラスト・2層LDI輪郭保護)
-                                DepthToneCurveSectionView()
-                                    .padding(.top, 4)
+                                NumericInput(value: zoomBinding, range: 0.8...10.0, format: "%.2f") {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
                             }
+                            Slider(value: zoomBinding, in: 0.8...10.0, step: 0.05, onEditingChanged: { editing in
+                                if editing { startSliderUndo(for: "fov", value: settings.fov) }
+                                else { 
+                                    endSliderUndo(for: "fov", property: \.fov)
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                            })
+                            .tint(.brightBlue)
                         }
                         
-                        // General controls (Zoom, Roll)
-                        Group {
-                            VStack(alignment: .leading, spacing: 4) {
-                                let zoomBinding = Binding<Double>(
-                                    get: { min(10.0, max(0.8, 50.0 / max(0.1, settings.fov))) },
-                                    set: { newValue in
-                                        let clamped = max(0.8, min(10.0, newValue))
-                                        let newFov = 50.0 / max(0.1, clamped)
-                                        settings.fov = newFov
-                                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
-                                    }
-                                )
-                                HStack {
-                                    Text("viewer_zoom")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                        .help(String(localized: "viewer_zoom") + " (⌘+ / ⌘-)")
-                                    Spacer()
-                                    ResetButton(isModified: abs(settings.fov - 35.0) > 0.01) {
-                                        settings.fov = 35.0
-                                        settings.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(35.0)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                    NumericInput(value: zoomBinding, range: 0.8...10.0, format: "%.2f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
+                        VStack(alignment: .leading, spacing: 4) {
+                            let cameraThetaBinding = Binding<Double>(
+                                get: {
+                                    var h = cameraTheta - 180.0
+                                    while h > 180.0 { h -= 360.0 }
+                                    while h < -180.0 { h += 360.0 }
+                                    return max(-40.0, min(40.0, h))
+                                },
+                                set: { newValue in
+                                    let clamped = max(-40.0, min(40.0, newValue))
+                                    var t = clamped + 180.0
+                                    while t > 360.0 { t -= 360.0 }
+                                    while t < 0.0 { t += 360.0 }
+                                    cameraTheta = t
+                                    syncSelectedKeyframeFromGlobalSettings()
                                 }
-                                Slider(value: zoomBinding, in: 0.8...10.0, step: 0.05, onEditingChanged: { editing in
-                                    if editing { startSliderUndo(for: "fov", value: settings.fov) }
-                                    else { 
-                                        endSliderUndo(for: "fov", property: \.fov)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                })
-                                .tint(.brightPurple)
-                            }
+                            )
                             
-                            VStack(alignment: .leading, spacing: 4) {
-                                let cameraThetaBinding = Binding<Double>(
-                                    get: {
-                                        var h = cameraTheta - 180.0
-                                        while h > 180.0 { h -= 360.0 }
-                                        while h < -180.0 { h += 360.0 }
-                                        return max(-40.0, min(40.0, h))
-                                    },
-                                    set: { newValue in
-                                        let clamped = max(-40.0, min(40.0, newValue))
-                                        var t = clamped + 180.0
-                                        while t > 360.0 { t -= 360.0 }
-                                        while t < 0.0 { t += 360.0 }
-                                        cameraTheta = t
-                                        syncSelectedKeyframeFromGlobalSettings()
+                            HStack {
+                                Text("camera_swing_h")
+                                    .appSemanticFont(.subheadline, weight: .semibold)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                ResetButton(isModified: abs(cameraThetaBinding.wrappedValue) > 0.01) {
+                                    let oldVal = cameraTheta
+                                    cameraThetaBinding.wrappedValue = 0.0
+                                    if oldVal != cameraTheta {
+                                        registerCameraThetaUndo(from: oldVal, to: cameraTheta)
                                     }
-                                )
-                                
-                                HStack {
-                                    Text("camera_swing_h")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: abs(cameraThetaBinding.wrappedValue) > 0.01) {
-                                        let oldVal = cameraTheta
-                                        cameraThetaBinding.wrappedValue = 0.0
-                                        if oldVal != cameraTheta {
-                                            registerCameraThetaUndo(from: oldVal, to: cameraTheta)
-                                        }
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                    NumericInput(value: cameraThetaBinding, range: -40...40, format: "%.1f") {
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
                                         }
                                     }
                                 }
-                                Slider(value: cameraThetaBinding, in: -40...40, step: 0.5, onEditingChanged: { editing in
-                                    if editing {
-                                        startSliderUndo(for: "cameraTheta", value: cameraTheta)
-                                    } else {
-                                        if let oldValue = initialSliderValues["cameraTheta"] {
-                                            let newValue = cameraTheta
-                                            if oldValue != newValue {
-                                                self.registerCameraThetaUndo(from: oldValue, to: newValue)
-                                            }
-                                            initialSliderValues.removeValue(forKey: "cameraTheta")
+                                NumericInput(value: cameraThetaBinding, range: -40...40, format: "%.1f") {
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
                                         }
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                        syncSelectedKeyframeFromGlobalSettings()
                                     }
-                                })
-                                .tint(.brightPurple)
+                                }
                             }
-                            
-                            VStack(alignment: .leading, spacing: 4) {
-                                let initialPhi = 90.0
-                                let cameraPhiBinding = Binding<Double>(
-                                    get: { max(-24.0, min(24.0, cameraPhi - initialPhi)) },
-                                    set: { newValue in
-                                        let clamped = max(-24.0, min(24.0, newValue))
-                                        let p = clamped + initialPhi
-                                        cameraPhi = max(66.0, min(114.0, p))
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                )
-                                
-                                HStack {
-                                    Text("camera_swing_v")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: abs(cameraPhiBinding.wrappedValue) > 0.01) {
-                                        let oldVal = cameraPhi
-                                        cameraPhiBinding.wrappedValue = 0.0
-                                        if oldVal != cameraPhi {
-                                            registerCameraPhiUndo(from: oldVal, to: cameraPhi)
+                            Slider(value: cameraThetaBinding, in: -40...40, step: 0.5, onEditingChanged: { editing in
+                                if editing {
+                                    startSliderUndo(for: "cameraTheta", value: cameraTheta)
+                                } else {
+                                    if let oldValue = initialSliderValues["cameraTheta"] {
+                                        let newValue = cameraTheta
+                                        if oldValue != newValue {
+                                            self.registerCameraThetaUndo(from: oldValue, to: newValue)
                                         }
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
+                                        initialSliderValues.removeValue(forKey: "cameraTheta")
+                                    }
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
                                         }
                                     }
-                                    NumericInput(value: cameraPhiBinding, range: -24...24, format: "%.1f") {
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
+                                    syncSelectedKeyframeFromGlobalSettings()
                                 }
-                                Slider(value: cameraPhiBinding, in: -24...24, step: 0.5, onEditingChanged: { editing in
-                                    if editing {
-                                        startSliderUndo(for: "cameraPhi", value: cameraPhi)
-                                    } else {
-                                        if let oldValue = initialSliderValues["cameraPhi"] {
-                                            let newValue = cameraPhi
-                                            if oldValue != newValue {
-                                                self.registerCameraPhiUndo(from: oldValue, to: newValue)
-                                             }
-                                             initialSliderValues.removeValue(forKey: "cameraPhi")
-                                         }
-                                         DispatchQueue.main.async {
-                                             if let id = selectedBookmarkId {
-                                                 updatingBookmarkId = id
-                                                 shouldBypassDebounce = true
-                                                 captureBookmarkSignal += 1
-                                             }
-                                         }
-                                         syncSelectedKeyframeFromGlobalSettings()
-                                     }
-                                 })
-                                .tint(.brightPurple)
-                            }
-                            
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text("video_swing_pivot")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    
-                                    Button(action: {
-                                        withAnimation(.easeInOut(duration: 0.15)) {
-                                            isPivotEyedropperActive.toggle()
-                                        }
-                                    }) {
-                                        Image(systemName: "eyedropper.halffull")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundColor(isPivotEyedropperActive ? .white : .secondary)
-                                            .padding(4)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 4)
-                                                    .fill(isPivotEyedropperActive ? Color.brightPurple : Color.clear)
-                                            )
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 4)
-                                                    .stroke(isPivotEyedropperActive ? Color.brightPurple : Color.primary.opacity(0.12), lineWidth: 1)
-                                            )
-                                    }
-                                    .buttonStyle(.plain)
-                                    .help(isPivotEyedropperActive ? "video_swing_pivot_eyedropper_active" : "video_swing_pivot_eyedropper_help")
-
-                                    ResetButton(isModified: exportSwingPivot != 0.0) {
-                                        let oldVal = exportSwingPivot
-                                        exportSwingPivot = 0.0
-                                        if oldVal != 0.0 {
-                                            registerExportSwingPivotUndo(from: oldVal, to: 0.0)
-                                        }
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                    NumericInput(value: $exportSwingPivot, range: -1.0...1.0, format: "%.2f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                }
-                                
-                                // 深度断面ゲージ HUD (案A: 視覚化ゲージ & プリセット)
-                                SwingPivotDepthGaugeView(
-                                    value: $exportSwingPivot,
-                                    onEditingChanged: { editing in
-                                        if editing {
-                                            startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot)
-                                        } else {
-                                            if let oldValue = initialSliderValues["exportSwingPivot"] {
-                                                let newValue = exportSwingPivot
-                                                if oldValue != newValue {
-                                                    self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
-                                                }
-                                                initialSliderValues.removeValue(forKey: "exportSwingPivot")
-                                            }
-                                            syncSelectedKeyframeFromGlobalSettings()
-                                        }
-                                    },
-                                    onCommit: {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    },
-                                    onSelectPreset: { presetValue in
-                                        let oldVal = exportSwingPivot
-                                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                                            exportSwingPivot = presetValue
-                                        }
-                                        if oldVal != presetValue {
-                                            registerExportSwingPivotUndo(from: oldVal, to: presetValue)
-                                        }
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                    }
-                                )
-                            }
-                            
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text("camera_roll")
-                                        .appSemanticFont(.headline, weight: .bold)
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    ResetButton(isModified: settings.roll != 0.0) {
-                                        settings.roll = 0.0
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                    NumericInput(value: $settings.roll, range: -15...15, format: "%.1f") {
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                }
-                                Slider(value: $settings.roll, in: -15...15, step: 0.5, onEditingChanged: { editing in
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        isAdjustingRoll = editing
-                                    }
-                                    if editing { startSliderUndo(for: "roll", value: settings.roll) }
-                                    else { 
-                                        endSliderUndo(for: "roll", property: \.roll)
-                                        syncSelectedKeyframeFromGlobalSettings()
-                                        DispatchQueue.main.async {
-                                            if let id = selectedBookmarkId {
-                                                updatingBookmarkId = id
-                                                shouldBypassDebounce = true
-                                                captureBookmarkSignal += 1
-                                            }
-                                        }
-                                    }
-                                })
-                                .tint(.brightPurple)
-                            }
-
-                            // Reset to Source View button
-                            Button(action: {
-                                settings.modelOffset = 0.0
-                                settings.modelOffsetX = 0.0
-                                settings.modelOffsetY = 0.0
-                                settings.modelScale = 1.0
-                                settings.roll = 0.0
-                                cameraTheta = 180.0
-                                cameraPhi = 90.0
-                                if let id = selectedBookmarkId {
-                                    updatingBookmarkId = id
-                                    shouldBypassDebounce = true
-                                    exportPrepareSignal += 1
-                                    captureBookmarkSignal += 1
-                                }
-                                autoViewMatchSignal += 1
-                            }) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "camera.viewfinder")
-                                        .font(.system(size: 11, weight: .bold))
-                                    Text("btn_reset_source_view")
-                                        .font(.system(size: 11, weight: .bold))
-                                }
-                                .foregroundColor(.orange)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .frame(maxWidth: .infinity)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(Color.orange.opacity(0.1))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 6)
-                                                .stroke(Color.orange.opacity(0.4), lineWidth: 1)
-                                        )
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .help(Text("btn_reset_source_view_help"))
-                            .padding(.top, 4)
-                            .padding(.bottom, 2)
+                            })
+                            .tint(.brightBlue)
                         }
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            let initialPhi = 90.0
+                            let cameraPhiBinding = Binding<Double>(
+                                get: { max(-24.0, min(24.0, cameraPhi - initialPhi)) },
+                                set: { newValue in
+                                    let clamped = max(-24.0, min(24.0, newValue))
+                                    let p = clamped + initialPhi
+                                    cameraPhi = max(66.0, min(114.0, p))
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                            )
+                            
+                            HStack {
+                                Text("camera_swing_v")
+                                    .appSemanticFont(.subheadline, weight: .semibold)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                ResetButton(isModified: abs(cameraPhiBinding.wrappedValue) > 0.01) {
+                                    let oldVal = cameraPhi
+                                    cameraPhiBinding.wrappedValue = 0.0
+                                    if oldVal != cameraPhi {
+                                        registerCameraPhiUndo(from: oldVal, to: cameraPhi)
+                                    }
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                                NumericInput(value: cameraPhiBinding, range: -24...24, format: "%.1f") {
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                            }
+                            Slider(value: cameraPhiBinding, in: -24...24, step: 0.5, onEditingChanged: { editing in
+                                if editing {
+                                    startSliderUndo(for: "cameraPhi", value: cameraPhi)
+                                } else {
+                                    if let oldValue = initialSliderValues["cameraPhi"] {
+                                        let newValue = cameraPhi
+                                        if oldValue != newValue {
+                                            self.registerCameraPhiUndo(from: oldValue, to: newValue)
+                                        }
+                                        initialSliderValues.removeValue(forKey: "cameraPhi")
+                                    }
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                            })
+                            .tint(.brightBlue)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("video_swing_pivot")
+                                    .appSemanticFont(.subheadline, weight: .semibold)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                
+                                Button(action: {
+                                    withAnimation(.easeInOut(duration: 0.15)) {
+                                        isPivotEyedropperActive.toggle()
+                                    }
+                                }) {
+                                    Image(systemName: "eyedropper.halffull")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(isPivotEyedropperActive ? .white : .secondary)
+                                        .padding(4)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .fill(isPivotEyedropperActive ? Color.brightBlue : Color.clear)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .stroke(isPivotEyedropperActive ? Color.brightBlue : Color.primary.opacity(0.12), lineWidth: 1)
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                                .help(isPivotEyedropperActive ? "video_swing_pivot_eyedropper_active" : "video_swing_pivot_eyedropper_help")
+
+                                ResetButton(isModified: exportSwingPivot != 0.0) {
+                                    let oldVal = exportSwingPivot
+                                    exportSwingPivot = 0.0
+                                    if oldVal != 0.0 {
+                                        registerExportSwingPivotUndo(from: oldVal, to: 0.0)
+                                    }
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                                NumericInput(value: $exportSwingPivot, range: -1.0...1.0, format: "%.2f") {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                            }
+                            
+                            // 深度断面ゲージ HUD
+                            SwingPivotDepthGaugeView(
+                                value: $exportSwingPivot,
+                                accentColor: .brightBlue,
+                                onEditingChanged: { editing in
+                                    if editing {
+                                        startSliderUndo(for: "exportSwingPivot", value: exportSwingPivot)
+                                    } else {
+                                        if let oldValue = initialSliderValues["exportSwingPivot"] {
+                                            let newValue = exportSwingPivot
+                                            if oldValue != newValue {
+                                                self.registerExportSwingPivotUndo(from: oldValue, to: newValue)
+                                            }
+                                            initialSliderValues.removeValue(forKey: "exportSwingPivot")
+                                        }
+                                        syncSelectedKeyframeFromGlobalSettings()
+                                    }
+                                },
+                                onCommit: {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                },
+                                onSelectPreset: { presetValue in
+                                    let oldVal = exportSwingPivot
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                                        exportSwingPivot = presetValue
+                                    }
+                                    if oldVal != presetValue {
+                                        registerExportSwingPivotUndo(from: oldVal, to: presetValue)
+                                    }
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                }
+                            )
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("camera_roll")
+                                    .appSemanticFont(.subheadline, weight: .semibold)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                ResetButton(isModified: settings.roll != 0.0) {
+                                    settings.roll = 0.0
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                                NumericInput(value: $settings.roll, range: -15...15, format: "%.1f") {
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                            }
+                            Slider(value: $settings.roll, in: -15...15, step: 0.5, onEditingChanged: { editing in
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    isAdjustingRoll = editing
+                                }
+                                if editing { startSliderUndo(for: "roll", value: settings.roll) }
+                                else { 
+                                    endSliderUndo(for: "roll", property: \.roll)
+                                    syncSelectedKeyframeFromGlobalSettings()
+                                    DispatchQueue.main.async {
+                                        if let id = selectedBookmarkId {
+                                            updatingBookmarkId = id
+                                            shouldBypassDebounce = true
+                                            captureBookmarkSignal += 1
+                                        }
+                                    }
+                                }
+                            })
+                            .tint(.brightBlue)
+                        }
+
+                        // Reset to Source View button
+                        Button(action: {
+                            settings.modelOffset = 0.0
+                            settings.modelOffsetX = 0.0
+                            settings.modelOffsetY = 0.0
+                            settings.modelScale = 1.0
+                            settings.roll = 0.0
+                            cameraTheta = 180.0
+                            cameraPhi = 90.0
+                            if let id = selectedBookmarkId {
+                                updatingBookmarkId = id
+                                shouldBypassDebounce = true
+                                exportPrepareSignal += 1
+                                captureBookmarkSignal += 1
+                            }
+                            autoViewMatchSignal += 1
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "camera.viewfinder")
+                                    .font(.system(size: 11, weight: .bold))
+                                Text("btn_reset_source_view")
+                                    .font(.system(size: 11, weight: .bold))
+                            }
+                            .foregroundColor(.orange)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(Color.orange.opacity(0.1))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .stroke(Color.orange.opacity(0.4), lineWidth: 1)
+                                    )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text("btn_reset_source_view_help"))
+                        .padding(.top, 2)
                     }
-                    .padding(.bottom, 8)
                 }
                 .disabled(isLocked)
                 .opacity(isLocked ? 0.6 : 1.0)
@@ -5837,93 +6463,6 @@ extension ContentView {
                     .padding(.vertical, 4)
                     .disabled(isSingleKeyframe)
                     .opacity(isSingleKeyframe ? 0.35 : 1.0)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(String(localized: "brightness_label"))
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            ResetButton(isModified: settings.brightness != 0.0) {
-                                settings.brightness = 0.0
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                            NumericInput(value: $settings.brightness, range: -0.50...0.50, format: "%.2f") {
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        }
-                        Slider(value: $settings.brightness, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
-                            if editing {
-                                startSliderUndo(for: "brightness", value: settings.brightness)
-                            } else {
-                                endSliderUndo(for: "brightness", property: \.brightness)
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        })
-                        .tint(.brightPink)
-                    }
-                    .padding(.bottom, 4)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(String(localized: "contrast_label"))
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            ResetButton(isModified: settings.contrast != 0.0) {
-                                settings.contrast = 0.0
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                            NumericInput(value: $settings.contrast, range: -0.50...0.50, format: "%.2f") {
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        }
-                        Slider(value: $settings.contrast, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
-                            if editing {
-                                startSliderUndo(for: "contrast", value: settings.contrast)
-                            } else {
-                                endSliderUndo(for: "contrast", property: \.contrast)
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        })
-                        .tint(.brightPink)
-                    }
-                    .padding(.bottom, 4)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(String(localized: "restore_black_point_label"))
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            ResetButton(isModified: settings.restoreBlackPoint != 0.0) {
-                                settings.restoreBlackPoint = 0.0
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                            NumericInput(value: $settings.restoreBlackPoint, range: -0.50...0.50, format: "%.2f") {
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        }
-                        Slider(value: $settings.restoreBlackPoint, in: -0.50...0.50, step: 0.01, onEditingChanged: { editing in
-                            if editing {
-                                startSliderUndo(for: "restoreBlackPoint", value: settings.restoreBlackPoint)
-                            } else {
-                                endSliderUndo(for: "restoreBlackPoint", property: \.restoreBlackPoint)
-                                settings.isDirty = true
-                                syncSelectedKeyframeFromGlobalSettings()
-                            }
-                        })
-                        .tint(.brightPink)
-                    }
-                    .padding(.bottom, 4)
                 }
                 .disabled(isLocked)
                 .opacity(isLocked ? 0.6 : 1.0)
@@ -6246,198 +6785,6 @@ struct BookmarkCell: View {
             }
         } else {
             tempWaitTimeString = String(format: "%.1f", tempWaitTime)
-        }
-    }
-}
-
-// MARK: - Color Hex Helpers
-extension Color {
-    init?(hex: String) {
-        var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        hexSanitized = hexSanitized.replacingOccurrences(of: "#", with: "")
-
-        var rgb: UInt64 = 0
-        Scanner(string: hexSanitized).scanHexInt64(&rgb)
-
-        if hexSanitized.count == 8 {
-            let r = Double((rgb & 0xFF000000) >> 24) / 255.0
-            let g = Double((rgb & 0x00FF0000) >> 16) / 255.0
-            let b = Double((rgb & 0x0000FF00) >> 8) / 255.0
-            let a = Double(rgb & 0x000000FF) / 255.0
-            self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
-        } else {
-            let r = Double((rgb & 0xFF0000) >> 16) / 255.0
-            let g = Double((rgb & 0x00FF00) >> 8) / 255.0
-            let b = Double(rgb & 0x0000FF) / 255.0
-            self.init(.sRGB, red: r, green: g, blue: b, opacity: 1.0)
-        }
-    }
-
-    func toHex() -> String? {
-        let components = NSColor(self).cgColor.components
-        guard let components = components, components.count >= 3 else { return nil }
-
-        let r = Float(components[0])
-        let g = Float(components[1])
-        let b = Float(components[2])
-        let a = Float(components.count > 3 ? components[3] : 1.0)
-
-        return String(format: "#%02lX%02lX%02lX%02lX", 
-                      lroundf(r * 255), 
-                      lroundf(g * 255), 
-                      lroundf(b * 255), 
-                      lroundf(a * 255))
-    }
-}
-
-// MARK: - Numeric Input Helper
-struct NumericInput: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    var format: String = "%.2f"
-    var onCommit: () -> Void = {}
-    
-    @State private var textValue: String = ""
-    @FocusState private var isFocused: Bool
-    
-    @Environment(\.undoManager) private var undoManager
-    @State private var initialValue: Double? = nil
-    @State private var isCommittingOnSubmit = false
-    
-    var body: some View {
-        ZStack {
-            TextField("", text: $textValue)
-                .textFieldStyle(.plain)
-                .font(Font.appSemantic(.headline).monospacedDigit())
-                .foregroundColor(.primary)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 60)
-                .padding(.horizontal, 4)
-                .background(Color.primary.opacity(0.08))
-                .cornerRadius(4)
-                .focused($isFocused)
-                .onSubmit {
-                    isCommittingOnSubmit = true
-                    apply()
-                    onCommit()
-                    dismissFocus()
-                    DispatchQueue.main.async {
-                        isCommittingOnSubmit = false
-                    }
-                }
-                .onExitCommand {
-                    cancel()
-                }
-                .onChange(of: isFocused) { _, focused in
-                    if focused {
-                        initialValue = value
-                    } else {
-                        if !isCommittingOnSubmit {
-                            apply()
-                            onCommit()
-                        }
-                    }
-                }
-                .onAppear {
-                    textValue = String(format: format, value)
-                }
-                .onChange(of: value) { _, newValue in
-                    if !isFocused {
-                        textValue = String(format: format, newValue)
-                    }
-                }
-            
-            if isFocused {
-                Button("") {
-                    cancel()
-                }
-                .keyboardShortcut(.escape, modifiers: [])
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                
-                Button("") {
-                    isFocused = false
-                    DispatchQueue.main.async {
-                        undoManager?.undo()
-                    }
-                }
-                .keyboardShortcut("z", modifiers: .command)
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                
-                Button("") {
-                    isFocused = false
-                    DispatchQueue.main.async {
-                        undoManager?.redo()
-                    }
-                }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-                .opacity(0)
-                .frame(width: 0, height: 0)
-            }
-        }
-    }
-    
-    private func dismissFocus() {
-        isFocused = false
-        DispatchQueue.main.async {
-            NSApp.keyWindow?.makeFirstResponder(nil)
-        }
-    }
-    
-    private func cancel() {
-        if let initVal = initialValue {
-            textValue = String(format: format, initVal)
-        } else {
-            textValue = String(format: format, value)
-        }
-        initialValue = nil
-        dismissFocus()
-    }
-    
-    private func apply() {
-        let cleanText = textValue.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
-        if let val = Double(cleanText) {
-            let clamped = max(range.lowerBound, min(range.upperBound, val))
-            let oldValue = value
-            if abs(oldValue - clamped) > 0.0001 {
-                let undoFromValue = initialValue ?? oldValue
-                if abs(undoFromValue - clamped) > 0.0001 {
-                    registerUndo(from: undoFromValue, to: clamped)
-                }
-                value = clamped
-                AppSettings.shared.isDirty = true
-            }
-            textValue = String(format: format, clamped)
-        } else {
-            textValue = String(format: format, value)
-        }
-        initialValue = nil
-    }
-    
-    private func registerUndo(from oldValue: Double, to newValue: Double) {
-        guard let um = undoManager else { return }
-        
-        um.registerUndo(withTarget: um) { [weak um] target in
-            value = oldValue
-            AppSettings.shared.isDirty = true
-            onCommit()
-            
-            if let target = um {
-                registerRedo(on: target, from: oldValue, to: newValue)
-            }
-        }
-    }
-    
-    private func registerRedo(on um: UndoManager, from oldValue: Double, to newValue: Double) {
-        um.registerUndo(withTarget: um) { [weak um] target in
-            value = newValue
-            AppSettings.shared.isDirty = true
-            onCommit()
-            
-            if let um = um {
-                registerUndo(from: oldValue, to: newValue)
-            }
         }
     }
 }
@@ -6768,119 +7115,11 @@ struct GuideItemButton: View {
 }
 
 // MARK: - Visual Effect View Wrapper
-struct VisualEffectView: NSViewRepresentable {
-    var material: NSVisualEffectView.Material
-    var blendingMode: NSVisualEffectView.BlendingMode
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
-    }
-}
-
-// MARK: - Custom Tooltip
-struct CustomTooltipModifier: ViewModifier {
-    let text: String
-    let delay: Double
-    var offsetY: CGFloat = 48
-    @State private var isHovering = false
-    @State private var showTooltip = false
-    @State private var timer: Timer?
-
-    func body(content: Content) -> some View {
-        content
-            .onHover { hovering in
-                isHovering = hovering
-                if hovering {
-                    timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
-                        if isHovering {
-                            withAnimation(.easeOut(duration: 0.15)) {
-                                showTooltip = true
-                            }
-                        }
-                    }
-                } else {
-                    timer?.invalidate()
-                    timer = nil
-                    withAnimation(.easeIn(duration: 0.1)) {
-                        showTooltip = false
-                    }
-                }
-            }
-            .overlay(
-                Group {
-                    if showTooltip {
-                        TooltipView(text: text)
-                            .offset(y: offsetY) // Position adjusted to avoid mouse cursor overlap
-                    }
-                }
-                , alignment: .top
-            )
-            .zIndex(showTooltip ? 100 : 0)
-    }
-}
-
-struct TooltipView: View {
-    let text: String
-    var body: some View {
-        Text(text)
-            .font(.system(size: 11, weight: .medium, design: .rounded))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 0.5)
-            )
-            .foregroundColor(.white)
-            .fixedSize()
-    }
-}
-
-extension View {
-    func customTooltip(_ text: String, delay: Double = 0.2, offsetY: CGFloat = 48) -> some View {
-        self.modifier(CustomTooltipModifier(text: text, delay: delay, offsetY: offsetY))
-    }
-}
-
-struct ResetButton: View {
-    let isModified: Bool
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(isModified ? .blue : .secondary.opacity(0.3))
-                .padding(4)
-                .background(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(isModified ? Color.blue.opacity(0.1) : Color.clear)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!isModified)
-        .help("デフォルト値にリセット")
-    }
-}
-
-
 // MARK: - Swing Pivot Depth Gauge HUD View
 
 struct SwingPivotDepthGaugeView: View {
     @Binding var value: Double // -1.0 ... 1.0
+    var accentColor: Color = .brightBlue
     var onEditingChanged: ((Bool) -> Void)? = nil
     var onCommit: (() -> Void)? = nil
     var onSelectPreset: ((Double) -> Void)? = nil
@@ -6910,7 +7149,7 @@ struct SwingPivotDepthGaugeView: View {
                     Text("video_swing_pivot_subject")
                         .font(.system(size: 11, weight: .bold))
                 }
-                .foregroundColor(.brightPurple)
+                .foregroundColor(accentColor)
                 
                 Spacer()
                 
@@ -6939,7 +7178,7 @@ struct SwingPivotDepthGaugeView: View {
                         .fill(Color(NSColor.controlBackgroundColor))
                         .overlay(
                             RoundedRectangle(cornerRadius: 6)
-                                .stroke(isHovering || isDragging ? Color.brightPurple.opacity(0.4) : Color.primary.opacity(0.18), lineWidth: 1)
+                                .stroke(isHovering || isDragging ? accentColor.opacity(0.4) : Color.primary.opacity(0.18), lineWidth: 1)
                         )
                     
                     // 被写体領域（モデル領域: -0.6 〜 +0.35 相当のゾーン）
@@ -6950,14 +7189,14 @@ struct SwingPivotDepthGaugeView: View {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(
                             LinearGradient(
-                                colors: [Color.brightPurple.opacity(0.18), Color.brightPurple.opacity(0.30), Color.brightPurple.opacity(0.18)],
+                                colors: [accentColor.opacity(0.18), accentColor.opacity(0.30), accentColor.opacity(0.18)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(Color.brightPurple.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 2]))
+                                .strokeBorder(accentColor.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 2]))
                         )
                         .frame(width: modelWidth, height: height - 4)
                         .offset(x: modelStartX)
@@ -6975,16 +7214,16 @@ struct SwingPivotDepthGaugeView: View {
                         path.move(to: CGPoint(x: markerX, y: 0))
                         path.addLine(to: CGPoint(x: markerX, y: height))
                     }
-                    .stroke(Color.brightPurple, lineWidth: 2)
+                    .stroke(accentColor, lineWidth: 2)
                     
                     Circle()
                         .fill(Color.white)
                         .frame(width: isDragging || isHovering ? 14 : 12, height: isDragging || isHovering ? 14 : 12)
                         .overlay(
                             Circle()
-                                .stroke(Color.brightPurple, lineWidth: 2.5)
+                                .stroke(accentColor, lineWidth: 2.5)
                         )
-                        .shadow(color: Color.brightPurple.opacity(isDragging || isHovering ? 0.9 : 0.8), radius: isDragging || isHovering ? 6 : 4, x: 0, y: 0)
+                        .shadow(color: accentColor.opacity(isDragging || isHovering ? 0.9 : 0.8), radius: isDragging || isHovering ? 6 : 4, x: 0, y: 0)
                         .position(x: markerX, y: height / 2)
                 }
                 .contentShape(Rectangle())
@@ -7056,13 +7295,13 @@ struct SwingPivotDepthGaugeView: View {
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: 5)
-                    .fill(isActive ? Color.brightPurple.opacity(0.25) : Color(NSColor.controlBackgroundColor))
+                    .fill(isActive ? accentColor.opacity(0.25) : Color(NSColor.controlBackgroundColor))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 5)
-                    .stroke(isActive ? Color.brightPurple : Color.primary.opacity(0.18), lineWidth: 1)
+                    .stroke(isActive ? accentColor : Color.primary.opacity(0.18), lineWidth: 1)
             )
-            .foregroundColor(isActive ? Color.brightPurple : .primary)
+            .foregroundColor(isActive ? accentColor : .primary)
         }
         .buttonStyle(.plain)
     }
@@ -7070,140 +7309,6 @@ struct SwingPivotDepthGaugeView: View {
 
 
 // MARK: - Premium UI Custom Selectors
-
-struct AnaglyphGlassesView: View {
-    let isSelected: Bool
-    
-    var body: some View {
-        HStack(spacing: 0) {
-            // 左ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-            
-            Spacer().frame(width: 1)
-            
-            // 左レンズ (シアン/青)
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.0, green: 0.7, blue: 0.95).opacity(0.85))
-                    .frame(width: 11, height: 11)
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            // ブリッジ (鼻あて)
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 3))
-                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
-            }
-            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-            .frame(width: 4, height: 4)
-            
-            // 右レンズ (赤)
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.9, green: 0.1, blue: 0.15).opacity(0.85))
-                    .frame(width: 11, height: 11)
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            Spacer().frame(width: 1)
-            
-            // 右ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-        }
-        .frame(width: 38, height: 18)
-    }
-}
-
-struct PolarizedGlassesView: View {
-    let isSelected: Bool
-    
-    var body: some View {
-        HStack(spacing: 0) {
-            // 左ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-            
-            Spacer().frame(width: 1)
-            
-            // 左レンズ (偏光: 斜め45度スリット「／」)
-            ZStack {
-                // レンズベース (偏光フィルターのダークグレー半透明)
-                Circle()
-                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
-                    .frame(width: 11, height: 11)
-                
-                // 偏光スリット線「／」
-                GeometryReader { geo in
-                    Path { path in
-                        for i in stride(from: -5, through: 15, by: 3) {
-                            path.move(to: CGPoint(x: CGFloat(i), y: geo.size.height))
-                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: 0))
-                        }
-                    }
-                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
-                }
-                .frame(width: 11, height: 11)
-                .clipShape(Circle())
-                
-                // フレーム枠
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            // ブリッジ (鼻あて)
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 3))
-                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
-            }
-            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-            .frame(width: 4, height: 4)
-            
-            // 右レンズ (偏光: 斜め-45度スリット「＼」)
-            ZStack {
-                // レンズベース (偏光フィルターのダークグレー半透明)
-                Circle()
-                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
-                    .frame(width: 11, height: 11)
-                
-                // 偏光スリット線「＼」
-                GeometryReader { geo in
-                    Path { path in
-                        for i in stride(from: -5, through: 15, by: 3) {
-                            path.move(to: CGPoint(x: CGFloat(i), y: 0))
-                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: geo.size.height))
-                        }
-                    }
-                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
-                }
-                .frame(width: 11, height: 11)
-                .clipShape(Circle())
-                
-                // フレーム枠
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            Spacer().frame(width: 1)
-            
-            // 右ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-        }
-        .frame(width: 38, height: 18)
-    }
-}
 
 struct DirectionButton: View {
     let titleKey: String
@@ -7236,92 +7341,6 @@ struct DirectionButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-    }
-}
-
-struct InspectorGridButton: View {
-    let titleKey: String
-    let iconName: String?
-    let ratio: CGFloat? // アスペクト比判定用 (0 = 画面サイズ, -1 = 数値入力, -2 = 元画像比率, nil = 通常システムアイコン)
-    let isSelected: Bool
-    let colorTheme: LinearGradient // 選択時のグラデーション (青＝グローバル、紫＝キーフレーム)
-    let shadowColor: Color // 選択時の影の色
-    let strokeColor: Color // 選択時の枠線の色
-    let action: () -> Void
-    
-    @State private var isHovered = false
-    
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                ZStack {
-                    if let ratio = ratio {
-                        if ratio == 0 {
-                            Image(systemName: "macbook.and.ipad")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else if ratio == -1 {
-                            Image(systemName: "pencil.and.ruler")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else if ratio == -2 {
-                            Image(systemName: "photo")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else {
-                            RoundedRectangle(cornerRadius: 2)
-                                .stroke(isSelected ? Color.white : Color.primary.opacity(0.6), lineWidth: 1.2)
-                                .background(RoundedRectangle(cornerRadius: 2).fill(isSelected ? Color.white.opacity(0.2) : Color.clear))
-                                .frame(width: ratio >= 1.0 ? 16 : 16 * ratio, height: ratio >= 1.0 ? 16 / ratio : 16)
-                        }
-                    } else if let iconName = iconName {
-                        if iconName == "eyeglasses" {
-                            AnaglyphGlassesView(isSelected: isSelected)
-                                .scaleEffect(0.8)
-                                .frame(height: 14)
-                        } else if iconName == "polarized.glasses" {
-                            PolarizedGlassesView(isSelected: isSelected)
-                                .scaleEffect(0.8)
-                                .frame(height: 14)
-                        } else {
-                            Image(systemName: iconName)
-                                .font(.system(size: 13, weight: .bold))
-                        }
-                    }
-                }
-                .frame(width: 20, height: 18)
-                
-                Text(LocalizedStringKey(titleKey))
-                    .font(.system(size: 11, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundColor(isSelected ? .white : .primary)
-            .padding(.vertical, 6)
-            .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(colorTheme)
-                        .shadow(color: shadowColor.opacity(0.35), radius: 3, x: 0, y: 1.5)
-                } else {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? strokeColor : Color.clear, lineWidth: 1.2)
-            }
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(isHovered ? 1.03 : 1.0)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isHovered)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isSelected)
         .onHover { hovering in
             isHovered = hovering
         }

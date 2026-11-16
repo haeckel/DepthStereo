@@ -1,10 +1,15 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.2.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.2.3-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
 
 **DepthStereo** is a professional macOS application for transforming standard 2D photographs into pristine, high-fidelity stereoscopic 3D and Apple Vision Pro Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.
+
+> [!WARNING]
+> **Early Development Status & User Participation / 開発初期段階のお知らせ**
+> **DepthStereo** is currently under **active development** and in an **early stage of development** (現在開発中・特に開発初期段階). Users who download and use this application are participating in **improving the app's specifications and debugging** (アプリの仕様向上およびデバッグ作業へのご協力). Please expect potential instability, unexpected bugs, and breaking changes to features or UI as development evolves.
 
 Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degrade source textures, **DepthStereo keeps your original high-resolution photo 100% crisp and uncompromised**, dynamically driving an ultra-dense 2.5D surface mesh via pixel-accurate AI depth maps.
 

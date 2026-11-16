@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import CoreML
+import StereoStudioCore
 
 /// DDColor Tiny (ICCV 2023, Apache-2.0) の Core ML 版による学習ベースのモノクロ写真カラー化。
 ///
@@ -20,22 +21,15 @@ final class DDColorRunner: @unchecked Sendable {
     private static let remoteBase = "https://huggingface.co/mlboydaisuke/DDColor-Tiny-CoreML/resolve/main/DDColor_Tiny.mlpackage"
     
     static var modelsDir: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let newDir = appSupport
-            .appendingPathComponent("DepthStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-        let legacyDir = appSupport
-            .appendingPathComponent("SplatStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-        
-        let legacyPackage = legacyDir.appendingPathComponent("DDColor_Tiny.mlpackage", isDirectory: true)
-        let legacyCompiled = legacyDir.appendingPathComponent("DDColor_Tiny.mlmodelc", isDirectory: true)
-        if (FileManager.default.fileExists(atPath: legacyCompiled.path) || FileManager.default.fileExists(atPath: legacyPackage.path)) &&
-           !FileManager.default.fileExists(atPath: newDir.appendingPathComponent("DDColor_Tiny.mlpackage").path) &&
-           !FileManager.default.fileExists(atPath: newDir.appendingPathComponent("DDColor_Tiny.mlmodelc").path) {
-            return legacyDir
+        let fm = FileManager.default
+        for root in StudioModelLocator.existingModelRoots(preferredAppFolder: "DepthStereo", subpath: "Models") {
+            let compiled = root.url.appendingPathComponent("DDColor_Tiny.mlmodelc", isDirectory: true)
+            let pkg = root.url.appendingPathComponent("DDColor_Tiny.mlpackage", isDirectory: true)
+            if fm.fileExists(atPath: compiled.path) || fm.fileExists(atPath: pkg.path) {
+                return root.url
+            }
         }
-        return newDir
+        return StudioModelLocator.preferredStorageDirectory(appFolder: "DepthStereo", subpath: "Models", createIfMissing: false)
     }
     
     static var packageURL: URL { modelsDir.appendingPathComponent("DDColor_Tiny.mlpackage", isDirectory: true) }

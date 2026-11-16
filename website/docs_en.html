@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo Help - Official Manual (v0.2.1)</title>
-    <link rel="icon" type="image/png" href="favicon.png?v=0.2.1">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.1">
+    <title>DepthStereo Help - Official Manual (v0.2.3)</title>
+    <link rel="icon" type="image/png" href="favicon.png?v=0.2.3">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.3">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
 
@@ -623,7 +623,7 @@ code {
             </div>
         </a>
         <div>
-            <span class="version-pill">Version 0.2.1 (Official Release)</span>
+            <span class="version-pill">Version 0.2.3 (Early Development)</span>
         </div>
         <p class="header-subtitle">
             Instantly turn single 2D photos into high-fidelity stereoscopic 3D scenes using AI depth models.<br>
@@ -657,6 +657,11 @@ code {
             <section id="intro">
                 <h2>1. Introduction</h2>
                 <p><strong>DepthStereo</strong> is a professional macOS application designed to transform standard 2D still images (JPEG, PNG, HEIC, TIFF, WebP, etc.) into high-fidelity stereoscopic 3D and immersive Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.</p>
+
+                <div class="highlight-box" style="border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
+                    <strong>⚠️ Early Development Status &amp; User Participation Notice</strong><br>
+                    <strong>DepthStereo</strong> is currently under <strong>active development</strong> and is in an <strong>early stage of development</strong>. Users who download and use this application are participating in <strong>improving the app's specifications and debugging</strong> through real-world testing. Please expect potential instability, unexpected bugs, and breaking changes to features or UI as development evolves.
+                </div>
 
                 <div class="highlight-box">
                     <strong>■ Why Pristine 2.5D? (The Advantage Over Conventional 3DGS)</strong>
@@ -692,7 +697,7 @@ code {
                 <h3>Model Policy (BYOM & Zero Resident Memory)</h3>
                 <p>DepthStereo respects your storage and hardware resources:</p>
                 <ul class="feature-list">
-                    <li><strong>Unified Storage Location</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Models previously downloaded in older versions are automatically detected and reused without redundant downloads.</li>
+                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Models previously downloaded in older versions or shared across <code>PanorStereo</code> and <code>SplatStereo</code> are automatically detected and reused without redundant downloads.</li>
                     <li><strong>Strict On-Demand Download</strong>: No unexpected background downloads occur. Models are fetched only when you explicitly trigger them, with clear indicators of file size and destination path.</li>
                     <li><strong>100% Automatic Memory Reclamation</strong>: Inference runs in an isolated process or instant-release pipeline. The moment depth estimation finishes, all allocated VRAM and RAM are completely returned to macOS. The app stays ultra-lean (~300–400 MB) during regular editing.</li>
                 </ul>
@@ -710,6 +715,7 @@ code {
                     <li><code>.heic</code> / <code>.heif</code> (iPhone / Apple camera photos)</li>
                     <li><code>.tiff</code> / <code>.tif</code> (Uncompressed high-end scans)</li>
                     <li><code>.webp</code> (Efficient web image format)</li>
+                    <li><code>*_rgbd.png</code> / <code>*_view_rgbd.png</code> (RGB+D Side-by-Side PNG — automatically splits color and 16-bit depth on import without re-running AI inference)</li>
                     <li><code>.dstereo</code> (DepthStereo project format)</li>
                 </ul>
 
@@ -738,7 +744,7 @@ code {
                 </div>
 
                 <h3>3.3 Fine-Tuning Depth in the Inspector</h3>
-                <p>The "Depth Settings" section in the inspector lets you tailor the 3D relief in real time:</p>
+                <p>The <strong>"3D Stereo & Depth" tab (<kbd>⌘4</kbd>)</strong> in the 5-tab Studio inspector lets you tailor the 3D relief in real time:</p>
                 <ul class="feature-list">
                     <li><strong>Depth Strength:</strong> Adjusts the overall displacement distance and depth scale.</li>
                     <li><strong>Depth Gamma:</strong> Modulates the non-linear curve of depth distribution (enhancing foreground popping or smoothing background falloff).</li>
@@ -871,6 +877,9 @@ code {
                     <tr><td>Save / Save As</td><td><kbd>⌘ S</kbd> / <kbd>⇧ ⌘ S</kbd></td></tr>
                     <tr><td>Open Image File (Depth Inference)</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
                     <tr><td>Open Preferences</td><td><kbd>⌘ ,</kbd></td></tr>
+                    <tr><td>Copy Studio Settings (Cross-Series)</td><td><kbd>⌥ ⌘ C</kbd></td></tr>
+                    <tr><td>Paste Studio Settings (Cross-Series)</td><td><kbd>⌥ ⌘ V</kbd></td></tr>
+                    <tr><td>Switch Inspector Tabs (General/Framing/Motion/Stereo/Export)</td><td><kbd>⌘ 1</kbd> – <kbd>⌘ 5</kbd></td></tr>
                     
                     <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">Viewer & Stereo Controls</th></tr>
                     <tr><td>Pan Camera Left / Right / Up / Down</td><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td></tr>

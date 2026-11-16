@@ -1,6 +1,7 @@
 import SwiftUI
 import MetalKit
 import UniformTypeIdentifiers
+import StereoStudioCore
 
 fileprivate class MetalSaveAccessoryController: NSObject {
     weak var savePanel: NSSavePanel?

@@ -6,6 +6,7 @@ import simd
 import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
+import StereoStudioCore
 
 public struct MetalBoundingBox: Sendable {
     public var minPoint: SIMD3<Float>
@@ -67,7 +68,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private var cachedCompositeLibrary: MTLLibrary? = nil
 
     public static let supportedImageExtensions: Set<String> = [
-        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp"
+        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp", "psd"
     ]
 
     public static func isImageFile(_ url: URL) -> Bool {

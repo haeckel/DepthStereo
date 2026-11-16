@@ -197,6 +197,10 @@ nav {
     background-color: var(--bg-dark);
     /* ダークオーバーレイを重ねて視認性を確保 */
     background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), url('assets/zen_hero.jpg?v=0.2.1');
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6)), image-set(
+        url('assets/zen_hero.webp?v=0.2.1') type('image/webp') 1x,
+        url('assets/zen_hero.jpg?v=0.2.1') type('image/jpeg') 1x
+    );
     background-repeat: no-repeat;
     background-position: center center;
     background-size: cover;
@@ -835,6 +839,24 @@ footer {
     transform: translateY(0);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .hero-app-icon,
+    .hero-app-name,
+    .badge-zen,
+    .new-update-badge,
+    .older-updates {
+        animation: none;
+    }
+}
+
 @media (max-width: 768px) {
     .hero {
         height: auto;
@@ -1198,6 +1220,61 @@ footer {
 
 .sns-link.instagram:hover svg {
     transform: scale(1.15) rotate(8deg);
+}
+
+/* Development Status Pill & Notice Box */
+.hero-version-row {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 32px;
+}
+
+.hero-version-row .hero-version {
+    margin-bottom: 0;
+}
+
+.dev-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.dev-status-pill.status-early {
+    background: rgba(245, 158, 11, 0.16);
+    color: #FCD34D;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.dev-notice-box {
+    max-width: 720px;
+    margin: 28px auto 0;
+    padding: 18px 24px;
+    border-radius: 14px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    border-left: 4px solid #F59E0B;
+    text-align: left;
+}
+
+.dev-notice-box strong {
+    display: block;
+    color: #FCD34D;
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+}
+
+.dev-notice-box p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: #E2E8F0;
 }
 
 

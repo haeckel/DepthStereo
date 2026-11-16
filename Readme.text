@@ -1,3 +1,9 @@
+【開発初期・現在開発中のお知らせ / Early Development Notice】
+DepthStereo は現在開発中であり、特に開発初期段階のアプリケーションです。ダウンロードしてご利用いただくユーザーの皆様には、実際の運用を通じたアプリの仕様向上・機能改善およびデバッグ作業にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、仕様・UIの大幅な変更が生じる可能性がありますので、あらかじめご了承のうえご利用ください。
+(DepthStereo is currently under active development and in an early stage of development. Users who download and use this app are participating in improving its specifications and debugging. Please expect potential instability, bugs, and breaking changes.)
+
+==================================================
+
 DepthStereo v0.2.1 リリースノート / Release Notes (2026.11.11)
 
 【v0.2.1 新機能・改善点】
@@ -205,13 +211,13 @@ DepthStereo v0.0.2 リリースノート / Release Notes (2026.11.07)
 DepthStereo v0.0.1 リリースノート / Release Notes (2026.11.06)
 
 【v0.0.1 新機能・改善点】
-- 【DepthStereo 正式リリース】2D写真を直接ドロップするだけで、先端AI深度モデルが高精度に奥行きを自動解析する2.5D立体視＆Apple Vision Pro空間ビデオ制作スタジオへのフルリブランディング。
+- 【DepthStereo 初期プレビュー公開】2D写真を直接ドロップするだけで、先端AI深度モデルが高精度に奥行きを自動解析する2.5D立体視＆Apple Vision Pro空間ビデオ制作スタジオへのフルリブランディング。
 - デュアル深度エンジン統合：最大1536px超高精細の「Apple Depth Pro」と、高速・軽量な「Depth Anything V2」をGUIからワンクリックで切り替えて推論可能。
 - 新プロジェクト形式「.dstereo」完全対応：全設定を非破壊で保存し、Finderでの専用立体視バッジ付きカスタムサムネイルとQuick Lookプレビューに対応。
 - Apple Vision Pro空間ビデオ（MV-HEVC）および4K Side-by-Side動画・スイング立体動画・深度付きポートレートHEIC写真の直接書き出しに対応。
 
 [v0.0.1 New Features & Improvements]
-- [DepthStereo Official Release] Full rebrand and re-engineering as an AI-powered 2.5D stereoscopic and spatial video creation studio.
+- [DepthStereo Initial Early Preview] Full rebrand and re-engineering as an AI-powered 2.5D stereoscopic and spatial video creation studio.
 - Dual AI Depth Engines: Switch between ultra-HD Apple Depth Pro (1536px) and fast Depth Anything V2 with a single click.
 - Native .dstereo Project Format: Non-destructive saves with custom Finder thumbnails and Quick Look integration.
 - Direct export support for Apple Vision Pro Spatial Video (MV-HEVC), 4K Side-by-Side, Wigglegram swings, and Portrait HEIC photos.

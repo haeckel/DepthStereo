@@ -128,7 +128,7 @@
 "cancel_button" = "Cancel Generation";
 
 /* Messages */
-"drop_message" = "Drag & Drop an Image or 3DGS here\nor click to Select";
+"drop_message" = "Drag & Drop an Image (JPG, PNG, HEIC) here\nor click to Open";
 "drop_message_image_only" = "Drag & Drop an Image here\nor click to Select";
 "select_file" = "Select File";
 "msg_first_time_notice" = "*First-time only: Setup of the AI model (loading/compilation) may take 10 to 15 seconds.";
@@ -186,14 +186,14 @@
 "toolbar_generate_short" = "Generate";
 "toolbar_batch" = "Batch Generate";
 
-"toolbar_open" = "Load 3DGS";
-"toolbar_open_short" = "Load";
+"toolbar_open" = "Open Image (JPG, PNG, HEIC)";
+"toolbar_open_short" = "Open Image";
 "toolbar_reset" = "Reset";
 "toolbar_sidebar" = "Sidebar";
 "toolbar_playback" = "Play";
 "toolbar_playback_short" = "Play";
 "toolbar_playback_selected_short" = "Selected";
-"toolbar_zone_open" = "Load 3DGS File";
+"toolbar_zone_open" = "Image File";
 "toolbar_zone_generate" = "Generate 3DGS";
 "toolbar_zone_reset" = "Reset Viewer Settings";
 "toolbar_project_open" = "Open Project";
@@ -286,10 +286,11 @@
 "video_direction_left" = "Left";
 "menu_show_all" = "Show All Sections";
 "menu_collapse_all" = "Collapse All Sections";
-"menu_navigate_viewer" = "Go to Display Settings";
-"menu_navigate_keyframe" = "Go to Stereo & Camera Settings";
-"menu_navigate_video" = "Go to Motion Settings";
-"menu_navigate_image" = "Go to Export Settings";
+"menu_navigate_viewer" = "Go to General Settings Tab";
+"menu_navigate_keyframe" = "Go to Framing Tab";
+"menu_navigate_video" = "Go to Motion & Video Tab";
+"menu_navigate_stereo" = "Go to 3D Stereo & Depth Tab";
+"menu_navigate_image" = "Go to Export Tab";
 "menu_toggle_fullscreen" = "Enter Full Screen";
 "menu_sidebar" = "Show Sidebar";
 "exit_full_screen" = "Exit Full Screen";
@@ -537,13 +538,13 @@
 "outpaint_margin_label" = "Margin:";
 "outpaint_extra_margin_label" = "Extra Margin:";
 "outpaint_aspect_original" = "Original";
-"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (LaMa CoreML). Review the expanded preview before generating the 3DGS (.ply).";
+"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (LaMa CoreML). Review the expanded preview before generating stereoscopic 3D.";
 "msg_outpaint_analyzing_gemma" = "Analyzing scene with EmbeddingGemma 2...";
 "msg_outpaint_colorizing" = "AI Colorizing monochrome photo...";
 "msg_outpaint_generating" = "Expanding image periphery...";
 "outpaint_colorize_toggle" = "Colorize Monochrome Photo";
 "outpaint_monochrome_detected_badge" = "B&W Detected";
-"outpaint_colorize_desc" = "Colorizes naturally using AI semantic analysis while preserving original details before outpainting and 3DGS generation.";
+"outpaint_colorize_desc" = "Colorizes naturally using AI semantic analysis while preserving original details before outpainting and stereoscopic generation.";
 "settings_auto_models_title" = "Automatic AI Models (DDColor / LaMa)";
 "settings_auto_models_desc" = "AI models used for monochrome photo colorization (DDColor) and canvas outpainting (LaMa). The app automatically downloads them on first use (~360MB total), requiring no manual setup.";
 "auto_models_all_ready" = "Downloaded & Ready";
@@ -559,7 +560,7 @@
 "outpaint_guide_toggle" = "Frame Guide";
 "outpaint_save_2d_btn" = "Save 2D Image...";
 "outpaint_generating_preview" = "Generating 2D outpaint preview...";
-"outpaint_ready_badge" = "3DGS (.ply) will be generated from this expanded 2D image";
+"outpaint_ready_badge" = "Stereoscopic 3D will be generated from this expanded 2D image";
 "btn_expand_image" = "Expand Image";
 "btn_expanding_image" = "Expanding Image...";
 "outpaint_hint_press_expand" = "Configure settings and click 'Expand Image' to generate preview.";
@@ -587,8 +588,8 @@
 
 
 /* AI Model Memory Management */
-"release_models_after_generation_label" = "Release AI models after 3DGS generation (save memory)";
-"release_models_after_generation_description" = "When enabled, SHARP and outpainting AI models (about 2–3 GB) are released when the generation window closes. The next generation will take a few extra seconds to reload the models. Turn off to keep models resident for faster consecutive generation.";
+"release_models_after_generation_label" = "Release AI models after depth inference (save memory)";
+"release_models_after_generation_description" = "When enabled, loaded Core ML models (up to ~2 GB) are automatically released after depth inference completes. The next run may take a few extra seconds to reload the models. Turn off to keep models resident for faster consecutive processing.";
 "release_models_now_button" = "Release AI Models Now";
 
 /* 3DGS Generation Engine */
@@ -630,3 +631,47 @@
 "video_pulse_beat_double" = "2 Beats (Lub-dub)";
 "video_pulse_beat_triple" = "3 Beats (Triple)";
 "interpolation_multi_keyframe_only" = "(Enabled with 2+ keyframes)";
+
+/* 5-Tab Studio Inspector & Scope Banners */
+"inspector_tab_general" = "General Settings";
+"inspector_tab_general_short" = "General";
+"inspector_tab_framing" = "Framing";
+"inspector_tab_framing_short" = "Framing";
+"inspector_tab_motion" = "Motion & Video";
+"inspector_tab_motion_short" = "Motion";
+"inspector_tab_stereo" = "3D Stereo & Depth";
+"inspector_tab_stereo_short" = "Stereo";
+"inspector_tab_export" = "Export";
+"inspector_tab_export_short" = "Export";
+
+"scope_global_badge" = "Global Settings (Entire Project)";
+"scope_global_general_desc" = "Applies across the entire project: aspect ratio guides and background color.";
+"scope_global_stereo_desc" = "Stereo mode, depth tone curve, and AI depth engine apply across the entire project.";
+"scope_global_export_desc" = "Configures sequence looping and video/image export output.";
+"scope_keyframe_badge" = "Per Keyframe";
+"scope_keyframe_framing_desc" = "Framing and color look are saved per keyframe and interpolated during playback.";
+"scope_keyframe_stereo_desc" = "Stereo Focus & Depth are saved per keyframe and smoothly interpolated during playback.";
+"scope_keyframe_motion_desc" = "Configures motion preset, duration, shake, and easing for the selected keyframe.";
+"scope_keyframe_editing_fmt %lld %lld" = "Editing: Keyframe #%lld of %lld";
+"scope_keyframe_locked_badge" = "Locked";
+"scope_keyframe_multi_fmt %lld" = "%lld keyframes selected (select one to edit)";
+"section_stereo_framing" = "Stereo Look (Focus & Depth)";
+"section_color_look" = "Look & Color Grading";
+"stereo_disabled_2d_hint" = "Stereo focus and depth are inactive while 2D or Depth mode is selected.";
+
+"btn_apply_all_keyframes" = "Apply All";
+"help_apply_all_framing" = "Apply current Zoom (FOV), Swing Pivot, and Roll to all keyframes (preserves each keyframe's camera orientation).";
+"help_apply_all_stereo" = "Apply current Stereo Window (Focus) and Stereo Base (Depth) to all keyframes.";
+"help_apply_all_color" = "Apply current Brightness, Contrast, and Black Point to all keyframes.";
+"toast_applied_all_keyframes %lld" = "Applied to all %lld keyframes";
+"camera_framing_section" = "Camera Framing (Zoom, Swing & Roll)";
+"btn_add_keyframe_from_framing" = "Add Current Framing as Keyframe";
+"btn_update_keyframe_from_framing" = "Update Selected Keyframe Framing (⌘U)";
+
+/* Cross-App Studio Preset Clipboard */
+"menu_copy_studio_preset" = "Copy Stereo & Look Preset";
+"menu_paste_studio_preset" = "Paste Stereo & Look Preset";
+"toast_studio_preset_copied" = "Copied Stereo & Look preset to clipboard";
+"toast_studio_preset_pasted" = "Applied Stereo & Look preset from clipboard";
+"toast_studio_preset_empty" = "No valid Stereo Studio preset found on clipboard";
+"toast_rgbd_imported" = "Auto-imported Color & Depth map from RGB+D image";

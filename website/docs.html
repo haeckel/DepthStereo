@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo ヘルプ - 公式マニュアル (v0.2.1)</title>
-    <link rel="icon" type="image/png" href="favicon.png?v=0.2.1">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.1">
+    <title>DepthStereo ヘルプ - 公式マニュアル (v0.2.3)</title>
+    <link rel="icon" type="image/png" href="favicon.png?v=0.2.3">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.3">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
@@ -629,7 +629,7 @@ code {
             </div>
         </a>
         <div>
-            <span class="version-pill">Version 0.2.1 (Official Release)</span>
+            <span class="version-pill">Version 0.2.3 (開発初期・開発中)</span>
         </div>
         <p class="header-subtitle">
             1枚の2D写真から、先端AI深度モデルが高精度な奥行きを瞬時に解析。<br>
@@ -663,6 +663,11 @@ code {
             <section id="intro">
                 <h2>1. イントロダクション</h2>
                 <p><strong>DepthStereo</strong> は、お手持ちの2D静止画（JPEG、PNG、HEIC、TIFF、WebP等）から、最先端のディープラーニング深度推定モデルと Apple Silicon Native Metal レンダリング技術を活用し、<strong>元画像の解像度とディテールを100%無劣化で保ったまま高品質な立体視コンテンツ・空間ビデオ（MV-HEVC）を制作する</strong> macOS 専用アプリケーションです。</p>
+
+                <div class="highlight-box" style="border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
+                    <strong>⚠️ 開発初期ステータスとご利用にあたってのお願い</strong><br>
+                    <strong>DepthStereo</strong> は現在<strong>開発中</strong>であり、特に<strong>開発初期段階</strong>のアプリケーションです。ダウンロードしてご利用いただくユーザーの皆様には、実際の運用を通じた<strong>アプリの仕様向上・機能改善およびデバッグ作業（不具合の検証・フィードバック等）</strong>にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、今後のアップデートに伴う仕様・UIの大幅な変更が発生する可能性がありますので、あらかじめご了承のうえご利用ください。
+                </div>
 
                 <div class="highlight-box">
                     <strong>■ 従来の3DGS（ガウシアンスプラッティング）との違い：なぜ「無劣化2.5D」なのか？</strong>
@@ -698,7 +703,7 @@ code {
                 <h3>AIモデルの運用方針（BYOM & 100%自動メモリ解放）</h3>
                 <p>DepthStereo では、ユーザーのストレージとメモリを尊重した安全な設計を採用しています：</p>
                 <ul class="feature-list">
-                    <li><strong>保存場所の一元化</strong>: すべてのAIモデル（Apple Depth Pro、Depth Anything V2、LaMa、DDColor）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。旧バージョンでダウンロード済みのモデルファイルが存在する場合は自動検出され、再ダウンロード不要でそのままご利用いただけます。</li>
+                    <li><strong>保存場所の一元化 & シリーズ共有</strong>: すべてのAIモデル（Apple Depth Pro、Depth Anything V2、LaMa、DDColor）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。旧バージョンでダウンロード済みのモデルや、兄弟アプリ <code>PanorStereo</code> / <code>SplatStereo</code> と共有可能なダウンロード済みモデルも自動検出され、再ダウンロード不要でそのままご利用いただけます。</li>
                     <li><strong>完全ユーザー主導ダウンロード</strong>: アプリが勝手にバックグラウンドで大容量通信を行うことはありません。モデルが必要になった際、画面上に実サイズと保存先を明示した上でワンクリックでダウンロードが行われます。</li>
                     <li><strong>100% メモリ自動解放</strong>: AI推論（深度推定）は独立した最適化サブプロセスまたは即時解放パイプラインで実行され、推定が完了した瞬間に使用したVRAM/RAMはOSへ即座に完全返却されます。アプリの通常動作中にGPUメモリを圧迫し続けることは一切ありません。</li>
                 </ul>
@@ -717,6 +722,7 @@ code {
                     <li><code>.heic</code> / <code>.heif</code>（iPhone等の撮影写真）</li>
                     <li><code>.tiff</code> / <code>.tif</code>（印刷用・非圧縮写真）</li>
                     <li><code>.webp</code>（Web高効率画像）</li>
+                    <li><code>*_rgbd.png</code> / <code>*_view_rgbd.png</code>（RGB+D Side-by-Side PNG — 読み込み時にカラーと16-bit深度を自動分離し、AI再推論なしで即座に立体編集可能）</li>
                     <li><code>.dstereo</code>（DepthStereo プロジェクトファイル）</li>
                 </ul>
 
@@ -745,7 +751,7 @@ code {
                 </div>
 
                 <h3>3.3 深度インスペクターによる微調整</h3>
-                <p>右側のインスペクターパネル（「深度設定」タブ）から、AIが推定した深度マップをリアルタイムに微調整できます：</p>
+                <p>右側の5タブ構成Studioインスペクター（<strong>「立体視・深度」タブ <kbd>⌘4</kbd></strong>）から、AIが推定した深度マップをリアルタイムに微調整できます：</p>
                 <ul class="feature-list">
                     <li><strong>深度スケール (Depth Strength):</strong> 全体の奥行きの深さ（飛び出し・奥行きの振れ幅）を調整します。</li>
                     <li><strong>深度ガンマ (Depth Gamma):</strong> 奥行きの配分カーブを調整します。値を上げると手前被写体の立体感が強調され、下げると背景への奥行きがなだらかになります。</li>
@@ -791,7 +797,7 @@ code {
                     エメラルドグリーンの安全インジケーターにより、長時間の鑑賞でも眼精疲労を起こさない自然で心地よい立体感を誰でも簡単に設定できます。</p>
                 </div>
                 <ul class="feature-list">
-                    <li><strong>自動ステレオウィンドウ調整:</strong> 「立体感＆カメラ」セクションの専用ボタンを押すと、画面中央の主要被写体の奥行きを検出し、ステレオウィンドウ（収束面）を瞬時にジャストフィット。二重像や飛び出しすぎによる不快感を一発で解消します。</li>
+                    <li><strong>自動ステレオウィンドウ調整:</strong> インスペクターの<strong>「立体視・深度」タブ（<kbd>⌘4</kbd>）</strong>にある専用ボタンを押すと、画面中央の主要被写体の奥行きを検出し、ステレオウィンドウ（収束面）を瞬時にジャストフィット。二重像や飛び出しすぎによる不快感を一発で解消します。</li>
                     <li><strong>スイング支点 (Pivot):</strong> スイング時の回転軸を <code>-1.0</code>（手前被写体中心）〜 <code>+1.0</code>（背景中心）まで自由に変更可能。被写体に視線を固定したまま周囲を美しく揺らすことができます。</li>
                 </ul>
             </section>
@@ -879,6 +885,9 @@ code {
                     <tr><td>プロジェクト保存 / 別名で保存</td><td><kbd>⌘ S</kbd> / <kbd>⇧ ⌘ S</kbd></td></tr>
                     <tr><td>画像ファイルを開く (深度推定)</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
                     <tr><td>設定を開く</td><td><kbd>⌘ ,</kbd></td></tr>
+                    <tr><td>スタジオ設定をコピー (シリーズ横断)</td><td><kbd>⌥ ⌘ C</kbd></td></tr>
+                    <tr><td>スタジオ設定をペースト (シリーズ横断)</td><td><kbd>⌥ ⌘ V</kbd></td></tr>
+                    <tr><td>インスペクタータブ切替 (基本/構図/動画演出/立体視/出力)</td><td><kbd>⌘ 1</kbd> 〜 <kbd>⌘ 5</kbd></td></tr>
                     
                     <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">ビューアー & 立体視操作</th></tr>
                     <tr><td>カメラを左/右/上/下へ移動 (パン)</td><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td></tr>

@@ -2,6 +2,7 @@ import Foundation
 import CoreML
 import CoreGraphics
 import AppKit
+import StereoStudioCore
 
 // MARK: - Architecture-safe 16-bit Float Compatibility for CoreML MLMultiArray
 #if arch(arm64)
@@ -182,22 +183,14 @@ final class CoreMLSDInpaintRunner {
     let alphasCumprod: [Float]
     
     static var defaultModelsDirectory: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let newDir = appSupport
-            .appendingPathComponent("DepthStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-            .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: newDir.path) {
-            return newDir
+        if let found = StudioModelLocator.locateExistingItem(
+            relativeSubpath: "Models/CoreML-SD15-Inpainting",
+            preferredAppFolder: "DepthStereo"
+        ) {
+            return found.url
         }
-        let legacyDir = appSupport
-            .appendingPathComponent("SplatStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
+        return StudioModelLocator.preferredStorageDirectory(appFolder: "DepthStereo", subpath: "Models", createIfMissing: false)
             .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: legacyDir.path) {
-            return legacyDir
-        }
-        return newDir
     }
     
     static func effectiveModelsDirectory(customPath: String? = nil) -> URL {

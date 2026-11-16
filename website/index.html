@@ -9,18 +9,19 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:title" content="DepthStereo | AI 2.5D 立体視 & 空間ビデオ制作スタジオ">
     <meta property="og:description" content="1枚の2D写真から無劣化2.5D立体視空間を生成。Apple Depth Pro / Depth Anything V2 による高精度深度推定と Vision Pro 空間ビデオ (MV-HEVC) 制作に対応した macOS 専用アプリ。">
-    <meta property="og:image" content="https://depthstereo.p-media.jp/assets/share.jpg?v=0.2.1">
+    <meta property="og:image" content="https://depthstereo.p-media.jp/assets/share.jpg?v=0.2.3">
     <meta property="og:type" content="website">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="DepthStereo | AI 2.5D 立体視 & 空間ビデオ制作スタジオ">
     <meta name="twitter:description" content="1枚の2D写真から無劣化2.5D立体視空間を生成。Apple Depth Pro / Depth Anything V2 による高精度深度推定と Vision Pro 空間ビデオ (MV-HEVC) 制作に対応した macOS 専用アプリ。">
-    <meta name="twitter:image" content="https://depthstereo.p-media.jp/assets/share.jpg?v=0.2.1">
+    <meta name="twitter:image" content="https://depthstereo.p-media.jp/assets/share.jpg?v=0.2.3">
 
-    <link rel="icon" type="image/png" href="favicon.png?v=0.2.1">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.1">
-    <link rel="stylesheet" href="styles.css?v=0.2.1">
+    <link rel="icon" type="image/png" href="favicon.png?v=0.2.3">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.2.3">
+    <link rel="stylesheet" href="styles.css?v=0.2.3">
+    <link rel="stylesheet" href="trilogy-shared.css?v=0.2.3">
 </head>
 <body>
 
@@ -44,16 +45,22 @@
         <div class="hero-background"></div>
         <div class="hero-content">
             <a href="#download" class="hero-app-icon reveal">
-                <img src="assets/app_icon.png?v=0.2.1" alt="DepthStereo Icon">
+                <picture>
+                    <source type="image/webp" srcset="assets/app_icon.webp?v=0.2.3">
+                    <img src="assets/app_icon.png?v=0.2.3" alt="DepthStereo Icon" width="512" height="512" fetchpriority="high">
+                </picture>
             </a>
             <div class="hero-text-panel reveal">
                 <div class="hero-app-name"><span class="depth">Depth</span><span class="stereo">Stereo</span></div>
-                <div class="hero-version" data-i18n="hero-version">v0.2.1 (2026.11.11)</div>
+                <div class="hero-version-row">
+                    <div class="hero-version" data-i18n="hero-version">v0.2.3 (2026.11.16)</div>
+                    <span class="dev-status-pill status-early" data-i18n="dev-status-badge">開発初期・現在開発中</span>
+                </div>
                 <div class="badge-zen">Next-Gen Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>次元を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">DepthStereo は、1枚の2D写真から先端AIが高精度な奥行きを自動解析し、無劣化2.5D立体視・スイング視差・Apple Vision Pro空間ビデオを生成する macOS 専用アプリケーションです。</p>
                 <div class="hero-btns">
-                    <a href="#download" class="btn-cta" data-i18n="btn-try-free" style="padding: 16px 40px; font-size: 1.1rem;">無料で試す</a>
+                    <a href="#download" class="btn-cta" data-i18n="btn-try-free" style="padding: 16px 40px; font-size: 1.1rem;">今すぐ無料ダウンロード</a>
                 </div>
             </div>
         </div>
@@ -67,12 +74,18 @@
         </div>
     </section>
 
+    <!-- Stereo Creative Studio Trilogy Section (Mounted by trilogy-shared.js) -->
+    <div id="trilogy-mount" data-current="depth" data-asset-version="0.2.3"></div>
+
     <section class="dev-story" id="story">
         <div class="container reveal">
             <div class="story-card">
                 <div class="story-badge" data-i18n="story-badge">Development Story</div>
                 <div class="story-image-container">
-                    <img src="assets/story_thumb.jpg" alt="Development Story Illustration" class="story-image">
+                    <picture>
+                        <source type="image/webp" srcset="assets/story_thumb.webp">
+                        <img src="assets/story_thumb.jpg" alt="Development Story Illustration" class="story-image" width="1280" height="670" loading="lazy">
+                    </picture>
                 </div>
                 <h2 class="story-title" data-i18n="story-title">書割の背後に広がる虚無を塗りつぶす作業について【じじネタ】</h2>
                 <p class="story-description" data-i18n="story-description">
@@ -101,7 +114,7 @@
                     <h3 data-i18n="feat-1-title">1枚の写真から無劣化2.5D空間へ</h3>
                     <p data-i18n="feat-1-desc">Apple Depth Pro (最大1536px) および Depth Anything V2 により、元写真の解像度を1ピクセルも損なうことなく高精細な立体空間を瞬時に立ち上げます。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.2.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.2.3'); background-image: image-set(url('assets/feat_ai.webp?v=0.2.3') type('image/webp') 1x, url('assets/feat_ai.png?v=0.2.3') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -110,7 +123,7 @@
                     <h3 data-i18n="feat-2-title">没入感を極める<br>立体視</h3>
                     <p data-i18n="feat-2-desc">SBS、アナグリフ、インターレースなど、多彩な立体視モードに対応。単なる映像を超え、その場にいるような「気配」までをも描き出します。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.2.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.2.3'); background-image: image-set(url('assets/feat_stereo.webp?v=0.2.3') type('image/webp') 1x, url('assets/feat_stereo.png?v=0.2.3') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -119,7 +132,7 @@
                     <h3 data-i18n="feat-3-title">自在な<br>カメラワーク</h3>
                     <p data-i18n="feat-3-desc">直感的なキーフレームエディタで、シネマティックな視点移動を自由に設計。空間の中を泳ぐような、滑らかなモーションを実現します。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.2.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.2.3'); background-image: image-set(url('assets/feat_animation.webp?v=0.2.3') type('image/webp') 1x, url('assets/feat_animation.png?v=0.2.3') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -128,7 +141,7 @@
                     <h3 data-i18n="feat-4-title">洗練された<br>プロジェクト管理</h3>
                     <p data-i18n="feat-4-desc">すべての設定を一元管理。最新の macOS と Apple シリコンに最適化された、プロフェッショナルのための道具。作業そのものが心地よい体験に変わります。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.2.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.2.3'); background-image: image-set(url('assets/feat_workflow.webp?v=0.2.3') type('image/webp') 1x, url('assets/feat_workflow.png?v=0.2.3') type('image/png') 1x);"></div>
             </div>
         </div>
     </section>
@@ -165,9 +178,13 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-emerald-glow); font-weight: 600; text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); margin-bottom: 40px;">DepthStereo v0.2.1 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-emerald-glow); font-weight: 600; text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); margin-bottom: 40px;">DepthStereo v0.2.3 がリリースされました。</p>
             <a href="https://depthstereo.p-media.jp/DepthStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">DepthStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 14.0+ (Apple Silicon Required)</p>
+            <div class="dev-notice-box" data-i18n="dev-notice-box">
+                <strong>【開発初期・開発中のソフトウェアに関するご注意】</strong>
+                <p>DepthStereo は現在開発中であり、特に開発初期段階（v0.2系）にあります。ダウンロードしてご利用いただくユーザーには、アプリの仕様向上およびデバッグ作業にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、今後の仕様変更の可能性がありますので、あらかじめご了承のうえお試しください。</p>
+            </div>
 
         </div>
     </section>
@@ -292,6 +309,9 @@
         </div>
     </section>
 
+    <!-- Stereo Realist Heritage & Historical Inspiration Section (Mounted by trilogy-shared.js) -->
+    <div id="heritage-mount" data-current="depth" data-asset-version="0.2.3"></div>
+
     <!-- Disclaimer / Licensing Note Section -->
     <section class="disclaimer" id="disclaimer" style="padding: 60px 20px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--border-glass); text-align: center;">
         <div class="container reveal" style="max-width: 800px; margin: 0 auto;">
@@ -303,6 +323,7 @@
     <footer>
         <div class="footer-content">
             <div class="logo"><span class="depth">Depth</span><span class="stereo">Stereo</span></div>
+            <div id="footer-trilogy-mount" data-current="depth"></div>
             <div class="footer-sns">
                 <a href="https://www.instagram.com/depthstereo/" target="_blank" rel="noopener noreferrer" class="sns-link instagram" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" width="18" height="18">
@@ -319,6 +340,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=0.2.1"></script>
+    <script src="trilogy-shared.js?v=0.2.3"></script>
+    <script src="script.js?v=0.2.3"></script>
 </body>
 </html>

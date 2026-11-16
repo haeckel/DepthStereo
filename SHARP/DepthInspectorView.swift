@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import StereoStudioCore
 
 /// DepthStereo 専用：デプスマップ可視化切替 ＆ Depth Anything V2 (Core ML) エンジン管理セクション
 struct DepthVisualizationSectionView: View {
@@ -172,27 +173,51 @@ struct DepthVisualizationSectionView: View {
     }
 }
 
-/// DepthStereo 専用：デプス・トーンカーブ（丸み・コントラスト・スケール）＆ 輪郭保護（2層LDI）セクション
+/// デプス・トーンカーブ（丸み・コントラスト・スケール）＆ 輪郭保護（2層LDI）セクション
 struct DepthToneCurveSectionView: View {
     @ObservedObject var settings = AppSettings.shared
+    var accentColor: Color = .brightAmber
+    @State private var isExpanded: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
                 .padding(.vertical, 2)
 
-            HStack {
-                Label("デプス・トーンカーブ & 輪郭保護", systemImage: "waveform.path.ecg")
-                    .appSemanticFont(.headline, weight: .bold)
-                    .foregroundColor(.brightPurple)
-                Spacer()
-                let isAnyModified = abs(settings.depthGamma - 1.0) > 0.01 ||
-                                    abs(settings.depthContrast) > 0.01 ||
-                                    abs(settings.depthScale - 1.0) > 0.01 ||
-                                    settings.invertDepth != false ||
-                                    settings.enableEdgeProtection != false ||
-                                    settings.edgeProtectionMode != 1 ||
-                                    abs(settings.edgeSoftness - 0.35) > 0.01
+            let isAnyModified = abs(settings.depthGamma - 1.0) > 0.01 ||
+                                abs(settings.depthContrast) > 0.01 ||
+                                abs(settings.depthScale - 1.0) > 0.01 ||
+                                settings.invertDepth != false ||
+                                settings.enableEdgeProtection != false ||
+                                settings.edgeProtectionMode != 1 ||
+                                abs(settings.edgeSoftness - 0.35) > 0.01
+
+            HStack(spacing: 6) {
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isExpanded.toggle()
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(accentColor)
+                            .frame(width: 12)
+                        Label("デプス・トーンカーブ & 輪郭保護", systemImage: "waveform.path.ecg")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(accentColor)
+                        if !isExpanded && isAnyModified {
+                            Circle()
+                                .fill(accentColor)
+                                .frame(width: 6, height: 6)
+                                .help("初期値から変更されています")
+                        }
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
                 ResetButton(isModified: isAnyModified) {
                     settings.depthGamma = 1.0
                     settings.depthContrast = 0.0
@@ -205,136 +230,141 @@ struct DepthToneCurveSectionView: View {
                 .help("デプスカーブ設定を初期値にリセット")
             }
 
-            // 1. デプス・ガンマ (手前の被写体の丸み・ボリューム感)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("デプス・ガンマ (被写体の丸み)")
-                        .appSemanticFont(.subheadline, weight: .bold)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    ResetButton(isModified: abs(settings.depthGamma - 1.0) > 0.01) {
-                        settings.depthGamma = 1.0
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    // 1. デプス・ガンマ (手前の被写体の丸み・ボリューム感)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("デプス・ガンマ (被写体の丸み)")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: abs(settings.depthGamma - 1.0) > 0.01) {
+                                settings.depthGamma = 1.0
+                            }
+                            NumericInput(value: $settings.depthGamma, range: 0.50...2.00, format: "%.2f")
+                        }
+                        Slider(value: $settings.depthGamma, in: 0.50...2.00, step: 0.05)
+                            .tint(accentColor)
                     }
-                    NumericInput(value: $settings.depthGamma, range: 0.50...2.00, format: "%.2f")
-                }
-                Slider(value: $settings.depthGamma, in: 0.50...2.00, step: 0.05)
-                    .tint(.brightPurple)
-            }
 
-            // 2. デプス・S字コントラスト (前景と背景の分離度)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("デプス・コントラスト (前後分離)")
-                        .appSemanticFont(.subheadline, weight: .bold)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    ResetButton(isModified: abs(settings.depthContrast) > 0.01) {
-                        settings.depthContrast = 0.0
+                    // 2. デプス・S字コントラスト (前景と背景の分離度)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("デプス・コントラスト (前後分離)")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: abs(settings.depthContrast) > 0.01) {
+                                settings.depthContrast = 0.0
+                            }
+                            NumericInput(value: $settings.depthContrast, range: -0.50...0.50, format: "%.2f")
+                        }
+                        Slider(value: $settings.depthContrast, in: -0.50...0.50, step: 0.05)
+                            .tint(accentColor)
                     }
-                    NumericInput(value: $settings.depthContrast, range: -0.50...0.50, format: "%.2f")
-                }
-                Slider(value: $settings.depthContrast, in: -0.50...0.50, step: 0.05)
-                    .tint(.brightPurple)
-            }
 
-            // 3. 奥行きレンジ倍率 (Depth Scale)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("デプス構造レンジ倍率")
-                        .appSemanticFont(.subheadline, weight: .bold)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    ResetButton(isModified: abs(settings.depthScale - 1.0) > 0.01) {
-                        settings.depthScale = 1.0
+                    // 3. 奥行きレンジ倍率 (Depth Scale)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("デプス構造レンジ倍率")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: abs(settings.depthScale - 1.0) > 0.01) {
+                                settings.depthScale = 1.0
+                            }
+                            NumericInput(value: $settings.depthScale, range: 0.50...1.50, format: "%.2f")
+                            Text("x")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(accentColor)
+                        }
+                        Slider(value: $settings.depthScale, in: 0.50...1.50, step: 0.05)
+                            .tint(accentColor)
                     }
-                    NumericInput(value: $settings.depthScale, range: 0.50...1.50, format: "%.2f")
-                    Text("x")
-                        .appSemanticFont(.subheadline, weight: .bold)
-                        .foregroundColor(.brightPurple)
-                }
-                Slider(value: $settings.depthScale, in: 0.50...1.50, step: 0.05)
-                    .tint(.brightPurple)
-            }
 
-            // 4. 輪郭オクルージョン保護 (Edge Guard)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("輪郭オクルージョン保護")
-                        .appSemanticFont(.subheadline, weight: .bold)
-                    Spacer()
-                    Toggle("", isOn: $settings.enableEdgeProtection)
-                        .toggleStyle(.switch)
-                        .controlSize(.small)
-                        .tint(.brightPurple)
-                        .labelsHidden()
-                }
-
-                if settings.enableEdgeProtection {
+                    // 4. 輪郭オクルージョン保護 (Edge Guard)
                     VStack(alignment: .leading, spacing: 6) {
-                        Picker("", selection: $settings.edgeProtectionMode) {
-                            Text("ソフト連続").tag(0)
-                            Text("2層LDI補完").tag(1)
-                            Text("境界ブラー").tag(2)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-
-                        if settings.edgeProtectionMode == 1 {
-                            // 2層LDI補完時のAI背景インペイント連携トグル
-                            Toggle(isOn: $settings.enableAILDIInpainting) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "sparkles")
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.brightPurple)
-                                    Text("LaMa AI背景インペイント2層分離")
-                                        .appSemanticFont(.caption, weight: .semibold)
-                                }
-                            }
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
-                            .tint(.brightPurple)
+                        HStack {
+                            Text("輪郭オクルージョン保護")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                            Spacer()
+                            Toggle("", isOn: $settings.enableEdgeProtection)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .tint(accentColor)
+                                .labelsHidden()
                         }
 
-                        // 5. 境界フェザー・滑らかさ
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("輪郭エッジ保護の滑らかさ")
-                                    .appSemanticFont(.caption, weight: .semibold)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                ResetButton(isModified: abs(settings.edgeSoftness - 0.35) > 0.01) {
-                                    settings.edgeSoftness = 0.35
+                        if settings.enableEdgeProtection {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Picker("", selection: $settings.edgeProtectionMode) {
+                                    Text("ソフト連続").tag(0)
+                                    Text("2層LDI補完").tag(1)
+                                    Text("境界ブラー").tag(2)
                                 }
-                                NumericInput(
-                                    value: Binding(
-                                        get: { (settings.edgeSoftness * 100.0).rounded() },
-                                        set: { settings.edgeSoftness = min(100.0, max(5.0, $0)) / 100.0 }
-                                    ),
-                                    range: 5.0...100.0,
-                                    format: "%.0f"
-                                )
-                                Text("%")
-                                    .appSemanticFont(.caption, weight: .bold)
-                                    .foregroundColor(.brightPurple)
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+
+                                if settings.edgeProtectionMode == 1 {
+                                    // 2層LDI補完時のAI背景インペイント連携トグル
+                                    Toggle(isOn: $settings.enableAILDIInpainting) {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "sparkles")
+                                                .font(.system(size: 10))
+                                                .foregroundColor(accentColor)
+                                            Text("LaMa AI背景インペイント2層分離")
+                                                .appSemanticFont(.caption, weight: .semibold)
+                                        }
+                                    }
+                                    .toggleStyle(.switch)
+                                    .controlSize(.mini)
+                                    .tint(accentColor)
+                                }
+
+                                // 5. 境界フェザー・滑らかさ
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("輪郭エッジ保護の滑らかさ")
+                                            .appSemanticFont(.caption, weight: .semibold)
+                                            .foregroundColor(.primary)
+                                        Spacer()
+                                        ResetButton(isModified: abs(settings.edgeSoftness - 0.35) > 0.01) {
+                                            settings.edgeSoftness = 0.35
+                                        }
+                                        NumericInput(
+                                            value: Binding(
+                                                get: { (settings.edgeSoftness * 100.0).rounded() },
+                                                set: { settings.edgeSoftness = min(100.0, max(5.0, $0)) / 100.0 }
+                                            ),
+                                            range: 5.0...100.0,
+                                            format: "%.0f"
+                                        )
+                                        Text("%")
+                                            .appSemanticFont(.caption, weight: .bold)
+                                            .foregroundColor(accentColor)
+                                    }
+                                    Slider(value: $settings.edgeSoftness, in: 0.05...1.00, step: 0.05)
+                                        .tint(accentColor)
+                                }
                             }
-                            Slider(value: $settings.edgeSoftness, in: 0.05...1.00, step: 0.05)
-                                .tint(.brightPurple)
+                        } else {
+                            Text("保護オフ: 前バージョン（素朴なDIBR探索）で描画中")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
                         }
                     }
-                } else {
-                    Text("保護オフ: 前バージョン（素朴なDIBR探索）で描画中")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
-                }
-            }
 
-            Toggle(isOn: $settings.invertDepth) {
-                Text("深度の前後を反転 (Invert Depth)")
-                    .appSemanticFont(.caption, weight: .semibold)
+                    Toggle(isOn: $settings.invertDepth) {
+                        Text("深度の前後を反転 (Invert Depth)")
+                            .appSemanticFont(.caption, weight: .semibold)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(accentColor)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .tint(.brightPurple)
         }
     }
 }
