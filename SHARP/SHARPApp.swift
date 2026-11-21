@@ -792,15 +792,15 @@ struct AppSettingsView: View {
 
                     // Engine Selection & Status
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("使用可能な深度モデル (提案A: MoGe-2 幾何学・法線 / 提案B: Depth Anything 3 & V2)")
+                        Text("使用可能な深度モデル (提案A: MoGe-2 / 提案B: Depth Anything / 次世代: Apple Depth Pro 2)")
                             .font(.system(.subheadline, design: .rounded).bold())
 
                         ForEach(DepthAnythingRunner.DepthEngine.allCases) { engine in
                             let installed = DepthAnythingRunner.isModelInstalled(for: engine)
                             let isActive = settings.depthModelEngine == engine.rawValue
                             HStack(spacing: 10) {
-                                Image(systemName: engine == .depthPro ? "apple.logo" : (engine.isMoGeEngine ? "gyroscope" : "cube.transparent"))
-                                    .foregroundColor(engine == .depthPro ? .primary : (engine.isMoGeEngine ? .brightTeal : .blue))
+                                Image(systemName: (engine == .depthPro || engine.isDepthPro2Engine) ? "apple.logo" : (engine.isMoGeEngine ? "gyroscope" : "cube.transparent"))
+                                    .foregroundColor((engine == .depthPro || engine.isDepthPro2Engine) ? .primary : (engine.isMoGeEngine ? .brightTeal : .blue))
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {

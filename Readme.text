@@ -4,6 +4,38 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.2.4 リリースノート / Release Notes (2026.11.21)
+
+【v0.2.4 新機能・改善点】
+- 次世代「Apple Depth Pro 2 (Core ML)」深度エンジンの新搭載:
+  - Small (854x480・超高速 / 動画安定・約51MB)、Base (854x480・バランス / 動画安定・約188MB)、Large (854x480・超高精細 / 動画安定・約891MB) の3バリアントをサポート。
+  - 動画一貫性（Temporal Consistency）と実寸深度（Metric Depth）を両立。2%〜98%パーセンタイル外れ値除去によるDepthStereo統一視差正規化（手前=黒〜奥=白）を実装。
+- インスペクターパレットおよび環境設定画面の深度エンジン選択UIの拡張:
+  - 深度ビジュアライゼーションセクションおよび一般設定画面で使用可能な深度モデル一覧に Depth Pro 2 各モデルを追加。
+
+[v0.2.4 New Features & Improvements]
+- Next-Gen "Apple Depth Pro 2 (Core ML)" Depth Engine Integration:
+  - Added support for Small (854x480 · ultra-fast / video stable · ~51MB), Base (854x480 · balanced / video stable · ~188MB), and Large (854x480 · ultra-sharp / video stable · ~891MB) Core ML models.
+  - Combines temporal video consistency with metric depth. Implemented 2%-98% percentile outlier clamping and inverted disparity normalization (0.0 foreground/black to 1.0 background/white).
+- Expanded Depth Engine Selection UI:
+  - Added Depth Pro 2 variants to the Depth Visualization Inspector panel and App Settings.
+
+--------------------------------------------------
+
+DepthStereo v0.2.3 リリースノート / Release Notes (2026.11.16)
+
+【v0.2.3 新機能・改善点】
+- プロジェクトファイル (.dstereo) への元画像同梱機能:
+  - プロジェクト保存時に元画像バイナリを内部に同梱する機能を追加（一般設定および保存ダイアログで ON/OFF 切り替え可能、デフォルト ON）。
+  - 元画像が移動・削除された場合でも、プロジェクトファイル単体から元画像とデプスマップを自動復元し、AI 再推論なしで即座に編集再開可能。
+
+[v0.2.3 New Features & Improvements]
+- Embedded Source Image in Project Files (.dstereo):
+  - Added option to embed source image binary directly into .dstereo project bundles (configurable in Settings and Save Sheet, enabled by default).
+  - Automatically recovers source photo and depth maps when the original image link is broken or moved, allowing immediate offline resumption without AI re-inference.
+
+--------------------------------------------------
+
 DepthStereo v0.2.1 リリースノート / Release Notes (2026.11.11)
 
 【v0.2.1 新機能・改善点】

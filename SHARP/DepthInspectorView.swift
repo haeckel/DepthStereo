@@ -66,6 +66,14 @@ struct DepthVisualizationSectionView: View {
                             Text(DepthAnythingRunner.DepthEngine.depthAnythingV2Small.shortLabel)
                                 .tag(DepthAnythingRunner.DepthEngine.depthAnythingV2Small.rawValue)
                         }
+                        Section(header: Text("次世代 Depth Pro 2 (動画一貫性+メトリック深度)")) {
+                            Text(DepthAnythingRunner.DepthEngine.depthPro2Small.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthPro2Small.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.depthPro2Base.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthPro2Base.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.depthPro2Large.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthPro2Large.rawValue)
+                        }
                         Section(header: Text("超高精細メトリック深度 (1536px)")) {
                             Text(DepthAnythingRunner.DepthEngine.depthPro.shortLabel)
                                 .tag(DepthAnythingRunner.DepthEngine.depthPro.rawValue)

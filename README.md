@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.2.3-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.2.4-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
@@ -17,11 +17,12 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 
 ## 🚀 Key Features
 
-### 🧠 6 Unified AI Depth Estimation Engines
+### 🧠 Multi-Engine AI Depth Estimation Suite
+- **Apple Depth Pro 2 (Small, Base & Large)**: Next-generation Core ML architecture combining temporal consistency with absolute metric depth (854×480 resolution) across lightweight Small (~51MB), balanced Base (~188MB), and ultra-sharp Large (~891MB) variants.
+- **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
 - **MoGe-2 (ViT-B 504px & ViT-L 1104px)**: Microsoft Research's geometry- and surface-normal-focused engine (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective distortion.
 - **Depth Anything 3 Mono-Large**: ByteDance's cutting-edge foundation model for rich semantic depth representation.
 - **Depth Anything V2 (Large & Small)**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
-- **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
 - **Automated Core ML Downloader & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are downloaded on-demand from Hugging Face. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
 
 ### ⚡️ Apple Silicon Native Metal Engine & Real-time Depth View

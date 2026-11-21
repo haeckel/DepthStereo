@@ -18,6 +18,9 @@ public final class DepthAnythingRunner: ObservableObject {
 
     public enum DepthSourceType: String, Sendable {
         case depthPro = "Apple Depth Pro (1536px)"
+        case depthPro2Small = "Apple Depth Pro 2 Small (Core ML)"
+        case depthPro2Base = "Apple Depth Pro 2 Base (Core ML)"
+        case depthPro2Large = "Apple Depth Pro 2 Large (Core ML)"
         case depthAnythingV2 = "Depth Anything V2 (Core ML)"
         case depthAnythingV3 = "Depth Anything 3 Mono-Large (504px)"
         case depthAnythingV2Large = "Depth Anything V2 Large (518px)"
@@ -36,6 +39,9 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthAnythingV2Large = 3
         case moge2ViTB = 4
         case moge2ViTL = 5
+        case depthPro2Small = 7
+        case depthPro2Base = 8
+        case depthPro2Large = 9
 
         public var id: Int { rawValue }
 
@@ -43,6 +49,9 @@ public final class DepthAnythingRunner: ObservableObject {
             switch self {
             case .depthAnythingV2Small: return "⚡️ DAv2 Small (518px)"
             case .depthPro:             return "💎 Depth Pro (1536px)"
+            case .depthPro2Small:        return "✨ Depth Pro 2 S (高速)"
+            case .depthPro2Base:         return "✨ Depth Pro 2 B (標準)"
+            case .depthPro2Large:        return "💎 Depth Pro 2 L (高精細)"
             case .depthAnythingV3Mono:  return "🌊 DA3 Mono-Large (504px)"
             case .depthAnythingV2Large: return "🌊 DAv2 Large (518px)"
             case .moge2ViTB:            return "🧭 MoGe-2 ViT-B Normal (504px)"
@@ -54,6 +63,9 @@ public final class DepthAnythingRunner: ObservableObject {
             switch self {
             case .depthAnythingV2Small: return "Depth Anything V2 Small (518px・超高速)"
             case .depthPro:             return "Apple Depth Pro (1536px・極細毛髪境界)"
+            case .depthPro2Small:        return "Apple Depth Pro 2 Small (854x480・超高速/動画安定)"
+            case .depthPro2Base:         return "Apple Depth Pro 2 Base (854x480・バランス/動画安定)"
+            case .depthPro2Large:        return "Apple Depth Pro 2 Large (854x480・超高精細/動画安定)"
             case .depthAnythingV3Mono:  return "Depth Anything 3 Mono-Large (504px・次世代高安定)"
             case .depthAnythingV2Large: return "Depth Anything V2 Large (518px・高精細相対)"
             case .moge2ViTB:            return "MoGe-2 ViT-B Normal (504px・メトリック幾何+法線)"
@@ -65,6 +77,9 @@ public final class DepthAnythingRunner: ObservableObject {
             switch self {
             case .depthAnythingV2Small: return "約50MB · ピーク180MB · Apache 2.0 · 相対視差"
             case .depthPro:             return "約1.9GB · ピーク2.2GB · Apple AMLR · 実寸深度"
+            case .depthPro2Small:        return "約51MB · ピーク1.5GB · Apple AMLR · 動画一貫性+実寸深度"
+            case .depthPro2Base:         return "約188MB · ピーク2.5GB · Apple AMLR · 動画一貫性+実寸深度"
+            case .depthPro2Large:        return "約891MB · ピーク4.0GB · Apple AMLR · 最高峰境界+動画一貫性"
             case .depthAnythingV3Mono:  return "約670MB · ピーク1.1GB · Apache 2.0 · 直接深度+滑らか面"
             case .depthAnythingV2Large: return "約670MB · ピーク1.1GB · CC-BY-NC 4.0 · DINOv2-L視差"
             case .moge2ViTB:            return "約190MB · ピーク500MB · MIT (商用可) · 深度+法線+空マスク"
@@ -76,6 +91,9 @@ public final class DepthAnythingRunner: ObservableObject {
             switch self {
             case .depthAnythingV2Small: return .depthAnythingV2
             case .depthPro:             return .depthPro
+            case .depthPro2Small:        return .depthPro2Small
+            case .depthPro2Base:         return .depthPro2Base
+            case .depthPro2Large:        return .depthPro2Large
             case .depthAnythingV3Mono:  return .depthAnythingV3
             case .depthAnythingV2Large: return .depthAnythingV2Large
             case .moge2ViTB:            return .moge2ViTB
@@ -85,6 +103,10 @@ public final class DepthAnythingRunner: ObservableObject {
 
         public var isMoGeEngine: Bool {
             self == .moge2ViTB || self == .moge2ViTL
+        }
+
+        public var isDepthPro2Engine: Bool {
+            self == .depthPro2Small || self == .depthPro2Base || self == .depthPro2Large
         }
 
         /// Hugging Face プライマリリポジトリ ID
@@ -104,6 +126,10 @@ public final class DepthAnythingRunner: ObservableObject {
                 return [
                     "coreml-projects/DepthPro-coreml",
                     "KeighBee/coreml-DepthPro"
+                ]
+            case .depthPro2Small, .depthPro2Base, .depthPro2Large:
+                return [
+                    "apple/DepthPro2-coreml"
                 ]
             case .depthAnythingV3Mono:
                 return [
@@ -135,6 +161,9 @@ public final class DepthAnythingRunner: ObservableObject {
             switch self {
             case .depthAnythingV2Small: return "DepthAnythingV2SmallF16.mlpackage"
             case .depthPro:             return "DepthPro.mlpackage"
+            case .depthPro2Small:        return "depthpro2-s_w4.mlpackage"
+            case .depthPro2Base:         return "depthpro2-b_w4.mlpackage"
+            case .depthPro2Large:        return "depthpro2-l_w4.mlpackage"
             case .depthAnythingV3Mono:  return "DepthAnythingV3Mono.mlpackage"
             case .depthAnythingV2Large: return "DepthAnything_v2_large.mlpackage"
             case .moge2ViTB:            return "MoGe2_ViTB_Normal_504.mlpackage"
@@ -164,6 +193,21 @@ public final class DepthAnythingRunner: ObservableObject {
                 return [
                     "DepthPro.mlmodelc",
                     "DepthPro.mlpackage"
+                ]
+            case .depthPro2Small:
+                return [
+                    "depthpro2-s_w4.mlmodelc",
+                    "depthpro2-s_w4.mlpackage"
+                ]
+            case .depthPro2Base:
+                return [
+                    "depthpro2-b_w4.mlmodelc",
+                    "depthpro2-b_w4.mlpackage"
+                ]
+            case .depthPro2Large:
+                return [
+                    "depthpro2-l_w4.mlmodelc",
+                    "depthpro2-l_w4.mlpackage"
                 ]
             case .depthAnythingV3Mono:
                 return [
@@ -230,6 +274,7 @@ public final class DepthAnythingRunner: ObservableObject {
     private var cachedDepthState: CachedDepthState?
     private var pendingRestoredDepth: (imageFileName: String, pngData: Data, sourceType: DepthSourceType)?
     private let stateLock = NSLock()
+    private var depthPro2State: Any? = nil
 
     public var hasPendingRestoredDepth: Bool {
         stateLock.lock()
@@ -475,6 +520,7 @@ public final class DepthAnythingRunner: ObservableObject {
         mlModel = nil
         loadedModelURL = nil
         loadedFunctionName = nil
+        depthPro2State = nil
     }
 
     // MARK: - Core ML Model Loading
@@ -496,8 +542,8 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         let config = MLModelConfiguration()
-        // MoGe-2 ViT-L Mixed 等のマルチファンクション・大型ViTは CPU+GPU/All で最適動作
-        config.computeUnits = (engine == .moge2ViTL) ? .cpuAndGPU : .all
+        // MoGe-2 ViT-L Mixed および Depth Pro 2 の Stateful 処理は CPU+GPU/All で最適動作
+        config.computeUnits = (engine == .moge2ViTL || engine.isDepthPro2Engine) ? .cpuAndGPU : .all
         if let fnName = functionName {
             if #available(macOS 15.0, *) {
                 config.functionName = fnName
@@ -656,6 +702,9 @@ public final class DepthAnythingRunner: ObservableObject {
         let selectedEngine = DepthEngine(rawValue: AppSettings.shared.depthModelEngine) ?? .depthPro
         var candidateEngines: [DepthEngine] = [selectedEngine]
         let fallbackOrder: [DepthEngine] = [
+            .depthPro2Large,
+            .depthPro2Base,
+            .depthPro2Small,
             .moge2ViTL,
             .moge2ViTB,
             .depthAnythingV3Mono,
@@ -665,6 +714,10 @@ public final class DepthAnythingRunner: ObservableObject {
         ]
         for fb in fallbackOrder where !candidateEngines.contains(fb) {
             candidateEngines.append(fb)
+        }
+
+        if cachedDepthState?.imageFileName != imageFileName {
+            depthPro2State = nil
         }
 
         for engine in candidateEngines where Self.isModelInstalled(for: engine) {
@@ -744,6 +797,10 @@ public final class DepthAnythingRunner: ObservableObject {
         cgImage: CGImage
     ) async throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int)? {
         switch engine {
+        case .depthPro2Small, .depthPro2Base, .depthPro2Large:
+            guard let model = try await ensureModelLoaded(for: engine) else { return nil }
+            return try runDepthPro2Inference(model: model, cgImage: cgImage)
+
         case .depthPro:
             guard let model = try await ensureDepthProModelLoaded() else { return nil }
             return try Self.runDepthProInference(model: model, cgImage: cgImage)
@@ -778,6 +835,114 @@ public final class DepthAnythingRunner: ObservableObject {
             guard let vnModel = try await ensureCoreMLModelLoaded(for: .depthAnythingV2Small) else { return nil }
             let res = try Self.runCoreMLDepthInference(vnModel: vnModel, cgImage: cgImage)
             return (res.values, res.width, res.height, res.values, res.width, res.height)
+        }
+    }
+
+    /// Apple Depth Pro 2 (時間的一貫性+高精細メトリック視差) による推論
+    private func runDepthPro2Inference(
+        model: MLModel,
+        cgImage: CGImage
+    ) throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int) {
+        let inputDescs = model.modelDescription.inputDescriptionsByName
+        let frameDesc = inputDescs["frame"]?.multiArrayConstraint
+        let shape = frameDesc?.shape.map { $0.intValue } ?? []
+        let targetH = shape.count >= 4 && shape[2] > 0 ? shape[2] : 480
+        let targetW = shape.count >= 4 && shape[3] > 0 ? shape[3] : 854
+        let dataType = frameDesc?.dataType ?? .float16
+
+        // 1. [1, 3, H, W] の Float16 MultiArray (RGB in [0, 1]) を構築
+        let frameArray = try Self.createRGBMultiArray(
+            from: cgImage,
+            width: targetW,
+            height: targetH,
+            shape: [1, 3, NSNumber(value: targetH), NSNumber(value: targetW)],
+            dataType: dataType,
+            isNHWC: false
+        )
+
+        let inputProvider = try MLDictionaryFeatureProvider(dictionary: [
+            "frame": MLFeatureValue(multiArray: frameArray)
+        ])
+
+        // 2. Stateful 推論 (macOS 15+) または 通常推論
+        let prediction: MLFeatureProvider
+        if #available(macOS 15.0, *) {
+            let state: MLState
+            if let existing = depthPro2State as? MLState {
+                state = existing
+            } else {
+                let newState = model.makeState()
+                depthPro2State = newState
+                state = newState
+            }
+            prediction = try model.prediction(from: inputProvider, using: state)
+        } else {
+            prediction = try model.prediction(from: inputProvider)
+        }
+
+        // 3. inverse_depth 出力テンソル (手前が大きいメトリック視差) の抽出
+        let outNames = prediction.featureNames
+        var depthData: (values: [Float], width: Int, height: Int)?
+
+        if outNames.contains("inverse_depth"),
+           let fVal = prediction.featureValue(for: "inverse_depth") {
+            if let ma = fVal.multiArrayValue {
+                depthData = Self.extractChannelFloats(from: ma, channelIndex: 0)
+            } else if let pb = fVal.imageBufferValue {
+                depthData = Self.extractFloats(from: pb)
+            }
+        }
+
+        if depthData == nil {
+            for name in outNames {
+                if let ma = prediction.featureValue(for: name)?.multiArrayValue, ma.shape.count >= 2 {
+                    depthData = Self.extractChannelFloats(from: ma, channelIndex: 0)
+                    break
+                }
+            }
+        }
+
+        guard var extracted = depthData, extracted.width > 0 && extracted.height > 0 else {
+            throw NSError(domain: "DepthAnythingRunner", code: -41, userInfo: [NSLocalizedDescriptionKey: "Depth Pro 2 出力から inverse_depth を取得できませんでした"])
+        }
+
+        // 4. ロバストパーセンタイル正規化 (手前=0.0/黒 ~ 奥=1.0/白)
+        Self.normalizeDepthPro2Disparity(&extracted.values, width: extracted.width, height: extracted.height)
+
+        return (extracted.values, extracted.width, extracted.height, extracted.values, extracted.width, extracted.height)
+    }
+
+    /// Apple Depth Pro 2 専用:
+    /// `inverse_depth` (手前が大きい視差量) に対し、2%〜98% パーセンタイルで外れ値を除去し、
+    /// DepthStereo 統一仕様 (手前=0.0/黒 ~ 奥=1.0/白) に反転正規化する。
+    public static func normalizeDepthPro2Disparity(_ values: inout [Float], width: Int, height: Int) {
+        guard !values.isEmpty else { return }
+
+        let step = max(1, values.count / 65536)
+        var samples = [Float]()
+        samples.reserveCapacity(values.count / step + 1)
+        var idx = 0
+        while idx < values.count {
+            let v = values[idx]
+            if v.isFinite && v > 0 {
+                samples.append(v)
+            }
+            idx += step
+        }
+        guard !samples.isEmpty else { return }
+        samples.sort()
+
+        let lowIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.02)))
+        let highIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.98)))
+        let pLow = samples[lowIdx]
+        let pHigh = samples[highIdx]
+        let span: Float = (pHigh - pLow) > 1e-6 ? (pHigh - pLow) : 1.0
+
+        for i in 0..<values.count {
+            let v = values[i]
+            let clamped = min(max(v.isFinite ? v : pLow, pLow), pHigh)
+            let norm = (clamped - pLow) / span // 0.0=奥, 1.0=手前
+            values[i] = 1.0 - norm              // 0.0=手前(黒), 1.0=奥(白)
         }
     }
 
