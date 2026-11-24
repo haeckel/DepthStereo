@@ -1383,9 +1383,13 @@ struct ContentView: View {
                     .tint(.brightAmber)
 
                     // 人間工学的視差セーフティ・インジケーター & パーシバル快適帯域ゲージ
-                    StereoSafetyIndicatorView(settings: settings, onSettingsChanged: {
-                        syncSelectedKeyframeFromGlobalSettings()
-                    })
+                    StereoSafetyIndicatorView(
+                        settings: settings,
+                        popOutRatio: settings.stereoPopOutRatio,
+                        onSettingsChanged: {
+                            syncSelectedKeyframeFromGlobalSettings()
+                        }
+                    )
                     .padding(.top, 2)
 
                     // 動的フローティング・ウィンドウ (DFW) コントロール
@@ -2083,16 +2087,25 @@ struct ContentView: View {
                 }
                 
                 VStack(spacing: 8) {
-                    Button(action: startVideoExport) {
-                        Label("video_export_btn", systemImage: "video.fill")
-                            .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Button(action: { startVideoExport() }) {
+                            Label("video_export_btn", systemImage: "video.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.brightTeal)
+                        .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
+                        .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
+
+                        SpatialDeliveryMenuButton(
+                            isEnabled: !isPreviewing && !videoExporter.isExporting && !bookmarks.isEmpty,
+                            prepareItems: {
+                                try await prepareVideoForDelivery()
+                            }
+                        )
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brightTeal)
-                    .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
-                    .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
                     
-                    Button(action: startSelectedVideoExport) {
+                    Button(action: { startSelectedVideoExport() }) {
                         Label("export_selected_video_dots", systemImage: "video.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
@@ -2226,13 +2239,22 @@ struct ContentView: View {
                         }
                     }
                     
-                    Button(action: { saveImageSignal += 1 }) {
-                        Label("save_image", systemImage: "camera")
-                            .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Button(action: { saveImageSignal += 1 }) {
+                            Label("save_image", systemImage: "camera")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.brightTeal)
+                        .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
+
+                        SpatialDeliveryMenuButton(
+                            isEnabled: !isPreviewing && !videoExporter.isExporting && isShowingPLYPreview,
+                            prepareItems: {
+                                try await SpatialDeliveryService.requestActiveSceneDelivery()
+                            }
+                        )
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brightTeal)
-                    .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
                     
                     VStack(alignment: .leading, spacing: 6) {
                         Text("depth_export_format_title")
@@ -3420,7 +3442,27 @@ struct ContentView: View {
         saveImageSignal += 1
     }
     
-    fileprivate func startVideoExport() {
+    fileprivate func prepareVideoForDelivery() async throws -> [SpatialDeliveryItem] {
+        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent
+            ?? outputPLYURL?.deletingPathExtension().lastPathComponent
+            ?? "DepthStereo_video"
+        let isSpatial = exportSpatialVideo
+        let ext = isSpatial ? "mov" : "mp4"
+        let tempURL = try SpatialDeliveryService.makeTemporaryDeliveryURL(filename: "\(baseName)_video", ext: ext)
+
+        let exportedURL: URL? = await withCheckedContinuation { continuation in
+            startVideoExport(destinationURL: tempURL) { url in
+                continuation.resume(returning: url)
+            }
+        }
+        guard let url = exportedURL else {
+            try? FileManager.default.removeItem(at: tempURL)
+            return []
+        }
+        return [SpatialDeliveryItem(url: url, kind: isSpatial ? .spatialVideo : .video, isTemporaryFile: true)]
+    }
+
+    fileprivate func startVideoExport(destinationURL: URL? = nil, onDeliveryComplete: ((URL?) -> Void)? = nil) {
         stopPreview()
         
         // Jump to the first keyframe to ensure we start from the beginning of the timeline
@@ -3429,7 +3471,7 @@ struct ContentView: View {
                 // Redirect to individual export mode for single keyframe loop
                 selectedBookmarkIds = [firstBookmark.id]
                 selectedBookmarkId = firstBookmark.id
-                startSelectedVideoExport()
+                startSelectedVideoExport(destinationURL: destinationURL, onDeliveryComplete: onDeliveryComplete)
                 return
             } else {
                 selectedBookmarkId = firstBookmark.id
@@ -3443,38 +3485,44 @@ struct ContentView: View {
         
         exportPrepareSignal += 1
         
-        let savePanel = NSSavePanel()
-        if exportSpatialVideo {
-            savePanel.allowedContentTypes = [.quickTimeMovie]
+        let resolvedURL: URL?
+        if let destinationURL {
+            resolvedURL = destinationURL
         } else {
-            savePanel.allowedContentTypes = [.mpeg4Movie]
-        }
-        
-        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
-        let suffix: String
-        if exportSpatialVideo {
-            suffix = "_spatial"
-        } else if exportDepthVideo {
-            suffix = "_depth"
-        } else if exportRGBDVideo {
-            suffix = "_rgbd"
-        } else {
-            let baseSuffix: String
-            switch settings.stereoMode {
-            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
-            case 1: baseSuffix = "_lrrl"
-            case 2: baseSuffix = "_ana_dubois"
-            case 3: baseSuffix = "_ana_color"
-            case 4: baseSuffix = "_ana_gray"
-            case 5: baseSuffix = "_intl"
-            default: baseSuffix = "_2d"
+            let savePanel = NSSavePanel()
+            if exportSpatialVideo {
+                savePanel.allowedContentTypes = [.quickTimeMovie]
+            } else {
+                savePanel.allowedContentTypes = [.mpeg4Movie]
             }
-            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            
+            let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
+            let suffix: String
+            if exportSpatialVideo {
+                suffix = "_spatial"
+            } else if exportDepthVideo {
+                suffix = "_depth"
+            } else if exportRGBDVideo {
+                suffix = "_rgbd"
+            } else {
+                let baseSuffix: String
+                switch settings.stereoMode {
+                case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
+                case 1: baseSuffix = "_lrrl"
+                case 2: baseSuffix = "_ana_dubois"
+                case 3: baseSuffix = "_ana_color"
+                case 4: baseSuffix = "_ana_gray"
+                case 5: baseSuffix = "_intl"
+                default: baseSuffix = "_2d"
+                }
+                suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            }
+            let ext = exportSpatialVideo ? ".mov" : ".mp4"
+            savePanel.nameFieldStringValue = baseName + suffix + ext
+            resolvedURL = (savePanel.runModal() == .OK) ? savePanel.url : nil
         }
-        let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + suffix + ext
-        
-        if savePanel.runModal() == .OK, let url = savePanel.url {
+
+        if let url = resolvedURL {
             let width: CGFloat
             let height: CGFloat
             
@@ -3534,6 +3582,7 @@ struct ContentView: View {
                 isShowingVideoExportSheet = false
                 // Trigger one last signal to JS to resume autonomous rendering
                 exportFrameSignal += 1
+                onDeliveryComplete?(outputURL)
             }
             
             // Trigger first frame of export
@@ -3543,8 +3592,11 @@ struct ContentView: View {
         }
     }
 
-    fileprivate func startSelectedVideoExport() {
-        guard !selectedBookmarkIds.isEmpty else { return }
+    fileprivate func startSelectedVideoExport(destinationURL: URL? = nil, onDeliveryComplete: ((URL?) -> Void)? = nil) {
+        guard !selectedBookmarkIds.isEmpty else {
+            onDeliveryComplete?(nil)
+            return
+        }
         
         isIndividualExportMode = true
         
@@ -3561,38 +3613,44 @@ struct ContentView: View {
         
         exportPrepareSignal += 1
         
-        let savePanel = NSSavePanel()
-        if exportSpatialVideo {
-            savePanel.allowedContentTypes = [.quickTimeMovie]
+        let resolvedURL: URL?
+        if let destinationURL {
+            resolvedURL = destinationURL
         } else {
-            savePanel.allowedContentTypes = [.mpeg4Movie]
-        }
-        
-        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
-        let suffix: String
-        if exportSpatialVideo {
-            suffix = "_spatial"
-        } else if exportDepthVideo {
-            suffix = "_depth"
-        } else if exportRGBDVideo {
-            suffix = "_rgbd"
-        } else {
-            let baseSuffix: String
-            switch settings.stereoMode {
-            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
-            case 1: baseSuffix = "_lrrl"
-            case 2: baseSuffix = "_ana_dubois"
-            case 3: baseSuffix = "_ana_color"
-            case 4: baseSuffix = "_ana_gray"
-            case 5: baseSuffix = "_intl"
-            default: baseSuffix = "_2d"
+            let savePanel = NSSavePanel()
+            if exportSpatialVideo {
+                savePanel.allowedContentTypes = [.quickTimeMovie]
+            } else {
+                savePanel.allowedContentTypes = [.mpeg4Movie]
             }
-            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            
+            let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
+            let suffix: String
+            if exportSpatialVideo {
+                suffix = "_spatial"
+            } else if exportDepthVideo {
+                suffix = "_depth"
+            } else if exportRGBDVideo {
+                suffix = "_rgbd"
+            } else {
+                let baseSuffix: String
+                switch settings.stereoMode {
+                case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
+                case 1: baseSuffix = "_lrrl"
+                case 2: baseSuffix = "_ana_dubois"
+                case 3: baseSuffix = "_ana_color"
+                case 4: baseSuffix = "_ana_gray"
+                case 5: baseSuffix = "_intl"
+                default: baseSuffix = "_2d"
+                }
+                suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            }
+            let ext = exportSpatialVideo ? ".mov" : ".mp4"
+            savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
+            resolvedURL = (savePanel.runModal() == .OK) ? savePanel.url : nil
         }
-        let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
-        
-        if savePanel.runModal() == .OK, let url = savePanel.url {
+
+        if let url = resolvedURL {
             let height: CGFloat
             switch exportResolution {
             case "720p": height = 720
@@ -3623,6 +3681,7 @@ struct ContentView: View {
                 isShowingVideoExportSheet = false
                 // Trigger one last signal to JS to resume autonomous rendering
                 exportFrameSignal += 1
+                onDeliveryComplete?(outputURL)
             }
             
             // Trigger first frame of export
