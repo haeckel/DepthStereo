@@ -4522,7 +4522,11 @@ extension View {
     func applyProjectChangeModifiers(parent: ContentView) -> some View {
         self
             .onOpenURL { url in
-                parent.handleUnsavedChanges(before: .load(url))
+                if let handoffURL = StudioHandoffManager.resolveHandoffOpenURLIfApplicable(url, for: .depthstereo) {
+                    parent.handleUnsavedChanges(before: .load(handoffURL))
+                } else {
+                    parent.handleUnsavedChanges(before: .load(url))
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerLoadProject"))) { _ in
                 parent.handleUnsavedChanges(before: .selectProject)
