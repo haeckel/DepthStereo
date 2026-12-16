@@ -58,3 +58,6 @@ docs/*レポート.md
 *.mov
 test_assets/
 test/
+
+# Release DMG sample assets (excluded from Git)
+Sample/
