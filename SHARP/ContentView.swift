@@ -7006,6 +7006,7 @@ extension ContentView {
             invertDepth: settings.invertDepth,
             enableEdgeProtection: settings.enableEdgeProtection,
             edgeProtectionMode: settings.edgeProtectionMode,
+            enableAILDIInpainting: settings.enableAILDIInpainting,
             depthVisualizationMode: settings.depthVisualizationMode,
             edgeSoftness: settings.edgeSoftness,
             popOutRatio: $settings.stereoPopOutRatio,

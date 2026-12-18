@@ -3,6 +3,7 @@ import Foundation
 import MetalKit
 import CoreGraphics
 import simd
+import StereoStudioCore
 
 /// 2.5D 高密度デプスメッシュ ＆ 2層LDIエッジ保護レンダラー
 /// 元画像のRGB解像度を100%保持したまま、Depth Anything V2 等の高精度視差マップを用いて
@@ -22,6 +23,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var enableEdgeProtection: Bool = false
         /// エッジ保護モード (0: ソフト連続メッシュ, 1: 2層LDIエッジ分離補完, 2: エッジブラー保護)
         public var edgeProtectionMode: Int = 1
+        /// LaMa AI背景インペイント2層分離 (ON: 2段プログレッシブ LaMa 多層LDI / OFF: 即時 Push-Pull)
+        public var enableAILDIInpainting: Bool = false
         /// デプス可視化モード (0: 通常RGB, 1: Turboカラーマップ, 2: グレースケール視差)
         public var visualizationMode: Int = 0
         /// エッジの滑らかさ (0.0 ~ 1.0)
@@ -36,6 +39,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             invertDepth: Bool = false,
             enableEdgeProtection: Bool = false,
             edgeProtectionMode: Int = 1,
+            enableAILDIInpainting: Bool = false,
             visualizationMode: Int = 0,
             edgeSoftness: Float = 0.35,
             aspectFillMode: Bool = true
@@ -46,6 +50,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.invertDepth = invertDepth
             self.enableEdgeProtection = enableEdgeProtection
             self.edgeProtectionMode = edgeProtectionMode
+            self.enableAILDIInpainting = enableAILDIInpainting
             self.visualizationMode = visualizationMode
             self.edgeSoftness = edgeSoftness
             self.aspectFillMode = aspectFillMode
@@ -85,9 +90,15 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var layerPass: UInt32 = 0 // 0: 通常/背景パス, 1: 前景Premultiplied Alphaパス
         var aspectFillMode: UInt32 = 0 // 0: Fit (余白あり), 1: Fill (切り抜き)
         var pad2: Float = 0 // ldiSplitThresh
-        var pad3: Float = 0
+        var pad3: Float = 0 // usesMultiLayerFGMask (1.0 = LaMa多層前景LDI, 0.0 = 従来単一閾値Push-Pull)
         var pad4: Float = 0
         var pad5: Float = 0
+    }
+
+    private struct LDISnapshot {
+        let backgroundTexture: MTLTexture?
+        let backgroundDepthTexture: MTLTexture?
+        let usesMultiLayerFGMask: Bool
     }
 
     public let device: MTLDevice
@@ -105,6 +116,40 @@ public final class DepthMeshRenderer: @unchecked Sendable {
     public private(set) var statistics: DepthSceneStatistics?
     public private(set) var boundingBox: MetalBoundingBox?
     private var ldiSplitThresh: Float = 0.45
+
+    // 2段プログレッシブ AI LDI 状態（世代管理＋排他アトミック切替）
+    private let ldiLock = NSLock()
+    private var ldiGenerationID: UInt64 = 0
+    private var aiLDITask: Task<Void, Never>?
+    private var aiLDIEnabled: Bool = false
+    private var pushPullSnapshot = LDISnapshot(backgroundTexture: nil, backgroundDepthTexture: nil, usesMultiLayerFGMask: false)
+    private var aiLDISnapshot: LDISnapshot?
+    private var activeSnapshot = LDISnapshot(backgroundTexture: nil, backgroundDepthTexture: nil, usesMultiLayerFGMask: false)
+
+    // LaMa 非同期実行用の作業解像度（最大長辺 800px）キャッシュ（不要な 4K CPU 配列保持を回避）
+    private var cleanPlateWorkRGB: [UInt8]?
+    private var cleanPlateWorkW: Int = 0
+    private var cleanPlateWorkH: Int = 0
+    private var cleanPlateDepthValues: [Float]?
+    private var cleanPlateDepthW: Int = 0
+    private var cleanPlateDepthH: Int = 0
+
+    /// 非同期 LaMa クリーンプレート更新完了時に再描画を促すコールバック
+    public var onCleanPlateUpdated: (@Sendable () -> Void)?
+
+    deinit {
+        destroy()
+    }
+
+    /// 進行中の非同期 AI LDI タスクをキャンセルし、世代を進めて Stale Update を完全に遮断する
+    public func destroy() {
+        ldiLock.lock()
+        ldiGenerationID &+= 1
+        let task = aiLDITask
+        aiLDITask = nil
+        ldiLock.unlock()
+        task?.cancel()
+    }
 
     public var imageAspectRatio: Float {
         statistics?.imageAspect ?? 1.0
@@ -280,7 +325,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             maxPoint: SIMD3<Float>(+halfW, +halfH, zFar)
         )
 
-        // 4. PDF第6章準拠: 2層LDI (前景RGBA + クリーンプレート背景) の高速生成
+        // 4. PDF第6章準拠: まず即座の Push-Pull で 120fps 表示用ベースラインを構築
+        destroy()
         buildTwoLayerLDI(
             colorBytes: rgbaBytes,
             imgW: imgW,
@@ -290,6 +336,218 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             depthHeight: depthHeight,
             subjectDisp: subjectDisp
         )
+
+        // 5. 非同期 LaMa 用に作業解像度（最大長辺 800px）の軽量 RGB24 のみ保持（4K CPU 配列を常駐させない）
+        let maxDim = max(imgW, imgH)
+        let workScale: Float = maxDim > 800 ? (800.0 / Float(maxDim)) : 1.0
+        let cpW = max(16, Int((Float(imgW) * workScale).rounded()))
+        let cpH = max(16, Int((Float(imgH) * workScale).rounded()))
+        var cpRGB = [UInt8](repeating: 0, count: cpW * cpH * 3)
+        for wy in 0..<cpH {
+            let iy = min(imgH - 1, Int((Float(wy) + 0.5) * Float(imgH) / Float(cpH)))
+            let iRow = iy * imgW
+            let wRow = wy * cpW
+            for wx in 0..<cpW {
+                let ix = min(imgW - 1, Int((Float(wx) + 0.5) * Float(imgW) / Float(cpW)))
+                let srcOff = (iRow + ix) * 4
+                let dstOff = (wRow + wx) * 3
+                cpRGB[dstOff + 0] = rgbaBytes[srcOff + 0]
+                cpRGB[dstOff + 1] = rgbaBytes[srcOff + 1]
+                cpRGB[dstOff + 2] = rgbaBytes[srcOff + 2]
+            }
+        }
+
+        let ppSnap = LDISnapshot(
+            backgroundTexture: self.backgroundTexture,
+            backgroundDepthTexture: self.backgroundDepthTexture,
+            usesMultiLayerFGMask: false
+        )
+        ldiLock.lock()
+        self.cleanPlateWorkRGB = cpRGB
+        self.cleanPlateWorkW = cpW
+        self.cleanPlateWorkH = cpH
+        self.cleanPlateDepthValues = disparityValues
+        self.cleanPlateDepthW = depthWidth
+        self.cleanPlateDepthH = depthHeight
+        self.pushPullSnapshot = ppSnap
+        self.aiLDISnapshot = nil
+        self.activeSnapshot = ppSnap
+        let shouldStartAI = self.aiLDIEnabled
+        ldiLock.unlock()
+
+        if shouldStartAI {
+            scheduleAILDIUpgrade()
+        }
+    }
+
+    /// UI の「LaMa AI背景インペイント2層分離」トグル変更を反映する（2段プログレッシブ・世代管理・アトミック切替）
+    public func setAILDIInpaintingEnabled(_ enabled: Bool) {
+        ldiLock.lock()
+        let prev = self.aiLDIEnabled
+        self.aiLDIEnabled = enabled
+        if !enabled {
+            // OFF: 進行中タスクをキャンセルし、世代を進めて Push-Pull ベースラインへ即座にアトミック復元
+            ldiGenerationID &+= 1
+            let task = aiLDITask
+            aiLDITask = nil
+            activeSnapshot = pushPullSnapshot
+            backgroundTexture = pushPullSnapshot.backgroundTexture
+            backgroundDepthTexture = pushPullSnapshot.backgroundDepthTexture
+            let cb = onCleanPlateUpdated
+            ldiLock.unlock()
+            task?.cancel()
+            if prev != enabled {
+                cb?()
+            }
+            return
+        }
+
+        // ON: すでに計算済みの LaMa スナップショットがあれば即座にアトミック切替
+        if let cachedAI = aiLDISnapshot {
+            activeSnapshot = cachedAI
+            backgroundTexture = cachedAI.backgroundTexture
+            backgroundDepthTexture = cachedAI.backgroundDepthTexture
+            let cb = onCleanPlateUpdated
+            ldiLock.unlock()
+            if prev != enabled {
+                cb?()
+            }
+            return
+        }
+
+        // 未計算かつ進行中タスクがない場合のみ非同期生成を開始
+        let hasActiveTask = (aiLDITask != nil)
+        let hasSource = (cleanPlateWorkRGB != nil && cleanPlateDepthValues != nil)
+        ldiLock.unlock()
+
+        if !hasActiveTask && hasSource {
+            scheduleAILDIUpgrade()
+        }
+    }
+
+    private func scheduleAILDIUpgrade() {
+        ldiLock.lock()
+        ldiGenerationID &+= 1
+        let capturedGen = ldiGenerationID
+        let prevTask = aiLDITask
+        guard let workRGB = cleanPlateWorkRGB,
+              let depthVals = cleanPlateDepthValues,
+              cleanPlateWorkW > 0, cleanPlateWorkH > 0,
+              cleanPlateDepthW > 0, cleanPlateDepthH > 0 else {
+            aiLDITask = nil
+            ldiLock.unlock()
+            prevTask?.cancel()
+            return
+        }
+        let w = cleanPlateWorkW
+        let h = cleanPlateWorkH
+        let dw = cleanPlateDepthW
+        let dh = cleanPlateDepthH
+        let dev = self.device
+
+        let task = Task.detached(priority: .userInitiated) { [weak self] in
+            if Task.isCancelled { return }
+            let result = StudioCleanPlateGenerator.generate(
+                baseRGB: workRGB,
+                width: w,
+                height: h,
+                depthMap: depthVals,
+                depthW: dw,
+                depthH: dh,
+                options: StudioCleanPlateOptions(
+                    useLaMa: true,
+                    depthConvention: .nearIsZero,
+                    isEquirectangular: false,
+                    highResTileMode: false,
+                    preferredAppFolder: "DepthStereo"
+                )
+            )
+            if Task.isCancelled { return }
+
+            // 作業解像度の RGBA（Alpha に holeMask を格納）および Float32 背景深度テクスチャを構築
+            let count = result.width * result.height
+            guard count > 0,
+                  result.backgroundRGB.count >= count * 3,
+                  result.backgroundDepth.count >= count,
+                  result.holeMask.count >= count else {
+                return
+            }
+
+            var bgRGBA = [UInt8](repeating: 0, count: count * 4)
+            for i in 0..<count {
+                let s = i * 3
+                let d = i * 4
+                bgRGBA[d + 0] = result.backgroundRGB[s + 0]
+                bgRGBA[d + 1] = result.backgroundRGB[s + 1]
+                bgRGBA[d + 2] = result.backgroundRGB[s + 2]
+                bgRGBA[d + 3] = result.holeMask[i]
+            }
+
+            let bgDesc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .rgba8Unorm,
+                width: result.width,
+                height: result.height,
+                mipmapped: false
+            )
+            bgDesc.usage = [.shaderRead]
+            bgDesc.storageMode = .shared
+            guard let bgTex = dev.makeTexture(descriptor: bgDesc) else { return }
+            bgTex.replace(
+                region: MTLRegionMake2D(0, 0, result.width, result.height),
+                mipmapLevel: 0,
+                withBytes: bgRGBA,
+                bytesPerRow: result.width * 4
+            )
+
+            let bgDDesc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .r32Float,
+                width: result.width,
+                height: result.height,
+                mipmapped: false
+            )
+            bgDDesc.usage = [.shaderRead]
+            bgDDesc.storageMode = .shared
+            guard let bgDTex = dev.makeTexture(descriptor: bgDDesc) else { return }
+            result.backgroundDepth.withUnsafeBytes { rawPtr in
+                if let base = rawPtr.baseAddress {
+                    bgDTex.replace(
+                        region: MTLRegionMake2D(0, 0, result.width, result.height),
+                        mipmapLevel: 0,
+                        withBytes: base,
+                        bytesPerRow: result.width * MemoryLayout<Float>.stride
+                    )
+                }
+            }
+
+            if Task.isCancelled { return }
+            guard let self else { return }
+
+            // 世代 ID と有効フラグを排他検証し、Stale Update を完全に遮断しつつアトミック差し替え
+            self.ldiLock.lock()
+            guard !Task.isCancelled,
+                  self.ldiGenerationID == capturedGen,
+                  self.aiLDIEnabled else {
+                self.ldiLock.unlock()
+                return
+            }
+            let newSnap = LDISnapshot(
+                backgroundTexture: bgTex,
+                backgroundDepthTexture: bgDTex,
+                usesMultiLayerFGMask: true
+            )
+            self.aiLDISnapshot = newSnap
+            self.activeSnapshot = newSnap
+            self.backgroundTexture = bgTex
+            self.backgroundDepthTexture = bgDTex
+            self.aiLDITask = nil
+            let cb = self.onCleanPlateUpdated
+            self.ldiLock.unlock()
+
+            cb?()
+        }
+        aiLDITask = task
+        ldiLock.unlock()
+        prevTask?.cancel()
     }
 
     // MARK: - 2-Layer LDI Separation & Push-Pull Inpainting (PDF Chapter 6)
@@ -818,9 +1076,13 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 pad5: 0
             )
 
+            // 排他ロック下で現在の LDI スナップショットを 1 回だけアトミック取得（フレーム内不整合を完全防止）
+            let ldiSnap: LDISnapshot = ldiLock.withLock { activeSnapshot }
+            baseUniforms.pad3 = ldiSnap.usesMultiLayerFGMask ? 1.0 : 0.0
+
             if useTwoLayerLDI,
-               let bgTex = backgroundTexture,
-               let bgDepth = backgroundDepthTexture,
+               let bgTex = ldiSnap.backgroundTexture,
+               let bgDepth = ldiSnap.backgroundDepthTexture,
                let fgTex = foregroundTexture,
                let fgDepth = foregroundDepthTexture,
                let alphaPipeline = alphaBlendPipelineState {
@@ -830,6 +1092,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 encoder.setFragmentTexture(colorTexture, index: 0)
                 encoder.setFragmentTexture(bgDepth, index: 1)
                 encoder.setFragmentTexture(bgTex, index: 2)
+                encoder.setFragmentTexture(bgDepth, index: 3)
                 baseUniforms.layerPass = 2
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
@@ -839,6 +1102,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 encoder.setFragmentTexture(fgTex, index: 0)
                 encoder.setFragmentTexture(fgDepth, index: 1)
                 encoder.setFragmentTexture(bgTex, index: 2)
+                encoder.setFragmentTexture(bgDepth, index: 3)
                 baseUniforms.layerPass = 1
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
@@ -848,6 +1112,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 encoder.setFragmentTexture(colorTexture, index: 0)
                 encoder.setFragmentTexture(depthTexture, index: 1)
                 encoder.setFragmentTexture(colorTexture, index: 2)
+                encoder.setFragmentTexture(depthTexture, index: 3)
                 baseUniforms.layerPass = 0
                 encoder.setFragmentBytes(&baseUniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
@@ -1041,6 +1306,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         texture2d<float, access::sample> colorTex [[texture(0)]],
         texture2d<float, access::sample> depthTex [[texture(1)]],
         texture2d<float, access::sample> bgCleanTex [[texture(2)]],
+        texture2d<float, access::sample> bgDepthTex [[texture(3)]],
         constant DepthShaderUniforms &u [[buffer(0)]]
     ) {
         constexpr sampler colorSampler(coord::normalized, address::clamp_to_edge, filter::linear);
@@ -1210,8 +1476,16 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 discard_fragment();
             }
 
-            // 深度マップから直接前景アルファマスクを計算 (u.pad2 == ldiSplitThresh)
-            float fgAlpha = 1.0f - smoothstep(u.pad2 - 0.015f, u.pad2 + 0.015f, sampledRawD);
+            // 前景アルファマスク計算:
+            // u.pad3 > 0.5 (LaMa 多層LDI完了後): 背景クリーンプレート深度との差分から多層前景を smoothstep ソフト遷移で分離
+            // u.pad3 <= 0.5 (即時 Push-Pull): 従来の単一閾値 u.pad2 (ldiSplitThresh) で分離
+            float fgAlpha;
+            if (u.pad3 > 0.5f) {
+                float bgD = bgDepthTex.sample(colorSampler, sampleUV).r;
+                fgAlpha = smoothstep(0.018f, 0.055f, bgD - sampledRawD);
+            } else {
+                fgAlpha = 1.0f - smoothstep(u.pad2 - 0.015f, u.pad2 + 0.015f, sampledRawD);
+            }
             if (fgAlpha < 0.005f) {
                 discard_fragment();
             }

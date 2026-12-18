@@ -196,6 +196,7 @@ struct MetalSceneView: NSViewRepresentable {
     var invertDepth: Bool = false
     var enableEdgeProtection: Bool = false
     var edgeProtectionMode: Int = 1
+    var enableAILDIInpainting: Bool = false
     var depthVisualizationMode: Int = 0
     var edgeSoftness: Double = 0.35
     @Binding var popOutRatio: Double
@@ -291,6 +292,7 @@ struct MetalSceneView: NSViewRepresentable {
          invertDepth: Bool = false,
          enableEdgeProtection: Bool = false,
          edgeProtectionMode: Int = 1,
+         enableAILDIInpainting: Bool = false,
          depthVisualizationMode: Int = 0,
          edgeSoftness: Double = 0.35,
          popOutRatio: Binding<Double> = .constant(0.0),
@@ -382,6 +384,7 @@ struct MetalSceneView: NSViewRepresentable {
         self.invertDepth = invertDepth
         self.enableEdgeProtection = enableEdgeProtection
         self.edgeProtectionMode = edgeProtectionMode
+        self.enableAILDIInpainting = enableAILDIInpainting
         self.depthVisualizationMode = depthVisualizationMode
         self.edgeSoftness = edgeSoftness
         self._popOutRatio = popOutRatio
@@ -1893,10 +1896,12 @@ struct MetalSceneView: NSViewRepresentable {
             invertDepth: invertDepth,
             enableEdgeProtection: enableEdgeProtection,
             edgeProtectionMode: edgeProtectionMode,
+            enableAILDIInpainting: enableAILDIInpainting,
             visualizationMode: depthVisualizationMode,
             edgeSoftness: Float(edgeSoftness),
             aspectFillMode: (aspectFillMode != 0)
         )
+        renderer.depthMeshRenderer?.setAILDIInpaintingEnabled(enableAILDIInpainting)
 
         // Animation state
         renderer.bookmarks = bookmarks
@@ -1950,6 +1955,7 @@ struct MetalSceneContainerView: View {
     var invertDepth: Bool = false
     var enableEdgeProtection: Bool = false
     var edgeProtectionMode: Int = 1
+    var enableAILDIInpainting: Bool = false
     var depthVisualizationMode: Int = 0
     var edgeSoftness: Double = 0.35
     @Binding var popOutRatio: Double
@@ -2047,6 +2053,7 @@ struct MetalSceneContainerView: View {
          invertDepth: Bool = false,
          enableEdgeProtection: Bool = false,
          edgeProtectionMode: Int = 1,
+         enableAILDIInpainting: Bool = false,
          depthVisualizationMode: Int = 0,
          edgeSoftness: Double = 0.35,
          popOutRatio: Binding<Double> = .constant(0.0),
@@ -2136,6 +2143,7 @@ struct MetalSceneContainerView: View {
         self.invertDepth = invertDepth
         self.enableEdgeProtection = enableEdgeProtection
         self.edgeProtectionMode = edgeProtectionMode
+        self.enableAILDIInpainting = enableAILDIInpainting
         self.depthVisualizationMode = depthVisualizationMode
         self.edgeSoftness = edgeSoftness
         self._popOutRatio = popOutRatio
@@ -2230,6 +2238,7 @@ struct MetalSceneContainerView: View {
                 invertDepth: invertDepth,
                 enableEdgeProtection: enableEdgeProtection,
                 edgeProtectionMode: edgeProtectionMode,
+                enableAILDIInpainting: enableAILDIInpainting,
                 depthVisualizationMode: depthVisualizationMode,
                 edgeSoftness: edgeSoftness,
                 popOutRatio: $popOutRatio,

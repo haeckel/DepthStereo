@@ -388,6 +388,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         // 古いレンダラーのソーターバックグラウンドタスクとGPUバッファを完全に解放
         splatRenderer?.destroy()
         splatRenderer = nil
+        depthMeshRenderer?.destroy()
         depthMeshRenderer = nil
         modelBoundingBox = nil
         guard let model else { return }
@@ -406,12 +407,18 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 colorFormat: metalKitView.colorPixelFormat,
                 depthFormat: metalKitView.depthStencilPixelFormat
             )
+            depthMesh.onCleanPlateUpdated = { [weak metalKitView] in
+                DispatchQueue.main.async {
+                    metalKitView?.needsDisplay = true
+                }
+            }
             try depthMesh.loadScene(
                 colorImage: inference.colorImage,
                 disparityValues: inference.disparityValues,
                 depthWidth: inference.depthWidth,
                 depthHeight: inference.depthHeight
             )
+            depthMesh.setAILDIInpaintingEnabled(depthParameters.enableAILDIInpainting)
             self.depthMeshRenderer = depthMesh
             self.modelBoundingBox = depthMesh.boundingBox
             self.isSceneReadyToDisplay = true
