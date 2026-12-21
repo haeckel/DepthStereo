@@ -4,6 +4,38 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.3.4 リリースノート / Release Notes (2026.12.18)
+
+【v0.3.4 新機能・改善点】
+- 「LaMa AI背景インペイント2層分離」オプションの追加:
+  - 2層 LDI エッジ分離補完モード時に「LaMa AI背景インペイント2層分離」トグルを新設。
+  - ON 時は StereoStudioCore のクリーンプレート生成エンジン（StudioCleanPlateGenerator）を用いて、前景背後の遮蔽領域を LaMa Core ML モデルで補完した 2層 LDI を構築します（OFF 時、または LaMa モデル未導入時は即時の Push-Pull ベースライン補完へ自動フォールバック）。
+- Metal レンダリングパイプラインおよび StereoStudioCore 連携の強化。
+
+[v0.3.4 New Features & Improvements]
+- Added "LaMa AI Background Inpainting 2-Layer Separation" Option:
+  - Added a toggle for LaMa AI background inpainting under 2-Layer LDI edge separation mode, backed by StereoStudioCore's StudioCleanPlateGenerator.
+  - Automatically falls back to immediate Push-Pull baseline inpainting when disabled or when the LaMa model is not installed.
+- Enhanced Metal rendering pipeline and StereoStudioCore integration.
+
+--------------------------------------------------
+
+DepthStereo v0.3.3 リリースノート / Release Notes (2026.11.25)
+
+【v0.3.3 新機能・改善点】
+- 人間工学的視差セーフティ・インジケーター（StereoSafetyIndicatorView）の機能強化:
+  - ポップアウト比率（stereoPopOutRatio）に応じたダイナミックゲージ調整に対応。
+- Studio Handoff URL スキーム連携への対応およびプロジェクトエンタイトルメント更新。
+- MetalSceneView レンダリングパイプラインの安定化およびパフォーマンス向上。
+
+[v0.3.3 New Features & Improvements]
+- Enhanced Ergonomic Disparity Safety Indicator (StereoSafetyIndicatorView):
+  - Added dynamic gauge scaling based on pop-out ratio (stereoPopOutRatio).
+- Added Studio Handoff URL scheme integration and updated project entitlements.
+- Improved MetalSceneView rendering pipeline stability and performance.
+
+--------------------------------------------------
+
 DepthStereo v0.2.4 リリースノート / Release Notes (2026.11.21)
 
 【v0.2.4 新機能・改善点】
