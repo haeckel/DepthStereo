@@ -1,4 +1,4 @@
-# DepthStereo ユーザーマニュアル (v0.4.0)
+# DepthStereo ユーザーマニュアル (v0.4.1)
 
 > DepthStereo は現在開発中（開発初期段階）の macOS 専用（Apple Silicon 最適化）AI 2.5D 立体視＆空間ビデオ制作スタジオです。  
 > アプリ内ヘルプ（`help_ja.html`）および公式オンラインマニュアル（https://depthstereo.p-media.jp/docs.html）に準拠しています。

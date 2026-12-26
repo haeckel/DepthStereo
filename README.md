@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.4.0-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.4.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
@@ -16,6 +16,10 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 ---
 
 ## 🚀 Key Features
+
+### 📖 v0.4.1 New: Bilingual In-App Help Switcher & Documentation Sync (`StudioDocumentationSupport`)
+- **Bilingual In-App Help & Language-Aware Online Manual**: Added a Japanese/English language picker and language-aware online manual button to `StereoStudioCore`'s `HelpView`, and unified Help menu links.
+- **Synced Documentation**: Updated `README.md`, built-in help (ja/en), `docs/manual_ja.md`, and online docs to reflect Apple Depth Pro 2 and the 5-app shared model hub.
 
 ### ✨ v0.4.0 New: 2026.12 Shared Model Hub Milestone (`StereoStudioCore v1.0.0`)
 - **Unified 5-App Shared AI Model Hub**: Updated to `StereoStudioCore v1.0.0` with automatic discovery of the 5-app shared AI model folder (`~/Library/Application Support/StereoStudio/Models/`), `2DtoStereo` cross-app compatibility, and the `2026.12 · Shared Model Hub` edition label in the About window.

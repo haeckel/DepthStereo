@@ -4,6 +4,23 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.4.1 リリースノート / Release Notes (2026.12.26)
+Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
+
+【v0.4.1 新機能・改善点】
+- アプリ内ヘルプの日英言語切替 ＆ 言語連動オンラインマニュアル対応（StudioDocumentationSupport）:
+  - `StereoStudioCore` の `HelpView` に日英言語ピッカーおよびオンラインマニュアルボタンを追加し、表示言語に連動したオンラインマニュアル導線とヘルプメニューを整備。
+- ドキュメント・ヘルプ最新化:
+  - `README.md`・アプリ内ヘルプ（日英）・`docs/manual_ja.md`・オンラインマニュアルを Apple Depth Pro 2 および全 5 アプリ共通モデルハブ仕様へ同期。
+
+[v0.4.1 New Features & Improvements]
+- Bilingual In-App Help Switcher & Language-Aware Online Manual (StudioDocumentationSupport):
+  - Added a Japanese/English language picker and language-aware online manual button to `StereoStudioCore`'s `HelpView`, and unified Help menu links.
+- Documentation & Help Sync:
+  - Synced `README.md`, built-in help (ja/en), `docs/manual_ja.md`, and online documentation with Apple Depth Pro 2 and the 5-app shared model hub architecture.
+
+--------------------------------------------------
+
 DepthStereo v0.4.0 リリースノート / Release Notes (2026.12.25)
 Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
 
