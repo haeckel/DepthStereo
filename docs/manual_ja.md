@@ -18,7 +18,7 @@ DepthStereo は、1 枚の 2D 写真から先端 AI 深度推定モデルで高�
 
 - **動作環境**: macOS 14.0 (Sonoma) 以降、Apple Silicon Mac（M1 / M2 / M3 / M4）推奨。
 - **AI モデル管理（BYOM & 自動メモリ解放）**:
-  - モデルは `~/Library/Application Support/DepthStereo/Models/` に一元保存され、兄弟アプリと共有可能なダウンロード済みモデルを自動検出します。
+  - モデルは `~/Library/Application Support/DepthStereo/Models/` に保存されます。v0.4.0 以降は全 5 アプリ共通フォルダ `~/Library/Application Support/StereoStudio/Models/` および他の StereoStudio アプリのフォルダを最優先で自動探索し、ダウンロード済みモデルを再ダウンロードなしで共有利用します。
   - 推論完了後はメモリを自動解放し、長時間の制作作業でも省メモリで安定動作します。
 
 ---

@@ -499,7 +499,7 @@ code {
                 <h3>Model Policy (BYOM & Zero Resident Memory)</h3>
                 <p>DepthStereo respects your storage and hardware resources:</p>
                 <ul class="feature-list">
-                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Models previously downloaded in older versions or shared across <code>PanorStereo</code> and <code>SplatStereo</code> are automatically detected and reused without redundant downloads.</li>
+                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Since v0.4.0, the cross-app shared model folder <code>~/Library/Application Support/StereoStudio/Models/</code> (where ViewStereo / 2DtoStereo store models downloaded from their "AI Models" settings) is searched first, followed by the <code>PanorStereo</code> / <code>SplatStereo</code> / <code>ViewStereo</code> / <code>2DtoStereo</code> folders and models from older versions, so nothing needs to be downloaded twice.</li>
                     <li><strong>Strict On-Demand Download</strong>: No unexpected background downloads occur. Models are fetched only when you explicitly trigger them, with clear indicators of file size and destination path.</li>
                     <li><strong>100% Automatic Memory Reclamation</strong>: Inference runs in an isolated process or instant-release pipeline. The moment depth estimation finishes, all allocated VRAM and RAM are completely returned to macOS. The app stays ultra-lean (~300–400 MB) during regular editing.</li>
                 </ul>
@@ -521,8 +521,14 @@ code {
                     <li><code>.dstereo</code> (DepthStereo project format)</li>
                 </ul>
 
-                <h3>3.2 Depth Model Engines & Selection (6 Unified Engines)</h3>
+                <h3>3.2 Depth Model Engines & Selection (9 Unified Engines)</h3>
                 <div class="grid-cards">
+                    <div class="feature-card">
+                        <h4>✨ Apple Depth Pro 2 (Small / Base / Large)</h4>
+                        <p><strong>[Balanced Metric Depth &amp; Video Consistency]</strong><br>
+                        Supports three Core ML variants—ultra-fast Small (~51MB), balanced Base (~188MB), and ultra-sharp Large (~891MB)—with 2%–98% percentile outlier clamping for clean stereo depth normalization.</p>
+                    </div>
+
                     <div class="feature-card">
                         <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
                         <p><strong>[Best for Architecture, Indoors, Clean Geometry & Objects]</strong><br>

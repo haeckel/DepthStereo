@@ -17,13 +17,22 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 
 ## 🚀 Key Features
 
+### ✨ v0.4.0 New: 2026.12 Shared Model Hub Milestone (`StereoStudioCore v1.0.0`)
+- **Unified 5-App Shared AI Model Hub**: Updated to `StereoStudioCore v1.0.0` with automatic discovery of the 5-app shared AI model folder (`~/Library/Application Support/StereoStudio/Models/`), `2DtoStereo` cross-app compatibility, and the `2026.12 · Shared Model Hub` edition label in the About window.
+
+### ✨ v0.3.4: LaMa AI Background Inpainting 2-Layer LDI Separation
+- **LaMa Clean-Plate 2-Layer LDI**: Added the "LaMa AI Background Inpainting 2-Layer Separation" toggle powered by `StereoStudioCore`'s `StudioCleanPlateGenerator` (with instant Push-Pull fallback when disabled or when LaMa is not installed).
+
+### ✨ v0.3.3: Dynamic Safety Indicator & Studio Handoff
+- **Dynamic Pop-Out Safety Gauge & Studio Handoff**: Upgraded `StereoSafetyIndicatorView` for pop-out ratio scaling and added Studio Handoff URL scheme integration across the StereoStudio suite.
+
 ### 🧠 Multi-Engine AI Depth Estimation Suite
 - **Apple Depth Pro 2 (Small, Base & Large)**: Next-generation Core ML architecture combining temporal consistency with absolute metric depth (854×480 resolution) across lightweight Small (~51MB), balanced Base (~188MB), and ultra-sharp Large (~891MB) variants.
 - **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
 - **MoGe-2 (ViT-B 504px & ViT-L 1104px)**: Microsoft Research's geometry- and surface-normal-focused engine (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective distortion.
 - **Depth Anything 3 Mono-Large**: ByteDance's cutting-edge foundation model for rich semantic depth representation.
 - **Depth Anything V2 (Large & Small)**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
-- **Automated Core ML Downloader & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are downloaded on-demand from Hugging Face. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
+- **Automated Core ML Downloader & Zero Resident Memory**: AI models are downloaded on-demand from Hugging Face into `~/Library/Application Support/DepthStereo/Models/`; since v0.4.0 the cross-app shared folder `~/Library/Application Support/StereoStudio/Models/` and the other StereoStudio apps' folders are searched first, so models are never downloaded twice. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
 
 ### ⚡️ Apple Silicon Native Metal Engine & Real-time Depth View
 - **Real-time Z-Depth Visualization Mode**: Directly preview AI-estimated depth maps with native Metal shaders in the main viewport (press `S` to cycle).

@@ -505,7 +505,7 @@ code {
                 <h3>AIモデルの運用方針（BYOM & 100%自動メモリ解放）</h3>
                 <p>DepthStereo では、ユーザーのストレージとメモリを尊重した安全な設計を採用しています：</p>
                 <ul class="feature-list">
-                    <li><strong>保存場所の一元化 & シリーズ共有</strong>: すべてのAIモデル（Apple Depth Pro、Depth Anything V2、LaMa、DDColor）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。旧バージョンでダウンロード済みのモデルや、兄弟アプリ <code>PanorStereo</code> / <code>SplatStereo</code> と共有可能なダウンロード済みモデルも自動検出され、再ダウンロード不要でそのままご利用いただけます。</li>
+                    <li><strong>保存場所の一元化 & シリーズ共有</strong>: すべてのAIモデル（Apple Depth Pro、Depth Anything V2、LaMa、DDColor）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。v0.4.0 以降は全 5 アプリ共通のモデルフォルダ <code>~/Library/Application Support/StereoStudio/Models/</code>（ViewStereo / 2DtoStereo の「AI Models」設定でダウンロードしたモデルの保存先）を最優先で自動探索し、続いて <code>PanorStereo</code> / <code>SplatStereo</code> / <code>ViewStereo</code> / <code>2DtoStereo</code> の各フォルダや旧バージョンのダウンロード済みモデルも検出するため、再ダウンロード不要でそのままご利用いただけます。</li>
                     <li><strong>完全ユーザー主導ダウンロード</strong>: アプリが勝手にバックグラウンドで大容量通信を行うことはありません。モデルが必要になった際、画面上に実サイズと保存先を明示した上でワンクリックでダウンロードが行われます。</li>
                     <li><strong>100% メモリ自動解放</strong>: AI推論（深度推定）は独立した最適化サブプロセスまたは即時解放パイプラインで実行され、推定が完了した瞬間に使用したVRAM/RAMはOSへ即座に完全返却されます。アプリの通常動作中にGPUメモリを圧迫し続けることは一切ありません。</li>
                 </ul>
@@ -528,8 +528,14 @@ code {
                     <li><code>.dstereo</code>（DepthStereo プロジェクトファイル）</li>
                 </ul>
 
-                <h3>3.2 深度モデルエンジンの特徴と選び方 (6系統の統合エンジン)</h3>
+                <h3>3.2 深度モデルエンジンの特徴と選び方 (9種の統合エンジン)</h3>
                 <div class="grid-cards">
+                    <div class="feature-card">
+                        <h4>✨ Apple Depth Pro 2 (Small / Base / Large)</h4>
+                        <p><strong>【実寸深度・バランス・動画安定に最適】</strong><br>
+                        軽量超高速の Small（約51MB）、バランス型の Base（約188MB）、高精細の Large（約891MB）の3モデルを搭載。2%〜98% パーセンタイル外れ値除去による安定した立体正規化を実現します。</p>
+                    </div>
+
                     <div class="feature-card">
                         <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
                         <p><strong>【建築・室内・物撮り・シャープな幾何学復元に最適】</strong><br>
