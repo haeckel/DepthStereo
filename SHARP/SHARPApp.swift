@@ -176,8 +176,7 @@ struct DepthStereoApp: App {
         .defaultSize(width: 1200, height: 800)
 
         WindowGroup("DepthStereo Help", id: "help") {
-            let locale = Locale.current
-            let isJapanese = locale.language.languageCode?.identifier == "ja"
+            let isJapanese = StudioDocumentationSupport.prefersJapanese()
             HelpView(isJapanese: isJapanese, fallbackAppName: "DepthStereo")
                 .preferredColorScheme(.dark)
         }
@@ -644,7 +643,8 @@ struct DepthStereoApp: App {
                     }
                     .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     Button("menu_online_manual") {
-                        if let url = URL(string: "https://depthstereo.p-media.jp/docs.html") {
+                        let isJa = StudioDocumentationSupport.prefersJapanese()
+                        if let url = StudioDocumentationSupport.onlineManualURL(forAppName: "DepthStereo", isJapanese: isJa) {
                             NSWorkspace.shared.open(url)
                         }
                     }
