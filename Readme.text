@@ -4,6 +4,23 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.4.2 リリースノート / Release Notes (2026.12.29)
+Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
+
+【v0.4.2 新機能・改善点】
+- 16-bit RGB+D 受信 ＆ 外部深度マップ読込の ColorSync バイパス統一:
+  - 16-bit RGB+D 受信および外部深度読込を共通 16-bit コーデック（`RGBDImageCodec.extractNormalizedDisparity`）へ統一し、高精度 16-bit 深度の劣化なし受渡しを保証しました。
+- 最新 `StereoStudioCore` 同期 ＆ ローカライズ整理:
+  - 最新 `StereoStudioCore` へ同期し、日英ローカライズファイルの重複キーを解消しました。
+
+[v0.4.2 New Features & Improvements]
+- Unified ColorSync-Bypass 16-bit RGB+D & External Depth Decoding:
+  - Unified 16-bit RGB+D reception and external depth loading via `RGBDImageCodec.extractNormalizedDisparity` for distortion-free 16-bit depth handoff.
+- StereoStudioCore Sync & Localization Cleanup:
+  - Synced with the latest `StereoStudioCore` and deduplicated EN/JA localization keys.
+
+--------------------------------------------------
+
 DepthStereo v0.4.1 リリースノート / Release Notes (2026.12.26)
 Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
 
