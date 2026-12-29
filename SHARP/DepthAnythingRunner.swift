@@ -954,20 +954,25 @@ public final class DepthAnythingRunner: ObservableObject {
         let depthCG = try Self.loadOrientedCGImage(from: depthURL)
         let w = depthCG.width
         let h = depthCG.height
-        var grayBytes = [UInt8](repeating: 0, count: w * h)
-        let colorSpace = CGColorSpaceCreateDeviceGray()
-        if let ctx = CGContext(
-            data: &grayBytes,
-            width: w,
-            height: h,
-            bitsPerComponent: 8,
-            bytesPerRow: w,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.none.rawValue
-        ) {
-            ctx.draw(depthCG, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var rawFloats: [Float]
+        if let direct = RGBDImageCodec.extractNormalizedDisparity(from: depthCG) {
+            rawFloats = direct
+        } else {
+            var grayBytes = [UInt8](repeating: 0, count: w * h)
+            let colorSpace = CGColorSpaceCreateDeviceGray()
+            if let ctx = CGContext(
+                data: &grayBytes,
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bytesPerRow: w,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ) {
+                ctx.draw(depthCG, in: CGRect(x: 0, y: 0, width: w, height: h))
+            }
+            rawFloats = grayBytes.map { Float($0) / 255.0 }
         }
-        var rawFloats = grayBytes.map { Float($0) / 255.0 }
         Self.normalizeDisparityRobust(&rawFloats, width: w, height: h)
         let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
         return DepthInferenceResult(
@@ -1164,35 +1169,11 @@ public final class DepthAnythingRunner: ObservableObject {
     /// 16-bit グレースケール PNG データから正規化済み Disparity Float 配列 (0.0~1.0) を高速復元する
     public static func decodeDisparityFrom16BitPNG(data: Data) -> (values: [Float], width: Int, height: Int)? {
         guard let imgSrc = CGImageSourceCreateWithData(data as CFData, nil),
-              let cgImg = CGImageSourceCreateImageAtIndex(imgSrc, 0, nil) else {
+              let cgImg = CGImageSourceCreateImageAtIndex(imgSrc, 0, nil),
+              let outFloats = RGBDImageCodec.extractNormalizedDisparity(from: cgImg) else {
             return nil
         }
-        let width = cgImg.width
-        let height = cgImg.height
-        guard width > 0, height > 0 else { return nil }
-        let count = width * height
-
-        var decodedU16 = [UInt16](repeating: 0, count: count)
-        let cs = CGColorSpaceCreateDeviceGray()
-        let bitmapInfo = CGImageAlphaInfo.none.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
-        guard let ctx = CGContext(
-            data: &decodedU16,
-            width: width,
-            height: height,
-            bitsPerComponent: 16,
-            bytesPerRow: width * 2,
-            space: cs,
-            bitmapInfo: bitmapInfo
-        ) else {
-            return nil
-        }
-        ctx.draw(cgImg, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-        var outFloats = [Float](repeating: 0, count: count)
-        var invScale: Float = 1.0 / 65535.0
-        vDSP_vfltu16(decodedU16, 1, &outFloats, 1, vDSP_Length(count))
-        vDSP_vsmul(outFloats, 1, &invScale, &outFloats, 1, vDSP_Length(count))
-        return (outFloats, width, height)
+        return (outFloats, cgImg.width, cgImg.height)
     }
 
     private static func runCoreMLDepthInference(
