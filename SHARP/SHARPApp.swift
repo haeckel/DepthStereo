@@ -5,8 +5,12 @@ import Combine
 import StereoStudioCore
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+    fileprivate static let isRunningUnitTests: Bool = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Self.isRunningUnitTests {
+            return
+        }
         // Force Dark Mode appearance for the entire application (including dialogs and system views)
         NSApp.appearance = NSAppearance(named: .darkAqua)
         
@@ -40,12 +44,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if Self.isRunningUnitTests {
+            return
+        }
         print("[Swift] applicationWillTerminate: Triggering GPU cleanup...")
         // Notify views to release GPU resources
         NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if Self.isRunningUnitTests {
+            return .terminateNow
+        }
         // Unsaved-project guard
         if AppSettings.shared.isDirty && AppSettings.shared.isModelLoaded {
             NotificationCenter.default.post(name: NSNotification.Name("TriggerQuitCheck"), object: nil)
@@ -85,6 +95,9 @@ class MenuModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     
     init() {
+        if AppDelegate.isRunningUnitTests {
+            return
+        }
         let settings = AppSettings.shared
         
         settings.$isModelLoaded
@@ -161,16 +174,22 @@ struct DepthStereoApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
-        // Disable automatic window tabbing (tab bar)
-        NSWindow.allowsAutomaticWindowTabbing = false
-        UpdateManager.shared.configure(brand: .depthStereo)
+        if !AppDelegate.isRunningUnitTests {
+            // Disable automatic window tabbing (tab bar)
+            NSWindow.allowsAutomaticWindowTabbing = false
+            UpdateManager.shared.configure(brand: .depthStereo)
+        }
     }
     
     var body: some Scene {
         Window("DepthStereo", id: "main") {
-            ContentView()
-                .preferredColorScheme(.dark)
-                .frame(minWidth: 1024, minHeight: 680)
+            if AppDelegate.isRunningUnitTests {
+                EmptyView()
+            } else {
+                ContentView()
+                    .preferredColorScheme(.dark)
+                    .frame(minWidth: 1024, minHeight: 680)
+            }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1200, height: 800)
