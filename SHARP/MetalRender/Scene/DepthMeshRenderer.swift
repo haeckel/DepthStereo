@@ -337,9 +337,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             subjectDisp: subjectDisp
         )
 
-        // 5. 非同期 LaMa 用に作業解像度（最大長辺 800px）の軽量 RGB24 のみ保持（4K CPU 配列を常駐させない）
+        // 5. 非同期 ROI タイル高解像度 LaMa 用に作業解像度（最大長辺 1600px、約 4.3 MB）の軽量 RGB24 のみ保持
         let maxDim = max(imgW, imgH)
-        let workScale: Float = maxDim > 800 ? (800.0 / Float(maxDim)) : 1.0
+        let workScale: Float = maxDim > 1600 ? (1600.0 / Float(maxDim)) : 1.0
         let cpW = max(16, Int((Float(imgW) * workScale).rounded()))
         let cpH = max(16, Int((Float(imgH) * workScale).rounded()))
         var cpRGB = [UInt8](repeating: 0, count: cpW * cpH * 3)
@@ -458,7 +458,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                     useLaMa: true,
                     depthConvention: .nearIsZero,
                     isEquirectangular: false,
-                    highResTileMode: false,
+                    highResTileMode: true,
                     preferredAppFolder: "DepthStereo"
                 )
             )
@@ -1491,7 +1491,16 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             }
 
             float4 rawCol = colorTex.sample(colorSampler, sampleUV);
-            float4 fgCol = float4(rawCol.rgb * fgAlpha, fgAlpha);
+            float3 premulRGB = rawCol.rgb * fgAlpha;
+            // ソフト境界帯域 (fgAlpha < 0.98) の Color Unmixing:
+            // 元背景色 (bgCleanTex) の混入を非除算で逆算除去し [0, fgAlpha] へ安全クランプ（前景内部は 100% 無改変）
+            if (fgAlpha < 0.98f) {
+                float3 origBg = bgCleanTex.sample(colorSampler, sampleUV).rgb;
+                float3 unmixedPremul = clamp(rawCol.rgb - (1.0f - fgAlpha) * origBg, float3(0.0f), float3(fgAlpha));
+                float unmixWeight = smoothstep(0.08f, 0.35f, fgAlpha) * (1.0f - smoothstep(0.85f, 0.98f, fgAlpha));
+                premulRGB = mix(premulRGB, unmixedPremul, unmixWeight);
+            }
+            float4 fgCol = float4(premulRGB, fgAlpha);
 
             // 境界遷移帯 (0.0022 〜 0.0042) における極めて局所的な滑らかサブピクセル・フェザーリング
             // 切り絵のような硬い輪郭を無くし、背景クリーンプレートと空気感を持ってアンチエイリアス融合
