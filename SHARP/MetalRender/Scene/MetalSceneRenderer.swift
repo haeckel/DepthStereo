@@ -68,7 +68,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private var cachedCompositeLibrary: MTLLibrary? = nil
 
     public static let supportedImageExtensions: Set<String> = [
-        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp", "psd"
+        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp", "psd", "mpo"
     ]
 
     public static func isImageFile(_ url: URL) -> Bool {

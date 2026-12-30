@@ -2907,7 +2907,7 @@ struct ContentView: View {
 
             
             VStack(spacing: 6) {
-                Text("Supports .jpg, .png, .heic, .tiff, .webp & .dstereo (DepthStereo Project)")
+                Text("Supports .jpg, .png, .heic, .tiff, .webp, .mpo & .dstereo (DepthStereo Project)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundColor(.secondary.opacity(0.8))
                 
@@ -3693,6 +3693,9 @@ struct ContentView: View {
     
     private var supportedImageContentTypes: [UTType] {
         var types: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP, .bmp]
+        if let mpo = UTType(filenameExtension: "mpo") ?? UTType("public.mpo-image"), !types.contains(mpo) {
+            types.append(mpo)
+        }
         for ext in MetalSceneRenderer.supportedImageExtensions {
             if let ut = UTType(filenameExtension: ext), !types.contains(ut) {
                 types.append(ut)
