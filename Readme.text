@@ -4,6 +4,25 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.5.1 リリースノート / Release Notes (2026.12.30)
+Edition: 2026.12 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
+動作要件 / Requirement: macOS 27.0+ (Apple Silicon)
+※ macOS 14〜26 環境では最終互換版 v0.4.2 をご利用ください。
+
+【v0.5.1 新機能・改善点】
+- MPO / 空間写真 HEIC / SBS の WAFT-Stereo 実測深度自動インポート:
+  - `StereoWAFTPairImporter` を統合し、MPO・Apple 空間写真（HEIC）・SBS ステレオペア読み込み時に WAFT-Stereo による実測深度を自動取得して 2.5D 空間へ展開できるようになりました。
+- `.mpo` / `.MPO` 入力の全面サポート ＆ 深度ソースバッジ表示:
+  - 開くパネル・ドラッグ＆ドロップ・`Info.plist`・ウェルカム画面で `.mpo` / `.MPO` 形式を標準サポートし、インスペクタへ明示的な WAFT-Stereo 深度ソースバッジ（`深度ソース: ...`）を表示します。
+
+[v0.5.1 New Features & Improvements]
+- Auto-Import MPO, Spatial Photo HEIC & SBS with WAFT-Stereo Measured Depth:
+  - Integrated `StereoWAFTPairImporter` so MPO, Apple Spatial Photo HEIC, and SBS stereo pairs automatically import with WAFT-Stereo measured disparity depth.
+- Full `.mpo` / `.MPO` Support & WAFT-Stereo Depth Source Badge:
+  - Enabled `.mpo` / `.MPO` across the Open panel, drag-and-drop, `Info.plist`, and welcome label, and added an explicit WAFT-Stereo `Depth Source` badge in the inspector.
+
+==================================================
+
 DepthStereo v0.5.0 リリースノート / Release Notes (2026.12.30)
 Edition: 2026.12 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
 動作要件 / Requirement: macOS 27.0+ (Apple Silicon)

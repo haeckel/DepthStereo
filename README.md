@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.5.0-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.5.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2027.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
@@ -16,6 +16,10 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 ---
 
 ## 🚀 Key Features
+
+### 📷 v0.5.1 New: MPO / Spatial HEIC / SBS Auto-Import with WAFT-Stereo Measured Depth & Inspector Source Badge
+- **MPO / 空間写真 HEIC / SBS の WAFT-Stereo 実測深度自動インポート**: `StereoWAFTPairImporter` を統合し、MPO・Apple 空間写真（HEIC）・SBS ステレオペア読み込み時に WAFT-Stereo による実測深度を自動取得して 2.5D 空間へ展開できるようになりました。
+- **`.mpo` / `.MPO` 入力の全面サポート ＆ 深度ソースバッジ表示**: 開くパネル・ドラッグ＆ドロップ・`Info.plist`・ウェルカム画面で `.mpo` / `.MPO` 形式を標準サポートし、インスペクタへ明示的な WAFT-Stereo 深度ソースバッジ（`深度ソース: ...`）を表示します。
 
 ### 🌟 v0.5.0 New: 1600px `highResTileMode` ROI LaMa, 2-Layer LDI Color Unmixing & macOS 27.0+ Native Foundation
 - **1600px `highResTileMode` ROI LaMa ＆ 2 層 LDI 前景 Color Unmixing**: `StereoStudioCore v1.1.0` の高解像度 ROI LaMa クリーンプレート生成と前景ソフト境界 Color Unmixing を有効化し、2.5D カメラモーション時のエッジ色漏れと遮蔽破綻を大幅に低減しました。
