@@ -4228,6 +4228,14 @@ struct ContentView: View {
                     finalizeLoad(url, nil)
                 }
             }
+        } else if isImage && StereoWAFTPairImporter.isLikelyStereoInput(url: url) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                if let waft = StereoWAFTPairImporter.prepareTemporaryWAFTImportIfApplicable(url: url, preferredAppFolder: "DepthStereo") {
+                    finalizeLoad(waft.colorFileURL, waft.depth16BitPNG)
+                } else {
+                    finalizeLoad(url, nil)
+                }
+            }
         } else if is3DGS || isImage {
             finalizeLoad(url, nil)
         }
