@@ -670,3 +670,6 @@
 "toast_studio_preset_pasted" = "Applied Stereo & Look preset from clipboard";
 "toast_studio_preset_empty" = "No valid Stereo Studio preset found on clipboard";
 "toast_rgbd_imported" = "Auto-imported Color & Depth map from RGB+D image";
+
+/* MARK: - WAFT-Stereo Depth Source */
+"depth_source_waft_format" = "Depth Source: %@";

@@ -4182,7 +4182,7 @@ struct ContentView: View {
         let isImage = MetalSceneRenderer.isImageFile(url)
         let isProject = ext == "dstereo" || ext == "json"
 
-        let finalizeLoad: (URL, Data?) -> Void = { effectiveURL, rgbdDepthPNG in
+        let finalizeLoad: (URL, Data?, String?) -> Void = { effectiveURL, rgbdDepthPNG, depthSourceTypeRaw in
             DispatchQueue.main.async {
                 if shouldReset {
                     DepthAnythingRunner.shared.clearRestoredProjectDepth()
@@ -4192,7 +4192,7 @@ struct ContentView: View {
                 if let depthPNG = rgbdDepthPNG {
                     DepthAnythingRunner.shared.prepareRestoredProjectDepth(
                         pngData: depthPNG,
-                        sourceTypeRaw: DepthAnythingRunner.DepthSourceType.externalDepthMap.rawValue,
+                        sourceTypeRaw: depthSourceTypeRaw ?? DepthAnythingRunner.DepthSourceType.externalDepthMap.rawValue,
                         imageFileName: effectiveURL.lastPathComponent
                     )
                 }
@@ -4226,21 +4226,27 @@ struct ContentView: View {
         } else if isImage && RGBDImageCodec.isLikelyRGBDFilename(url) {
             DispatchQueue.global(qos: .userInitiated).async {
                 if let split = RGBDImageCodec.prepareTemporaryRGBDImportIfApplicable(url: url) {
-                    finalizeLoad(split.colorFileURL, split.depth16BitPNG)
+                    finalizeLoad(split.colorFileURL, split.depth16BitPNG, DepthAnythingRunner.DepthSourceType.externalDepthMap.rawValue)
                 } else {
-                    finalizeLoad(url, nil)
+                    finalizeLoad(url, nil, nil)
                 }
             }
         } else if isImage && StereoWAFTPairImporter.isLikelyStereoInput(url: url) {
             DispatchQueue.global(qos: .userInitiated).async {
                 if let waft = StereoWAFTPairImporter.prepareTemporaryWAFTImportIfApplicable(url: url, preferredAppFolder: "DepthStereo") {
-                    finalizeLoad(waft.colorFileURL, waft.depth16BitPNG)
+                    let srcRaw: String
+                    switch waft.kind {
+                    case .mpo: srcRaw = DepthAnythingRunner.DepthSourceType.waftStereoMPO.rawValue
+                    case .sbs: srcRaw = DepthAnythingRunner.DepthSourceType.waftStereoSBS.rawValue
+                    case .spatialHEIC: srcRaw = DepthAnythingRunner.DepthSourceType.waftStereoSpatialHEIC.rawValue
+                    }
+                    finalizeLoad(waft.colorFileURL, waft.depth16BitPNG, srcRaw)
                 } else {
-                    finalizeLoad(url, nil)
+                    finalizeLoad(url, nil, nil)
                 }
             }
         } else if is3DGS || isImage {
-            finalizeLoad(url, nil)
+            finalizeLoad(url, nil, nil)
         }
     }
 

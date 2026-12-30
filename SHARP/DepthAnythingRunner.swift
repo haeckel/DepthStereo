@@ -29,6 +29,13 @@ public final class DepthAnythingRunner: ObservableObject {
         case embeddedHEIC = "HEIC Portrait Disparity"
         case visionNative = "Apple Vision Neural Depth"
         case externalDepthMap = "External Depth Map"
+        case waftStereoMPO = "WAFT-Stereo (2視点・MPO)"
+        case waftStereoSBS = "WAFT-Stereo (2視点・SBS)"
+        case waftStereoSpatialHEIC = "WAFT-Stereo (空間写真)"
+
+        public var isWAFTStereo: Bool {
+            self == .waftStereoMPO || self == .waftStereoSBS || self == .waftStereoSpatialHEIC
+        }
     }
 
     /// 選択可能な単眼深度推定AIエンジン種別

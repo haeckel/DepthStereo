@@ -97,14 +97,18 @@ struct DepthVisualizationSectionView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(depthRunner.isRestoredFromProject
-                              ? Color.brightTeal
-                              : (isSelectedInstalled
-                                 ? (selectedEngine == .depthPro ? Color.blue : Color.green)
-                                 : (isAnyInstalled ? Color.yellow : Color.orange)))
+                        .fill(depthRunner.lastSourceType.isWAFTStereo
+                              ? Color.cyan
+                              : (depthRunner.isRestoredFromProject
+                                 ? Color.brightTeal
+                                 : (isSelectedInstalled
+                                    ? (selectedEngine == .depthPro ? Color.blue : Color.green)
+                                    : (isAnyInstalled ? Color.yellow : Color.orange))))
                         .frame(width: 7, height: 7)
                     Text(depthRunner.isRestoredFromProject
-                         ? "プロジェクト保存済みデプス復元 (\(depthRunner.lastSourceType.rawValue))"
+                         ? (depthRunner.lastSourceType.isWAFTStereo
+                            ? String(format: NSLocalizedString("depth_source_waft_format", comment: ""), depthRunner.lastSourceType.rawValue)
+                            : "プロジェクト保存済みデプス復元 (\(depthRunner.lastSourceType.rawValue))")
                          : (isSelectedInstalled
                             ? "\(selectedEngine.shortLabel) 稼働中"
                             : (isAnyInstalled

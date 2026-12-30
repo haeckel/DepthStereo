@@ -670,3 +670,6 @@
 "toast_studio_preset_pasted" = "ステレオ・表示設定を貼り付けました";
 "toast_studio_preset_empty" = "クリップボードに有効な Stereo Studio 設定がありません";
 "toast_rgbd_imported" = "RGB+D 画像からカラーと深度マップを自動読み込みしました";
+
+/* MARK: - WAFT-Stereo Depth Source */
+"depth_source_waft_format" = "深度ソース: %@";
