@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo Help - Official Manual (v0.4.2)</title>
+    <title>DepthStereo Help - Official Manual (v0.5.0)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
 
@@ -429,7 +429,7 @@ code {
             </div>
         </div>
         <div>
-            <span class="version-pill">Version 0.4.2 (Early Development)</span>
+            <span class="version-pill">Version 0.5.0 (Early Development)</span>
         </div>
         <p class="header-subtitle">
             Instantly turn single 2D photos into high-fidelity stereoscopic 3D scenes using AI depth models.<br>
@@ -558,7 +558,7 @@ code {
                     <li><strong>Depth Gamma:</strong> Modulates the non-linear curve of depth distribution (enhancing foreground popping or smoothing background falloff).</li>
                     <li><strong>Depth Contrast:</strong> Sharpens the steepness of depth transitions between foreground subjects and backgrounds.</li>
                     <li><strong>Invert Depth:</strong> Inverts z-depth values for specialized inverted-relief optical effects.</li>
-                    <li><strong>LaMa AI Background Inpainting 2-Layer Separation (LaMa AI背景インペイント2層分離):</strong> Available when 2-Layer LDI edge separation mode is selected. When enabled, occluded background regions behind foreground edges are inpainted with the LaMa Core ML model; when disabled or if the LaMa model is not installed, rendering automatically falls back to immediate Push-Pull baseline inpainting.</li>
+                    <li><strong>LaMa AI Background Inpainting 2-Layer Separation (1600px <code>highResTileMode</code> ROI LaMa &amp; Foreground Color Unmixing):</strong> Available when 2-Layer LDI edge separation mode is selected. When enabled, foreground soft-edge Color Unmixing is combined with high-resolution (1600px) ROI LaMa Core ML inpainting for occluded background regions; when disabled or if LaMa is not installed, rendering automatically falls back to immediate Push-Pull baseline inpainting.</li>
                 </ul>
 
                 <h3>3.4 Outpainting (LaMa) & Colorization (DDColor)</h3>

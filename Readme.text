@@ -4,6 +4,29 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.5.0 リリースノート / Release Notes (2026.12.30)
+Edition: 2026.12 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
+動作要件 / Requirement: macOS 27.0+ (Apple Silicon)
+※ macOS 14〜26 環境では最終互換版 v0.4.2 をご利用ください。
+
+【v0.5.0 新機能・改善点】
+- 1600px `highResTileMode` ROI LaMa ＆ 2 層 LDI 前景 Color Unmixing:
+  - `StereoStudioCore v1.1.0` の高解像度 ROI LaMa クリーンプレート生成および 2 層 LDI ソフト境界 Color Unmixing を有効化し、2.5D 視差モーション時のエッジ色漏れと遮蔽領域の破綻を大幅に改善しました。
+- macOS 27.0+ 基盤統一 ＆ 専用自動更新チャネル (`update-macos27.json`):
+  - 全ターゲット（アプリ本体＋QuickLook 拡張）を macOS 27.0+（Apple Silicon）へ統一し、OS ガード付きアップデートチャネルへ移行しました（macOS 14〜26 最終互換版 v0.4.2 はアーカイブ維持）。
+- 自動テスト基盤整備:
+  - `DepthStereoTests` スモークテストとユニットテスト起動ガードを追加しました。
+
+[v0.5.0 New Features & Improvements]
+- 1600px `highResTileMode` ROI LaMa & 2-Layer LDI Foreground Color Unmixing:
+  - Enabled `StereoStudioCore v1.1.0` high-resolution ROI LaMa clean-plate generation and soft-edge Color Unmixing to suppress foreground edge bleed and disocclusion artifacts during 2.5D parallax motion.
+- macOS 27.0+ Native Foundation & Dedicated Update Channel (`update-macos27.json`):
+  - Unified all targets (app + QuickLook extension) to macOS 27.0+ (Apple Silicon) and transitioned to the OS-guarded `update-macos27.json` channel (frozen v0.4.2 remains archived for macOS 14–26).
+- Automated Test Baseline:
+  - Added the `DepthStereoTests` smoke suite with unit-test launch guard.
+
+--------------------------------------------------
+
 DepthStereo v0.4.2 リリースノート / Release Notes (2026.12.29)
 Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
 

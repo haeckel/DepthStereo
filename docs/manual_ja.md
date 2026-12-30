@@ -1,4 +1,4 @@
-# DepthStereo ユーザーマニュアル (v0.4.2)
+# DepthStereo ユーザーマニュアル (v0.5.0)
 
 > DepthStereo は現在開発中（開発初期段階）の macOS 専用（Apple Silicon 最適化）AI 2.5D 立体視＆空間ビデオ制作スタジオです。  
 > アプリ内ヘルプ（`help_ja.html`）および公式オンラインマニュアル（https://depthstereo.p-media.jp/docs.html）に準拠しています。
@@ -16,7 +16,7 @@ DepthStereo は、1 枚の 2D 写真から先端 AI 深度推定モデルで高�
 
 ## 2. セットアップとモデル準備
 
-- **動作環境**: macOS 14.0 (Sonoma) 以降、Apple Silicon Mac（M1 / M2 / M3 / M4）推奨。
+- **動作環境**: macOS 27.0 以降（Apple Silicon Mac 必須。macOS 14〜26 環境では最終互換版 v0.4.2 をご利用ください）。
 - **AI モデル管理（BYOM & 自動メモリ解放）**:
   - モデルは `~/Library/Application Support/DepthStereo/Models/` に保存されます。v0.4.0 以降は全 5 アプリ共通フォルダ `~/Library/Application Support/StereoStudio/Models/` および他の StereoStudio アプリのフォルダを最優先で自動探索し、ダウンロード済みモデルを再ダウンロードなしで共有利用します。
   - 推論完了後はメモリを自動解放し、長時間の制作作業でも省メモリで安定動作します。

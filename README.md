@@ -1,8 +1,8 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.4.2-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.5.0-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
-[![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
+[![Platform](https://img.shields.io/badge/platform-macOS%2027.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
 
 **DepthStereo** is a professional macOS application for transforming standard 2D photographs into pristine, high-fidelity stereoscopic 3D and Apple Vision Pro Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.
@@ -16,6 +16,11 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 ---
 
 ## 🚀 Key Features
+
+### 🌟 v0.5.0 New: 1600px `highResTileMode` ROI LaMa, 2-Layer LDI Color Unmixing & macOS 27.0+ Native Foundation
+- **1600px `highResTileMode` ROI LaMa ＆ 2 層 LDI 前景 Color Unmixing**: `StereoStudioCore v1.1.0` の高解像度 ROI LaMa クリーンプレート生成と前景ソフト境界 Color Unmixing を有効化し、2.5D カメラモーション時のエッジ色漏れと遮蔽破綻を大幅に低減しました。
+- **`macOS 27.0+` ネイティブ基盤統一（`Edition: 2026.12 · macOS 27 Native`）**: 全ターゲット（本体＋QuickLook 拡張）を `macOS 27.0+`（Apple Silicon）へ統一し、OS ガード付き自動アップデートチャネル（`update-macos27.json`）へ移行しました（`macOS 14〜26` 最終互換版 `v0.4.2` はアーカイブ維持）。
+- **XCTest スモークテスト基盤整備**: `DepthStereoTests` スモークテストおよびユニットテスト起動ガードを追加しました。
 
 ### 🎯 v0.4.2 New: Unified ColorSync-Bypass 16-bit RGB+D / External Depth Decoding & StereoStudioCore Sync
 - **ColorSync-Bypass 16-bit Depth Decoding**: Unified 16-bit RGB+D reception and external depth map loading via `RGBDImageCodec.extractNormalizedDisparity` for distortion-free 16-bit handoff.
@@ -66,13 +71,13 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 | **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders) |
 | **AI Inference** | Apple Depth Pro, MoGe-2, Depth Anything 3, Depth Anything V2, DDColor, LaMa |
 | **Video Engine** | AVFoundation (Apple MV-HEVC Spatial Video & ProRes/H.264/HEVC) |
-| **OS Support** | macOS 14.0+ (Apple Silicon Required) |
+| **OS Support** | macOS 27.0+ (Apple Silicon Required; legacy macOS 14–26 archive: v0.4.2) |
 
 ---
 
 ## 📦 Installation
 
-1. **Download**: Get the latest `DepthStereo.dmg` from the [Official Website](https://depthstereo.p-media.jp/).
+1. **Download**: Get the latest `DepthStereo-macOS27.dmg` from the [Official Website](https://depthstereo.p-media.jp/) or GitHub Releases.
 2. **Install**: Drag `DepthStereo.app` to your `Applications` folder.
 3. **Launch**: Double-click to open. DepthStereo is notarized by Apple and launches securely.
 4. **AI Models**: Click the AI model button when importing a photo to download the desired depth engine on demand.
