@@ -21,6 +21,7 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthPro2Small = "Apple Depth Pro 2 Small (Core ML)"
         case depthPro2Base = "Apple Depth Pro 2 Base (Core ML)"
         case depthPro2Large = "Apple Depth Pro 2 Large (Core ML)"
+        case depthPro2Huge = "Apple Depth Pro 2 H+ (Core ML)"
         case depthAnythingV2 = "Depth Anything V2 (Core ML)"
         case depthAnythingV3 = "Depth Anything 3 Mono-Large (504px)"
         case depthAnythingV2Large = "Depth Anything V2 Large (518px)"
@@ -49,6 +50,7 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthPro2Small = 7
         case depthPro2Base = 8
         case depthPro2Large = 9
+        case depthPro2Huge = 10
 
         public var id: Int { rawValue }
 
@@ -59,6 +61,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "✨ Depth Pro 2 S (高速)"
             case .depthPro2Base:         return "✨ Depth Pro 2 B (標準)"
             case .depthPro2Large:        return "💎 Depth Pro 2 L (高精細)"
+            case .depthPro2Huge:         return "👑 Depth Pro 2 H+ (最高峰)"
             case .depthAnythingV3Mono:  return "🌊 DA3 Mono-Large (504px)"
             case .depthAnythingV2Large: return "🌊 DAv2 Large (518px)"
             case .moge2ViTB:            return "🧭 MoGe-2 ViT-B Normal (504px)"
@@ -73,6 +76,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "Apple Depth Pro 2 Small (854x480・超高速/動画安定)"
             case .depthPro2Base:         return "Apple Depth Pro 2 Base (854x480・バランス/動画安定)"
             case .depthPro2Large:        return "Apple Depth Pro 2 Large (854x480・超高精細/動画安定)"
+            case .depthPro2Huge:         return "Apple Depth Pro 2 H+ (854x480・フラッグシップ最高精度)"
             case .depthAnythingV3Mono:  return "Depth Anything 3 Mono-Large (504px・次世代高安定)"
             case .depthAnythingV2Large: return "Depth Anything V2 Large (518px・高精細相対)"
             case .moge2ViTB:            return "MoGe-2 ViT-B Normal (504px・メトリック幾何+法線)"
@@ -87,6 +91,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "約51MB · ピーク1.5GB · Apple AMLR · 動画一貫性+実寸深度"
             case .depthPro2Base:         return "約188MB · ピーク2.5GB · Apple AMLR · 動画一貫性+実寸深度"
             case .depthPro2Large:        return "約891MB · ピーク4.0GB · Apple AMLR · 最高峰境界+動画一貫性"
+            case .depthPro2Huge:         return "約1.6GB · ピーク6.0GB · Apple AMLR · 最上位H+境界+動画一貫性"
             case .depthAnythingV3Mono:  return "約670MB · ピーク1.1GB · Apache 2.0 · 直接深度+滑らか面"
             case .depthAnythingV2Large: return "約670MB · ピーク1.1GB · CC-BY-NC 4.0 · DINOv2-L視差"
             case .moge2ViTB:            return "約190MB · ピーク500MB · MIT (商用可) · 深度+法線+空マスク"
@@ -101,6 +106,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return .depthPro2Small
             case .depthPro2Base:         return .depthPro2Base
             case .depthPro2Large:        return .depthPro2Large
+            case .depthPro2Huge:         return .depthPro2Huge
             case .depthAnythingV3Mono:  return .depthAnythingV3
             case .depthAnythingV2Large: return .depthAnythingV2Large
             case .moge2ViTB:            return .moge2ViTB
@@ -113,7 +119,7 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         public var isDepthPro2Engine: Bool {
-            self == .depthPro2Small || self == .depthPro2Base || self == .depthPro2Large
+            self == .depthPro2Small || self == .depthPro2Base || self == .depthPro2Large || self == .depthPro2Huge
         }
 
         /// Hugging Face プライマリリポジトリ ID
@@ -134,7 +140,7 @@ public final class DepthAnythingRunner: ObservableObject {
                     "coreml-projects/DepthPro-coreml",
                     "KeighBee/coreml-DepthPro"
                 ]
-            case .depthPro2Small, .depthPro2Base, .depthPro2Large:
+            case .depthPro2Small, .depthPro2Base, .depthPro2Large, .depthPro2Huge:
                 return [
                     "apple/DepthPro2-coreml"
                 ]
@@ -171,6 +177,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "depthpro2-s_w4.mlpackage"
             case .depthPro2Base:         return "depthpro2-b_w4.mlpackage"
             case .depthPro2Large:        return "depthpro2-l_w4.mlpackage"
+            case .depthPro2Huge:         return "depthpro2-h_w4.mlpackage"
             case .depthAnythingV3Mono:  return "DepthAnythingV3Mono.mlpackage"
             case .depthAnythingV2Large: return "DepthAnything_v2_large.mlpackage"
             case .moge2ViTB:            return "MoGe2_ViTB_Normal_504.mlpackage"
@@ -215,6 +222,11 @@ public final class DepthAnythingRunner: ObservableObject {
                 return [
                     "depthpro2-l_w4.mlmodelc",
                     "depthpro2-l_w4.mlpackage"
+                ]
+            case .depthPro2Huge:
+                return [
+                    "depthpro2-h_w4.mlmodelc",
+                    "depthpro2-h_w4.mlpackage"
                 ]
             case .depthAnythingV3Mono:
                 return [
@@ -558,18 +570,21 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         let loaded: MLModel
+        var resolvedFunctionName = functionName
         do {
             loaded = try MLModel(contentsOf: compiledURL, configuration: config)
         } catch {
             let fallbackConfig = MLModelConfiguration()
-            fallbackConfig.computeUnits = .all
+            fallbackConfig.computeUnits = engine.isDepthPro2Engine ? .cpuAndGPU : .all
             loaded = try MLModel(contentsOf: compiledURL, configuration: fallbackConfig)
+            resolvedFunctionName = nil
         }
 
         self.mlModel = loaded
         self.vnModel = nil
         self.loadedModelURL = modelURL
-        self.loadedFunctionName = functionName
+        self.loadedFunctionName = resolvedFunctionName
+        self.depthPro2State = nil
         return loaded
     }
 
@@ -709,6 +724,7 @@ public final class DepthAnythingRunner: ObservableObject {
         let selectedEngine = DepthEngine(rawValue: AppSettings.shared.depthModelEngine) ?? .depthPro
         var candidateEngines: [DepthEngine] = [selectedEngine]
         let fallbackOrder: [DepthEngine] = [
+            .depthPro2Huge,
             .depthPro2Large,
             .depthPro2Base,
             .depthPro2Small,
@@ -804,9 +820,10 @@ public final class DepthAnythingRunner: ObservableObject {
         cgImage: CGImage
     ) async throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int)? {
         switch engine {
-        case .depthPro2Small, .depthPro2Base, .depthPro2Large:
-            guard let model = try await ensureModelLoaded(for: engine) else { return nil }
-            return try runDepthPro2Inference(model: model, cgImage: cgImage)
+        case .depthPro2Small, .depthPro2Base, .depthPro2Large, .depthPro2Huge:
+            let fnName: String? = AppSettings.shared.depthPro2HighRes720p ? "res_1280x720" : nil
+            guard let model = try await ensureModelLoaded(for: engine, functionName: fnName) else { return nil }
+            return try runDepthPro2Inference(model: model, cgImage: cgImage, reuseTemporalState: false)
 
         case .depthPro:
             guard let model = try await ensureDepthProModelLoaded() else { return nil }
@@ -848,7 +865,8 @@ public final class DepthAnythingRunner: ObservableObject {
     /// Apple Depth Pro 2 (時間的一貫性+高精細メトリック視差) による推論
     private func runDepthPro2Inference(
         model: MLModel,
-        cgImage: CGImage
+        cgImage: CGImage,
+        reuseTemporalState: Bool = false
     ) throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int) {
         let inputDescs = model.modelDescription.inputDescriptionsByName
         let frameDesc = inputDescs["frame"]?.multiArrayConstraint
@@ -871,15 +889,17 @@ public final class DepthAnythingRunner: ObservableObject {
             "frame": MLFeatureValue(multiArray: frameArray)
         ])
 
-        // 2. Stateful 推論 (macOS 15+) または 通常推論
+        // 2. Stateful 推論 (macOS 15+) — 静止画単発推論では都度新規 MLState を生成し残像・モデル切替不整合を防止
         let prediction: MLFeatureProvider
         if #available(macOS 15.0, *) {
             let state: MLState
-            if let existing = depthPro2State as? MLState {
+            if reuseTemporalState, let existing = depthPro2State as? MLState {
                 state = existing
             } else {
                 let newState = model.makeState()
-                depthPro2State = newState
+                if reuseTemporalState {
+                    depthPro2State = newState
+                }
                 state = newState
             }
             prediction = try model.prediction(from: inputProvider, using: state)

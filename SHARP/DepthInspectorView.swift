@@ -73,6 +73,8 @@ struct DepthVisualizationSectionView: View {
                                 .tag(DepthAnythingRunner.DepthEngine.depthPro2Base.rawValue)
                             Text(DepthAnythingRunner.DepthEngine.depthPro2Large.shortLabel)
                                 .tag(DepthAnythingRunner.DepthEngine.depthPro2Large.rawValue)
+                            Text(DepthAnythingRunner.DepthEngine.depthPro2Huge.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.depthPro2Huge.rawValue)
                         }
                         Section(header: Text("超高精細メトリック深度 (1536px)")) {
                             Text(DepthAnythingRunner.DepthEngine.depthPro.shortLabel)
@@ -91,6 +93,15 @@ struct DepthVisualizationSectionView: View {
                     .appSemanticFont(.caption2)
                     .foregroundColor(.secondary)
                     .lineLimit(2)
+
+                if selectedEngine.isDepthPro2Engine {
+                    Toggle(NSLocalizedString("depth_pro2_highres_720p_toggle", comment: ""), isOn: $settings.depthPro2HighRes720p)
+                        .toggleStyle(.checkbox)
+                        .appSemanticFont(.caption2)
+                        .onChange(of: settings.depthPro2HighRes720p) { _ in
+                            onReloadDepthRequested?()
+                        }
+                }
             }
 
             // 3. 現在の深度エンジン状態 & Core ML モデル導入カード

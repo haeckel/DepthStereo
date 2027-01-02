@@ -67,9 +67,9 @@ THE SOFTWARE.
 ## 3. StereoStudioCore & Apple Depth Pro / Depth Pro 2
 
 - **StereoStudioCore**: Shared foundational Swift package for the StereoStudio Labs family (`ViewStereo`, `2DtoStereo`, `SplatStereo`, `DepthStereo`, `PanorStereo`), providing Dark-First studio UI components, cross-app AI model management (`~/Library/Application Support/StereoStudio/Models/`), 2-layer LDI soft-edge Color Unmixing & `highResTileMode` ROI LaMa clean-plate generation (`StudioCleanPlateGenerator`), MV-HEVC Spatial Photo/Video export, ergonomic calculations, inter-app handoff (`StudioHandoff`), and auto-update support.
-- **Apple Depth Pro & Apple Depth Pro 2 (Small / Base / Large — On-Demand Core ML)**:
-  - Source: [apple/ml-depth-pro](https://github.com/apple/ml-depth-pro) / [apple/DepthPro2-coreml](https://huggingface.co/apple/DepthPro2-coreml)
-  - License: Apple Machine Learning Research Model License Agreement (Apple AMLR)
+- **Apple Depth Pro & Apple Depth Pro 2 (Small / Base / Large / H+ — `depthpro2-{s,b,l,h}_w4.mlpackage`, On-Demand Core ML, Multi-function `res_854x480` / `res_1280x720`)**:
+  - Source: [apple/ml-depth-pro](https://github.com/apple/ml-depth-pro) / [apple-aiml-research/ml-depth-pro-2](https://github.com/apple-aiml-research/ml-depth-pro-2) / [apple/DepthPro2-coreml](https://huggingface.co/apple/DepthPro2-coreml)
+  - License: Apple Machine Learning Research Model License Agreement (Apple AMLR — Non-commercial / Research Purposes only; user-initiated on-demand download, not bundled)
 
 ---
 

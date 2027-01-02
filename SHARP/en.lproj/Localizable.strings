@@ -673,3 +673,6 @@
 
 /* MARK: - WAFT-Stereo Depth Source */
 "depth_source_waft_format" = "Depth Source: %@";
+
+/* MARK: - Depth Pro 2 Multi-Function Resolution */
+"depth_pro2_highres_720p_toggle" = "High-Res 720p Inference (res_1280x720 · High Memory)";

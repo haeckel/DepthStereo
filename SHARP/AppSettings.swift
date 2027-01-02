@@ -115,8 +115,11 @@ class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepth
     /// 深度モデルエンジン:
     /// 0 = Depth Anything V2 Small (518px), 1 = Apple Depth Pro (1536px),
     /// 2 = Depth Anything 3 Mono-Large (504px), 3 = Depth Anything V2 Large (518px),
-    /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px)
+    /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px),
+    /// 7 = Depth Pro 2 S, 8 = Depth Pro 2 B, 9 = Depth Pro 2 L, 10 = Depth Pro 2 H+
     @AppStorage("depthModelEngine") var depthModelEngine: Int = 1
+    /// Depth Pro 2 の高精細 720p 推論 (`res_1280x720`) を有効にする（大容量ユニファイドメモリ推奨）
+    @AppStorage("depthPro2HighRes720p") var depthPro2HighRes720p: Bool = false
     @AppStorage("depthAnythingModelPath") var depthAnythingModelPath: String = ""
     @AppStorage("depthGamma") var depthGamma: Double = 1.0
     @AppStorage("depthContrast") var depthContrast: Double = 0.0

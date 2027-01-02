@@ -673,3 +673,6 @@
 
 /* MARK: - WAFT-Stereo Depth Source */
 "depth_source_waft_format" = "深度ソース: %@";
+
+/* MARK: - Depth Pro 2 Multi-Function Resolution */
+"depth_pro2_highres_720p_toggle" = "高精細 720p 推論 (res_1280x720・大容量メモリ推奨)";
