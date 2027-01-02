@@ -676,3 +676,13 @@
 
 /* MARK: - Depth Pro 2 Multi-Function Resolution */
 "depth_pro2_highres_720p_toggle" = "High-Res 720p Inference (res_1280x720 · High Memory)";
+
+/* MARK: - Depth Engine Runtime Status */
+"depth_engine_status_restored_format" = "Restored Project Depth (%@)";
+"depth_engine_status_active_format" = "%@ Active";
+"depth_engine_status_external_active_format" = "Active: %@";
+"depth_engine_status_not_installed_active_format" = "%@ Not Installed → Active: %@";
+"depth_engine_status_fallback_active_format" = "Active: %@ (Fallback from %@)";
+"depth_engine_status_ready_format" = "%@ Ready";
+"depth_engine_status_not_installed_fallback_format" = "%@ Not Installed (Fallback to installed model)";
+"depth_engine_status_vision_native" = "Vision Native Depth (No Core ML model)";

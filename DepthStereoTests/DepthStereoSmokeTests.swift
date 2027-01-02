@@ -253,4 +253,50 @@ final class DepthStereoSmokeTests: XCTestCase {
         aiEnabled.enableAILDIInpainting = true
         XCTAssertNotEqual(defaults, aiEnabled)
     }
+
+    func testResolveEngineStatusReflectsActualLastSourceTypeAndFallback() {
+        let matched = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .depthPro2Huge,
+            isSelectedInstalled: true,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .depthPro2Huge
+        )
+        XCTAssertEqual(matched.tone, .active)
+        XCTAssertTrue(matched.text.contains(DepthAnythingRunner.DepthEngine.depthPro2Huge.shortLabel))
+
+        let fallback = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .depthPro2Huge,
+            isSelectedInstalled: true,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .depthPro2Large
+        )
+        XCTAssertEqual(fallback.tone, .fallback)
+        XCTAssertTrue(fallback.text.contains(DepthAnythingRunner.DepthSourceType.depthPro2Large.rawValue))
+
+        let notInstalledFallback = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .depthPro2Huge,
+            isSelectedInstalled: false,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .visionNative
+        )
+        XCTAssertEqual(notInstalledFallback.tone, .fallback)
+        XCTAssertTrue(notInstalledFallback.text.contains(DepthAnythingRunner.DepthSourceType.visionNative.rawValue))
+
+        let restored = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .depthPro2Huge,
+            isSelectedInstalled: true,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: true,
+            lastSourceType: .depthPro2Large
+        )
+        XCTAssertEqual(restored.tone, .restored)
+        XCTAssertTrue(restored.text.contains(DepthAnythingRunner.DepthSourceType.depthPro2Large.rawValue))
+    }
 }

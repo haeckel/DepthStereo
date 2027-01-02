@@ -676,3 +676,13 @@
 
 /* MARK: - Depth Pro 2 Multi-Function Resolution */
 "depth_pro2_highres_720p_toggle" = "高精細 720p 推論 (res_1280x720・大容量メモリ推奨)";
+
+/* MARK: - Depth Engine Runtime Status */
+"depth_engine_status_restored_format" = "プロジェクト保存済みデプス復元 (%@)";
+"depth_engine_status_active_format" = "%@ 稼働中";
+"depth_engine_status_external_active_format" = "実稼働: %@";
+"depth_engine_status_not_installed_active_format" = "%@ 未導入 → 実稼働: %@";
+"depth_engine_status_fallback_active_format" = "実稼働: %@（%@ よりフォールバック）";
+"depth_engine_status_ready_format" = "%@ 待機中";
+"depth_engine_status_not_installed_fallback_format" = "%@ 未導入（導入済みモデルへフォールバック）";
+"depth_engine_status_vision_native" = "Vision ネイティブ深度 (Core ML未導入)";

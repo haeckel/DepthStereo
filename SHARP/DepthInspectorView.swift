@@ -105,26 +105,30 @@ struct DepthVisualizationSectionView: View {
             }
 
             // 3. 現在の深度エンジン状態 & Core ML モデル導入カード
+            let statusDisplay = DepthAnythingRunner.resolveEngineStatus(
+                selectedEngine: selectedEngine,
+                isSelectedInstalled: isSelectedInstalled,
+                isAnyInstalled: isAnyInstalled,
+                hasActiveDepth: depthRunner.lastInferenceTimeMs > 0,
+                isRestoredFromProject: depthRunner.isRestoredFromProject,
+                lastSourceType: depthRunner.lastSourceType
+            )
+            let statusColor: Color = {
+                switch statusDisplay.tone {
+                case .active:     return .green
+                case .activeBlue: return .blue
+                case .restored:   return .brightTeal
+                case .waft:       return .cyan
+                case .fallback:   return .yellow
+                case .visionOnly: return .orange
+                }
+            }()
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(depthRunner.lastSourceType.isWAFTStereo
-                              ? Color.cyan
-                              : (depthRunner.isRestoredFromProject
-                                 ? Color.brightTeal
-                                 : (isSelectedInstalled
-                                    ? (selectedEngine == .depthPro ? Color.blue : Color.green)
-                                    : (isAnyInstalled ? Color.yellow : Color.orange))))
+                        .fill(statusColor)
                         .frame(width: 7, height: 7)
-                    Text(depthRunner.isRestoredFromProject
-                         ? (depthRunner.lastSourceType.isWAFTStereo
-                            ? String(format: NSLocalizedString("depth_source_waft_format", comment: ""), depthRunner.lastSourceType.rawValue)
-                            : "プロジェクト保存済みデプス復元 (\(depthRunner.lastSourceType.rawValue))")
-                         : (isSelectedInstalled
-                            ? "\(selectedEngine.shortLabel) 稼働中"
-                            : (isAnyInstalled
-                               ? "\(selectedEngine.shortLabel) 未導入 (導入済みモデルへフォールバック)"
-                               : "Vision ネイティブ深度 (Core ML未導入)")))
+                    Text(statusDisplay.text)
                         .appSemanticFont(.caption, weight: .semibold)
                         .foregroundColor(.secondary)
                     Spacer()

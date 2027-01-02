@@ -39,6 +39,93 @@ public final class DepthAnythingRunner: ObservableObject {
         }
     }
 
+    /// インスペクタ右下のステータスランプ色種別
+    public enum DepthEngineStatusTone: Equatable, Sendable {
+        case active
+        case activeBlue
+        case restored
+        case waft
+        case fallback
+        case visionOnly
+    }
+
+    /// 実稼働ソース (`lastSourceType`) を厳密に反映したステータス表示モデル
+    public struct DepthEngineStatusDisplay: Equatable, Sendable {
+        public let tone: DepthEngineStatusTone
+        public let text: String
+    }
+
+    /// 選択エンジンと実稼働ソース (`lastSourceType`) から右下ステータス表示を解決する
+    public static func resolveEngineStatus(
+        selectedEngine: DepthEngine,
+        isSelectedInstalled: Bool,
+        isAnyInstalled: Bool,
+        hasActiveDepth: Bool,
+        isRestoredFromProject: Bool,
+        lastSourceType: DepthSourceType
+    ) -> DepthEngineStatusDisplay {
+        if isRestoredFromProject {
+            if lastSourceType.isWAFTStereo {
+                return DepthEngineStatusDisplay(
+                    tone: .waft,
+                    text: String(format: NSLocalizedString("depth_source_waft_format", comment: ""), lastSourceType.rawValue)
+                )
+            }
+            return DepthEngineStatusDisplay(
+                tone: .restored,
+                text: String(format: NSLocalizedString("depth_engine_status_restored_format", comment: ""), lastSourceType.rawValue)
+            )
+        }
+
+        if hasActiveDepth {
+            if lastSourceType.isWAFTStereo {
+                return DepthEngineStatusDisplay(
+                    tone: .waft,
+                    text: String(format: NSLocalizedString("depth_source_waft_format", comment: ""), lastSourceType.rawValue)
+                )
+            }
+            if lastSourceType == .embeddedHEIC || lastSourceType == .externalDepthMap {
+                return DepthEngineStatusDisplay(
+                    tone: .waft,
+                    text: String(format: NSLocalizedString("depth_engine_status_external_active_format", comment: ""), lastSourceType.rawValue)
+                )
+            }
+            if lastSourceType == selectedEngine.sourceType {
+                return DepthEngineStatusDisplay(
+                    tone: selectedEngine == .depthPro ? .activeBlue : .active,
+                    text: String(format: NSLocalizedString("depth_engine_status_active_format", comment: ""), selectedEngine.shortLabel)
+                )
+            }
+            if !isSelectedInstalled {
+                return DepthEngineStatusDisplay(
+                    tone: .fallback,
+                    text: String(format: NSLocalizedString("depth_engine_status_not_installed_active_format", comment: ""), selectedEngine.shortLabel, lastSourceType.rawValue)
+                )
+            }
+            return DepthEngineStatusDisplay(
+                tone: .fallback,
+                text: String(format: NSLocalizedString("depth_engine_status_fallback_active_format", comment: ""), lastSourceType.rawValue, selectedEngine.shortLabel)
+            )
+        }
+
+        if isSelectedInstalled {
+            return DepthEngineStatusDisplay(
+                tone: selectedEngine == .depthPro ? .activeBlue : .active,
+                text: String(format: NSLocalizedString("depth_engine_status_ready_format", comment: ""), selectedEngine.shortLabel)
+            )
+        }
+        if isAnyInstalled {
+            return DepthEngineStatusDisplay(
+                tone: .fallback,
+                text: String(format: NSLocalizedString("depth_engine_status_not_installed_fallback_format", comment: ""), selectedEngine.shortLabel)
+            )
+        }
+        return DepthEngineStatusDisplay(
+            tone: .visionOnly,
+            text: NSLocalizedString("depth_engine_status_vision_native", comment: "")
+        )
+    }
+
     /// 選択可能な単眼深度推定AIエンジン種別
     public enum DepthEngine: Int, CaseIterable, Identifiable, Sendable {
         case depthAnythingV2Small = 0
