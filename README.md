@@ -1,6 +1,6 @@
 # DepthStereo 🌌
 
-[![Version](https://img.shields.io/badge/version-0.5.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.5.2-brightgreen.svg)](https://depthstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2027.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
@@ -16,6 +16,10 @@ Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degr
 ---
 
 ## 🚀 Key Features
+
+### 👑 v0.5.2 New: Apple Depth Pro 2 H+ (Flagship), High-Res 720p Multi-Function Inference, `MLState` Fix & Runtime Status Accuracy
+- **Apple Depth Pro 2 H+ ＆ 高精細 720p 推論 (`res_1280x720`)**: 最上位モデル `Depth Pro 2 H+`（`depthpro2-h_w4.mlpackage` / Apple AMLR 非商用・研究目的）を追加して全 10 種体制へ拡張し、Depth Pro 2 系（S / B / L / H+）で 720p 推論トグルに対応しました。
+- **`MLState` ライフサイクル修正 ＆ 実稼働ステータス表示厳密化**: 静止画連続推論やモデル切替時の `MLState` 残像を根絶し、インスペクタ右下の稼働ステータスを実際の推論ソース（`lastSourceType` / フォールバック先）基準へ厳密化しました。
 
 ### 📷 v0.5.1 New: MPO / Spatial HEIC / SBS Auto-Import with WAFT-Stereo Measured Depth & Inspector Source Badge
 - **MPO / 空間写真 HEIC / SBS の WAFT-Stereo 実測深度自動インポート**: `StereoWAFTPairImporter` を統合し、MPO・Apple 空間写真（HEIC）・SBS ステレオペア読み込み時に WAFT-Stereo による実測深度を自動取得して 2.5D 空間へ展開できるようになりました。

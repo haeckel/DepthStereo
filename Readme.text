@@ -4,6 +4,27 @@ DepthStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+DepthStereo v0.5.2 リリースノート / Release Notes (2027.01.02)
+Edition: 2027.01 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
+動作要件 / Requirement: macOS 27.0+ (Apple Silicon)
+※ macOS 14〜26 環境では最終互換版 v0.4.2 をご利用ください。
+
+【v0.5.2 新機能・改善点】
+- Apple Depth Pro 2 H+（最高峰）＆ 高精細 720p Multi-function 推論対応:
+  - 最上位モデル `Depth Pro 2 H+`（`depthpro2-h_w4.mlpackage` / 非商用・研究目的 Apple AMLR）を追加し、単眼深度エンジン全 10 種体制へ拡張しました。
+  - Depth Pro 2 系（S / B / L / H+）で「高精細 720p 推論 (`res_1280x720`)」トグルを追加し、480p と 720p を自在に切り替え可能になりました。
+- Depth Pro 2 `MLState` ライフサイクル修正 ＆ 実稼働ステータス表示厳密化:
+  - 静止画連続推論やモデル切替時の `MLState` 残像・キャッシュ混入を根絶し、インスペクタ右下の稼働表示を実際の推論ソース（`lastSourceType` / フォールバック先）基準へ厳密化しました。
+
+[v0.5.2 New Features & Improvements]
+- Apple Depth Pro 2 H+ (Flagship) & High-Res 720p Multi-Function Inference:
+  - Added the flagship `Depth Pro 2 H+` model (`depthpro2-h_w4.mlpackage`, Apple AMLR non-commercial/research license), expanding the monocular depth lineup to 10 engines.
+  - Added the "High-Res 720p Inference (`res_1280x720`)" toggle for all Depth Pro 2 tiers (S / B / L / H+).
+- Depth Pro 2 `MLState` Lifecycle Fix & Runtime Status Accuracy:
+  - Eliminated stale `MLState` carry-over across still-image inferences and model switches, and updated the inspector status indicator to reflect the actual runtime `lastSourceType` (including fallbacks).
+
+==================================================
+
 DepthStereo v0.5.1 リリースノート / Release Notes (2026.12.30)
 Edition: 2026.12 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
 動作要件 / Requirement: macOS 27.0+ (Apple Silicon)
